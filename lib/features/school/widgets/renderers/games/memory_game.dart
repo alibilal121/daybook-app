@@ -53,7 +53,7 @@ class _MemoryGameState extends State<MemoryGame> {
           _firstIdx = null;
           _flipped.removeAll([a, b]);
           if (_matched.length == _cards.length) {
-            final r = GameResult(score: _cards.length ~/ 2, max: _cards.length ~/ 2);
+            final r = GameResult(score: (_cards.length ~/ 2).toDouble(), max: (_cards.length ~/ 2).toDouble());
             setState(() => _result = r);
             widget.onAnswer(isCorrect: true, score: r.score, answerJson: {});
           }
