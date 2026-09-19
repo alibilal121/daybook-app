@@ -1,4 +1,3 @@
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import 'constants.dart';
@@ -99,8 +98,3 @@ void drawOrnamentFrame(
 
   ctx.restore();
 }
-
-/// Wrapper so the painter can call this with a ui.Gradient-friendly API.
-/// Silence unused import warning in some setups.
-// ignore: unused_element
-final _uiGradientCheck = ui.Gradient.linear(Offset.zero, Offset.zero, const []);

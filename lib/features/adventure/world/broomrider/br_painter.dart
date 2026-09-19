@@ -74,7 +74,7 @@ void drawBroomrider(
 
   _drawArm(ctx, -1, Offset(backHand.x, backHand.y), V, t, ph);
   _drawHead(ctx, V, t, ph, wind);
-  _drawArm(ctx, +1, frontHand, V, t, ph);
+  _drawArm(ctx, +1, Offset(frontHand.x, frontHand.y), V, t, ph);
 
   if (V.wand) _drawWand(ctx, frontHand, t, ph, sp);
 
@@ -129,12 +129,6 @@ void _drawBroomstick(
 
   // Handle body — tapered gradient
   final gradRect = Rect.fromLTRB(backX, yy - 3, tipX, yy + 3);
-  final grad = const LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [Color(0x00000000), Color(0x00000000), Color(0x00000000)],
-  ).createShader(gradRect);
-  // Build the gradient with the actual lighten/wood/darken values
   final realGrad = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
@@ -153,15 +147,12 @@ void _drawBroomstick(
     Offset(tipX - 7, yy), Offset(tipX, yy - 1.2),
     _stroke(wood, 2.2),
   );
-  // silence unused var
-  // ignore: unused_local_variable
-  final _ = grad;
-
   // Top-edge highlight
   ctx.drawLine(
     Offset(backX + 2, yy - 1.1), Offset(tipX - 7, yy - 1.1),
     _stroke(withAlpha(lighten(wood, 70), 0.55), 0.7),
   );
+
 
   // Grain
   final grainPaint = _stroke(const Color(0x61231A08), 0.35);

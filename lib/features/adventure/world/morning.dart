@@ -57,7 +57,7 @@ void drawSky(
   if (!pal.isDark) {
     // God-rays — 7 beams, offset along the ray normal
     ctx.save();
-    ctx.blendMode = BlendMode.screen;
+    ctx.saveLayer(rect, Paint()..blendMode = BlendMode.screen);
     for (var i = 0; i < 7; i++) {
       final a = -math.pi * 0.80 +
           i * 0.155 +
@@ -88,6 +88,7 @@ void drawSky(
         ..close();
       ctx.drawPath(path, Paint()..shader = grad);
     }
+    ctx.restore();
     ctx.restore();
   }
 
@@ -190,7 +191,6 @@ void drawBirds(
   List<Flock> flocks,
 ) {
   ctx.save();
-  ctx.strokeCap = StrokeCap.round;
 
   for (final f in flocks) {
     final baseX = ((t * f.speed + f.x) % (w + 400)) - 200;

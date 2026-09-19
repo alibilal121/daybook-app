@@ -8,9 +8,12 @@ import 'math_utils.dart';
 import 'world_model.dart';
 import 'world_painter.dart';
 import 'weather.dart';
-$imp
-$imp
-$imp
+import '../../../core/api/api_client.dart';
+import 'world_api.dart';
+import 'broomrider/br_variants.dart';
+import 'materials.dart';
+import 'choose_stage_screen.dart';
+import 'adventure_audio.dart';
 
 /// Native replacement for the WebView Adventure World.
 /// Loads world data from the same API endpoints, ticks a render loop,
@@ -68,6 +71,44 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
 
   Future<void> _loadWorld() async {
     try {
+      // ── 1. If no book is stored, show the chooser first ──
+      final stored = await readStoredMaterial();
+      if (stored == null && mounted) {
+        final locs = await _api.locations();
+        final books = locs.map((r) => ChooseBook(
+          id: r['id'].toString(),
+          titleEn: r['title_en']?.toString(),
+          titleAr: r['title_ar']?.toString(),
+          subjectCode: r['subject_code']?.toString(),
+          accent: _parseHexColor(r['accent_color']?.toString()) ??
+              const Color(0xFFE8C87A),
+          bob: (r['rank_order'] as num?)?.toDouble() ?? 0,
+        )).toList();
+
+        if (books.isEmpty) {
+          throw StateError('No adventure books to choose from');
+        }
+
+        if (!mounted) return;
+        final picked = await Navigator.of(context).pushNamed(
+          '/adventure/choose',
+          arguments: {
+            'baseCode': 'boy',
+            'locations': books,
+          },
+        );
+
+        if (picked is String && picked.isNotEmpty) {
+          await storeMaterial(picked);
+          // continue — fall through to normal load with stored pick set
+        } else {
+          // User cancelled — pop the world screen
+          if (mounted) Navigator.of(context).pop();
+          return;
+        }
+      }
+
+      // ── 2. Normal load ──
       final results = await Future.wait<dynamic>([
         _api.locations(),
         _api.progress(),

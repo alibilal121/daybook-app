@@ -8,12 +8,12 @@ import 'package:flutter/material.dart';
 /// When you populate the line banks, the bubble rendering activates.
 
 // Fill these in when the writer has copy ready.
-const _linesEn = <String>{
+const _linesEn = <String, List<String>>{
   'unlocked': <String>[],
   'locked':   <String>[],
   'arrive':   <String>[],
 };
-const _linesAr = <String>{
+const _linesAr = <String, List<String>>{
   'unlocked': <String>[],
   'locked':   <String>[],
   'arrive':   <String>[],

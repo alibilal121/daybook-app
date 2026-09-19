@@ -112,7 +112,6 @@ void _drawRain(Canvas ctx, double w, double h, double t) {
     Paint()..color = const Color(0x0F788CAA),
   );
 
-  ctx.strokeCap = StrokeCap.round;
   for (final r in drops) {
     final y = (r.y * h + t * r.vy) % (h + 60) - 30;
     final x = (r.x * w + t * r.vx) % (w + 60) - 30;
@@ -124,7 +123,8 @@ void _drawRain(Canvas ctx, double w, double h, double t) {
       Offset(x + dx, y + dy),
       Paint()
         ..color = const Color(0xFFC8DCF0).withValues(alpha: r.alpha)
-        ..strokeWidth = r.thick,
+        ..strokeWidth = r.thick
+        ..strokeCap = StrokeCap.round,
     );
   }
   ctx.restore();

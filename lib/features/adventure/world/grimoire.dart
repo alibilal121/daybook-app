@@ -259,7 +259,8 @@ void drawGrimoire(
   // Beacon beams (current + unlocked)
   if (current && !locked) {
     ctx.save();
-    ctx.blendMode = BlendMode.screen;
+    // Draw beams with additive blending via a saveLayer.
+    ctx.saveLayer(null, Paint()..blendMode = BlendMode.screen);
 
     final beamH = 480.0;
     // Down beam
@@ -297,6 +298,7 @@ void drawGrimoire(
       ..lineTo(-30, tipTop - 200)
       ..close();
     ctx.drawPath(upBeam, Paint()..shader = up);
-    ctx.restore();
+    ctx.restore();  // saveLayer
+    ctx.restore();  // save
   }
 }
