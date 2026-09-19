@@ -144,11 +144,17 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
             return ListTile(
               title: Text(lt),
               trailing: const Icon(Icons.play_arrow),
-              onTap: () => Navigator.pushNamed(
-                context,
-                '/school/lessons',
-                arguments: {'lessonId': id},
-              ),
+              onTap: () {
+                final raw = l['has_custom_layout'];
+                final hasLayout = raw == true || raw == 1 || raw == '1';
+                Navigator.pushNamed(
+                  context,
+                  hasLayout
+                      ? '/school/lessons/webview'
+                      : '/school/lessons',
+                  arguments: {'lessonId': id},
+                );
+              },
             );
           }).toList(),
         ],
