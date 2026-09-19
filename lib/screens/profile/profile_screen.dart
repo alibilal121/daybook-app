@@ -30,7 +30,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final p = AppPalette.of(context);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: p.paper,
       body: SafeArea(
         child: Consumer<ProfileProvider>(
           builder: (context, pp, _) {
@@ -77,6 +77,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   ),
                                   child: const Center(
                                     child: Text('👥',
+                                        style: TextStyle(fontSize: 20)),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              const SizedBox(width: 8),
+                              // Compare progress
+                              GestureDetector(
+                                onTap: () => Navigator.pushNamed(
+                                    context, '/social/friends'),
+                                child: Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    color:
+                                        AppColors.green.withValues(alpha: 0.12),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: const Center(
+                                    child: Text('⚖️',
                                         style: TextStyle(fontSize: 20)),
                                   ),
                                 ),

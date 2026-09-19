@@ -15,6 +15,7 @@ import 'providers/side_quest_provider.dart';
 import 'providers/profile_provider.dart';
 import 'providers/speaking_provider.dart';
 import 'providers/locale_provider.dart';
+import 'providers/app_settings_provider.dart';
 import 'providers/social_provider.dart';
 import 'providers/push_provider.dart';
 import 'providers/chat_provider.dart';
@@ -70,6 +71,7 @@ void main() async {
         ChangeNotifierProvider(create: (_) => ProfileProvider(apiClient)),
         ChangeNotifierProvider(create: (_) => SpeakingProvider(apiClient)),
         ChangeNotifierProvider(create: (_) => LocaleProvider(apiClient, prefs)),
+        ChangeNotifierProvider(create: (_) => AppSettingsProvider(prefs)),
         ChangeNotifierProvider(create: (_) => SocialProvider(apiClient)),
         ChangeNotifierProvider(create: (_) => PushProvider(apiClient, prefs)),
         ChangeNotifierProvider(create: (_) => ChatProvider(apiClient, prefs)),

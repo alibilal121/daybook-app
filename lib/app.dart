@@ -11,6 +11,7 @@ import 'core/auth/auth_provider.dart';
 import 'providers/prefs_provider.dart';
 import 'providers/push_provider.dart';
 import 'providers/locale_provider.dart';
+import 'providers/app_settings_provider.dart';
 import 'core/api/api_client.dart';
 import 'core/cache/offline_sync.dart';
 import 'screens/auth/login_screen.dart';
@@ -117,7 +118,7 @@ class DaybookApp extends StatelessWidget {
           title: 'Daybook',
           theme: buildAppTheme(brightness: Brightness.light),
           darkTheme: buildAppTheme(brightness: Brightness.dark),
-          themeMode: ThemeMode.system,
+          themeMode: context.select<AppSettingsProvider, ThemeMode>((s) => s.themeMode),
 
           // ── i18n ──
           locale: localeProv.locale,

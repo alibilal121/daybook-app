@@ -1,115 +1,120 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-/// Main settings menu — mirrors React's pages/profile/Settings.jsx.
-/// Links to existing sub-screens; shows SnackBar for stubs.
+import '../../core/auth/auth_provider.dart';
+import '../../providers/app_settings_provider.dart';
+import '../../providers/locale_provider.dart';
+import '../../theme/app_theme.dart';
+
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
-  // Palette — zinc + emerald tokens
-  static const paper = Color(0xFFFAFAFA);
-  static const surface = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF18181B);
-  static const slate = Color(0xFF71717A);
-  static const line = Color(0xFFE4E4E7);
-  static const primary = Color(0xFF059669);
-  static const primaryBg = Color(0xFFECFDF5);
-  static const primaryInk = Color(0xFF064E3B);
-
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
+    final t = context.watch<LocaleProvider>().strings;
+    final settings = context.watch<AppSettingsProvider>();
+
     return Scaffold(
-      backgroundColor: paper,
-      appBar: AppBar(
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        backgroundColor: surface,
-        surfaceTintColor: Colors.transparent,
-        foregroundColor: ink,
-        titleSpacing: 0,
-        title: const Text(
-          'Settings',
-          style: TextStyle(
-            fontSize: 19,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.4,
-            color: ink,
-          ),
-        ),
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: _HairLine(),
-        ),
-      ),
+      backgroundColor: p.paper,
+      appBar: AppBar(title: Text(t.t('settings.title'))),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(0, 8, 0, 32),
+        padding: const EdgeInsets.only(bottom: 32),
         children: [
-          _SectionHeader(label: 'ACCOUNT'),
-          _SettingTile(
+          _SectionHeader(label: t.t('settings.account')),
+          _Tile(
             icon: Icons.person_outline,
-            label: 'Profile',
-            sub: 'Name, email, avatar',
-            onTap: (ctx) => Navigator.pushNamed(ctx, '/profile'),
+            label: t.t('settings.profile'),
+            sub: t.t('settings.profileSub'),
+            palette: p,
+            onTap: () => Navigator.pushNamed(context, '/profile'),
           ),
-          _SettingTile(
+          _Tile(
             icon: Icons.lock_outline,
-            label: 'Two-factor authentication',
-            sub: 'Add an extra layer of security',
-            onTap: (ctx) => Navigator.pushNamed(ctx, '/profile/security'),
+            label: t.t('settings.twoFactor'),
+            sub: t.t('settings.twoFactorSub'),
+            palette: p,
+            onTap: () => Navigator.pushNamed(context, '/profile/security'),
           ),
-          _SettingTile(
+          _Tile(
             icon: Icons.phone_iphone_outlined,
-            label: 'Phone verification',
-            sub: 'Verify your phone number',
-            onTap: (ctx) => Navigator.pushNamed(ctx, '/profile/phone'),
+            label: t.t('settings.phoneVerify'),
+            sub: t.t('settings.phoneVerifySub'),
+            palette: p,
+            onTap: () => Navigator.pushNamed(context, '/profile/phone'),
           ),
-          _SectionDivider(),
-          _SectionHeader(label: 'PREFERENCES'),
-          _SettingTile(
+
+          _SectionHeader(label: t.t('settings.preferences')),
+          _Tile(
             icon: Icons.language_outlined,
-            label: 'Language',
-            sub: 'App display language',
-            onTap: (ctx) => Navigator.pushNamed(ctx, '/settings/language'),
+            label: t.t('settings.language'),
+            sub: context.watch<LocaleProvider>().current.name,
+            palette: p,
+            onTap: () => Navigator.pushNamed(context, '/settings/language'),
           ),
-          _SettingTile(
+          _Tile(
             icon: Icons.palette_outlined,
-            label: 'Theme',
-            sub: 'Light, dark, or system',
-            onTap: (ctx) => _themeSheet(ctx),
+            label: t.t('settings.theme'),
+            sub: _themeLabel(settings.themeMode, t),
+            palette: p,
+            onTap: () => _themeSheet(context, settings),
           ),
-          _SettingTile(
+          _Tile(
+            icon: Icons.flag_outlined,
+            label: t.t('settings.dailyGoal'),
+            sub: '${settings.dailyGoalMinutes} ${t.t('settings.minutes')}',
+            palette: p,
+            onTap: () => _goalSheet(context, settings),
+          ),
+          _SwitchTile(
             icon: Icons.notifications_none,
-            label: 'Notifications',
-            sub: 'Push and in-app alerts',
-            onTap: (ctx) => Navigator.pushNamed(ctx, '/notifications'),
+            label: t.t('settings.notifications'),
+            sub: t.t('settings.notificationsSub'),
+            value: settings.notificationsEnabled,
+            palette: p,
+            onChanged: (v) => settings.setNotificationsEnabled(v),
           ),
-          _SectionDivider(),
-          _SectionHeader(label: 'PRIVACY'),
-          _SettingTile(
+          _SwitchTile(
+            icon: Icons.volume_up_outlined,
+            label: t.t('settings.sound'),
+            sub: t.t('settings.soundSub'),
+            value: settings.soundEnabled,
+            palette: p,
+            onChanged: (v) => settings.setSoundEnabled(v),
+          ),
+
+          _SectionHeader(label: t.t('settings.privacy')),
+          _Tile(
             icon: Icons.block_outlined,
-            label: 'Blocked users',
-            sub: 'People you have blocked',
-            onTap: (ctx) => Navigator.pushNamed(ctx, '/settings/blocked'),
+            label: t.t('settings.blockedUsers'),
+            sub: t.t('settings.blockedUsersSub'),
+            palette: p,
+            onTap: () => Navigator.pushNamed(context, '/settings/blocked'),
           ),
-          _SectionDivider(),
-          _SectionHeader(label: 'ABOUT'),
-          _SettingTile(
+
+          _SectionHeader(label: t.t('settings.about')),
+          _Tile(
             icon: Icons.info_outline,
-            label: 'About Daybook',
-            sub: 'Version 1.0.0',
-            onTap: (ctx) => _aboutSheet(ctx),
+            label: t.t('settings.about'),
+            sub: 'v1.0.0',
+            palette: p,
+            onTap: () => _aboutDialog(context, p, t),
           ),
-          _SettingTile(
+
+          const SizedBox(height: 12),
+          _Tile(
             icon: Icons.logout,
-            label: 'Sign out',
-            sub: 'Log out of your account',
+            label: t.t('auth.logout'),
+            sub: t.t('settings.signOutSub'),
             danger: true,
-            onTap: (ctx) => _signOut(ctx),
+            palette: p,
+            onTap: () => _signOut(context, t),
           ),
-          const SizedBox(height: 32),
-          const Center(
+          const SizedBox(height: 24),
+          Center(
             child: Text(
               'Daybook · v1.0.0',
-              style: TextStyle(fontSize: 11, color: slate),
+              style: TextStyle(fontSize: 11, color: p.slate),
             ),
           ),
         ],
@@ -117,12 +122,22 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  // ── Stubs ────────────────────────────────────────────────────────────
+  static String _themeLabel(ThemeMode mode, dynamic t) {
+    switch (mode) {
+      case ThemeMode.light:
+        return t.t('settings.themeLight');
+      case ThemeMode.dark:
+        return t.t('settings.themeDark');
+      case ThemeMode.system:
+        return t.t('settings.themeSystem');
+    }
+  }
 
-  static void _themeSheet(BuildContext context) {
+  static void _themeSheet(BuildContext context, AppSettingsProvider settings) {
+    final p = AppPalette.of(context);
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: surface,
+      backgroundColor: p.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -130,41 +145,91 @@ class SettingsScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             Container(
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: line,
+                color: p.line,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
-              'Theme',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: ink,
+            _themeRow(ctx, p, settings, ThemeMode.light,
+                Icons.wb_sunny_outlined),
+            _themeRow(ctx, p, settings, ThemeMode.dark,
+                Icons.dark_mode_outlined),
+            _themeRow(ctx, p, settings, ThemeMode.system,
+                Icons.desktop_windows_outlined),
+            const SizedBox(height: 12),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static Widget _themeRow(BuildContext ctx, AppPalette p,
+      AppSettingsProvider settings, ThemeMode mode, IconData icon) {
+    final t = ctx.read<LocaleProvider>().strings;
+    final label = _themeLabel(mode, t);
+    final active = settings.themeMode == mode;
+    return ListTile(
+      leading: Icon(icon, color: active ? p.primary : p.slate),
+      title: Text(label,
+          style: TextStyle(
+              fontWeight: active ? FontWeight.w700 : FontWeight.w500)),
+      trailing: active
+          ? Icon(Icons.check, color: p.primary)
+          : null,
+      onTap: () {
+        settings.setThemeMode(mode);
+        Navigator.pop(ctx);
+      },
+    );
+  }
+
+  static void _goalSheet(BuildContext context, AppSettingsProvider settings) {
+    final p = AppPalette.of(context);
+    final t = context.read<LocaleProvider>().strings;
+    const options = [5, 10, 15, 20, 30, 45, 60];
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: p.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 12),
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: p.line,
+                borderRadius: BorderRadius.circular(2),
               ),
             ),
-            const SizedBox(height: 12),
-            ListTile(
-              leading: const Icon(Icons.wb_sunny_outlined, color: slate),
-              title: const Text('Light'),
-              onTap: () => Navigator.pop(ctx),
-            ),
-            ListTile(
-              leading: const Icon(Icons.dark_mode_outlined, color: slate),
-              title: const Text('Dark'),
-              onTap: () => Navigator.pop(ctx),
-            ),
-            ListTile(
-              leading: const Icon(Icons.desktop_windows_outlined, color: slate),
-              title: const Text('System default'),
-              trailing: const Icon(Icons.check, color: primary),
-              onTap: () => Navigator.pop(ctx),
-            ),
+            const SizedBox(height: 16),
+            Text(t.t('settings.dailyGoal'),
+                style: const TextStyle(
+                    fontSize: 16, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            ...options.map((mins) {
+              final active = settings.dailyGoalMinutes == mins;
+              return ListTile(
+                title: Text('$mins ${t.t('settings.minutes')}',
+                    style: TextStyle(
+                        fontWeight:
+                            active ? FontWeight.w700 : FontWeight.w500)),
+                trailing: active ? Icon(Icons.check, color: p.primary) : null,
+                onTap: () {
+                  settings.setDailyGoalMinutes(mins);
+                  Navigator.pop(ctx);
+                },
+              );
+            }),
             const SizedBox(height: 12),
           ],
         ),
@@ -172,72 +237,60 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  static void _aboutSheet(BuildContext context) {
+  static void _aboutDialog(BuildContext context, AppPalette p, dynamic t) {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
-        title: const Text(
-          'About Daybook',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-        ),
-        content: const Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Version 1.0.0', style: TextStyle(fontSize: 13)),
-            SizedBox(height: 8),
-            Text(
-              'Learn languages, track your day, and connect with friends.',
-              style: TextStyle(fontSize: 12.5, color: slate),
-            ),
-          ],
+        backgroundColor: p.surface,
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        title: Text(t.t('settings.about'),
+            style: const TextStyle(
+                fontSize: 17, fontWeight: FontWeight.w700)),
+        content: Text(
+          t.t('settings.aboutBody'),
+          style: TextStyle(fontSize: 13, color: p.slate, height: 1.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            style: TextButton.styleFrom(foregroundColor: primary),
-            child: const Text('Close'),
+            child: Text(t.t('common.close')),
           ),
         ],
       ),
     );
   }
 
-  static void _signOut(BuildContext context) {
+  static void _signOut(BuildContext context, dynamic t) {
+    final p = AppPalette.of(context);
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
-        title: const Text(
-          'Sign out?',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-        ),
-        content: const Text(
-          'You will need to log in again to use Daybook.',
-          style: TextStyle(fontSize: 13),
-        ),
+        backgroundColor: p.surface,
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        title: Text(t.t('settings.signOutConfirm'),
+            style: const TextStyle(
+                fontSize: 17, fontWeight: FontWeight.w700)),
+        content: Text(t.t('settings.signOutBody'),
+            style: const TextStyle(fontSize: 13)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(t.t('common.cancel')),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(
+                backgroundColor: AppColors.rose),
             onPressed: () {
               Navigator.pop(ctx);
-              // TODO: wire to AuthProvider.logout() once ready
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Sign out — coming soon')),
-              );
+              try {
+                context.read<AuthProvider>().logout();
+              } catch (_) {}
+              Navigator.of(context)
+                  .pushNamedAndRemoveUntil('/login', (r) => false);
             },
-            child: const Text('Sign out'),
+            child: Text(t.t('auth.logout')),
           ),
         ],
       ),
@@ -245,77 +298,61 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
-// ══════════════════════════════════════════════════════════════════════════
-
-class _HairLine extends StatelessWidget {
-  const _HairLine();
-  @override
-  Widget build(BuildContext context) =>
-      Container(height: 1, color: SettingsScreen.line);
-}
-
-class _SectionDivider extends StatelessWidget {
-  const _SectionDivider();
-  @override
-  Widget build(BuildContext context) => const SizedBox(height: 8);
-}
+// ── Row widgets ──
 
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({required this.label});
   final String label;
-
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
       child: Text(
-        label,
-        style: const TextStyle(
+        label.toUpperCase(),
+        style: TextStyle(
           fontSize: 10.5,
           letterSpacing: 1.4,
-          fontWeight: FontWeight.w600,
-          color: SettingsScreen.slate,
+          fontWeight: FontWeight.w700,
+          color: p.slate,
         ),
       ),
     );
   }
 }
 
-class _SettingTile extends StatelessWidget {
-  const _SettingTile({
+class _Tile extends StatelessWidget {
+  const _Tile({
     required this.icon,
     required this.label,
     required this.sub,
+    required this.palette,
     required this.onTap,
     this.danger = false,
   });
   final IconData icon;
   final String label;
   final String sub;
-  final void Function(BuildContext) onTap;
+  final AppPalette palette;
+  final VoidCallback onTap;
   final bool danger;
 
   @override
   Widget build(BuildContext context) {
-    const surface = SettingsScreen.surface;
-    const line = SettingsScreen.line;
-    const ink = SettingsScreen.ink;
-    const slate = SettingsScreen.slate;
-    const primaryBg = SettingsScreen.primaryBg;
-    const primary = SettingsScreen.primary;
-
-    final fg = danger ? Colors.red : ink;
+    final p = palette;
+    final accent = danger ? AppColors.rose : p.primary;
+    final bg = danger
+        ? AppColors.rose.withValues(alpha: 0.1)
+        : p.primary.withValues(alpha: 0.1);
 
     return Material(
-      color: surface,
+      color: p.surface,
       child: InkWell(
-        onTap: () => onTap(context),
+        onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          decoration: const BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: line, width: 1),
-            ),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: p.line)),
           ),
           child: Row(
             children: [
@@ -323,15 +360,11 @@ class _SettingTile extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: danger ? const Color(0xFFFEF2F2) : primaryBg,
+                  color: bg,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 alignment: Alignment.center,
-                child: Icon(
-                  icon,
-                  size: 18,
-                  color: danger ? Colors.red : primary,
-                ),
+                child: Icon(icon, size: 18, color: accent),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -343,28 +376,86 @@ class _SettingTile extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: fg,
+                        color: danger ? AppColors.rose : p.ink,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       sub,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: slate,
-                      ),
+                      style: TextStyle(fontSize: 12, color: p.slate),
                     ),
                   ],
                 ),
               ),
-              Icon(
-                Icons.chevron_right,
-                size: 20,
-                color: danger ? Colors.red.withValues(alpha: 0.5) : slate,
-              ),
+              Icon(Icons.chevron_right, size: 20, color: p.slate),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _SwitchTile extends StatelessWidget {
+  const _SwitchTile({
+    required this.icon,
+    required this.label,
+    required this.sub,
+    required this.value,
+    required this.palette,
+    required this.onChanged,
+  });
+  final IconData icon;
+  final String label;
+  final String sub;
+  final bool value;
+  final AppPalette palette;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = palette;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      decoration: BoxDecoration(
+        color: p.surface,
+        border: Border(bottom: BorderSide(color: p.line)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: p.primary.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            alignment: Alignment.center,
+            child: Icon(icon, size: 18, color: p.primary),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: p.ink,
+                    )),
+                const SizedBox(height: 2),
+                Text(sub,
+                    style: TextStyle(fontSize: 12, color: p.slate)),
+              ],
+            ),
+          ),
+          Switch(
+            value: value,
+            onChanged: onChanged,
+            activeThumbColor: p.primary,
+          ),
+        ],
       ),
     );
   }
