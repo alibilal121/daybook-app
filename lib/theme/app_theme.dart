@@ -7,14 +7,14 @@ import 'package:flutter/material.dart';
 // ── Duolingo / Daybook palette ───────────────────────────
 class AppColors {
   // Primary green (Duolingo)
-  static const green = Color(0xFF58CC02);
-  static const greenDark = Color(0xFF46A302);
+  static const green = Color(0xFF2B6E63);  // Daybook pine
+  static const greenDark = Color(0xFF1F544B);
 
   // Sky blue (primary action)
-  static const sky = Color(0xFF1CB0F6);
-  static const skyDark = Color(0xFF1899D6);
-  static const skyLight = Color(0xFFDDF4FF);
-  static const skyBorder = Color(0xFF84D8FF);
+  static const sky = Color(0xFF3E9AD8);
+  static const skyDark = Color(0xFF2F7BB0);
+  static const skyLight = Color(0xFFDCEBF7);
+  static const skyBorder = Color(0xFF9CC8E5);
 
   // Rose (danger)
   static const rose = Color(0xFFFF4B4B);
@@ -23,16 +23,16 @@ class AppColors {
   static const roseBorder = Color(0xFFFFB3B3);
 
   // Amber (XP / streak)
-  static const amber = Color(0xFFFFC800);
+  static const amber = Color(0xFFC68014);
   static const orange = Color(0xFFFF9600);
 
   // Indigo (super)
-  static const indigo = Color(0xFF7B61FF);
-  static const indigoDark = Color(0xFF6348E6);
+  static const indigo = Color(0xFF6A4CE8);
+  static const indigoDark = Color(0xFF5440C9);
 
   // Neutrals
   static const neutral = Color(0xFFAFAFAF);
-  static const neutral200 = Color(0xFFE5E5E5);
+  static const neutral200 = Color(0xFFDDE4DF);
   static const neutral300 = Color(0xFFD4D4D4);
   static const neutral400 = Color(0xFFA3A3A3);
   static const neutral500 = Color(0xFF737373);
@@ -42,18 +42,45 @@ class AppColors {
 
   // Surfaces
   static const snow = Color(0xFFFFFFFF);
-  static const paper = Color(0xFFF7F7F7);
-  static const eel = Color(0xFF4B4B4B);
+  static const paper = Color(0xFFF1F4F0);
+  static const eel = Color(0xFF10201C);
 
   // Semantic (per legacy Daybook theme)
   static const pine = Color(0xFF2B6E63);
-  static const violet = Color(0xFF6C5CE7);
+  static const violet = Color(0xFF6A4CE8);
 
   // Track accents
   static const trackLearn = violet;
   static const trackWork = pine;
   static const trackHealth = sky;
   static const trackMove = orange;
+}
+
+// ── Daybook native tokens (from web index.css) ─────────
+class DaybookColors {
+  static const paper   = Color(0xFFF1F4F0);
+  static const surface = Color(0xFFFFFFFF);
+  static const raised  = Color(0xFFF4F7F3);
+  static const ink     = Color(0xFF10201C);
+  static const slate   = Color(0xFF5F7069);
+  static const mute    = Color(0xFF7A8B84);
+  static const line    = Color(0xFFDDE4DF);
+  static const pine    = Color(0xFF2B6E63);
+  static const sky     = Color(0xFF3E9AD8);
+  static const amber   = Color(0xFFC68014);
+  static const violet  = Color(0xFF6A4CE8);
+
+  static const darkPaper   = Color(0xFF0C1311);
+  static const darkSurface = Color(0xFF141C19);
+  static const darkRaised  = Color(0xFF1C2622);
+  static const darkInk     = Color(0xFFE8EFEA);
+  static const darkSlate   = Color(0xFF91A39B);
+  static const darkMute    = Color(0xFF71857D);
+  static const darkLine    = Color(0xFF22302B);
+  static const darkPine    = Color(0xFF52C2A8);
+  static const darkSky     = Color(0xFF6DB6EA);
+  static const darkAmber   = Color(0xFFF0B760);
+  static const darkViolet  = Color(0xFFA48FFF);
 }
 
 // ── The palette (adapts to dark mode) ────────────────────
@@ -84,11 +111,11 @@ class AppPalette {
 
   static const light = AppPalette(
     isDark: false,
-    paper: Color(0xFFF7F7F7),
+    paper: Color(0xFFF1F4F0),
     surface: Color(0xFFFFFFFF),
-    ink: Color(0xFF3C3C3C),
-    slate: Color(0xFF777777),
-    line: Color(0xFFE5E5E5),
+    ink: Color(0xFF10201C),
+    slate: Color(0xFF5F7069),
+    line: Color(0xFFDDE4DF),
     primary: AppColors.green,
     onPrimary: Colors.white,
     danger: AppColors.rose,
@@ -96,12 +123,12 @@ class AppPalette {
 
   static const dark = AppPalette(
     isDark: true,
-    paper: Color(0xFF131F22),
-    surface: Color(0xFF1C2B2F),
-    ink: Color(0xFFF1F7F7),
-    slate: Color(0xFF8FA39C),
-    line: Color(0xFF2C3E42),
-    primary: Color(0xFF6FDE1F),
+    paper: Color(0xFF0C1311),
+    surface: Color(0xFF141C19),
+    ink: Color(0xFFE8EFEA),
+    slate: Color(0xFF91A39B),
+    line: Color(0xFF22302B),
+    primary: Color(0xFF52C2A8),
     onPrimary: Color(0xFF0F1A1C),
     danger: Color(0xFFFF7B7B),
   );
