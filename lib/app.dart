@@ -80,6 +80,7 @@ import 'screens/practice/roleplay_chat_screen.dart';
 import 'screens/practice/roleplay_summary_screen.dart';
 import 'theme/app_theme.dart';
 import 'features/adventure/screens/adventure_webview_screen.dart';
+import 'features/adventure/world/adventure_world_screen.dart';
 import 'features/adventure/screens/avatar_select_screen.dart';
 import 'features/adventure/screens/avatar_customize_screen.dart';
 import 'features/adventure/screens/inventory_screen.dart';
@@ -231,6 +232,8 @@ class DaybookApp extends StatelessWidget {
               case '/school/review':
                 return MaterialPageRoute(builder: (_) => const ReviewScreen());
                             case '/adventure':
+                return MaterialPageRoute(builder: (_) => const AdventureWorldScreen());
+              case '/adventure/webview':
                 return MaterialPageRoute(builder: (_) => const AdventureWebViewScreen());
               case '/adventure/select':
                 return MaterialPageRoute(builder: (_) => const AvatarSelectScreen());
