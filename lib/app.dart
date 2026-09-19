@@ -81,6 +81,7 @@ import 'screens/practice/roleplay_summary_screen.dart';
 import 'theme/app_theme.dart';
 import 'features/adventure/screens/adventure_webview_screen.dart';
 import 'features/adventure/world/adventure_world_screen.dart';
+import 'features/adventure/world/choose_stage_screen.dart';
 import 'features/adventure/screens/avatar_select_screen.dart';
 import 'features/adventure/screens/avatar_customize_screen.dart';
 import 'features/adventure/screens/inventory_screen.dart';
@@ -231,7 +232,17 @@ class DaybookApp extends StatelessWidget {
                 return MaterialPageRoute(builder: (_) => const MasteryScreen());
               case '/school/review':
                 return MaterialPageRoute(builder: (_) => const ReviewScreen());
-                            case '/adventure':
+                            case '/adventure/choose':
+                final args = settings.arguments as Map<String, dynamic>?;
+                return MaterialPageRoute(
+                  builder: (_) => ChooseStageScreen(
+                    baseCode: (args?['baseCode'] ?? 'boy').toString(),
+                    locations: (args?['locations'] as List?)?.cast<ChooseBook>() ?? const [],
+                    onComplete: args?['onComplete'] as void Function(String)?,
+                    onCancel: args?['onCancel'] as void Function()?,
+                  ),
+                );
+              case '/adventure':
                 return MaterialPageRoute(builder: (_) => const AdventureWorldScreen());
               case '/adventure/webview':
                 return MaterialPageRoute(builder: (_) => const AdventureWebViewScreen());
