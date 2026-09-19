@@ -31,6 +31,28 @@ class SchoolApi {
     return Map<String, dynamic>.from(r.data as Map);
   }
 
+
+  Future<Map<String, dynamic>> saveBlockAnswer(
+    String lessonId,
+    String blockId, {
+    required bool isCorrect,
+    required Map<String, dynamic> answerJson,
+  }) async {
+    final r = await api.post(
+      '/school/lessons/$lessonId/blocks/$blockId/answer',
+      data: {'is_correct': isCorrect, 'answer_json': answerJson},
+    );
+    return Map<String, dynamic>.from(r.data as Map);
+  }
+
+  Future<List<Map<String, dynamic>>> getBlockAnswers(String lessonId) async {
+    try {
+      final r = await api.get('/school/lessons/$lessonId/block-answers');
+      if (r.data is List) return List<Map<String, dynamic>>.from(r.data as List);
+    } catch (_) {}
+    return const [];
+  }
+
   Future<Map<String, dynamic>> finishLesson(String lessonId) async {
     final r = await api.post('/school/lessons/$lessonId/finish');
     return Map<String, dynamic>.from(r.data as Map);

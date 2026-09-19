@@ -73,6 +73,23 @@ class SchoolProvider extends ChangeNotifier {
   }
 
   Future<Map<String, dynamic>> finishLesson(String lessonId) => _api.finishLesson(lessonId);
+
+  Future<void> saveBlockAnswer(
+    String lessonId,
+    String blockId, {
+    required bool isCorrect,
+    required Map<String, dynamic> answerJson,
+  }) =>
+      _api.saveBlockAnswer(
+        lessonId,
+        blockId,
+        isCorrect: isCorrect,
+        answerJson: answerJson,
+      );
+
+  Future<List<Map<String, dynamic>>> getBlockAnswers(String lessonId) =>
+      _api.getBlockAnswers(lessonId);
+
   Future<List<Map<String, dynamic>>> listAssessments(String gradeId, String lang) => _api.listAssessments(gradeId, lang);
   Future<Map<String, dynamic>> startAssessment(String assessmentId) => _api.startAssessment(assessmentId);
   Future<Map<String, dynamic>> getAttempt(String attemptId, String lang) => _api.getAttempt(attemptId, lang);

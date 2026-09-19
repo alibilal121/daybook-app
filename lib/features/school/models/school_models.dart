@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 /// All School-track models in one file for easy navigation.
 /// Every model has a fromJson that is null-safe.
 
@@ -95,21 +97,54 @@ class SchoolItem {
   );
 }
 
+class SchoolBlock {
+  final String id;
+  final String type;
+  final Map<String, dynamic> props;
+  SchoolBlock({required this.id, required this.type, required this.props});
+  factory SchoolBlock.fromJson(Map<String, dynamic> j) => SchoolBlock(
+    id: j['id']?.toString() ?? '',
+    type: j['type']?.toString() ?? '',
+    props: Map<String, dynamic>.from((j['props'] as Map?) ?? {}),
+  );
+}
+
 class SchoolLessonDetail {
   final String id;
   final String title;
   final String? summary;
   final bool notPublished;
   final List<SchoolItem> items;
+  final List<SchoolBlock> blocks;
   SchoolLessonDetail({required this.id, required this.title, this.summary,
-                     required this.notPublished, required this.items});
-  factory SchoolLessonDetail.fromJson(Map<String, dynamic> j) => SchoolLessonDetail(
-    id: j['id'] as String,
-    title: j['title'] as String? ?? '',
-    summary: j['summary'] as String?,
-    notPublished: j['not_published'] == true,
-    items: ((j['items'] as List?) ?? []).map((x) => SchoolItem.fromJson(x as Map<String, dynamic>)).toList(),
-  );
+                     required this.notPublished, required this.items,
+                     required this.blocks});
+  bool get hasBlocks => blocks.isNotEmpty;
+  factory SchoolLessonDetail.fromJson(Map<String, dynamic> j) {
+    dynamic raw = j['content_json_published'];
+    Map<String, dynamic>? content;
+    if (raw is String && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) content = Map<String, dynamic>.from(decoded);
+      } catch (_) {}
+    } else if (raw is Map) {
+      content = Map<String, dynamic>.from(raw);
+    }
+    final blocks = ((content?['blocks'] as List?) ?? [])
+        .map((x) => SchoolBlock.fromJson(x as Map<String, dynamic>))
+        .toList();
+    return SchoolLessonDetail(
+      id: j['id'] as String,
+      title: j['title'] as String? ?? '',
+      summary: j['summary'] as String?,
+      notPublished: j['not_published'] == true,
+      items: ((j['items'] as List?) ?? [])
+          .map((x) => SchoolItem.fromJson(x as Map<String, dynamic>))
+          .toList(),
+      blocks: blocks,
+    );
+  }
 }
 
 class SchoolMastery {
