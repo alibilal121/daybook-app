@@ -84,6 +84,18 @@ import 'features/adventure/screens/avatar_customize_screen.dart';
 import 'features/adventure/screens/inventory_screen.dart';
 import 'features/adventure/screens/quests_screen.dart';
 import 'features/adventure/screens/passport_screen.dart';
+import 'screens/learning/course_detail_screen.dart';
+import 'features/school/screens/study_level_sheet.dart';
+import 'screens/marketplace/marketplace_home_screen.dart';
+import 'screens/marketplace/book_detail_screen.dart';
+import 'screens/marketplace/library_screen.dart';
+import 'screens/marketplace/wishlist_screen.dart';
+import 'screens/marketplace/categories_screen.dart';
+import 'screens/marketplace/teachers_screen.dart';
+import 'screens/marketplace/teacher_profile_screen.dart';
+import 'screens/marketplace/bundles_screen.dart';
+import 'screens/marketplace/bundle_detail_screen.dart';
+
 
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -145,22 +157,6 @@ class DaybookApp extends StatelessWidget {
                     WidgetsBinding.instance.addPostFrameCallback((_) {
                       try {
                         final push = context.read<PushProvider>();
-                        try {
-                          context.read<dynamic>() as dynamic;
-                        } catch (_) {}
-                        try {
-                          final chatProv = context.read<dynamic>();
-                          // ignore: avoid_dynamic_calls
-                          (chatProv as dynamic).init();
-                        } catch (_) {}
-                        try {
-                          context.read<dynamic>() as dynamic;
-                        } catch (_) {}
-                        try {
-                          final chatProv = context.read<dynamic>();
-                          // ignore: avoid_dynamic_calls
-                          (chatProv as dynamic).init();
-                        } catch (_) {}
                         if (!push.registered && !push.loading) {
                           push.registerDevice();
                         }
@@ -482,6 +478,56 @@ class DaybookApp extends StatelessWidget {
                     builder: (_) => const Security2FAScreen());
               case '/profile':
                 return MaterialPageRoute(builder: (_) => const ProfileScreen());
+              case '/learn/course':
+                final args = settings.arguments as Map<String, dynamic>;
+                return MaterialPageRoute(
+                  builder: (_) => CourseDetailScreen(
+                    courseId: args['courseId'].toString(),
+                  ),
+                );
+              case '/school/study-level':
+                return MaterialPageRoute(
+                  builder: (_) => const StudyLevelSheet(),
+                );
+              case '/marketplace/books':
+                return MaterialPageRoute(
+                    builder: (_) => const MarketplaceHomeScreen());
+              case '/marketplace/book':
+                final args = settings.arguments as Map<String, dynamic>;
+                return MaterialPageRoute(
+                  builder: (_) => BookDetailScreen(
+                    bookId: args['bookId'].toString(),
+                  ),
+                );
+              case '/marketplace/library':
+                return MaterialPageRoute(
+                    builder: (_) => const LibraryScreen());
+              case '/marketplace/wishlist':
+                return MaterialPageRoute(
+                    builder: (_) => const WishlistScreen());
+              case '/marketplace/categories':
+                return MaterialPageRoute(
+                    builder: (_) => const CategoriesScreen());
+              case '/marketplace/teachers':
+                return MaterialPageRoute(
+                    builder: (_) => const TeachersScreen());
+              case '/marketplace/teacher':
+                final args = settings.arguments as Map<String, dynamic>;
+                return MaterialPageRoute(
+                  builder: (_) => TeacherProfileScreen(
+                    teacherId: args['teacherId'].toString(),
+                  ),
+                );
+              case '/marketplace/bundles':
+                return MaterialPageRoute(
+                    builder: (_) => const BundlesScreen());
+              case '/marketplace/bundle':
+                final args = settings.arguments as Map<String, dynamic>;
+                return MaterialPageRoute(
+                  builder: (_) => BundleDetailScreen(
+                    bundleId: args['bundleId'].toString(),
+                  ),
+                );
               default:
                 return null;
             }

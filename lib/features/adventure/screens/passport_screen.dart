@@ -56,10 +56,10 @@ class _PassportScreenState extends State<PassportScreen> {
                   return Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: isUnlocked ? const Color(0xFFFEF3C7) : const Color(0xFFF9FAFB),
+                      color: isUnlocked ? const Color(0xFFF5E5C5) : const Color(0xFFF1F4F0),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: isUnlocked ? const Color(0xFFFBBF24) : const Color(0xFFE4E4E7),
+                        color: isUnlocked ? const Color(0xFFC68014) : const Color(0xFFDDE4DF),
                         width: 2,
                       ),
                     ),

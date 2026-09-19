@@ -94,10 +94,10 @@ class _QuestsScreenState extends State<QuestsScreen> {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: complete ? const Color(0xFFFEF3C7) : Colors.white,
+          color: complete ? const Color(0xFFF5E5C5) : Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: complete ? const Color(0xFFFBBF24) : const Color(0xFFE4E4E7),
+            color: complete ? const Color(0xFFC68014) : const Color(0xFFDDE4DF),
             width: 2,
           ),
         ),
@@ -117,7 +117,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
                     height: 34,
                     child: ElevatedButton(
                       onPressed: () => _claim(q['id']),
-                      style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFF59E0B)),
+                      style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFC68014)),
                       child: const Text('Claim',
                           style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
                     ),
@@ -130,9 +130,9 @@ class _QuestsScreenState extends State<QuestsScreen> {
               child: LinearProgressIndicator(
                 value: pct.toDouble(),
                 minHeight: 8,
-                backgroundColor: const Color(0xFFE4E4E7),
+                backgroundColor: const Color(0xFFDDE4DF),
                 valueColor: AlwaysStoppedAnimation(
-                  complete ? const Color(0xFFF59E0B) : const Color(0xFF10B981),
+                  complete ? const Color(0xFFC68014) : const Color(0xFF2B6E63),
                 ),
               ),
             ),

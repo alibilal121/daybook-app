@@ -162,13 +162,13 @@ class _AvatarCustomizeScreenState extends State<AvatarCustomizeScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
+                  color: const Color(0xFFE2ECF5),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Text('💎 $_gems',
                     style: const TextStyle(
                       fontWeight: FontWeight.w900,
-                      color: Color(0xFF1D4ED8),
+                      color: Color(0xFF2F7BB0),
                       fontSize: 14,
                     )),
               ),
@@ -184,7 +184,7 @@ class _AvatarCustomizeScreenState extends State<AvatarCustomizeScreen> {
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFFFEF3C7), Color(0xFFFED7AA)],
+                colors: [Color(0xFFF5E5C5), Color(0xFFF0D7A8)],
               ),
               borderRadius: BorderRadius.circular(24),
             ),
@@ -200,14 +200,14 @@ class _AvatarCustomizeScreenState extends State<AvatarCustomizeScreen> {
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 14,
-                    color: Color(0xFF78350F),
+                    color: Color(0xFF6B4A1A),
                   ),
                 ),
                 if (equippedSummary.isNotEmpty) ...[
                   const SizedBox(height: 6),
                   Text(
                     equippedSummary,
-                    style: const TextStyle(fontSize: 11, color: Color(0xFF92400E)),
+                    style: const TextStyle(fontSize: 11, color: Color(0xFF7A5A28)),
                     textAlign: TextAlign.center,
                   ),
                 ],
@@ -227,9 +227,9 @@ class _AvatarCustomizeScreenState extends State<AvatarCustomizeScreen> {
                   child: ElevatedButton(
                     onPressed: () => setState(() => _tab = e.key),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: active ? const Color(0xFF059669) : Colors.white,
+                      backgroundColor: active ? const Color(0xFF1F544B) : Colors.white,
                       foregroundColor: active ? Colors.white : Colors.black87,
-                      side: BorderSide(color: active ? const Color(0xFF059669) : const Color(0xFFE4E4E7), width: 2),
+                      side: BorderSide(color: active ? const Color(0xFF1F544B) : const Color(0xFFDDE4DF), width: 2),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                     child: Text(e.value, style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -261,9 +261,9 @@ class _AvatarCustomizeScreenState extends State<AvatarCustomizeScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: active ? const Color(0xFFECFDF5) : Colors.white,
+                      color: active ? const Color(0xFFDCEBE5) : Colors.white,
                       border: Border.all(
-                        color: active ? const Color(0xFF10B981) : const Color(0xFFE4E4E7),
+                        color: active ? const Color(0xFF2B6E63) : const Color(0xFFDDE4DF),
                         width: 2,
                       ),
                       borderRadius: BorderRadius.circular(14),
@@ -292,9 +292,9 @@ class _AvatarCustomizeScreenState extends State<AvatarCustomizeScreen> {
               return Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: isEquipped ? const Color(0xFFECFDF5) : Colors.white,
+                  color: isEquipped ? const Color(0xFFDCEBE5) : Colors.white,
                   border: Border.all(
-                    color: isEquipped ? const Color(0xFF10B981) : const Color(0xFFE4E4E7),
+                    color: isEquipped ? const Color(0xFF2B6E63) : const Color(0xFFDDE4DF),
                     width: 2,
                   ),
                   borderRadius: BorderRadius.circular(14),
@@ -325,7 +325,7 @@ class _AvatarCustomizeScreenState extends State<AvatarCustomizeScreen> {
                           onPressed: _saving ? null : () => _equip(_tab, c['id']),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: isEquipped
-                                ? const Color(0xFF059669)
+                                ? const Color(0xFF1F544B)
                                 : const Color(0xFFF4F4F5),
                             foregroundColor: isEquipped ? Colors.white : Colors.black87,
                             padding: EdgeInsets.zero,

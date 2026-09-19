@@ -74,10 +74,10 @@ class _AvatarSelectScreenState extends State<AvatarSelectScreen> {
                     borderRadius: BorderRadius.circular(24),
                     child: Container(
                       decoration: BoxDecoration(
-                        color: isSelected ? const Color(0xFFECFDF5) : Colors.white,
+                        color: isSelected ? const Color(0xFFDCEBE5) : Colors.white,
                         borderRadius: BorderRadius.circular(24),
                         border: Border.all(
-                          color: isSelected ? const Color(0xFF10B981) : const Color(0xFFE4E4E7),
+                          color: isSelected ? const Color(0xFF2B6E63) : const Color(0xFFDDE4DF),
                           width: 3,
                         ),
                       ),
@@ -97,7 +97,7 @@ class _AvatarSelectScreenState extends State<AvatarSelectScreen> {
                             const Padding(
                               padding: EdgeInsets.only(top: 8),
                               child: Text('✓ Selected',
-                                  style: TextStyle(color: Color(0xFF059669), fontWeight: FontWeight.bold)),
+                                  style: TextStyle(color: Color(0xFF1F544B), fontWeight: FontWeight.bold)),
                             ),
                         ],
                       ),
@@ -113,7 +113,7 @@ class _AvatarSelectScreenState extends State<AvatarSelectScreen> {
               child: ElevatedButton(
                 onPressed: (_selected == null || _saving) ? null : _confirm,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF059669),
+                  backgroundColor: const Color(0xFF1F544B),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 ),
                 child: Text(
