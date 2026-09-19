@@ -1,0 +1,690 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/audio/sound_service.dart';
+import '../../core/api/api_client.dart';
+import '../../models/exercise.dart';
+import '../../providers/learning_provider.dart';
+import '../../providers/practice_provider.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/common/duo_button.dart';
+import '../../widgets/lesson/challenge.dart';
+import '../../widgets/lesson/lesson_footer.dart';
+import '../../widgets/lesson/lesson_header.dart';
+import '../../widgets/lesson/question_bubble.dart';
+import '../../widgets/lesson/slow_audio_button.dart';
+import '../../widgets/lesson/word_bank.dart';
+import '../../widgets/lesson/out_of_hearts_screen.dart';
+import 'exercises/fill_blank.dart';
+import 'exercises/listening.dart';
+import 'exercises/matching.dart';
+import 'exercises/true_false.dart';
+
+/// Exercise runner — matches React pages/learning/Lesson.jsx flow.
+class ExerciseScreen extends StatefulWidget {
+  final String lessonId;
+  final String? lessonTitle;
+  final String? unitTitle;
+  final bool legendary;
+
+  const ExerciseScreen({
+    super.key,
+    required this.lessonId,
+    this.lessonTitle,
+    this.unitTitle,
+    this.legendary = false,
+  });
+
+  @override
+  State<ExerciseScreen> createState() => _ExerciseScreenState();
+}
+
+class _ExerciseScreenState extends State<ExerciseScreen> {
+  List<Exercise> _exercises = [];
+  int _index = 0;
+  int _correct = 0;
+  int _combo = 0;
+  int _bestCombo = 0;
+  int _hearts = 5;
+  int _heartsMax = 5;
+  String? _selected;
+  List<int> _wordBankAnswer = [];
+  bool? _lastCorrect;
+  bool _loading = true;
+  bool _submitting = false;
+  bool _error = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  Future<void> _load() async {
+    try {
+      final lp = context.read<LearningProvider>();
+      await lp.loadProgress();
+      if (!mounted) return;
+
+      final list = await lp.loadExercises(widget.lessonId, force: true);
+
+      // Fetch full hearts state (current + max + refill rules) from backend.
+      int heartsMax = 5;
+      int heartsNow = lp.progress?.hearts ?? 5;
+      if (!mounted) return;
+      try {
+        final api = context.read<ApiClient>();
+        final r = await api.get('/learning/progress/hearts');
+        final d = r.data is Map
+            ? Map<String, dynamic>.from(r.data as Map)
+            : <String, dynamic>{};
+        heartsMax = (d['hearts_max'] as num?)?.toInt() ?? heartsMax;
+        heartsNow = (d['hearts'] as num?)?.toInt() ?? heartsNow;
+        // ignore: avoid_print
+        print('>>> [exercise] hearts RAW: $d');
+      } catch (e) {
+        debugPrint('exercise hearts fetch failed: $e');
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _exercises = list;
+        _loading = false;
+        _error = list.isEmpty;
+        _hearts = heartsNow;
+        _heartsMax = heartsMax;
+      });
+    } catch (e) {
+      debugPrint('exercise load error: $e');
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _error = true;
+        });
+      }
+    }
+  }
+
+  // ── Submit answer ─────────────────────────────────────────────────────
+  Future<void> _submit() async {
+    final ex = _exercises[_index];
+    final isWordOrder = ex.type.toLowerCase() == 'word-order';
+
+    if (isWordOrder) {
+      if (_wordBankAnswer.isEmpty || _submitting) return;
+    } else {
+      if (_selected == null || _submitting) return;
+    }
+
+    setState(() => _submitting = true);
+
+    // Build the string to submit
+    final String answer;
+    if (isWordOrder) {
+      answer = _wordBankAnswer.map((i) => ex.options![i]).join();
+    } else {
+      answer = _selected!;
+    }
+
+    final lp = context.read<LearningProvider>();
+    final res = await lp.submitAnswer(ex.id, answer);
+    if (!mounted) return;
+
+    final correct = res?['correct'] == true;
+
+    setState(() {
+      _lastCorrect = correct;
+      if (correct) {
+        _correct++;
+        _combo++;
+        if (_combo > _bestCombo) _bestCombo = _combo;
+      } else {
+        _combo = 0;
+        if (!widget.legendary) {
+          _hearts = (_hearts - 1).clamp(0, _heartsMax);
+        }
+      }
+      _submitting = false;
+    });
+
+    if (correct) {
+      sfx('correct');
+      if (_combo >= 3) {
+        await Future.delayed(const Duration(milliseconds: 180));
+        sfx('combo');
+      }
+    } else {
+      sfx('wrong');
+      if (_hearts <= 0) {
+        await Future.delayed(const Duration(milliseconds: 200));
+        sfx('heart_lost');
+      }
+    }
+  }
+
+  // ── Footer tap — Check / Continue / Got it ────────────────────────────
+  Future<void> _onFooterTap() async {
+    if (_lastCorrect == null) {
+      await _submit();
+      return;
+    }
+
+    if (_lastCorrect == true) {
+      // Advance
+      if (_hearts <= 0) {
+        _showOutOfHeartsDialog();
+        return;
+      }
+      if (_index < _exercises.length - 1) {
+        setState(() {
+          _index++;
+          _selected = null;
+          _wordBankAnswer = [];
+          _lastCorrect = null;
+        });
+      } else {
+        await _finish();
+      }
+      return;
+    }
+
+    // Wrong — reset for retry (unless out of hearts)
+    if (_hearts <= 0) {
+      _showOutOfHeartsDialog();
+      return;
+    }
+    setState(() {
+      _selected = null;
+      _wordBankAnswer = [];
+      _lastCorrect = null;
+    });
+  }
+
+  Future<void> _showOutOfHeartsDialog() async {
+    // ── Fetch the admin-configured rules from the backend ──
+    int heartsMax = 5;
+    int refillMinutes = 0;
+    int refillAmount = 1;
+    int refillCostXp = 0;
+    DateTime? nextRefillAt;
+
+    try {
+      final api = context.read<ApiClient>();
+      final r = await api.get('/learning/progress/hearts');
+      final d = r.data is Map
+          ? Map<String, dynamic>.from(r.data as Map)
+          : <String, dynamic>{};
+      heartsMax = (d['hearts_max'] as num?)?.toInt() ?? 5;
+      if (mounted) setState(() => _heartsMax = heartsMax);
+      refillMinutes = (d['hearts_refill_minutes'] as num?)?.toInt() ?? 0;
+      refillAmount = (d['hearts_refill_amount'] as num?)?.toInt() ?? 1;
+      refillCostXp = (d['hearts_refill_cost_xp'] as num?)?.toInt() ?? 0;
+      final nra = d['nextRefillAt']?.toString();
+      if (nra != null) nextRefillAt = DateTime.tryParse(nra);
+      debugPrint('hearts rules: max=$heartsMax cost=$refillCostXp '
+          'min=$refillMinutes amount=$refillAmount next=$nextRefillAt');
+    } catch (e) {
+      debugPrint('hearts state fetch failed: $e');
+    }
+
+    if (!mounted) return;
+
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => OutOfHeartsScreen(
+          correctCount: _correct,
+          heartsMax: heartsMax,
+          refillCostXp: refillCostXp, // 0 = paid refill hidden (admin rule)
+          refillMinutes: refillMinutes,
+          refillAmount: refillAmount,
+          nextRefillAt: nextRefillAt,
+          onRefill: () async {
+            try {
+              final api = context.read<ApiClient>();
+              final r = await api.post('/learning/progress/hearts/refill');
+              final d = r.data is Map
+                  ? Map<String, dynamic>.from(r.data as Map)
+                  : <String, dynamic>{};
+
+              // Admin disabled instant refill — hearts regen on a timer
+              if (d['disabled'] == true) {
+                _snack(d['message']?.toString() ??
+                    'Hearts refill automatically over time.');
+                return;
+              }
+
+              // Not enough XP for the admin-set cost
+              if (d['insufficientXp'] == true) {
+                _snack(d['message']?.toString() ?? 'Not enough XP to refill.');
+                return;
+              }
+
+              // Success — hearts restored
+              final newHearts = (d['hearts'] as num?)?.toInt() ?? heartsMax;
+              if (!mounted) return;
+              setState(() {
+                _hearts = newHearts;
+                _selected = null;
+                _wordBankAnswer = [];
+                _lastCorrect = null;
+              });
+              Navigator.of(context).pop();
+            } catch (e) {
+              debugPrint('refill error: $e');
+              _snack('Could not refill');
+            }
+          },
+          onQuit: () => Navigator.of(context).pop(),
+        ),
+      ),
+    );
+  }
+
+  void _snack(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  // ── Finish / legendary ────────────────────────────────────────────────
+  Future<void> _finish() async {
+    if (widget.legendary) {
+      await _finishLegendary();
+      return;
+    }
+    sfx('finish');
+    final lp = context.read<LearningProvider>();
+    final result = await lp.completeLesson(widget.lessonId);
+    if (!mounted) return;
+
+    final serverXp = (result?['xpGain'] as num?)?.toInt() ?? 0;
+    final leveledUp = result?['leveledUp'] == true;
+    final levelBefore = (result?['levelBefore'] as num?)?.toInt() ?? 1;
+    final levelAfter = (result?['levelAfter'] as num?)?.toInt() ?? 1;
+    final newAchievements =
+        (result?['newAchievements'] as List?)?.cast<Map<String, dynamic>>() ??
+            [];
+
+    Navigator.pushReplacementNamed(context, '/result', arguments: {
+      'lessonId': widget.lessonId,
+      'xpEarned': serverXp,
+      'correctCount': _correct,
+      'totalCount': _exercises.length,
+      'lessonTitle': widget.lessonTitle ?? 'Lesson',
+      'unitTitle': widget.unitTitle,
+      'bestCombo': _bestCombo,
+      'leveledUp': leveledUp,
+      'levelBefore': levelBefore,
+      'levelAfter': levelAfter,
+      'newAchievements': newAchievements,
+    });
+  }
+
+  Future<void> _finishLegendary() async {
+    final score =
+        _exercises.isEmpty ? 0 : ((_correct / _exercises.length) * 100).round();
+    final passed = score == 100;
+
+    if (passed) {
+      sfx('level_up');
+    } else {
+      sfx('wrong');
+    }
+
+    final pp = context.read<PracticeProvider>();
+    await pp.completeLegendary(widget.lessonId, score);
+    if (!mounted) return;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: Text(passed ? '🏆 Legendary!' : '💔 Not quite'),
+        content: Text(
+          passed
+              ? 'Perfect score! This lesson is now Legendary.'
+              : 'You scored $score%. Legendary requires 100%.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              Navigator.pop(context);
+            },
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Exercise body — routing per type ──────────────────────────────────
+  Widget _buildExerciseBody(Exercise ex) {
+    final type = ex.type.toLowerCase();
+
+    switch (type) {
+      case 'multiple-choice':
+      case 'select':
+      case 'choose':
+        return _challengeFrom(ex);
+
+      case 'listening':
+        return ListeningExercise(
+          exercise: ex,
+          selected: _selected,
+          lastCorrect: _lastCorrect,
+          onSelect: (v) => setState(() => _selected = v),
+        );
+
+      case 'fill-blank':
+        return FillBlankExercise(
+          exercise: ex,
+          onSelect: (v) => setState(() => _selected = v),
+        );
+
+      case 'true-false':
+        return TrueFalseExercise(
+          exercise: ex,
+          selected: _selected,
+          lastCorrect: _lastCorrect,
+          onSelect: (v) => setState(() => _selected = v),
+        );
+
+      case 'matching':
+        return MatchingExercise(
+          exercise: ex,
+          onComplete: (_) {
+            Future.delayed(const Duration(milliseconds: 500), _advance);
+          },
+        );
+
+      case 'word-order':
+        return WordBank(
+          options: ex.options ?? const [],
+          answer: _wordBankAnswer,
+          onChange: (v) => setState(() => _wordBankAnswer = v),
+          status: _lastCorrect,
+          disabled: _lastCorrect != null || _submitting,
+        );
+
+      default:
+        return _challengeFrom(ex);
+    }
+  }
+
+  Challenge _challengeFrom(Exercise ex) {
+    final opts = ex.options ?? const <String>[];
+    final challengeOpts = <ChallengeOption>[];
+    for (var i = 0; i < opts.length; i++) {
+      challengeOpts.add(ChallengeOption(id: '$i', text: opts[i]));
+    }
+
+    // Find selected index by text match
+    String? selId;
+    if (_selected != null) {
+      final idx = opts.indexOf(_selected!);
+      if (idx >= 0) selId = '$idx';
+    }
+
+    return Challenge(
+      options: challengeOpts,
+      selectedId: selId,
+      status: _lastCorrect,
+      onSelect: (id) {
+        final idx = int.tryParse(id);
+        if (idx != null && idx < opts.length) {
+          setState(() => _selected = opts[idx]);
+        }
+      },
+      disabled: _lastCorrect != null || _submitting,
+    );
+  }
+
+  void _advance() {
+    if (!mounted) return;
+    if (_index < _exercises.length - 1) {
+      setState(() {
+        _index++;
+        _selected = null;
+        _wordBankAnswer = [];
+        _lastCorrect = null;
+      });
+    } else {
+      _finish();
+    }
+  }
+
+  // ── Footer disabled logic ─────────────────────────────────────────────
+  bool _footerDisabled(Exercise ex) {
+    if (_submitting) return true;
+    if (_lastCorrect != null) return false;
+
+    final isWordOrder = ex.type.toLowerCase() == 'word-order';
+    if (isWordOrder) return _wordBankAnswer.isEmpty;
+
+    // Matching auto-advances — footer hidden for that type anyway
+    if (ex.type.toLowerCase() == 'matching') return true;
+
+    return _selected == null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
+
+    if (_loading) {
+      return const Scaffold(
+        backgroundColor: Colors.white,
+        body: Center(
+          child: CircularProgressIndicator(color: AppColors.green),
+        ),
+      );
+    }
+
+    if (_error || _exercises.isEmpty) {
+      return Scaffold(
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('📭', style: TextStyle(fontSize: 60)),
+                const SizedBox(height: 16),
+                Text('No exercises yet.', style: AppText.body(p.slate)),
+                const SizedBox(height: 24),
+                DuoButton(
+                  label: 'Go back',
+                  onPressed: () => Navigator.pop(context),
+                  variant: DuoButtonVariant.primary,
+                  size: DuoButtonSize.lg,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final ex = _exercises[_index];
+    final isMatching = ex.type.toLowerCase() == 'matching';
+    final isLast = _index == _exercises.length - 1;
+    final percent =
+        ((_index + (_lastCorrect == true ? 1 : 0)) / _exercises.length) * 100;
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            // ── Header ──
+            LessonHeader(
+              heartsMax: _heartsMax,
+              hearts: _hearts,
+              percentage: percent,
+              onClose: () {
+                showDialog(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: const Text('Quit lesson?'),
+                    content: const Text(
+                      'Your progress in this lesson will be lost.',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        child: const Text('Stay'),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          Navigator.pop(context);
+                        },
+                        child: const Text('Quit'),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+
+            // ── Body ──
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final wide = constraints.maxWidth >= 900;
+                  return SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(
+                      wide ? 40 : 20,
+                      4,
+                      wide ? 40 : 20,
+                      24,
+                    ),
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 720),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // Question bubble (hidden for matching + word order)
+                            if (!isMatching &&
+                                ex.type.toLowerCase() != 'word-order')
+                              QuestionBubble(question: ex.question),
+
+                            // Optional audio (Play / Slow)
+                            if (ex.audioUrl != null && ex.audioUrl!.isNotEmpty)
+                              SlowAudioButton(
+                                onPlay: (rate) async {
+                                  try {
+                                    sfx('tap');
+                                    // TODO: wire to your audio service when ready
+                                    // await AudioService.play(ex.audioUrl!, rate: rate);
+                                  } catch (_) {}
+                                },
+                              ),
+
+                            // Body
+                            _buildExerciseBody(ex),
+
+                            // Wrong answer reveal
+                            if (_lastCorrect == false &&
+                                ex.correctAnswer != null &&
+                                ex.correctAnswer!.isNotEmpty) ...[
+                              const SizedBox(height: 20),
+                              Container(
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: AppColors.rose.withValues(alpha: 0.08),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: AppColors.rose,
+                                    width: 2,
+                                  ),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'CORRECT ANSWER',
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 1.4,
+                                        color: AppColors.rose,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      ex.correctAnswer!,
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.roseDark,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+
+                            // Hint
+                            if (ex.hint != null &&
+                                _lastCorrect == null &&
+                                !widget.legendary) ...[
+                              const SizedBox(height: 20),
+                              Container(
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color:
+                                      AppColors.amber.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color:
+                                        AppColors.amber.withValues(alpha: 0.4),
+                                    width: 2,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Text('💡',
+                                        style: TextStyle(fontSize: 20)),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        ex.hint!,
+                                        style: TextStyle(
+                                          fontSize: 13.5,
+                                          color: p.ink,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+
+                            const SizedBox(height: 16),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+
+            // ── Footer ──
+            if (!isMatching)
+              LessonFooter(
+                onCheck: _onFooterTap,
+                status: _lastCorrect,
+                disabled: _footerDisabled(ex),
+                isLast: isLast,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

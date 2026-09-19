@@ -1,0 +1,194 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../providers/notification_provider.dart';
+
+class NotificationsScreen extends StatefulWidget {
+  const NotificationsScreen({super.key});
+  @override
+  State<NotificationsScreen> createState() => _NotificationsScreenState();
+}
+
+class _NotificationsScreenState extends State<NotificationsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<NotificationProvider>().load();
+    });
+  }
+
+  String _timeAgo(DateTime d) {
+    final diff = DateTime.now().difference(d);
+    if (diff.inMinutes < 1) return 'now';
+    if (diff.inHours < 1) return '${diff.inMinutes}m';
+    if (diff.inDays < 1) return '${diff.inHours}h';
+    if (diff.inDays < 7) return '${diff.inDays}d';
+    return '${d.day}/${d.month}';
+  }
+
+  IconData _categoryIcon(String c) {
+    switch (c) {
+      case 'chat':
+        return Icons.chat_bubble_outline;
+      case 'learning':
+        return Icons.school_outlined;
+      case 'social':
+        return Icons.people_outline;
+      case 'achievement':
+        return Icons.emoji_events_outlined;
+      default:
+        return Icons.settings_outlined;
+    }
+  }
+
+  Color _categoryColor(String c, ColorScheme cs) {
+    switch (c) {
+      case 'chat':
+        return Colors.green;
+      case 'learning':
+        return Colors.blue;
+      case 'social':
+        return Colors.purple;
+      case 'achievement':
+        return Colors.amber.shade700;
+      default:
+        return cs.onSurfaceVariant;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Notifications'),
+        actions: [
+          Consumer<NotificationProvider>(
+            builder: (context, n, _) => n.unreadCount > 0
+                ? TextButton(
+                    onPressed: n.markAllRead,
+                    child: const Text('Mark all'),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
+      ),
+      body: Consumer<NotificationProvider>(
+        builder: (context, n, _) {
+          if (n.loading && n.items.isEmpty) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (n.items.isEmpty) {
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text('No notifications yet'),
+              ),
+            );
+          }
+          return RefreshIndicator(
+            onRefresh: n.load,
+            child: ListView.separated(
+              itemCount: n.items.length,
+              separatorBuilder: (_, __) => const Divider(height: 1),
+              itemBuilder: (context, i) {
+                final item = n.items[i];
+                final isUnread = item.isUnread;
+                return Dismissible(
+                  key: ValueKey(item.id),
+                  direction: DismissDirection.endToStart,
+                  background: Container(
+                    color: Colors.red,
+                    alignment: Alignment.centerRight,
+                    padding: const EdgeInsets.only(right: 20),
+                    child: const Icon(Icons.delete, color: Colors.white),
+                  ),
+                  onDismissed: (_) => n.remove(item.id),
+                  child: ListTile(
+                    leading: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: _categoryColor(item.category, theme.colorScheme)
+                            .withValues(alpha: 0.15),
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: item.icon != null && item.icon!.isNotEmpty
+                          ? Text(item.icon!,
+                              style: const TextStyle(fontSize: 20))
+                          : Icon(_categoryIcon(item.category),
+                              color: _categoryColor(
+                                  item.category, theme.colorScheme),
+                              size: 20),
+                    ),
+                    title: Text(
+                      item.title,
+                      style: TextStyle(
+                        fontWeight:
+                            isUnread ? FontWeight.bold : FontWeight.w500,
+                      ),
+                    ),
+                    subtitle: item.body != null
+                        ? Text(item.body!,
+                            maxLines: 2, overflow: TextOverflow.ellipsis)
+                        : null,
+                    trailing: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(_timeAgo(item.createdAt),
+                            style: const TextStyle(fontSize: 11)),
+                        if (isUnread) ...[
+                          const SizedBox(height: 4),
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.primary,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    tileColor: isUnread
+                        ? theme.colorScheme.primaryContainer
+                            .withValues(alpha: 0.15)
+                        : null,
+                    onTap: () {
+                      if (isUnread) n.markRead(item.id);
+                      // Action routing
+                      final url = item.actionUrl;
+                      if (url != null && url.isNotEmpty) {
+                        _routeByUrl(context, url);
+                      }
+                    },
+                  ),
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _routeByUrl(BuildContext context, String url) {
+    // Strip "/app/" prefix if present
+    var path = url.startsWith('/app') ? url.substring(4) : url;
+    // Chat thread
+    final chatMatch = RegExp(r'^/chat/(\d+)').firstMatch(path);
+    if (chatMatch != null) {
+      final id = int.tryParse(chatMatch.group(1) ?? '');
+      if (id != null) {
+        Navigator.pushNamed(
+          context,
+          '/chat/thread',
+          arguments: {'conversationId': id},
+        );
+      }
+    }
+  }
+}

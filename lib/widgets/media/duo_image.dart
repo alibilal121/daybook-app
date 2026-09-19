@@ -1,0 +1,85 @@
+import 'package:flutter/material.dart';
+
+/// Renders an image from either:
+///   - a network URL (/media/... or https://...)
+///   - a bundled asset
+/// Falls back to a placeholder on error.
+class DuoImage extends StatelessWidget {
+  const DuoImage({
+    super.key,
+    required this.src,
+    this.width,
+    this.height,
+    this.fit = BoxFit.contain,
+    this.radius,
+  });
+  final String? src;
+  final double? width;
+  final double? height;
+  final BoxFit fit;
+  final BorderRadius? radius;
+
+  String? _resolve(String? s) {
+    if (s == null || s.isEmpty) return null;
+    if (s.startsWith('http')) return s;
+    if (s.startsWith('/media/')) {
+      // Backend base URL strips the /api for static files? No — static is on /api/media/...
+      // But our upload returns /media/... and serves at /api/media/...
+      // So we need to prefix with the API base URL.
+      return 'https://realtime.erydu.com/api$s';
+    }
+    return s;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final url = _resolve(src);
+
+    final Widget placeholder = Container(
+      width: width,
+      height: height,
+      color: const Color(0xFFF2F5F1),
+      child: const Center(
+        child: Icon(Icons.image_outlined, color: Color(0xFFA3A3A3), size: 32),
+      ),
+    );
+
+    if (url == null) {
+      return radius != null
+          ? ClipRRect(borderRadius: radius!, child: placeholder)
+          : placeholder;
+    }
+
+    Widget img = Image.network(
+      url,
+      width: width,
+      height: height,
+      fit: fit,
+      loadingBuilder: (context, child, progress) {
+        if (progress == null) return child;
+        return Container(
+          width: width,
+          height: height,
+          color: const Color(0xFFF2F5F1),
+          child: const Center(
+            child: SizedBox(
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Color(0xFF58CC02),
+              ),
+            ),
+          ),
+        );
+      },
+      errorBuilder: (context, error, stack) => placeholder,
+    );
+
+    if (radius != null) {
+      img = ClipRRect(borderRadius: radius!, child: img);
+    }
+
+    return img;
+  }
+}

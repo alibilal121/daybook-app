@@ -1,0 +1,75 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+  errors:
+    invalid_annotation_target: ignore
+    # Treat these as errors in CI
+    missing_required_param: error
+    missing_return: error
+    todo: ignore
+  language:
+    strict-casts: false    # set to true when all models are typed
+    strict-inference: false
+    strict-raw-types: false
+
+linter:
+  rules:
+    # ── Errors ──
+    avoid_print: false    # TODO: replace with logger
+    avoid_empty_else: true
+    avoid_relative_lib_imports: true
+    avoid_types_as_parameter_names: true
+    no_duplicate_case_values: true
+    unrelated_type_equality_checks: true
+    use_build_context_synchronously: true
+    valid_regexps: true
+
+    # ── Style ──
+    always_declare_return_types: false
+    always_use_package_imports: false    # keep relative for same feature
+    annotate_overrides: true
+    avoid_unnecessary_containers: true
+    avoid_unused_constructor_parameters: true
+    camel_case_types: true
+    camel_case_extensions: true
+    constant_identifier_names: true
+    curly_braces_in_flow_control_structures: true
+    directives_ordering: false
+    empty_catches: false
+    library_names: true
+    library_prefixes: true
+    no_leading_underscores_for_local_identifiers: true
+    non_constant_identifier_names: true
+    prefer_const_constructors: false
+    prefer_const_constructors_in_immutables: false
+    prefer_const_declarations: false
+    prefer_const_literals_to_create_immutables: false
+    prefer_final_fields: true
+    prefer_final_locals: true
+    prefer_is_empty: true
+    prefer_is_not_empty: true
+    prefer_single_quotes: false
+    sized_box_for_whitespace: true
+    sort_child_properties_last: true
+    sort_constructors_first: false
+    sort_unnamed_constructors_first: false
+    type_annotate_public_apis: true
+    unawaited_futures: false
+    unnecessary_await_in_return: true
+    unnecessary_brace_in_string_interps: true
+    unnecessary_const: true
+    unnecessary_new: true
+    unnecessary_null_aware_assignments: true
+    unnecessary_null_in_if_null_operators: true
+    unnecessary_this: true
+    use_full_hex_values_for_flutter_colors: true
+    use_function_type_syntax_for_parameters: true
+    use_key_in_widget_constructors: true
+    use_late_for_private_fields_and_variables: true
+    use_named_constants: true
+    use_string_buffers: true
+    use_super_parameters: false
+    use_test_throws_matchers: true

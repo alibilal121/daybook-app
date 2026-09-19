@@ -1,0 +1,147 @@
+/// All School-track models in one file for easy navigation.
+/// Every model has a fromJson that is null-safe.
+
+class SchoolGrade {
+  final String id;
+  final String code;
+  final String name;
+  final int rankOrder;
+  final bool isExamYear;
+  SchoolGrade({required this.id, required this.code, required this.name,
+               required this.rankOrder, required this.isExamYear});
+  factory SchoolGrade.fromJson(Map<String, dynamic> j) => SchoolGrade(
+    id: j['id'] as String,
+    code: j['code'] as String? ?? '',
+    name: j['name'] as String? ?? j['code'] as String? ?? '',
+    rankOrder: (j['rank_order'] as num?)?.toInt() ?? 0,
+    isExamYear: j['is_exam_year'] == 1 || j['is_exam_year'] == true,
+  );
+}
+
+class SchoolSubject {
+  final String id;
+  final String code;
+  final String name;
+  final String? color;
+  final int lessonCount;
+  SchoolSubject({required this.id, required this.code, required this.name,
+                 this.color, this.lessonCount = 0});
+  factory SchoolSubject.fromJson(Map<String, dynamic> j) => SchoolSubject(
+    id: j['id'] as String,
+    code: j['code'] as String? ?? '',
+    name: j['name'] as String? ?? j['code'] as String? ?? '',
+    color: j['color'] as String?,
+    lessonCount: (j['lesson_count'] as num?)?.toInt() ?? 0,
+  );
+}
+
+class SchoolLesson {
+  final String id;
+  final String code;
+  final String title;
+  final int estimatedMinutes;
+  final int itemCount;
+  SchoolLesson({required this.id, required this.code, required this.title,
+                required this.estimatedMinutes, required this.itemCount});
+  factory SchoolLesson.fromJson(Map<String, dynamic> j) => SchoolLesson(
+    id: j['id'] as String,
+    code: j['code'] as String? ?? '',
+    title: j['title'] as String? ?? j['code'] as String? ?? '',
+    estimatedMinutes: (j['estimated_minutes'] as num?)?.toInt() ?? 10,
+    itemCount: (j['item_count'] as num?)?.toInt() ?? 0,
+  );
+}
+
+class SchoolUnit {
+  final String id;
+  final String code;
+  final String title;
+  final List<SchoolLesson> lessons;
+  SchoolUnit({required this.id, required this.code, required this.title, required this.lessons});
+  factory SchoolUnit.fromJson(Map<String, dynamic> j) => SchoolUnit(
+    id: j['id'] as String,
+    code: j['code'] as String? ?? '',
+    title: j['title'] as String? ?? j['code'] as String? ?? '',
+    lessons: ((j['lessons'] as List?) ?? []).map((x) => SchoolLesson.fromJson(x as Map<String, dynamic>)).toList(),
+  );
+}
+
+class SchoolTerm {
+  final String id;
+  final String name;
+  final List<SchoolUnit> units;
+  SchoolTerm({required this.id, required this.name, required this.units});
+  factory SchoolTerm.fromJson(Map<String, dynamic> j) => SchoolTerm(
+    id: j['id'] as String,
+    name: j['name'] as String? ?? j['code'] as String? ?? '',
+    units: ((j['units'] as List?) ?? []).map((x) => SchoolUnit.fromJson(x as Map<String, dynamic>)).toList(),
+  );
+}
+
+class SchoolItem {
+  final String id;
+  final String templateCode;
+  final String templateName;
+  final double difficulty;
+  final Map<String, dynamic> payload;
+  SchoolItem({required this.id, required this.templateCode, required this.templateName,
+              required this.difficulty, required this.payload});
+  factory SchoolItem.fromJson(Map<String, dynamic> j) => SchoolItem(
+    id: j['id'] as String,
+    templateCode: j['template_code'] as String? ?? '',
+    templateName: j['template_name'] as String? ?? '',
+    difficulty: (j['difficulty'] as num?)?.toDouble() ?? 1.5,
+    payload: Map<String, dynamic>.from((j['payload'] as Map?) ?? {}),
+  );
+}
+
+class SchoolLessonDetail {
+  final String id;
+  final String title;
+  final String? summary;
+  final bool notPublished;
+  final List<SchoolItem> items;
+  SchoolLessonDetail({required this.id, required this.title, this.summary,
+                     required this.notPublished, required this.items});
+  factory SchoolLessonDetail.fromJson(Map<String, dynamic> j) => SchoolLessonDetail(
+    id: j['id'] as String,
+    title: j['title'] as String? ?? '',
+    summary: j['summary'] as String?,
+    notPublished: j['not_published'] == true,
+    items: ((j['items'] as List?) ?? []).map((x) => SchoolItem.fromJson(x as Map<String, dynamic>)).toList(),
+  );
+}
+
+class SchoolMastery {
+  final String skillId;
+  final String title;
+  final String state;
+  final double score;
+  final int evidence;
+  SchoolMastery({required this.skillId, required this.title, required this.state,
+                 required this.score, required this.evidence});
+  factory SchoolMastery.fromJson(Map<String, dynamic> j) => SchoolMastery(
+    skillId: j['skill_id'] as String,
+    title: j['title'] as String? ?? j['skill_id'] as String? ?? '',
+    state: j['state'] as String? ?? 'learning',
+    score: (j['mastery_score'] as num?)?.toDouble() ?? 0,
+    evidence: (j['evidence_count'] as num?)?.toInt() ?? 0,
+  );
+}
+
+class SchoolReviewItem {
+  final String skillId;
+  final String title;
+  final int intervalDays;
+  final double ease;
+  final double masteryScore;
+  SchoolReviewItem({required this.skillId, required this.title, required this.intervalDays,
+                    required this.ease, required this.masteryScore});
+  factory SchoolReviewItem.fromJson(Map<String, dynamic> j) => SchoolReviewItem(
+    skillId: j['skill_id'] as String,
+    title: j['title'] as String? ?? j['skill_id'] as String? ?? '',
+    intervalDays: (j['interval_days'] as num?)?.toInt() ?? 1,
+    ease: (j['ease_factor'] as num?)?.toDouble() ?? 2.5,
+    masteryScore: (j['mastery_score'] as num?)?.toDouble() ?? 0,
+  );
+}

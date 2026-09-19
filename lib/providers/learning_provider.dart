@@ -1,0 +1,228 @@
+import 'package:flutter/material.dart';
+
+import '../core/api/api_client.dart';
+import '../core/cache/lesson_cache.dart';
+import '../models/achievement.dart';
+import '../models/course.dart';
+import '../models/daily_goal.dart';
+import '../models/exercise.dart';
+import '../models/leaderboard.dart';
+import '../models/lesson.dart';
+import '../models/progress.dart';
+import '../models/unit.dart';
+
+class LearningProvider extends ChangeNotifier {
+  LearningProvider(this.api);
+  final ApiClient api;
+
+  // Caches
+  List<Course> _courses = [];
+  final Map<String, List<Unit>> _unitsByCourse = {};
+  final Map<String, List<Lesson>> _lessonsByUnit = {};
+  final Map<String, List<Exercise>> _exercisesByLesson = {};
+  LearningProgress? _progress;
+  DailyGoal? _dailyGoal;
+  List<Achievement> _achievements = [];
+  Leaderboard? _leaderboard;
+
+  // Loading flags
+  bool _loadingCourses = false;
+  bool _loadingProgress = false;
+
+  // Getters
+  List<Course> get courses => _courses;
+  LearningProgress? get progress => _progress;
+  DailyGoal? get dailyGoal => _dailyGoal;
+  List<Achievement> get achievements => _achievements;
+  Leaderboard? get leaderboard => _leaderboard;
+  bool get loadingCourses => _loadingCourses;
+  bool get loadingProgress => _loadingProgress;
+
+  List<Unit> unitsFor(String courseId) => _unitsByCourse[courseId] ?? [];
+  List<Lesson> lessonsFor(String unitId) => _lessonsByUnit[unitId] ?? [];
+  List<Exercise> exercisesFor(String lessonId) =>
+      _exercisesByLesson[lessonId] ?? [];
+
+  // ── Courses ─────────────────────────────────
+  Future<void> loadCourses({bool force = false}) async {
+    if (_courses.isNotEmpty && !force) return;
+    _loadingCourses = true;
+    notifyListeners();
+    try {
+      final res = await api.get('/learning/courses');
+      final list = (res.data as List).map((j) => Course.fromJson(j)).toList();
+      _courses = list;
+    } catch (e) {
+      debugPrint('loadCourses error: $e');
+    } finally {
+      _loadingCourses = false;
+      notifyListeners();
+    }
+  }
+
+  // ── Units ───────────────────────────────────
+  Future<List<Unit>> loadUnits(String courseId, {bool force = false}) async {
+    if (_unitsByCourse.containsKey(courseId) && !force) {
+      return _unitsByCourse[courseId]!;
+    }
+    try {
+      final res = await api.get('/learning/courses/$courseId/units');
+      final list = (res.data as List).map((j) => Unit.fromJson(j)).toList();
+      _unitsByCourse[courseId] = list;
+      notifyListeners();
+      return list;
+    } catch (e) {
+      debugPrint('loadUnits error: $e');
+      return [];
+    }
+  }
+
+  // ── Lessons ─────────────────────────────────
+  Future<List<Lesson>> loadLessons(String unitId, {bool force = false}) async {
+    if (_lessonsByUnit.containsKey(unitId) && !force) {
+      return _lessonsByUnit[unitId]!;
+    }
+    try {
+      final res = await api.get('/learning/units/$unitId/lessons');
+      final list = (res.data as List).map((j) => Lesson.fromJson(j)).toList();
+      _lessonsByUnit[unitId] = list;
+      notifyListeners();
+      return list;
+    } catch (e) {
+      debugPrint('loadLessons error: $e');
+      return [];
+    }
+  }
+
+  // ── Exercises ───────────────────────────────
+  Future<List<Exercise>> loadExercises(String lessonId,
+      {bool force = false}) async {
+    if (_exercisesByLesson.containsKey(lessonId) && !force) {
+      return _exercisesByLesson[lessonId]!;
+    }
+    try {
+      final res = await api.get('/learning/lessons/$lessonId/exercises');
+      final list = (res.data as List).map((j) => Exercise.fromJson(j)).toList();
+      _exercisesByLesson[lessonId] = list;
+      // Save to cache for offline use
+      try {
+        await LessonCache.saveLesson(lessonId, {'exercises': res.data});
+      } catch (_) {}
+      notifyListeners();
+      return list;
+    } catch (e) {
+      debugPrint('loadExercises error: $e (trying cache)');
+      // Fallback: read from local cache
+      final cached = await LessonCache.getLesson(lessonId);
+      if (cached != null && cached['exercises'] is List) {
+        final list = (cached['exercises'] as List)
+            .map((j) => Exercise.fromJson(j as Map<String, dynamic>))
+            .toList();
+        _exercisesByLesson[lessonId] = list;
+        debugPrint('📦 Loaded ${list.length} exercises from cache');
+        notifyListeners();
+        return list;
+      }
+      return [];
+    }
+  }
+
+  // ── Submit exercise answer ──────────────────
+  Future<Map<String, dynamic>?> submitAnswer(
+      String exerciseId, String answer) async {
+    try {
+      final res =
+          await api.post('/learning/exercises/$exerciseId/submit', data: {
+        'answer': answer,
+      });
+      return res.data as Map<String, dynamic>;
+    } catch (e) {
+      debugPrint('submitAnswer error: $e');
+      return null;
+    }
+  }
+
+  // ── Complete lesson ─────────────────────────
+  Future<Map<String, dynamic>?> completeLesson(String lessonId) async {
+    try {
+      final res =
+          await api.post('/learning/progress/lesson/$lessonId', data: {});
+      await loadProgress(force: true);
+      await loadDailyGoal();
+      return res.data as Map<String, dynamic>;
+    } catch (e) {
+      debugPrint('completeLesson error: $e');
+      return null;
+    }
+  }
+
+  // ── Progress ────────────────────────────────
+  Future<void> loadProgress({bool force = false}) async {
+    if (_progress != null && !force) return;
+    _loadingProgress = true;
+    notifyListeners();
+    try {
+      final res = await api.get('/learning/gamification/summary');
+      _progress = LearningProgress.fromJson(res.data as Map<String, dynamic>);
+    } catch (e) {
+      debugPrint('loadProgress error: $e');
+    } finally {
+      _loadingProgress = false;
+      notifyListeners();
+    }
+  }
+
+  // ── Daily Goal ──────────────────────────────
+  Future<void> loadDailyGoal() async {
+    try {
+      final res = await api.get('/learning/gamification/summary');
+      _dailyGoal = DailyGoal.fromJson(res.data as Map<String, dynamic>);
+      notifyListeners();
+    } catch (e) {
+      debugPrint('loadDailyGoal error: $e');
+    }
+  }
+
+  // ── Achievements ────────────────────────────
+  Future<void> loadAchievements() async {
+    try {
+      final res = await api.get('/learning/achievements/user');
+      _achievements = (res.data as List)
+          .map((j) => Achievement.fromJson(j as Map<String, dynamic>))
+          .toList();
+      notifyListeners();
+    } catch (e) {
+      debugPrint('loadAchievements error: $e');
+    }
+  }
+
+  // ── Leaderboard ─────────────────────────────
+  Future<void> loadLeaderboard() async {
+    try {
+      final res = await api.get('/learning/leaderboard');
+      _leaderboard = Leaderboard.fromJson(res.data as Map<String, dynamic>);
+      notifyListeners();
+    } catch (e) {
+      debugPrint('loadLeaderboard error: $e');
+    }
+  }
+
+  // ── Utilities ───────────────────────────────
+  bool isLessonCompleted(String lessonId) =>
+      _progress?.completedLessons.contains(lessonId) ?? false;
+
+  bool isUnitCompleted(String unitId) =>
+      _progress?.completedUnits.contains(unitId) ?? false;
+
+  void clear() {
+    _courses.clear();
+    _unitsByCourse.clear();
+    _lessonsByUnit.clear();
+    _exercisesByLesson.clear();
+    _progress = null;
+    _dailyGoal = null;
+    _achievements = [];
+    _leaderboard = null;
+    notifyListeners();
+  }
+}

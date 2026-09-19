@@ -1,0 +1,66 @@
+name: daybook_app
+description: Daybook - Your daily dashboard
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  # State Management
+  provider: ^6.1.1
+  # Networking
+  dio: ^5.4.0
+  # Local Storage
+  shared_preferences: ^2.5.5
+  # Navigation
+  go_router: ^13.0.1
+  # UI
+  flutter_svg: ^2.0.9
+  shimmer: ^3.0.0
+  # Utilities
+  intl: 0.20.2
+  connectivity_plus: ^5.0.2
+  matching_game: ^0.1.2
+  url_launcher: ^6.3.2
+  flutter_reorderable_grid_view: ^5.7.0
+  reorderables: ^0.6.0
+  just_audio: ^0.10.6
+  video_player: ^2.14.0
+  audioplayers: ^6.8.1
+  record: ^7.1.1
+  path_provider: ^2.1.6
+  firebase_core: ^4.14.0
+  firebase_messaging: ^16.6.0
+  socket_io_client: ^2.0.3+1
+  qr_flutter: ^4.1.0
+  google_sign_in: ^6.2.1
+  sign_in_with_apple: ^6.1.0
+  image_picker: ^1.1.2
+  file_picker: ^8.1.2
+  sqflite: ^2.3.3
+  path: ^1.9.0
+  http: ^1.6.0
+  webview_flutter: ^4.14.1
+  webview_flutter_android: ^4.14.1
+  webview_flutter_wkwebview: ^3.26.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/icons/
+    - assets/sounds/
+
+
+scripts:
+  sweep: >
+    dart format . &&
+    dart run flutter_ci_guard --min-coverage 40

@@ -1,0 +1,39 @@
+import 'package:flutter/material.dart';
+import '../../models/task.dart';
+
+class TaskCard extends StatelessWidget {
+  const TaskCard({
+    super.key,
+    required this.task,
+    required this.onToggle,
+    required this.onDelete,
+  });
+  final Task task;
+  final VoidCallback onToggle;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      child: ListTile(
+        leading: Checkbox(
+          value: task.done,
+          onChanged: (_) => onToggle(),
+        ),
+        title: Text(
+          task.text,
+          style: TextStyle(
+            decoration: task.done ? TextDecoration.lineThrough : null,
+            color: task.done ? Colors.grey : null,
+          ),
+        ),
+        subtitle: Text('Priority: ${task.priority}'),
+        trailing: IconButton(
+          icon: const Icon(Icons.delete_outline),
+          onPressed: onDelete,
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,146 @@
+import 'package:flutter/material.dart';
+import '../../theme/daybook_theme.dart';
+import 'confetti.dart';
+
+/// Fullscreen celebration shown when user levels up.
+class LevelUpOverlay extends StatefulWidget {
+  const LevelUpOverlay({
+    super.key,
+    required this.levelBefore,
+    required this.levelAfter,
+    required this.onContinue,
+  });
+  final int levelBefore;
+  final int levelAfter;
+  final VoidCallback onContinue;
+
+  @override
+  State<LevelUpOverlay> createState() => _LevelUpOverlayState();
+}
+
+class _LevelUpOverlayState extends State<LevelUpOverlay>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _ctrl;
+  late Animation<double> _scale;
+  late Animation<double> _opacity;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 700),
+    );
+    _scale = Tween<double>(begin: 0.4, end: 1.0).animate(
+      CurvedAnimation(parent: _ctrl, curve: Curves.elasticOut),
+    );
+    _opacity = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
+    _ctrl.forward();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = DaybookPalette.of(context);
+
+    return Stack(
+      children: [
+        // Dim background
+        FadeTransition(
+          opacity: _opacity,
+          child: Container(color: p.paper.withValues(alpha: 0.94)),
+        ),
+
+        // Confetti
+        const Positioned.fill(child: ConfettiOverlay(pieceCount: 80)),
+
+        // Content
+        Center(
+          child: ScaleTransition(
+            scale: _scale,
+            child: FadeTransition(
+              opacity: _opacity,
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('🎉', style: TextStyle(fontSize: 80)),
+                    const SizedBox(height: 16),
+                    Text(
+                      'LEVEL UP',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 4,
+                        color: DaybookTracks.amber,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Level ${widget.levelAfter}',
+                      style: TextStyle(
+                        fontSize: 48,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -2,
+                        color: p.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 20, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: DaybookTracks.amber.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: DaybookTracks.amber.withValues(alpha: 0.4),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Lv ${widget.levelBefore}',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: p.slate,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Icon(Icons.arrow_forward_rounded,
+                              color: DaybookTracks.amber, size: 22),
+                          const SizedBox(width: 12),
+                          Text(
+                            'Lv ${widget.levelAfter}',
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              color: DaybookTracks.amber,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 40),
+                    DaybookPrimaryButton(
+                      label: 'Awesome!',
+                      onPressed: widget.onContinue,
+                      color: DaybookTracks.amber,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

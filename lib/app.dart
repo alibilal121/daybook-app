@@ -1,0 +1,493 @@
+import 'package:flutter/material.dart';
+import 'features/school/screens/skill_detail_screen.dart';
+import 'features/school/screens/assessment_history_screen.dart';
+import 'features/school/screens/mock_exam_list_screen.dart';
+import 'features/school/screens/review_screen.dart';
+import 'features/school/screens/mastery_screen.dart';
+import 'features/school/screens/lesson_screen.dart';
+import 'features/school/screens/subject_home_screen.dart';
+import 'features/school/screens/school_home_screen.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:provider/provider.dart';
+
+import 'core/auth/auth_provider.dart';
+import 'providers/prefs_provider.dart';
+import 'providers/push_provider.dart';
+import 'providers/locale_provider.dart';
+import 'core/api/api_client.dart';
+import 'core/cache/offline_sync.dart';
+import 'screens/auth/login_screen.dart';
+import 'screens/auth/forgot_password_screen.dart';
+import 'screens/auth/reset_password_screen.dart';
+import 'screens/auth/register_screen.dart';
+import 'screens/dashboard/dashboard_screen.dart';
+import 'screens/gamification/gem_store_screen.dart';
+import 'screens/gamification/quest_board_screen.dart';
+import 'screens/learning/achievements_screen.dart';
+import 'screens/learning/courses_screen.dart';
+import 'screens/learning/exercise_screen.dart';
+import 'screens/learning/language_picker_screen.dart';
+import 'screens/learning/learn_path_screen.dart';
+import 'screens/learning/lesson_screen.dart';
+import 'screens/learning/progress_screen.dart';
+import 'screens/learning/result_screen.dart';
+import 'screens/learning/stories_screen.dart';
+import 'screens/learning/story_reader_screen.dart';
+import 'screens/learning/units_screen.dart';
+import 'screens/learning/vocabulary_screen.dart';
+import 'screens/learning/practice_hub_screen.dart';
+import 'screens/learning/mistakes_review_screen.dart';
+import 'screens/learning/guidebook_screen.dart';
+import 'screens/onboarding/daily_goal_screen.dart';
+import 'screens/gamification/match_madness_screen.dart';
+import 'screens/gamification/league_screen.dart';
+import 'screens/learning/radio_list_screen.dart';
+import 'screens/learning/radio_player_screen.dart';
+import 'screens/learning/side_quest_screen.dart';
+import 'screens/learning/side_quest_list_screen.dart';
+import 'screens/learning/speaking_list_screen.dart';
+import 'screens/learning/speaking_prompt_screen.dart';
+import 'screens/learning/speaking_submitted_screen.dart';
+import 'screens/learning/side_quest_result_screen.dart';
+import 'screens/marketplace/marketplace_screen.dart';
+import 'screens/marketplace/widget_detail_screen.dart';
+import 'screens/profile/profile_screen.dart';
+import 'screens/profile/security_2fa_screen.dart';
+import 'screens/profile/phone_verify_screen.dart';
+import 'screens/settings/settings_screen.dart';
+import 'screens/settings/blocked_users_screen.dart';
+import 'screens/gamification/wager_screen.dart';
+import 'screens/gamification/match_leaderboard_screen.dart';
+import 'screens/payments/purchases_screen.dart';
+import 'screens/notifications/notifications_screen.dart';
+import 'screens/chat/chat_list_screen.dart';
+import 'screens/chat/chat_thread_screen.dart';
+import 'screens/chat/new_chat_screen.dart';
+import 'screens/chat/create_group_screen.dart';
+import 'screens/chat/chat_search_screen.dart';
+import 'screens/chat/starred_messages_screen.dart';
+import 'screens/chat/manage_members_screen.dart';
+import 'screens/social/social_home_screen.dart';
+import 'screens/social/friends_screen.dart';
+import 'screens/social/add_friend_screen.dart';
+import 'screens/social/requests_screen.dart';
+import 'screens/social/compare_screen.dart';
+import 'screens/social/feed_screen.dart';
+import 'screens/settings/language_screen.dart';
+import 'screens/practice/roleplay_list_screen.dart';
+import 'screens/practice/roleplay_chat_screen.dart';
+import 'screens/practice/roleplay_summary_screen.dart';
+import 'theme/app_theme.dart';
+import 'features/adventure/screens/adventure_webview_screen.dart';
+import 'features/adventure/screens/avatar_select_screen.dart';
+import 'features/adventure/screens/avatar_customize_screen.dart';
+import 'features/adventure/screens/inventory_screen.dart';
+import 'features/adventure/screens/quests_screen.dart';
+import 'features/adventure/screens/passport_screen.dart';
+
+final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
+
+class DaybookApp extends StatelessWidget {
+  const DaybookApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    PushProvider.attachNavigator(appNavigatorKey);
+    return Consumer<LocaleProvider>(
+      builder: (context, localeProv, _) {
+        // Trigger initial language load once
+        if (localeProv.loading && localeProv.languages.length <= 1) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            localeProv.init();
+          });
+        }
+
+        return MaterialApp(
+          navigatorKey: appNavigatorKey,
+          title: 'Daybook',
+          theme: buildAppTheme(brightness: Brightness.light),
+          darkTheme: buildAppTheme(brightness: Brightness.dark),
+          themeMode: ThemeMode.system,
+
+          // ── i18n ──
+          locale: localeProv.locale,
+          supportedLocales: localeProv.languages.isNotEmpty
+              ? localeProv.languages.map((l) => Locale(l.code)).toList()
+              : const [Locale('en')],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+
+          home: Consumer<AuthProvider>(
+            builder: (context, auth, _) {
+              if (auth.isLoading) {
+                return const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                );
+              }
+              if (auth.isAuthenticated) {
+                return Consumer<PrefsProvider>(
+                  builder: (context, prefs, _) {
+                    if (!prefs.loaded) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (!prefs.loaded) prefs.load();
+                      });
+                      return const Scaffold(
+                        body: Center(child: CircularProgressIndicator()),
+                      );
+                    }
+                    if (prefs.needsOnboarding) {
+                      return const DailyGoalScreen();
+                    }
+                    // Register device for push once authenticated
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      try {
+                        final push = context.read<PushProvider>();
+                        try {
+                          context.read<dynamic>() as dynamic;
+                        } catch (_) {}
+                        try {
+                          final chatProv = context.read<dynamic>();
+                          // ignore: avoid_dynamic_calls
+                          (chatProv as dynamic).init();
+                        } catch (_) {}
+                        try {
+                          context.read<dynamic>() as dynamic;
+                        } catch (_) {}
+                        try {
+                          final chatProv = context.read<dynamic>();
+                          // ignore: avoid_dynamic_calls
+                          (chatProv as dynamic).init();
+                        } catch (_) {}
+                        if (!push.registered && !push.loading) {
+                          push.registerDevice();
+                        }
+                      } catch (_) {}
+                    });
+                    // Trigger offline sync
+                    WidgetsBinding.instance.addPostFrameCallback((_) async {
+                      try {
+                        final api = context.read<ApiClient>();
+                        await OfflineSync(api).syncPending();
+                      } catch (_) {}
+                    });
+                    return const DashboardScreen();
+                  },
+                );
+              }
+              return const LoginScreen();
+            },
+          ),
+          onGenerateRoute: (settings) {
+            // ── React-parity path aliases ──────────────────────────
+            const _reactPathAliases = <String, String>{
+              '/': '/dashboard',
+              '/gamification/leaderboard': '/league',
+              '/gamification/quests': '/quests',
+              '/gamification/shop': '/gem-store',
+              '/learn/vocabulary': '/vocabulary',
+              '/learn/stories': '/stories',
+              '/learn/achievements': '/achievements',
+              '/practice/match': '/match-madness',
+              '/practice/radio': '/radio',
+              '/practice/speaking': '/speaking',
+              '/practice/quests': '/side-quests',
+              '/welcome': '/onboarding',
+              '/change-language': '/settings/language',
+            };
+
+            final _translatedName = _reactPathAliases[settings.name];
+            final _effectiveSettings = _translatedName != null
+                ? RouteSettings(
+                    name: _translatedName,
+                    arguments: settings.arguments,
+                  )
+                : settings;
+
+            switch (_effectiveSettings.name) {
+              case '/forgot-password':
+                return MaterialPageRoute(
+                    builder: (_) => const ForgotPasswordScreen());
+              case '/reset-password':
+                final args = settings.arguments as Map<String, dynamic>;
+                return MaterialPageRoute(
+                  builder: (_) => ResetPasswordScreen(
+                    token: args['token'] as String,
+                  ),
+                );
+              case '/login':
+                return MaterialPageRoute(builder: (_) => const LoginScreen());
+              case '/register':
+                return MaterialPageRoute(
+                    builder: (_) => const RegisterScreen());
+              case '/school':
+                return MaterialPageRoute(builder: (_) => const SchoolHomeScreen());
+              case '/school/mock-exams':
+                return MaterialPageRoute(builder: (_) => const MockExamListScreen());
+              case '/school/exam-history':
+                return MaterialPageRoute(builder: (_) => const AssessmentHistoryScreen());
+              case '/school/mastery':
+                return MaterialPageRoute(builder: (_) => const MasteryScreen());
+              case '/school/review':
+                return MaterialPageRoute(builder: (_) => const ReviewScreen());
+                            case '/adventure':
+                return MaterialPageRoute(builder: (_) => const AdventureWebViewScreen());
+              case '/adventure/select':
+                return MaterialPageRoute(builder: (_) => const AvatarSelectScreen());
+              case '/adventure/avatar':
+                return MaterialPageRoute(builder: (_) => const AvatarCustomizeScreen());
+              case '/adventure/inventory':
+                return MaterialPageRoute(builder: (_) => const InventoryScreen());
+              case '/adventure/quests':
+                return MaterialPageRoute(builder: (_) => const QuestsScreen());
+              case '/adventure/passport':
+                return MaterialPageRoute(builder: (_) => const PassportScreen());
+              case '/dashboard':
+                return MaterialPageRoute(
+                    builder: (_) => const DashboardScreen());
+              case '/learning':
+                return MaterialPageRoute(builder: (_) => const CoursesScreen());
+              case '/units':
+                final args = settings.arguments as Map<String, dynamic>;
+                return MaterialPageRoute(
+                  builder: (_) => UnitsScreen(courseId: args['courseId']),
+                );
+              case '/lessons':
+                final args = settings.arguments as Map<String, dynamic>;
+                return MaterialPageRoute(
+                  builder: (_) => LessonsScreen(unitId: args['unitId']),
+                );
+              case '/exercise':
+                final args = settings.arguments as Map<String, dynamic>;
+                return MaterialPageRoute(
+                  builder: (_) => ExerciseScreen(
+                    lessonId: args['lessonId'],
+                    lessonTitle: args['lessonTitle'],
+                    unitTitle: args['unitTitle'],
+                    legendary: args['legendary'] == true,
+                  ),
+                );
+              case '/result':
+                final args = settings.arguments as Map<String, dynamic>;
+                return MaterialPageRoute(
+                  builder: (_) => ResultScreen(
+                    lessonId: args['lessonId'],
+                    xpEarned: args['xpEarned'] ?? 0,
+                    correctCount: args['correctCount'] ?? 0,
+                    totalCount: args['totalCount'] ?? 0,
+                    lessonTitle: args['lessonTitle'] ?? '',
+                    unitTitle: args['unitTitle'],
+                    bestCombo: args['bestCombo'] ?? 0,
+                    leveledUp: args['leveledUp'] == true,
+                    levelBefore: args['levelBefore'] ?? 1,
+                    levelAfter: args['levelAfter'] ?? 1,
+                    newAchievements: (args['newAchievements'] as List?)
+                            ?.cast<Map<String, dynamic>>() ??
+                        const [],
+                  ),
+                );
+              case '/progress':
+                final args = settings.arguments as Map<String, dynamic>;
+                return MaterialPageRoute(
+                  builder: (_) => ProgressScreen(
+                    courseId: args['courseId'],
+                    courseName: args['courseName'],
+                  ),
+                );
+              case '/achievements':
+                return MaterialPageRoute(
+                    builder: (_) => const AchievementsScreen());
+              case '/quests':
+                return MaterialPageRoute(
+                    builder: (_) => const QuestBoardScreen());
+              case '/gem-store':
+                return MaterialPageRoute(
+                    builder: (_) => const GemStoreScreen());
+
+              case '/learn':
+                return MaterialPageRoute(
+                    builder: (_) => const LearnPathScreen());
+              case '/courses-picker':
+                return MaterialPageRoute(
+                  builder: (_) =>
+                      const LanguagePickerScreen(fromOnboarding: false),
+                );
+              case '/onboarding':
+                return MaterialPageRoute(
+                  builder: (_) =>
+                      const LanguagePickerScreen(fromOnboarding: true),
+                );
+              case '/stories':
+                return MaterialPageRoute(builder: (_) => const StoriesScreen());
+              case '/story':
+                final args = settings.arguments as Map<String, dynamic>;
+                return MaterialPageRoute(
+                  builder: (_) => StoryReaderScreen(storyId: args['storyId']),
+                );
+              case '/vocabulary':
+                return MaterialPageRoute(
+                    builder: (_) => const VocabularyScreen());
+              case '/practice/roleplay/summary':
+                return MaterialPageRoute(
+                  builder: (_) => const RoleplaySummaryScreen(),
+                  settings: settings,
+                );
+              case '/practice/roleplay/chat':
+                return MaterialPageRoute(
+                  builder: (_) => const RoleplayChatScreen(),
+                  settings: settings,
+                );
+              case '/practice/roleplay':
+                return MaterialPageRoute(
+                    builder: (_) => const RoleplayListScreen());
+              case '/practice':
+                return MaterialPageRoute(
+                    builder: (_) => const PracticeHubScreen());
+              case '/practice/mistakes':
+                return MaterialPageRoute(
+                    builder: (_) => const MistakesReviewScreen());
+              case '/guidebook':
+                final args = settings.arguments as Map<String, dynamic>;
+                return MaterialPageRoute(
+                  builder: (_) => GuidebookScreen(
+                    unitId: args['unitId'],
+                    unitTitle: args['unitTitle'],
+                  ),
+                );
+              case '/match-madness':
+                return MaterialPageRoute(
+                    builder: (_) => const MatchMadnessScreen());
+              case '/league':
+                return MaterialPageRoute(builder: (_) => const LeagueScreen());
+              case '/radio':
+                return MaterialPageRoute(
+                    builder: (_) => const RadioListScreen());
+              case '/radio/episode':
+                final args = settings.arguments as Map<String, dynamic>;
+                return MaterialPageRoute(
+                  builder: (_) =>
+                      RadioPlayerScreen(episodeId: args['episodeId']),
+                );
+              case '/side-quests':
+                return MaterialPageRoute(
+                    builder: (_) => const SideQuestListScreen());
+              case '/side-quest':
+                final args = settings.arguments as Map<String, dynamic>;
+                return MaterialPageRoute(
+                  builder: (_) => SideQuestScreen(questId: args['questId']),
+                );
+              case '/side-quest/result':
+                final args = settings.arguments as Map<String, dynamic>;
+                return MaterialPageRoute(
+                  builder: (_) => SideQuestResultScreen(
+                    result: args['result'] as dynamic,
+                    quest: args['quest'] as dynamic,
+                    correct: args['correct'] as int? ?? 0,
+                    total: args['total'] as int? ?? 0,
+                  ),
+                );
+              case '/speaking':
+                return MaterialPageRoute(
+                    builder: (_) => const SpeakingListScreen());
+              case '/speaking/prompt':
+                final args = settings.arguments as Map<String, dynamic>;
+                return MaterialPageRoute(
+                  builder: (_) =>
+                      SpeakingPromptScreen(promptId: args['promptId']),
+                );
+              case '/speaking/submitted':
+                return MaterialPageRoute(
+                    builder: (_) => const SpeakingSubmittedScreen());
+
+              case '/social':
+                return MaterialPageRoute(
+                    builder: (_) => const SocialHomeScreen());
+              case '/social/friends':
+                return MaterialPageRoute(builder: (_) => const FriendsScreen());
+              case '/social/add':
+                return MaterialPageRoute(
+                    builder: (_) => const AddFriendScreen());
+              case '/social/requests':
+                return MaterialPageRoute(
+                    builder: (_) => const RequestsScreen());
+              case '/social/compare':
+                return MaterialPageRoute(builder: (_) => const CompareScreen());
+              case '/social/feed':
+                return MaterialPageRoute(builder: (_) => const FeedScreen());
+              case '/settings/language':
+                return MaterialPageRoute(
+                    builder: (_) => const LanguageScreen());
+
+              case '/marketplace':
+                return MaterialPageRoute(
+                    builder: (_) => const MarketplaceScreen());
+              case '/widget-detail':
+                final widgetId = settings.arguments as String;
+                return MaterialPageRoute(
+                  builder: (_) => WidgetDetailScreen(widgetId: widgetId),
+                );
+              case '/chat':
+                return MaterialPageRoute(
+                    builder: (_) => const ChatListScreen());
+              case '/chat/thread':
+                final args = settings.arguments as Map<String, dynamic>;
+                return MaterialPageRoute(
+                  builder: (_) => ChatThreadScreen(
+                    conversationId: args['conversationId'] as int,
+                    messageId: args['messageId'] as int?,
+                  ),
+                );
+              case '/chat/manage':
+                final args = settings.arguments as Map<String, dynamic>;
+                return MaterialPageRoute(
+                  builder: (_) => ManageMembersScreen(
+                    conversationId: args['conversationId'] as int,
+                  ),
+                );
+              case '/chat/new':
+                return MaterialPageRoute(builder: (_) => const NewChatScreen());
+              case '/chat/group':
+                return MaterialPageRoute(
+                    builder: (_) => const CreateGroupScreen());
+              case '/chat/search':
+                return MaterialPageRoute(
+                    builder: (_) => const ChatSearchScreen());
+              case '/chat/starred':
+                return MaterialPageRoute(
+                    builder: (_) => const StarredMessagesScreen());
+              case '/notifications':
+                return MaterialPageRoute(
+                    builder: (_) => const NotificationsScreen());
+              case '/payments/purchases':
+                return MaterialPageRoute(
+                    builder: (_) => const PurchasesScreen());
+              case '/wager':
+                return MaterialPageRoute(builder: (_) => const WagerScreen());
+              case '/match-leaderboard':
+                return MaterialPageRoute(
+                    builder: (_) => const MatchLeaderboardScreen());
+              case '/settings':
+                return MaterialPageRoute(
+                    builder: (_) => const SettingsScreen());
+              case '/settings/blocked':
+                return MaterialPageRoute(
+                    builder: (_) => const BlockedUsersScreen());
+              case '/profile/phone':
+                return MaterialPageRoute(
+                    builder: (_) => const PhoneVerifyScreen());
+              case '/profile/security':
+                return MaterialPageRoute(
+                    builder: (_) => const Security2FAScreen());
+              case '/profile':
+                return MaterialPageRoute(builder: (_) => const ProfileScreen());
+              default:
+                return null;
+            }
+          },
+        );
+      },
+    );
+  }
+}

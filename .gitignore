@@ -1,0 +1,6 @@
+.dart_tool/
+build/
+*.bak-*
+*.dill
+.DS_Store
+.flutter-plugins-dependencies
