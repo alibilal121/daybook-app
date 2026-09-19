@@ -17,7 +17,6 @@ dependencies:
   # Local Storage
   shared_preferences: ^2.5.5
   # Navigation
-  go_router: ^13.0.1
   # UI
   flutter_svg: ^2.0.9
   shimmer: ^3.0.0

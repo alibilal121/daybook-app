@@ -151,6 +151,30 @@ const _mobileTabs = <_NavLink>[
     route: '/social',
   ),
   _NavLink(
+    label: 'School',
+    icon: Icons.menu_book_outlined,
+    activeIcon: Icons.menu_book,
+    route: '/school',
+  ),
+  _NavLink(
+    label: 'Adventure',
+    icon: Icons.explore_outlined,
+    activeIcon: Icons.explore,
+    route: '/adventure',
+  ),
+  _NavLink(
+    label: 'Marketplace',
+    icon: Icons.storefront_outlined,
+    activeIcon: Icons.storefront,
+    route: '/marketplace',
+  ),
+  _NavLink(
+    label: 'Wishlist',
+    icon: Icons.favorite_outline,
+    activeIcon: Icons.favorite,
+    route: '/marketplace/wishlist',
+  ),
+  _NavLink(
     label: 'Profile',
     icon: Icons.person_outline,
     activeIcon: Icons.person,
@@ -235,6 +259,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         compact: true,
         onAddEntry: _onAddEntry,
       ),
+      drawer: _MobileDrawer(palette: p),
       body: _tabStack,
       bottomNavigationBar: _MobileNav(palette: p),
     );
@@ -317,6 +342,14 @@ class _DashAppBar extends StatelessWidget implements PreferredSizeWidget {
       padding: EdgeInsets.symmetric(horizontal: compact ? 20 : 28),
       child: Row(
         children: [
+          if (compact)
+            Builder(
+              builder: (ctx) => IconButton(
+                icon: Icon(Icons.menu, color: palette.ink),
+                tooltip: 'Menu',
+                onPressed: () => Scaffold.of(ctx).openDrawer(),
+              ),
+            ),
           Expanded(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -929,28 +962,28 @@ class _Palette {
 
   static const light = _Palette(
     isDark: false,
-    paper: Color(0xFFFAFAFA), // zinc-50
+    paper: Color(0xFFF1F4F0), // Daybook paper
     surface: Color(0xFFFFFFFF),
-    ink: Color(0xFF18181B), // zinc-900
-    slate: Color(0xFF71717A), // zinc-500
-    line: Color(0xFFE4E4E7), // zinc-200
-    primary: Color(0xFF059669), // emerald-600
-    primaryHover: Color(0xFF047857), // emerald-700
-    primaryBg: Color(0xFFECFDF5), // emerald-50
-    primaryInk: Color(0xFF064E3B), // emerald-900
+    ink: Color(0xFF10201C), // Daybook ink
+    slate: Color(0xFF5F7069), // Daybook slate
+    line: Color(0xFFDDE4DF), // Daybook line
+    primary: Color(0xFF2B6E63), // Daybook pine
+    primaryHover: Color(0xFF1F544B),
+    primaryBg: Color(0xFFDCEBE5),
+    primaryInk: Color(0xFF10201C),
   );
 
   static const dark = _Palette(
     isDark: true,
-    paper: Color(0xFF09090B), // zinc-950
-    surface: Color(0xFF18181B), // zinc-900
-    ink: Color(0xFFFAFAFA), // zinc-50
-    slate: Color(0xFFA1A1AA), // zinc-400
-    line: Color(0xFF27272A), // zinc-800
-    primary: Color(0xFF10B981), // emerald-500
-    primaryHover: Color(0xFF059669),
-    primaryBg: Color(0xFF064E3B),
-    primaryInk: Color(0xFFECFDF5),
+    paper: Color(0xFF0C1311), // Daybook dark paper
+    surface: Color(0xFF141C19),
+    ink: Color(0xFFE8EFEA),
+    slate: Color(0xFF91A39B),
+    line: Color(0xFF22302B),
+    primary: Color(0xFF52C2A8), // Daybook dark pine
+    primaryHover: Color(0xFF3EA88F),
+    primaryBg: Color(0xFF1A302B),
+    primaryInk: Color(0xFFE8EFEA),
   );
 }
 
