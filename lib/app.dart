@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'screens/splash/splash_screen.dart';
 import 'features/school/screens/assessment_history_screen.dart';
 import 'features/school/screens/mock_exam_list_screen.dart';
 import 'features/school/screens/review_screen.dart';
@@ -136,7 +136,7 @@ class DaybookApp extends StatelessWidget {
             GlobalCupertinoLocalizations.delegate,
           ],
 
-          home: Consumer<AuthProvider>(
+          home: _BootGate(child: Consumer<AuthProvider>(
             builder: (context, auth, _) {
               if (auth.isLoading) {
                 return const Scaffold(
@@ -575,6 +575,60 @@ class DaybookApp extends StatelessWidget {
           },
         );
       },
+    );
+  }
+}
+
+
+/// Shows the animated splash until (a) its animation completes AND
+/// (b) LocaleProvider has finished its first load. Then crossfades into
+/// the real home.
+class _BootGate extends StatefulWidget {
+  const _BootGate({required this.child});
+  final Widget child;
+
+  @override
+  State<_BootGate> createState() => _BootGateState();
+}
+
+class _BootGateState extends State<_BootGate> {
+  bool _splashDone = false;
+  bool _initCalled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_initCalled && mounted) {
+        _initCalled = true;
+        // Ensure locale boot kicks off even if the app's own trigger ran
+        // before this gate existed.
+        context.read<LocaleProvider>().init();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = context.watch<LocaleProvider>();
+    final ready = !locale.loading;
+
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 500),
+      switchInCurve: Curves.easeOut,
+      switchOutCurve: Curves.easeIn,
+      child: (_splashDone && ready)
+          ? KeyedSubtree(
+              key: const ValueKey('home'),
+              child: widget.child,
+            )
+          : SplashScreen(
+              key: const ValueKey('splash'),
+              holdUntilReady: ready,
+              onAnimationComplete: () {
+                if (mounted) setState(() => _splashDone = true);
+              },
+            ),
     );
   }
 }
