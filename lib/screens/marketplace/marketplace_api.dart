@@ -6,7 +6,7 @@ class MarketplaceApi {
 
   static const _base = 'https://realtime.erydu.com/api';
 
-  String absoluteUrl(String? u) {
+  static String absoluteUrl(String? u) {
     if (u == null || u.isEmpty) return '';
     if (u.startsWith('http')) return u;
     return '$_base$u';
