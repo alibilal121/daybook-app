@@ -13,6 +13,7 @@ import 'providers/league_provider.dart';
 import 'providers/radio_provider.dart';
 import 'providers/side_quest_provider.dart';
 import 'providers/profile_provider.dart';
+import 'features/school/providers/school_provider.dart';
 import 'providers/speaking_provider.dart';
 import 'providers/locale_provider.dart';
 import 'providers/app_settings_provider.dart';
@@ -69,6 +70,7 @@ void main() async {
         ChangeNotifierProvider(create: (_) => RadioProvider(apiClient)),
         ChangeNotifierProvider(create: (_) => SideQuestProvider(apiClient)),
         ChangeNotifierProvider(create: (_) => ProfileProvider(apiClient)),
+        ChangeNotifierProvider(create: (_) => SchoolProvider(apiClient)),
         ChangeNotifierProvider(create: (_) => SpeakingProvider(apiClient)),
         ChangeNotifierProvider(create: (_) => LocaleProvider(apiClient, prefs)),
         ChangeNotifierProvider(create: (_) => AppSettingsProvider(prefs)),

@@ -177,8 +177,12 @@ class _StreakWagerCardState extends State<StreakWagerCard> {
     }
 
     // No wager — show the bet sheet
-    final cap = (gems < maxBet ? gems : maxBet).toDouble();
+    // Ensure min/max are valid even when gems < minBet
+    final minB = minBet.toDouble();
+    final capRaw = (gems < maxBet ? gems : maxBet).toDouble();
+    final cap = capRaw < minB ? minB + 20 : capRaw; // never below min
     final canBet = gems >= minBet;
+    final safeBet = _bet.clamp(minB, cap);
 
     return _Frame(
       border: const Color(0xFFFCD34D), bg: const Color(0xFFFFFBEB),
@@ -208,17 +212,17 @@ class _StreakWagerCardState extends State<StreakWagerCard> {
             children: [
               Expanded(
                 child: Slider(
-                  value: _bet.clamp(minBet.toDouble(), cap > 0 ? cap : minBet.toDouble()),
-                  min: minBet.toDouble(),
-                  max: (cap > minBet ? cap : minBet.toDouble() + 10),
+                  value: safeBet,
+                  min: minB,
+                  max: cap,
                   divisions: 10,
-                  label: '${_bet.toInt()}',
+                  label: '${safeBet.toInt()}',
                   activeColor: AppColors.amber,
                   onChanged: canBet ? (v) => setState(() => _bet = v) : null,
                 ),
               ),
               const SizedBox(width: 8),
-              Text('${_bet.toInt()} 💎',
+              Text('${safeBet.toInt()} 💎',
                   style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Color(0xFF78350F))),
             ],
           ),
@@ -236,7 +240,7 @@ class _StreakWagerCardState extends State<StreakWagerCard> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 child: Text(
-                  _placing ? 'Placing…' : 'Bet ${_bet.toInt()} gems — win ${(_bet.toInt()) * 2}',
+                  _placing ? 'Placing…' : 'Bet ${safeBet.toInt()} gems — win ${(safeBet.toInt()) * 2}',
                   style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
                 ),
               ),
