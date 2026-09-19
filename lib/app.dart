@@ -58,6 +58,7 @@ import 'screens/gamification/wager_screen.dart';
 import 'screens/gamification/match_leaderboard_screen.dart';
 import 'screens/payments/purchases_screen.dart';
 import 'screens/notifications/notifications_screen.dart';
+import 'screens/search/search_palette_screen.dart';
 import 'screens/chat/chat_list_screen.dart';
 import 'screens/chat/chat_thread_screen.dart';
 import 'screens/chat/new_chat_screen.dart';
@@ -452,6 +453,9 @@ class DaybookApp extends StatelessWidget {
               case '/chat/starred':
                 return MaterialPageRoute(
                     builder: (_) => const StarredMessagesScreen());
+              case '/search':
+                return MaterialPageRoute(
+                    builder: (_) => const SearchPaletteScreen());
               case '/notifications':
                 return MaterialPageRoute(
                     builder: (_) => const NotificationsScreen());

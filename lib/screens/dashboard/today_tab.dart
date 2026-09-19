@@ -38,15 +38,17 @@ class _TodayTabState extends State<TodayTab> {
       _loading = true;
       _error = false;
     });
+    // Capture context-dependent things BEFORE any await
+    final api = context.read<ApiClient>();
+    final lang = context.read<LocaleProvider>().locale.languageCode;
+
     try {
-      final api = context.read<ApiClient>();
       final r = await api.get('/home-summary');
       final raw = r.data;
 
       // Fetch school continue in parallel — mirrors React TodayTab.jsx
       Map<String, dynamic>? school;
       try {
-        final lang = context.read<LocaleProvider>().locale.languageCode;
         final sr = await api.get('/school/continue-lesson?lang=$lang');
         if (sr.data is Map) {
           school = Map<String, dynamic>.from(sr.data as Map);
