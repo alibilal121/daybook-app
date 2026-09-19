@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -7,6 +8,7 @@ import '../core/i18n/language.dart';
 
 class LocaleProvider extends ChangeNotifier {
   static const _prefsKey = 'ui_locale_code';
+  static const _cachePrefix = 'i18n_cache_v1_';
 
   final ApiClient api;
   final SharedPreferences prefs;
@@ -25,39 +27,51 @@ class LocaleProvider extends ChangeNotifier {
   Locale get locale => Locale(_current.code);
   bool get isRtl => _current.isRtl;
 
+  String _cacheKey(String code) => '$_cachePrefix$code';
+
   /// Called once at app startup.
   Future<void> init() async {
     try {
-      // Load available languages from backend
+      final saved = prefs.getString(_prefsKey);
+
+      // Step 1 — instant cold-start from cache if available
+      if (saved != null) {
+        final cached = _readCache(saved);
+        if (cached != null && cached.isNotEmpty) {
+          _strings = AppStrings(
+            strings: cached,
+            langCode: saved,
+            isRtl: saved == 'ar' || saved == 'ku',
+          );
+          _loading = false;
+          notifyListeners();
+        }
+      }
+
+      // Step 2 — fetch languages from backend
       final langRes = await api.get('/i18n/languages');
       _languages = (langRes.data as List)
           .map((j) => Language.fromJson(j as Map<String, dynamic>))
           .toList();
+      if (_languages.isEmpty) _languages = [Language.defaultLanguage];
 
-      if (_languages.isEmpty) {
-        _languages = [Language.defaultLanguage];
-      }
-
-      // Read saved preference
-      final saved = prefs.getString(_prefsKey);
       Language? target;
       if (saved != null) {
         try {
           target = _languages.firstWhere((l) => l.code == saved);
         } catch (_) {}
       }
-
-      // Fallback to default language
       target ??= _languages.firstWhere(
         (l) => l.isDefault,
         orElse: () => _languages.first,
       );
-
       _current = target;
+
+      // Step 3 — fetch fresh strings from network
       await _loadStrings();
     } catch (e) {
       debugPrint('LocaleProvider init error: $e');
-      _strings = AppStrings.fallback;
+      if (_strings.keys.isEmpty) _strings = AppStrings.fallback;
     } finally {
       _loading = false;
       notifyListeners();
@@ -71,8 +85,21 @@ class LocaleProvider extends ChangeNotifier {
     try {
       final target = _languages.firstWhere((l) => l.code == code);
       _current = target;
-      _loading = true;
-      notifyListeners();
+
+      // Instant swap: apply cache for the new lang first
+      final cached = _readCache(code);
+      if (cached != null && cached.isNotEmpty) {
+        _strings = AppStrings(
+          strings: cached,
+          langCode: code,
+          isRtl: target.isRtl,
+        );
+        _loading = false;
+        notifyListeners();
+      } else {
+        _loading = true;
+        notifyListeners();
+      }
 
       await prefs.setString(_prefsKey, code);
       await _loadStrings();
@@ -84,23 +111,47 @@ class LocaleProvider extends ChangeNotifier {
     }
   }
 
+  Map<String, String>? _readCache(String code) {
+    try {
+      final raw = prefs.getString(_cacheKey(code));
+      if (raw == null || raw.isEmpty) return null;
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      return decoded.map((k, v) => MapEntry(k, v.toString()));
+    } catch (e) {
+      debugPrint('i18n cache read error for $code: $e');
+      return null;
+    }
+  }
+
+  Future<void> _writeCache(String code, Map<String, String> map) async {
+    try {
+      await prefs.setString(_cacheKey(code), jsonEncode(map));
+    } catch (e) {
+      debugPrint('i18n cache write error for $code: $e');
+    }
+  }
+
   Future<void> _loadStrings() async {
     try {
       final res = await api.get('/i18n/translations/${_current.code}');
       final map = Map<String, String>.from(res.data as Map);
+      if (map.isEmpty) {
+        debugPrint('loadStrings: empty map for ${_current.code}');
+        return;
+      }
       _strings = AppStrings(
         strings: map,
         langCode: _current.code,
         isRtl: _current.isRtl,
       );
-      debugPrint('✅ Loaded ${map.length} strings for ${_current.code}');
+      await _writeCache(_current.code, map);
+      debugPrint('✅ Loaded ${map.length} strings for ${_current.code} (cached)');
     } catch (e) {
       debugPrint('loadStrings error: $e');
-      _strings = AppStrings.fallback;
+      if (_strings.keys.isEmpty) _strings = AppStrings.fallback;
     }
   }
 
-  /// Force-refresh strings from server.
   Future<void> reload() async {
     await _loadStrings();
     notifyListeners();
