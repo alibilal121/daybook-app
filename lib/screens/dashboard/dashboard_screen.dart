@@ -461,8 +461,8 @@ class _DashAppBar extends StatelessWidget implements PreferredSizeWidget {
         children: [
           if (compact)
             Builder(
-              builder: (ctx) => Padding(
-                padding: const EdgeInsetsDirectional.only(start: -4),
+              builder: (ctx) => Transform.translate(
+                offset: const Offset(-4, 0),
                 child: IconButton(
                   icon: const Icon(Icons.menu, size: 22),
                   color: palette.slate,
