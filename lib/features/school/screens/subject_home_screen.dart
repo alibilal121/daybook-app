@@ -79,6 +79,16 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
           .read<SchoolProvider>()
           .loadSubjectTree(widget.gradeId, widget.subjectId, lang);
       if (!mounted) return;
+      // ── DEBUG ──
+      debugPrint('=== SUBJECT TREE: grade=${widget.gradeId} subject=${widget.subjectId}');
+      debugPrint('=== TERMS: ${terms.length}');
+      for (final t in terms) {
+        debugPrint('  TERM ${t.id} "${t.name}" — units: ${t.units.length}');
+        for (final u in t.units) {
+          debugPrint('    UNIT ${u.id} "${u.title}" — lessons: ${u.lessons.length} (backend count: ${u.lessonCount})');
+        }
+      }
+      // ── END DEBUG ──
       setState(() {
         _terms = terms;
         _loading = false;
@@ -790,7 +800,9 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
       child: InkWell(
         onTap: () => Navigator.pushNamed(
           context,
-          '/school/lessons',
+          l.hasCustomLayout
+              ? '/school/lessons/webview'
+              : '/school/lessons',
           arguments: {'lessonId': l.id},
         ),
         child: Padding(
