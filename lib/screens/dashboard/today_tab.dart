@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
+import '../../providers/locale_provider.dart';
+import '../../widgets/gamification/streak_repair_banner.dart';
+import '../../widgets/gamification/streak_wager_card.dart';
 
 /// Dashboard "Today" tab — mirrors the React TodayTab.jsx layout.
 ///
@@ -19,6 +22,7 @@ class TodayTab extends StatefulWidget {
 
 class _TodayTabState extends State<TodayTab> {
   Map<String, dynamic>? _data;
+  Map<String, dynamic>? _schoolContinue;
   bool _loading = true;
   bool _error = false;
 
@@ -38,9 +42,21 @@ class _TodayTabState extends State<TodayTab> {
       final api = context.read<ApiClient>();
       final r = await api.get('/home-summary');
       final raw = r.data;
+
+      // Fetch school continue in parallel — mirrors React TodayTab.jsx
+      Map<String, dynamic>? school;
+      try {
+        final lang = context.read<LocaleProvider>().locale.languageCode;
+        final sr = await api.get('/school/continue-lesson?lang=$lang');
+        if (sr.data is Map) {
+          school = Map<String, dynamic>.from(sr.data as Map);
+        }
+      } catch (_) {}
+
       if (!mounted) return;
       setState(() {
         _data = raw is Map ? Map<String, dynamic>.from(raw) : null;
+        _schoolContinue = school;
         _loading = false;
       });
     } catch (_) {
@@ -58,7 +74,7 @@ class _TodayTabState extends State<TodayTab> {
     if (_error || _data == null) return _TodayError(onRetry: _load);
     return RefreshIndicator(
       onRefresh: _load,
-      child: _TodayBody(data: _data!),
+      child: _TodayBody(data: _data!, schoolContinue: _schoolContinue),
     );
   }
 }
@@ -66,8 +82,9 @@ class _TodayTabState extends State<TodayTab> {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _TodayBody extends StatelessWidget {
-  const _TodayBody({required this.data});
+  const _TodayBody({required this.data, this.schoolContinue});
   final Map<String, dynamic> data;
+  final Map<String, dynamic>? schoolContinue;
 
   Map<String, dynamic> get progress =>
       Map<String, dynamic>.from(data['progress'] ?? const {});
@@ -88,11 +105,17 @@ class _TodayBody extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
+        const StreakRepairBanner(),
+        const StreakWagerCard(),
         _StatsStrip(progress: progress),
         const SizedBox(height: 16),
         _DailyGoalCard(goal: goal),
         const SizedBox(height: 16),
         _ContinueLessonCard(lesson: continueLesson),
+        if (schoolContinue != null) ...[
+          const SizedBox(height: 16),
+          _SchoolContinueCard(data: schoolContinue!),
+        ],
         const SizedBox(height: 20),
         LayoutBuilder(
           builder: (context, constraints) {
@@ -484,6 +507,163 @@ class _ContinueLessonCard extends StatelessWidget {
   }
 }
 
+
+// ── School continue card (mirrors React TodayTab.jsx school block) ────────
+
+class _SchoolContinueCard extends StatelessWidget {
+  const _SchoolContinueCard({required this.data});
+  final Map<String, dynamic> data;
+
+  @override
+  Widget build(BuildContext context) {
+    final kind = (data['kind'] ?? '').toString();
+
+    if (kind == 'not_enrolled') {
+      return _schoolShell(
+        context,
+        bg: const Color(0xFF4F46E5),
+        emoji: '🏫',
+        kicker: 'SCHOOL',
+        title: 'Pick your grade',
+        subtitle: 'Start exam prep',
+        onTap: () => Navigator.pushNamed(context, '/school'),
+      );
+    }
+
+    if (kind == 'all_complete') {
+      return Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: const Color(0xFFECFDF5),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFA7F3D0), width: 2),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 48, height: 48,
+              decoration: BoxDecoration(
+                color: const Color(0xFF059669),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              alignment: Alignment.center,
+              child: const Text('🎉', style: TextStyle(fontSize: 24)),
+            ),
+            const SizedBox(width: 16),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('SCHOOL COMPLETE',
+                      style: TextStyle(
+                          fontSize: 10.5, letterSpacing: 1.4,
+                          fontWeight: FontWeight.w700, color: Color(0xFF047857))),
+                  SizedBox(height: 4),
+                  Text('All lessons done',
+                      style: TextStyle(
+                          fontSize: 15, fontWeight: FontWeight.w700,
+                          color: Color(0xFF064E3B))),
+                  SizedBox(height: 2),
+                  Text('Great work!',
+                      style: TextStyle(fontSize: 12, color: Color(0xFF047857))),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // in_progress or next_unstarted
+    final subjectColor = _parseColor((data['subject_color'] ?? '').toString());
+    final lessonTitle = (data['lesson_title'] ?? 'Continue lesson').toString();
+    final subjectName = (data['subject_name'] ?? '').toString();
+    final unitTitle = (data['unit_title'] ?? '').toString();
+    final lessonId = (data['lesson_id'] ?? '').toString();
+    final kicker = kind == 'in_progress' ? 'CONTINUE SCHOOL' : 'START SCHOOL';
+
+    return _schoolShell(
+      context,
+      bg: subjectColor,
+      emoji: '🏫',
+      kicker: kicker,
+      title: lessonTitle,
+      subtitle: [subjectName, unitTitle].where((s) => s.isNotEmpty).join(' · '),
+      onTap: lessonId.isEmpty
+          ? null
+          : () => Navigator.pushNamed(context, '/school/lessons/$lessonId'),
+    );
+  }
+
+  Widget _schoolShell(
+    BuildContext context, {
+    required Color bg,
+    required String emoji,
+    required String kicker,
+    required String title,
+    required String subtitle,
+    VoidCallback? onTap,
+  }) {
+    return Material(
+      color: bg,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap ?? () => Navigator.pushNamed(context, '/school'),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Row(
+            children: [
+              Container(
+                width: 48, height: 48,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                alignment: Alignment.center,
+                child: Text(emoji, style: const TextStyle(fontSize: 24)),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(kicker,
+                        style: const TextStyle(
+                            fontSize: 10.5, letterSpacing: 1.4,
+                            fontWeight: FontWeight.w600, color: Colors.white70)),
+                    const SizedBox(height: 4),
+                    Text(title,
+                        maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
+                    if (subtitle.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(subtitle,
+                          maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12, color: Colors.white70)),
+                    ],
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: Colors.white70),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static Color _parseColor(String hex) {
+    if (hex.isEmpty) return const Color(0xFF2B6E63);
+    final clean = hex.replaceAll('#', '').trim();
+    if (clean.length != 6) return const Color(0xFF2B6E63);
+    final v = int.tryParse(clean, radix: 16);
+    if (v == null) return const Color(0xFF2B6E63);
+    return Color(0xFF000000 | v);
+  }
+}
+
 // ── Activity feed ───────────────────────────────────────────────────────────
 
 class _FeedCard extends StatelessWidget {
@@ -766,17 +946,19 @@ class _QuickLinks extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Mirrors React TodayTab.jsx QuickLink list (13 tiles, exact order)
     final links = [
-      _QL('🧭', 'Adventure', 'Explore ancient Iraq', '/adventure', null),
+      _QL('🎓', 'School Curriculum', 'Ministerial exam prep', '/school', null),
       _QL('🎓', 'Learn', 'Courses & lessons', '/learn', null),
       _QL('🎯', 'Practice', 'Sharpen your skills', '/practice', null),
-      _QL('🏆', 'Leaderboard', 'See your rank', '/league', null),
-      _QL('⚡', 'Quests', 'Earn bonus XP', '/quests', null),
-      _QL('🛍️', 'Shop', 'Spend your gems', '/gem-store', null),
-      _QL('📖', 'Vocabulary', 'Saved words', '/vocabulary', null),
-      _QL('📚', 'Stories', 'Read & listen', '/stories', null),
-      _QL('🎖️', 'Achievements', 'Your badges', '/achievements', null),
-      _QL('👥', 'Friends', 'Compare progress', '/social/friends',
+      _QL('🎭', 'Roleplay', 'Practice conversations', '/practice/roleplay', null),
+      _QL('🏆', 'Leaderboard', 'See your rank', '/gamification/leaderboard', null),
+      _QL('⚡', 'Quests', 'Earn bonus XP', '/gamification/quests', null),
+      _QL('🛍️', 'Shop', 'Spend your gems', '/gamification/shop', null),
+      _QL('📖', 'Vocabulary', 'Saved words', '/learn/vocabulary', null),
+      _QL('📚', 'Stories', 'Read & listen', '/learn/stories', null),
+      _QL('🎖️', 'Achievements', 'Your badges', '/learn/achievements', null),
+      _QL('👥', 'Friends', 'Compare progress', '/social',
           pendingRequests > 0 ? pendingRequests : null),
       _QL('📰', 'Activity', 'Friend updates', '/social/feed', null),
       _QL('👤', 'Profile', 'Stats & settings', '/profile', null),
