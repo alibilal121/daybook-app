@@ -215,6 +215,9 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
                       time: _time,
                       viewportSize: size,
                       nearBookId: _nearBookId,
+                      speed01: (math.sqrt(_vx * _vx + _vy * _vy) /
+                              AdventurePhysics.maxSpeed)
+                          .clamp(0.0, 1.0),
                     ),
                   ),
                 ),

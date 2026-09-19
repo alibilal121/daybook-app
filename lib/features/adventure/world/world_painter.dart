@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'constants.dart';
 import 'math_utils.dart';
 import 'world_model.dart';
+import 'broomrider/br_painter.dart';
+import 'broomrider/br_variants.dart';
 
 /// The `CustomPainter` that draws the Adventure world.
 ///
@@ -28,6 +30,7 @@ class WorldPainter extends CustomPainter {
     required this.time,
     required this.viewportSize,
     required this.nearBookId,
+    this.speed01 = 0.0,
   });
 
   final WorldData world;
@@ -38,6 +41,9 @@ class WorldPainter extends CustomPainter {
   final double time;
   final Size viewportSize;
   final String? nearBookId;
+
+  /// Speed 0..1 (from the screen). Used by the broomrider painter.
+  final double speed01;
 
   /// Screen = world − camera + viewport/2.
   Offset _toScreen(double wx, double wy) => Offset(
@@ -283,43 +289,19 @@ class WorldPainter extends CustomPainter {
       Paint()..color = Colors.black.withValues(alpha: 0.22),
     );
 
-    // Body — a simple cloak silhouette
-    final bodyPath = Path()
-      ..moveTo(p.dx, p.dy - 22)
-      ..lineTo(p.dx - 14, p.dy + 30)
-      ..lineTo(p.dx + 14, p.dy + 30)
-      ..close();
-    canvas.drawPath(
-      bodyPath,
-      Paint()..color = palette.isDark
-          ? const Color(0xFF4A7AB5)
-          : const Color(0xFF3E6B9E),
-    );
+    // Real broomrider — see broomrider/br_painter.dart.
+    // Pass a fixed variant for now; the screen will supply the user's
+    // resolved variant once the API wiring lands (Response 4).
+    final variant = resolveVariant(code: 'boy');
 
-    // Head
-    canvas.drawCircle(
-      Offset(p.dx, p.dy - 30),
-      10,
-      Paint()..color = const Color(0xFFEFC098),
-    );
-
-    // Broom — diagonal line
-    final broomPaint = Paint()
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round
-      ..color = const Color(0xFF7A5518);
-    canvas.drawLine(
-      Offset(p.dx - 22, p.dy + 20),
-      Offset(p.dx + 22, p.dy - 20),
-      broomPaint,
-    );
-
-    // Gold sparkle trail when moving
-    // (trail state lives in the screen; here we just draw a soft halo)
-    canvas.drawCircle(
-      Offset(p.dx, p.dy - 20),
-      3,
-      Paint()..color = palette.goldBright,
+    drawBroomrider(
+      canvas,
+      p.dx,
+      p.dy,
+      time,
+      speed01 * 4,
+      speed01,
+      variant: variant,
     );
   }
 
