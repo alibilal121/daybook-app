@@ -1,11 +1,7 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/api/api_client.dart';
 import '../../core/auth/auth_provider.dart';
-import '../../core/upload/upload_service.dart';
 import '../../providers/profile_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/profile/avatar_uploader.dart';
@@ -17,8 +13,6 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  bool _coverUploading = false;
-
   @override
   void initState() {
     super.initState();
@@ -27,43 +21,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
   }
 
-  Future<void> _pickCover() async {
-    final picker = ImagePicker();
-    final file = await picker.pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 85,
-      maxWidth: 1600,
-    );
-    if (file == null) return;
-
-    setState(() => _coverUploading = true);
-    try {
-      final api = context.read<ApiClient>();
-      final upload = UploadService(api);
-      final url = await upload.uploadFile(File(file.path), folder: 'covers');
-      if (url != null) {
-        await api.post('/users/cover', data: {'cover_url': url});
-        if (!mounted) return;
-        await context.read<AuthProvider>().refreshUser();
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Upload failed: $e')));
-      }
-    } finally {
-      if (mounted) setState(() => _coverUploading = false);
-    }
-  }
-
-  Future<void> _removeCover() async {
-    try {
-      final api = context.read<ApiClient>();
-      await api.delete('/users/cover');
-      if (!mounted) return;
-      await context.read<AuthProvider>().refreshUser();
-    } catch (_) {}
-  }
+  // NOTE: Cover upload not implemented — Flutter User model lacks coverUrl.
+  // Add `coverUrl` to models/user.dart + public refresh method on AuthProvider
+  // to enable. React has this feature; mobile can ship without.
 
   Future<void> _logout() async {
     final ok = await showDialog<bool>(
@@ -84,7 +44,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
     if (ok != true || !mounted) return;
     try {
-      await context.read<AuthProvider>().logout();
+      context.read<AuthProvider>().logout();
     } catch (_) {}
     if (mounted) {
       Navigator.of(context).pushNamedAndRemoveUntil('/login', (r) => false);
@@ -114,26 +74,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
           return SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 900),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _userCard(context, p, user, s),
-                  const SizedBox(height: 16),
-                  _statsStrip(p, s),
-                  const SizedBox(height: 16),
-                  _detailStats(p, s),
-                  const SizedBox(height: 16),
-                  _quickLinks(context, p, s),
-                  const SizedBox(height: 16),
-                  _signOutRow(context, p),
-                  const SizedBox(height: 8),
-                  Center(
-                    child: Text('Daybook · v1.0.0',
-                        style: TextStyle(fontSize: 11, color: p.slate)),
-                  ),
-                ],
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 900),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _userCard(context, p, user, s),
+                    const SizedBox(height: 16),
+                    _statsStrip(context, p, s),
+                    const SizedBox(height: 16),
+                    _detailStats(p, s),
+                    const SizedBox(height: 16),
+                    _quickLinks(context, p, s),
+                    const SizedBox(height: 16),
+                    _signOutRow(context, p),
+                    const SizedBox(height: 8),
+                    Center(
+                      child: Text('Daybook · v1.0.0',
+                          style: TextStyle(fontSize: 11, color: p.slate)),
+                    ),
+                  ],
+                ),
               ),
             ),
           );
@@ -142,213 +104,118 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  // ── User card with cover background ─────────────────────────────────
+  // ── User card ─────────────────────────────────────────────────────
   Widget _userCard(BuildContext context, AppPalette p, user, dynamic s) {
-    final coverUrl = user?.coverUrl as String?;
-    final hasCover = coverUrl != null && coverUrl.isNotEmpty;
-    final mediaBase = 'https://realtime.erydu.com/api';
-    final coverPath =
-        hasCover ? (coverUrl.startsWith('http') ? coverUrl : '$mediaBase$coverUrl') : null;
+    final wide = MediaQuery.of(context).size.width >= 600;
 
     return Container(
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: p.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: p.line),
-        image: coverPath != null
-            ? DecorationImage(
-                image: NetworkImage(coverPath),
-                fit: BoxFit.cover,
-                colorFilter: const ColorFilter.mode(
-                    Color(0xCCFFFFFF), BlendMode.srcOver),
-              )
-            : null,
       ),
-      child: Stack(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Padding(
-            padding: const EdgeInsets.all(20),
+          AvatarUploader(
+            currentUrl: user?.avatar as String?,
+            username: s.username,
+            size: 80,
+            onUploaded: (_) {},
+          ),
+          const SizedBox(width: 16),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
+                Text(
+                  s.username,
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                    color: p.ink,
+                  ),
+                ),
+                if (s.email.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(s.email,
+                      style: TextStyle(fontSize: 13, color: p.slate)),
+                ],
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    AvatarUploader(
-                      currentUrl: user?.avatar as String?,
-                      username: s.username,
-                      size: 80,
-                      onUploaded: (_) {},
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            s.username,
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.5,
-                              color: p.ink,
-                            ),
+                    if (s.league != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppColors.amber.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          '🏆 ${s.league!.name} League',
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFFB87B00),
                           ),
-                          if (user?.email != null) ...[
-                            const SizedBox(height: 2),
-                            Text(user!.email!,
-                                style: TextStyle(fontSize: 13, color: p.slate)),
-                          ],
-                          const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 6,
-                            children: [
-                              if (s.league != null)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.amber
-                                        .withValues(alpha: 0.15),
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Text(
-                                    '🏆 ${s.league!.name} League',
-                                    style: const TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w800,
-                                      color: Color(0xFFB87B00),
-                                    ),
-                                  ),
-                                ),
-                              if (s.joinedAt != null)
-                                Text(
-                                  'Joined ${_fmtDate(s.joinedAt!)}',
-                                  style: TextStyle(fontSize: 12, color: p.slate),
-                                ),
-                            ],
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                    if (MediaQuery.of(context).size.width >= 600)
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text('TOTAL XP',
-                              style: TextStyle(
-                                  fontSize: 10.5,
-                                  letterSpacing: 1.4,
-                                  fontWeight: FontWeight.w700,
-                                  color: p.slate)),
-                          const SizedBox(height: 2),
-                          Text(
-                            _thousands(s.totalXp),
-                            style: TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -1,
-                              color: p.ink,
-                            ),
-                          ),
-                        ],
+                    if (s.joinedAt != null)
+                      Text(
+                        'Joined ${_fmtDate(s.joinedAt!)}',
+                        style: TextStyle(fontSize: 12, color: p.slate),
                       ),
                   ],
                 ),
               ],
             ),
           ),
-          // Cover controls
-          PositionedDirectional(
-            top: 10,
-            end: 10,
-            child: Row(
+          if (wide)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Material(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(8),
-                    onTap: _coverUploading ? null : _pickCover,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: p.line),
-                      ),
-                      child: Row(
-                        children: [
-                          const Text('📷', style: TextStyle(fontSize: 12)),
-                          const SizedBox(width: 4),
-                          Text(
-                            _coverUploading
-                                ? 'Uploading…'
-                                : (hasCover ? 'Change cover' : 'Upload cover'),
-                            style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w800,
-                                color: p.ink),
-                          ),
-                        ],
-                      ),
-                    ),
+                Text('TOTAL XP',
+                    style: TextStyle(
+                        fontSize: 10.5,
+                        letterSpacing: 1.4,
+                        fontWeight: FontWeight.w700,
+                        color: p.slate)),
+                const SizedBox(height: 2),
+                Text(
+                  _thousands(s.totalXp),
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -1,
+                    color: p.ink,
                   ),
                 ),
-                if (hasCover) ...[
-                  const SizedBox(width: 6),
-                  Material(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(8),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(8),
-                      onTap: _coverUploading ? null : _removeCover,
-                      child: Container(
-                        width: 28,
-                        height: 28,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: p.line),
-                        ),
-                        alignment: Alignment.center,
-                        child: const Text('🗑',
-                            style: TextStyle(fontSize: 12)),
-                      ),
-                    ),
-                  ),
-                ],
               ],
             ),
-          ),
         ],
       ),
     );
   }
 
-  // ── 4-card stats strip ────────────────────────────────────────────
-  Widget _statsStrip(AppPalette p, dynamic s) {
+  // ── 4-card stats strip ─────────────────────────────────────────────
+  Widget _statsStrip(BuildContext context, AppPalette p, dynamic s) {
     final cards = [
       _StatCardData(
           emoji: '🔥',
           label: 'STREAK',
-          value: '${s.streak} ${s.streak == 1 ? "day" : "days"}',
-          color: AppColors.orange),
+          value: '${s.streak} ${s.streak == 1 ? "day" : "days"}'),
       _StatCardData(
-          emoji: '⭐',
-          label: 'TOTAL XP',
-          value: _thousands(s.totalXp),
-          color: AppColors.amber),
+          emoji: '⭐', label: 'TOTAL XP', value: _thousands(s.totalXp)),
       _StatCardData(
-          emoji: '💎',
-          label: 'GEMS',
-          value: _thousands(s.gems),
-          color: AppColors.sky),
+          emoji: '💎', label: 'GEMS', value: _thousands(s.gems)),
       _StatCardData(
-          emoji: '❤️',
-          label: 'HEARTS',
-          value: '${s.hearts} / ${s.heartsMax}',
-          color: AppColors.rose),
+          emoji: '❤️', label: 'HEARTS', value: '${s.hearts} / 5'),
     ];
 
     return LayoutBuilder(builder: (context, c) {
@@ -360,9 +227,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         mainAxisSpacing: 10,
         crossAxisSpacing: 10,
         childAspectRatio: 2.0,
-        children: cards
-            .map((d) => _statCard(p, d))
-            .toList(),
+        children: cards.map((d) => _statCard(p, d)).toList(),
       );
     });
   }
@@ -491,7 +356,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _QuickRow('📚', 'Stories', 'Read & listen', '/learn/stories'),
       _QuickRow('🏆', 'Achievements',
           '${s.achievementsUnlocked} badges unlocked', '/learn/achievements'),
-      _QuickRow('🥇', 'Leaderboard', 'See your rank', '/gamification/leaderboard'),
+      _QuickRow(
+          '🥇', 'Leaderboard', 'See your rank', '/gamification/leaderboard'),
       _QuickRow('💎', 'Shop', 'Spend your gems', '/gamification/shop'),
       _QuickRow('🎤', 'My recordings', 'Speaking practice', '/practice/speaking'),
       _QuickRow('👥', 'Friends', 'Find and compare', '/social'),
@@ -520,7 +386,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     color: p.ink)),
           ),
           Divider(height: 1, color: p.line),
-          ...rows.map((r) => _quickRowTile(context, p, r)),
+          for (var i = 0; i < rows.length; i++) ...[
+            _quickRowTile(context, p, rows[i]),
+            if (i < rows.length - 1) Divider(height: 1, color: p.line),
+          ],
         ],
       ),
     );
@@ -531,11 +400,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       color: Colors.transparent,
       child: InkWell(
         onTap: () => Navigator.pushNamed(context, r.route),
-        child: Container(
+        child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: p.line)),
-          ),
           child: Row(
             children: [
               Container(
@@ -622,12 +488,7 @@ class _StatCardData {
   final String emoji;
   final String label;
   final String value;
-  final Color color;
-  _StatCardData(
-      {required this.emoji,
-      required this.label,
-      required this.value,
-      required this.color});
+  _StatCardData({required this.emoji, required this.label, required this.value});
 }
 
 class _DetailStat {
