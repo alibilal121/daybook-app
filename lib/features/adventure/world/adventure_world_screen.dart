@@ -7,6 +7,7 @@ import 'constants.dart';
 import 'math_utils.dart';
 import 'world_model.dart';
 import 'world_painter.dart';
+import 'weather.dart';
 
 /// Native replacement for the WebView Adventure World.
 /// Loads world data from the same API endpoints, ticks a render loop,
@@ -28,6 +29,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
 
   // World state
   late WorldData _world;
+  WeatherKind _weather = WeatherKind.clear;
   AdventurePalette _palette = AdventurePalette.light;
 
   // Player state — matches the JS `player` object in AdventureWorld.jsx.
@@ -64,6 +66,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
       const LocInput(id: 'loc-3', title: 'الكيمياء الحياتية', accent: '#EC4899', locked: true),
     ];
     _world = buildWorld(locations);
+    _weather = pickWeather();
     _px = _world.books.first.x;
     _py = _world.books.first.y + 150;
     _cam = Offset(_px, _py);
@@ -215,6 +218,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
                       time: _time,
                       viewportSize: size,
                       nearBookId: _nearBookId,
+                      weather: _weather,
                       speed01: (math.sqrt(_vx * _vx + _vy * _vy) /
                               AdventurePhysics.maxSpeed)
                           .clamp(0.0, 1.0),

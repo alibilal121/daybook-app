@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'constants.dart';
 import 'math_utils.dart';
 import 'world_model.dart';
+import 'morning.dart';
+import 'weather.dart';
 import 'broomrider/br_painter.dart';
 import 'broomrider/br_variants.dart';
 
@@ -30,6 +32,7 @@ class WorldPainter extends CustomPainter {
     required this.time,
     required this.viewportSize,
     required this.nearBookId,
+    this.weather = WeatherKind.clear,
     this.speed01 = 0.0,
   });
 
@@ -41,6 +44,7 @@ class WorldPainter extends CustomPainter {
   final double time;
   final Size viewportSize;
   final String? nearBookId;
+  final WeatherKind weather;
 
   /// Speed 0..1 (from the screen). Used by the broomrider painter.
   final double speed01;
@@ -53,103 +57,38 @@ class WorldPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    _drawSky(canvas, size);
-    _drawClouds(canvas, size);
-    _drawFlocks(canvas, size);
+    // Sky + sun + rays (morning.dart)
+    drawSky(canvas, size.width, size.height, camera, time, palette);
+
+    // Stars only in dark mode
+    if (palette.isDark) {
+      drawStars(canvas, size.width, size.height, camera, time);
+    }
+
+    // Clouds + birds (morning.dart)
+    drawClouds(canvas, size.width, size.height, camera, time, world.clouds);
+    drawBirds(canvas, size.width, size.height, camera, time, world.flocks);
+
+    // Ground band
     _drawGround(canvas, size);
+
+    // World objects
     _drawBooks(canvas, size);
     _drawPlayer(canvas, size);
+
+    // Weather overlays on top
+    drawWeather(canvas, size.width, size.height, time, weather);
   }
 
   // ── Sky gradient ─────────────────────────────────────────────────
   // Four stops, top → horizon, exactly as PAL.*sky0..sky3.
-  void _drawSky(Canvas canvas, Size size) {
-    final rect = Rect.fromLTWH(0, 0, size.width, size.height);
-    final shader = LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: [palette.sky0, palette.sky1, palette.sky2, palette.sky3],
-      stops: const [0.0, 0.42, 0.72, 1.0],
-    ).createShader(rect);
-    canvas.drawRect(rect, Paint()..shader = shader);
-  }
 
   // ── Clouds ───────────────────────────────────────────────────────
   // Parallax: each cloud's depth drives its screen position, size,
   // opacity and drift. The parallax multiplier matches the web's
   // `speed * 18` and the drift is added to camera.x.
-  void _drawClouds(Canvas canvas, Size size) {
-    final horizon = size.height * 0.62;
-    for (final c in world.clouds) {
-      // Map cloud.y (0..900) to sky band above the horizon.
-      final skyBand = horizon * (c.y / 900);
-      final drift = time * c.speed * 18;
-      final px = ((c.x - camera.dx * (0.15 + c.depth * 0.35) - drift) %
-              (world.width + size.width + 400)) -
-          200;
-      final py = skyBand;
-
-      final cx = px;
-      final cy = py;
-
-      // Cloud base color: white or warm parchment depending on tone.
-      final base = c.warm
-          ? (palette.isDark
-              ? const Color(0xFF3A2A5A)
-              : const Color(0xFFFFF4E0))
-          : (palette.isDark
-              ? const Color(0xFF1F2A4A)
-              : const Color(0xFFFFFFFF));
-
-      final paint = Paint()
-        ..color = base.withValues(alpha: c.alpha);
-
-      for (final lobe in c.lobes) {
-        final r = lobe.r;
-        final x = cx + lobe.dx - r;
-        final y = cy + lobe.dy - r;
-        canvas.drawOval(
-          Rect.fromLTWH(x, y, r * 2, r * 2),
-          paint,
-        );
-      }
-    }
-  }
 
   // ── Birds ────────────────────────────────────────────────────────
-  void _drawFlocks(Canvas canvas, Size size) {
-    final horizon = size.height * 0.62;
-    final inkColor = palette.isDark
-        ? palette.gold.withValues(alpha: 0.55)
-        : const Color(0xFF3B2A17).withValues(alpha: 0.48);
-    final paint = Paint()
-      ..color = inkColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2
-      ..strokeCap = StrokeCap.round;
-
-    for (final flock in world.flocks) {
-      final skyBand = horizon * (flock.y / 900);
-      final drift = time * flock.speed;
-      final baseX = ((flock.x - camera.dx * (0.2 + flock.depth * 0.5) - drift) %
-              (world.width + size.width + 400)) -
-          200;
-      final baseY = skyBand;
-
-      for (final b in flock.birds) {
-        final flap = math.sin(time * b.speed + b.phase);
-        final bx = baseX + b.dx;
-        final by = baseY + b.dy + flap * 2;
-        final s = b.scale * 4;
-
-        final path = Path()
-          ..moveTo(bx - s, by)
-          ..quadraticBezierTo(bx - s * 0.4, by - s * 0.6, bx, by)
-          ..quadraticBezierTo(bx + s * 0.4, by - s * 0.6, bx + s, by);
-        canvas.drawPath(path, paint);
-      }
-    }
-  }
 
   // ── Ground ───────────────────────────────────────────────────────
   // A simple warm haze band at the horizon; the full ground treatment
