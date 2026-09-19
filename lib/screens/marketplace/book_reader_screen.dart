@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -147,9 +148,10 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
               onTap: () {
                 final raw = l['has_custom_layout'];
                 final hasLayout = raw == true || raw == 1 || raw == '1';
+                final useWebView = hasLayout && !kIsWeb;
                 Navigator.pushNamed(
                   context,
-                  hasLayout
+                  useWebView
                       ? '/school/lessons/webview'
                       : '/school/lessons',
                   arguments: {'lessonId': id},

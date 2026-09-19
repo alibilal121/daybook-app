@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -798,13 +799,14 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () => Navigator.pushNamed(
-          context,
-          l.hasCustomLayout
-              ? '/school/lessons/webview'
-              : '/school/lessons',
-          arguments: {'lessonId': l.id},
-        ),
+        onTap: () {
+          final useWebView = l.hasCustomLayout && !kIsWeb;
+          Navigator.pushNamed(
+            context,
+            useWebView ? '/school/lessons/webview' : '/school/lessons',
+            arguments: {'lessonId': l.id},
+          );
+        },
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -7,8 +8,9 @@ import '../../adventure/services/token_bridge.dart';
 /// Same auth pattern as AdventureWebViewScreen — the JWT is injected into
 /// localStorage before the page boots, so React sees the user already logged in.
 ///
-/// Use for lessons with `has_custom_layout: true`. Block-based lessons
-/// without a custom layout stay native (LessonScreen).
+/// Not available on Flutter Web (webview_flutter has no web target).
+/// On web the caller should fall back to the native LessonScreen — the
+/// subject page's onTap already handles that.
 class LessonWebViewScreen extends StatefulWidget {
   const LessonWebViewScreen({
     super.key,
@@ -24,81 +26,136 @@ class LessonWebViewScreen extends StatefulWidget {
 }
 
 class _LessonWebViewScreenState extends State<LessonWebViewScreen> {
-  late final WebViewController _controller;
+  WebViewController? _controller;
   bool _ready = false;
-  String? _token;
   bool _popped = false;
+  String? _error;
 
   @override
   void initState() {
     super.initState();
+    if (kIsWeb) {
+      _error = 'Custom lesson view is only available in the iOS / Android app.';
+      return;
+    }
     _init();
   }
 
   Future<void> _init() async {
-    _token = await TokenBridge.read();
+    try {
+      final token = await TokenBridge.read();
 
-    _controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(Colors.white)
-      ..addJavaScriptChannel(
-        'LessonBridge',
-        onMessageReceived: (msg) {
-          debugPrint('[lesson-webview] bridge: ${msg.message}');
-          // Message format expected: {"action": "...", "payload": {...}}
-          // When React signals the lesson is done, pop back with the result.
-          if (msg.message.contains('finished') && !_popped) {
-            _popped = true;
-            Navigator.of(context).pop();
-          }
-        },
-      )
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onProgress: (p) {
-            if (p == 100 && !_ready && mounted) setState(() => _ready = true);
-          },
-          onWebResourceError: (e) {
-            debugPrint('[lesson-webview] error: ${e.description}');
-          },
-          onNavigationRequest: (req) {
-            // Intercept navigation away from the lesson (React's back-to-subjects
-            // or next-lesson which swaps the URL). Pop back to native when it happens.
-            final url = req.url;
-            if (url.contains('#/school/lessons/')) {
-              return NavigationDecision.navigate;
+      final controller = WebViewController()
+        ..setJavaScriptMode(JavaScriptMode.unrestricted)
+        ..setBackgroundColor(Colors.white)
+        ..addJavaScriptChannel(
+          'LessonBridge',
+          onMessageReceived: (msg) {
+            debugPrint('[lesson-webview] bridge: ${msg.message}');
+            if (msg.message.contains('finished') && !_popped) {
+              _popped = true;
+              Navigator.of(context).pop();
             }
-            if (url.contains('#/school/') || url.contains('#/school')) {
-              if (!_popped) {
-                _popped = true;
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (mounted) Navigator.of(context).pop();
-                });
+          },
+        )
+        ..setNavigationDelegate(
+          NavigationDelegate(
+            onProgress: (p) {
+              if (p == 100 && !_ready && mounted) {
+                setState(() => _ready = true);
               }
-              return NavigationDecision.prevent;
-            }
-            return NavigationDecision.navigate;
-          },
-        ),
+            },
+            onWebResourceError: (e) {
+              debugPrint('[lesson-webview] error: ${e.description}');
+            },
+            onNavigationRequest: (req) {
+              final url = req.url;
+              if (url.contains('#/school/lessons/')) {
+                return NavigationDecision.navigate;
+              }
+              if (url.contains('#/school')) {
+                if (!_popped) {
+                  _popped = true;
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) Navigator.of(context).pop();
+                  });
+                }
+                return NavigationDecision.prevent;
+              }
+              return NavigationDecision.navigate;
+            },
+          ),
+        );
+
+      if (token != null) {
+        await controller.runJavaScript('''
+          try {
+            localStorage.setItem('token', '$token');
+            localStorage.setItem('auth_token', '$token');
+          } catch (e) { console.log('token inject failed', e); }
+        ''');
+      }
+
+      await controller.loadRequest(
+        Uri.parse('${widget.baseUrl}/#/school/lessons/${widget.lessonId}'),
       );
 
-    // Inject token before React boots
-    if (_token != null) {
-      await _controller.runJavaScript('''
-        try {
-          localStorage.setItem('token', '$_token');
-          localStorage.setItem('auth_token', '$_token');
-        } catch (e) { console.log('token inject failed', e); }
-      ''');
+      if (mounted) setState(() => _controller = controller);
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString());
     }
-
-    await _controller.loadRequest(
-      Uri.parse('${widget.baseUrl}/#/school/lessons/${widget.lessonId}'),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_error != null) {
+      return Scaffold(
+        backgroundColor: Colors.white,
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          elevation: 0,
+          foregroundColor: const Color(0xFF18181B),
+          leading: IconButton(
+            icon: const Icon(Icons.close),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.info_outline,
+                    size: 40, color: Color(0xFF71717A)),
+                const SizedBox(height: 12),
+                Text(
+                  _error!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Color(0xFF52525B)),
+                ),
+                const SizedBox(height: 20),
+                FilledButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Close'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final controller = _controller;
+    if (controller == null) {
+      return const Scaffold(
+        backgroundColor: Colors.white,
+        body: Center(
+          child: CircularProgressIndicator(color: Color(0xFF10B981)),
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -114,13 +171,13 @@ class _LessonWebViewScreenState extends State<LessonWebViewScreen> {
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Reload',
-            onPressed: () => _controller.reload(),
+            onPressed: () => controller.reload(),
           ),
         ],
       ),
       body: Stack(
         children: [
-          WebViewWidget(controller: _controller),
+          WebViewWidget(controller: controller),
           if (!_ready)
             const ColoredBox(
               color: Colors.white,
