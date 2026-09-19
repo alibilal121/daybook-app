@@ -351,7 +351,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     palette: p,
                     trackIndex: _selectedIndex,
                     compact: false,
-                    onAddEntry: _onAddEntry,
                   ),
                   Expanded(child: _tabStack),
                 ],
@@ -363,11 +362,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  void _onAddEntry() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Add entry — coming soon')),
-    );
-  }
+
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -379,147 +374,64 @@ class _DashAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.palette,
     required this.trackIndex,
     required this.compact,
-    required this.onAddEntry,
   });
 
   final _Palette palette;
   final int trackIndex;
   final bool compact;
-  final VoidCallback onAddEntry;
 
   @override
-  Size get preferredSize => const Size.fromHeight(64);
+  Size get preferredSize => Size.fromHeight(compact ? 56 : 64);
 
   @override
   Widget build(BuildContext context) {
     final track = _tracks[trackIndex];
-    final showAddEntry = trackIndex == 0;
 
     return Container(
-      height: 64,
+      height: compact ? 56 : 64,
       decoration: BoxDecoration(
         color: palette.surface,
         border: Border(bottom: BorderSide(color: palette.line, width: 1)),
       ),
-      padding: EdgeInsets.symmetric(horizontal: compact ? 20 : 28),
+      padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 28),
       child: Row(
         children: [
           if (compact)
             Builder(
-              builder: (ctx) => IconButton(
-                icon: Icon(Icons.menu, color: palette.ink),
-                tooltip: 'Menu',
-                onPressed: () => Scaffold.of(ctx).openDrawer(),
+              builder: (ctx) => Padding(
+                padding: const EdgeInsetsDirectional.only(start: -4),
+                child: IconButton(
+                  icon: const Icon(Icons.menu, size: 22),
+                  color: palette.slate,
+                  onPressed: () => Scaffold.of(ctx).openDrawer(),
+                ),
               ),
             ),
           Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Flexible(
-                  child: Text(
-                    track.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.4,
-                      color: palette.ink,
-                    ),
-                  ),
-                ),
-                if (trackIndex == 0) ...[
-                  const SizedBox(width: 12),
-                  Text(
-                    _shortDateLine(),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: palette.slate,
-                    ),
-                  ),
-                ],
-              ],
+            child: Text(
+              track.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: compact ? 18 : 20,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.5,
+                color: palette.ink,
+              ),
             ),
           ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (showAddEntry)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: _PrimaryActionButton(
-                    label: 'Add entry',
-                    icon: Icons.add_rounded,
-                    palette: palette,
-                    onPressed: onAddEntry,
-                  ),
-                ),
-              const NotificationBell(),
-              if (!compact) ...[
-                const SizedBox(width: 10),
-                _LiveAvatar(
-                  palette: palette,
-                  onTap: () => Navigator.pushNamed(context, '/profile'),
-                ),
-              ],
-            ],
-          ),
+          if (compact)
+            IconButton(
+              icon: const Icon(Icons.search, size: 20),
+              color: palette.slate,
+              onPressed: () => Navigator.pushNamed(context, '/search'),
+            ),
+          const NotificationBell(),
         ],
       ),
     );
   }
 }
-
-class _PrimaryActionButton extends StatelessWidget {
-  const _PrimaryActionButton({
-    required this.label,
-    required this.icon,
-    required this.palette,
-    required this.onPressed,
-  });
-  final String label;
-  final IconData icon;
-  final _Palette palette;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: palette.primary,
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: onPressed,
-        child: Container(
-          height: 40,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 16, color: Colors.white),
-              const SizedBox(width: 8),
-              Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// _MobileNav — mirrors React MobileNav.jsx
-// ═══════════════════════════════════════════════════════════════════════════
 
 class _MobileNav extends StatelessWidget {
   const _MobileNav({required this.palette});
@@ -941,59 +853,6 @@ class _ThemeItem {
 // Palette — React zinc + emerald tokens
 // ═══════════════════════════════════════════════════════════════════════════
 
-class _LiveAvatar extends StatelessWidget {
-  const _LiveAvatar({
-    required this.palette,
-    this.onTap,
-  });
-  final _Palette palette;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final name = _resolveUsername(context);
-    final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
-
-    final av = Container(
-      width: 34,
-      height: 34,
-      decoration: BoxDecoration(
-        color: palette.primaryBg,
-        shape: BoxShape.circle,
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        initial,
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          color: palette.primaryInk,
-        ),
-      ),
-    );
-
-    if (onTap == null) return av;
-    return Material(
-      color: Colors.transparent,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: av,
-      ),
-    );
-  }
-
-  /// Typed username from AuthProvider. Falls back to "You".
-  static String _resolveUsername(BuildContext context) {
-    try {
-      final name = context.watch<AuthProvider>().user?.username;
-      if (name != null && name.isNotEmpty) return name;
-    } catch (_) {}
-    return 'You';
-  }
-}
-
 class _Palette {
   const _Palette({
     required this.isDark,
@@ -1054,25 +913,7 @@ class _Palette {
 // ═══════════════════════════════════════════════════════════════════════════
 
 /// Compact date for AppBar — "Wed · 12 Sep" (matches React AppBar.jsx)
-String _shortDateLine() {
-  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-  final d = DateTime.now();
-  return '${days[d.weekday % 7]} · ${d.day} ${months[d.month - 1]}';
-}
+
 
 /// Long uppercase date — kept for any screen that imported it.
 String daybookDateLine() {
