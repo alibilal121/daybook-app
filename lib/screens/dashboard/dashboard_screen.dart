@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../providers/app_settings_provider.dart';
 
 import '../../widgets/notifications/notification_bell.dart';
@@ -564,7 +566,7 @@ class _MobileNav extends StatelessWidget {
 // _Sidebar — mirrors React Sidebar.jsx
 // ═══════════════════════════════════════════════════════════════════════════
 
-class _Sidebar extends StatelessWidget {
+class _Sidebar extends StatefulWidget {
   const _Sidebar({
     required this.palette,
     required this.expanded,
@@ -580,21 +582,82 @@ class _Sidebar extends StatelessWidget {
   final VoidCallback onToggle;
 
   @override
+  State<_Sidebar> createState() => _SidebarState();
+}
+
+class _SidebarState extends State<_Sidebar> {
+  static const _prefsKey = 'daybook:nav-groups';
+  Set<String> _open = {'learn', 'school'};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadOpen();
+  }
+
+  Future<void> _loadOpen() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_prefsKey);
+      if (raw != null && mounted) {
+        final list = (jsonDecode(raw) as List).cast<String>();
+        setState(() => _open = list.toSet());
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _saveOpen() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefsKey, jsonEncode(_open.toList()));
+    } catch (_) {}
+  }
+
+  void _toggle(String id) {
+    setState(() {
+      if (_open.contains(id)) {
+        _open.remove(id);
+      } else {
+        _open.add(id);
+      }
+    });
+    _saveOpen();
+  }
+
+  int _trackIndexFor(String route) {
+    switch (route) {
+      case '/body':
+        return 1;
+      case '/ledger':
+        return 2;
+      case '/work':
+        return 3;
+      case '/widgets':
+        return 4;
+      default:
+        return 0;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final p = widget.palette;
+    final expanded = widget.expanded;
+
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       curve: Curves.easeOut,
       width: expanded ? 232 : 72,
-      color: palette.surface,
+      color: p.surface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header
+          // ── Header ──
           Container(
             height: 56,
             padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: palette.line, width: 1)),
+              border: Border(bottom: BorderSide(color: p.line, width: 1)),
             ),
             child: expanded
                 ? Row(
@@ -605,7 +668,7 @@ class _Sidebar extends StatelessWidget {
                               horizontal: 6, vertical: 4),
                           child: Row(
                             children: [
-                              _BrandMark(palette: palette),
+                              _BrandMark(palette: p),
                               const SizedBox(width: 8),
                               Flexible(
                                 child: Text(
@@ -616,7 +679,7 @@ class _Sidebar extends StatelessWidget {
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,
                                     letterSpacing: -0.3,
-                                    color: palette.ink,
+                                    color: p.ink,
                                   ),
                                 ),
                               ),
@@ -626,8 +689,8 @@ class _Sidebar extends StatelessWidget {
                       ),
                       _IconGhostButton(
                         icon: Icons.keyboard_double_arrow_left,
-                        palette: palette,
-                        onTap: onToggle,
+                        palette: p,
+                        onTap: widget.onToggle,
                         tooltip: 'Collapse',
                       ),
                     ],
@@ -635,36 +698,140 @@ class _Sidebar extends StatelessWidget {
                 : Center(
                     child: _IconGhostButton(
                       icon: Icons.menu,
-                      palette: palette,
-                      onTap: onToggle,
+                      palette: p,
+                      onTap: widget.onToggle,
                       tooltip: 'Expand',
                     ),
                   ),
           ),
-          // Body
+
+          // ── Body ──
           Expanded(
             child: ListView(
               padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
               children: [
-                for (var i = 0; i < _tracks.length; i++)
+                // Top — Home
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 2),
+                  child: _SidebarItem(
+                    label: 'Home',
+                    icon: Icons.calendar_today_outlined,
+                    activeIcon: Icons.calendar_month_rounded,
+                    expanded: expanded,
+                    isActive: widget.selectedTrack == 0,
+                    palette: p,
+                    onTap: () => widget.onTrackTap(0),
+                  ),
+                ),
+
+                // Search button (expanded only)
+                if (expanded)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 2),
-                    child: _SidebarItem(
-                      label: _tracks[i].label,
-                      icon: _tracks[i].icon,
-                      activeIcon: _tracks[i].activeIcon,
-                      expanded: expanded,
-                      isActive: i == selectedTrack,
-                      palette: palette,
-                      onTap: () => onTrackTap(i),
+                    padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
+                    child: Material(
+                      color: p.paper,
+                      borderRadius: BorderRadius.circular(10),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () =>
+                            Navigator.pushNamed(context, '/search'),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 8),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: p.line),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Icons.search, size: 15, color: p.slate),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Search',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: p.slate,
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: p.surface,
+                                  borderRadius: BorderRadius.circular(4),
+                                  border: Border.all(color: p.line),
+                                ),
+                                child: Text(
+                                  '⌘K',
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: p.slate,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
                   ),
+
+                // Divider
                 Padding(
                   padding:
                       const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-                  child: Container(height: 1, color: palette.line),
+                  child: Container(height: 1, color: p.line),
                 ),
-                for (final link in _sidebarLinks)
+
+                // ── 6 collapsible groups ──
+                for (final g in _navGroups) ...[
+                  _SidebarGroupHeader(
+                    group: g,
+                    expanded: expanded,
+                    open: _open.contains(g.id),
+                    palette: p,
+                    onToggle: () => _toggle(g.id),
+                  ),
+                  if (_open.contains(g.id) && expanded)
+                    ...g.items.map((item) {
+                      final isLife = g.id == 'life';
+                      return Padding(
+                        padding:
+                            const EdgeInsetsDirectional.only(start: 14),
+                        child: _SidebarItem(
+                          label: item.label,
+                          icon: item.icon,
+                          activeIcon: item.activeIcon,
+                          expanded: expanded,
+                          isActive: isLife &&
+                              _trackIndexFor(item.route) ==
+                                  widget.selectedTrack,
+                          palette: p,
+                          onTap: () {
+                            if (isLife) {
+                              widget.onTrackTap(_trackIndexFor(item.route));
+                            } else {
+                              Navigator.pushNamed(context, item.route);
+                            }
+                          },
+                        ),
+                      );
+                    }),
+                ],
+
+                // Divider
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                  child: Container(height: 1, color: p.line),
+                ),
+
+                // ── Standalone links ──
+                for (final link in _standaloneLinks)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 2),
                     child: _SidebarItem(
@@ -673,17 +840,87 @@ class _Sidebar extends StatelessWidget {
                       activeIcon: link.activeIcon,
                       expanded: expanded,
                       isActive: false,
-                      palette: palette,
-                      onTap: () => Navigator.pushNamed(context, link.route),
+                      palette: p,
+                      onTap: () =>
+                          Navigator.pushNamed(context, link.route),
                     ),
                   ),
               ],
             ),
           ),
-          // Theme toggle
-          _ThemeToggle(palette: palette, expanded: expanded),
+
+          // ── Theme toggle ──
+          _ThemeToggle(palette: p, expanded: expanded),
         ],
       ),
+    );
+  }
+}
+
+// ── Sidebar group header (collapsible) ─────────────────────────────
+class _SidebarGroupHeader extends StatelessWidget {
+  const _SidebarGroupHeader({
+    required this.group,
+    required this.expanded,
+    required this.open,
+    required this.palette,
+    required this.onToggle,
+  });
+  final _NavGroup group;
+  final bool expanded;
+  final bool open;
+  final _Palette palette;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = palette;
+    final tile = Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: onToggle,
+        child: Container(
+          height: 38,
+          padding: EdgeInsets.symmetric(horizontal: expanded ? 10 : 0),
+          child: expanded
+              ? Row(
+                  children: [
+                    Icon(group.icon, size: 17, color: p.slate),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        group.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          letterSpacing: 0.8,
+                          fontWeight: FontWeight.w700,
+                          color: p.slate,
+                        ),
+                      ),
+                    ),
+                    AnimatedRotation(
+                      turns: open ? 0.5 : 0,
+                      duration: const Duration(milliseconds: 180),
+                      child: Icon(Icons.keyboard_arrow_down,
+                          size: 16, color: p.slate),
+                    ),
+                  ],
+                )
+              : Center(
+                  child: Icon(group.icon, size: 20, color: p.slate),
+                ),
+        ),
+      ),
+    );
+
+    return Semantics(
+      button: true,
+      label: group.label,
+      child: expanded ? tile : Tooltip(message: group.label, child: tile),
     );
   }
 }
