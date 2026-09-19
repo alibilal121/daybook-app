@@ -6,6 +6,9 @@ import 'math_utils.dart';
 import 'world_model.dart';
 import 'morning.dart';
 import 'weather.dart';
+import 'companion.dart';
+import 'materials.dart';
+import 'ornament.dart';
 import 'broomrider/br_painter.dart';
 import 'broomrider/br_variants.dart';
 
@@ -72,12 +75,31 @@ class WorldPainter extends CustomPainter {
     // Ground band
     _drawGround(canvas, size);
 
-    // World objects
+    // World objects — books + player drawn with crystals
     _drawBooks(canvas, size);
     _drawPlayer(canvas, size);
 
+    // Floating companion wisp beside the rider
+    final riderScreen = _toScreen(playerX, playerY);
+    drawCompanion(
+      canvas,
+      riderScreen.dx,
+      riderScreen.dy,
+      time,
+      nearBookId == null
+          ? null
+          : NearBook(
+              unlocked: true,
+              locked: false,
+              accent: palette.goldBright,
+            ),
+    );
+
     // Weather overlays on top
     drawWeather(canvas, size.width, size.height, time, weather);
+
+    // Frame ornament sits above everything except weather
+    drawOrnamentFrame(canvas, size.width, size.height, time, palette);
   }
 
   // ── Sky gradient ─────────────────────────────────────────────────
