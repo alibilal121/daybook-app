@@ -36,6 +36,7 @@ class WorldPainter extends CustomPainter {
     required this.viewportSize,
     required this.nearBookId,
     this.weather = WeatherKind.clear,
+    required this.rider,
     this.speed01 = 0.0,
   });
 
@@ -48,6 +49,7 @@ class WorldPainter extends CustomPainter {
   final Size viewportSize;
   final String? nearBookId;
   final WeatherKind weather;
+  final RiderVariant rider;
 
   /// Speed 0..1 (from the screen). Used by the broomrider painter.
   final double speed01;
@@ -253,8 +255,6 @@ class WorldPainter extends CustomPainter {
     // Real broomrider — see broomrider/br_painter.dart.
     // Pass a fixed variant for now; the screen will supply the user's
     // resolved variant once the API wiring lands (Response 4).
-    final variant = resolveVariant(code: 'boy');
-
     drawBroomrider(
       canvas,
       p.dx,
@@ -262,7 +262,7 @@ class WorldPainter extends CustomPainter {
       time,
       speed01 * 4,
       speed01,
-      variant: variant,
+      variant: rider,
     );
   }
 

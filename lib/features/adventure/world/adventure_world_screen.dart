@@ -8,6 +8,9 @@ import 'math_utils.dart';
 import 'world_model.dart';
 import 'world_painter.dart';
 import 'weather.dart';
+$imp
+$imp
+$imp
 
 /// Native replacement for the WebView Adventure World.
 /// Loads world data from the same API endpoints, ticks a render loop,
@@ -30,6 +33,12 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
   // World state
   late WorldData _world;
   WeatherKind _weather = WeatherKind.clear;
+  late final AdventureWorldApi _api;
+  bool _loaded = false;
+  String? _loadError;
+  RiderVariant _rider = seeker;
+  int _hearts = 0;
+  int _heartsMax = 5;
   AdventurePalette _palette = AdventurePalette.light;
 
   // Player state — matches the JS `player` object in AdventureWorld.jsx.
@@ -52,25 +61,74 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
   @override
   void initState() {
     super.initState();
+    _api = AdventureWorldApi(context.read<ApiClient>());
     _loadWorld();
     _ticker = createTicker(_onTick)..start();
   }
 
-  void _loadWorld() {
-    // TODO: fetch /adventure/world-tree + /adventure/locations + /adventure/progress
-    // For the scaffold, use three placeholder locations so the canvas has
-    // something to draw and the movement feels real.
-    final locations = <LocInput>[
-      const LocInput(id: 'loc-1', title: 'الثرموداينمك', accent: '#3B82F6', current: true),
-      const LocInput(id: 'loc-2', title: 'الاتزان الكيميائي', accent: '#8B5CF6', locked: true),
-      const LocInput(id: 'loc-3', title: 'الكيمياء الحياتية', accent: '#EC4899', locked: true),
-    ];
-    _world = buildWorld(locations);
-    _weather = pickWeather();
-    _px = _world.books.first.x;
-    _py = _world.books.first.y + 150;
-    _cam = Offset(_px, _py);
-    setState(() {});
+  Future<void> _loadWorld() async {
+    try {
+      final results = await Future.wait<dynamic>([
+        _api.locations(),
+        _api.progress(),
+        _api.me(),
+      ]);
+
+      final locationsRaw = results[0] as List<Map<String, dynamic>>;
+      final progress = results[1] as Map<String, dynamic>;
+      final me = results[2] as Map<String, dynamic>?;
+
+      final unlocked = Set<String>.from(
+        (progress['unlocked_location_ids'] as List?)?.cast<String>() ?? const [],
+      );
+      final currentId = progress['current_location_id'] as String?;
+
+      final locations = locationsRaw.map((r) {
+        final id = r['id']?.toString() ?? '';
+        return LocInput(
+          id: id,
+          code: r['code']?.toString(),
+          title: (r['title_ar'] ?? r['title_en'] ?? r['code'] ?? '').toString(),
+          accent: r['accent_color']?.toString(),
+          locked: unlocked.isNotEmpty && !unlocked.contains(id),
+          current: id == currentId,
+        );
+      }).toList();
+
+      if (locations.isEmpty) {
+        throw StateError('No adventure locations returned');
+      }
+
+      final variant = resolveVariant(
+        code: me?['base_code']?.toString(),
+        hairColor: _parseHexColor(me?['hair_color']?.toString()),
+      );
+
+      final heartsRes = await _api.hearts();
+
+      if (!mounted) return;
+      setState(() {
+        _world = buildWorld(locations);
+        _weather = pickWeather();
+        _rider = variant;
+        _hearts = (heartsRes['hearts'] as num?)?.toInt() ?? 0;
+        _heartsMax = (heartsRes['max'] as num?)?.toInt() ?? 5;
+        final cur = _world.books.firstWhere(
+          (b) => b.current,
+          orElse: () => _world.books.first,
+        );
+        _px = cur.x;
+        _py = cur.y + 150;
+        _cam = Offset(_px, _py);
+        _loaded = true;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loadError = e.toString();
+        _loaded = true;
+      });
+    }
   }
 
   void _onTick(Duration elapsed) {
@@ -195,6 +253,43 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
     final isDark = Theme.of(context).brightness == Brightness.dark;
     _palette = isDark ? AdventurePalette.dark : AdventurePalette.light;
 
+    if (!_loaded) {
+      return const Scaffold(
+        backgroundColor: Color(0xFF8FB8D8),
+        body: Center(child: CircularProgressIndicator(color: Colors.white)),
+      );
+    }
+    if (_loadError != null) {
+      return Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.error_outline, size: 48, color: Colors.black38),
+                const SizedBox(height: 16),
+                Text('Could not load adventure world',
+                    style: TextStyle(fontWeight: FontWeight.bold, color: appPal.ink)),
+                const SizedBox(height: 8),
+                Text(_loadError!,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: appPal.slate, fontSize: 12)),
+                const SizedBox(height: 20),
+                TextButton(
+                  onPressed: () {
+                    setState(() { _loaded = false; _loadError = null; });
+                    _loadWorld();
+                  },
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: appPal.paper,
       body: LayoutBuilder(
@@ -219,6 +314,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
                       viewportSize: size,
                       nearBookId: _nearBookId,
                       weather: _weather,
+                      rider: _rider,
                       speed01: (math.sqrt(_vx * _vx + _vy * _vy) /
                               AdventurePhysics.maxSpeed)
                           .clamp(0.0, 1.0),
@@ -233,6 +329,42 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
                     icon: Icons.close,
                     palette: _palette,
                     onTap: () => Navigator.pop(context),
+                  ),
+                ),
+                // Hearts indicator
+                Positioned(
+                  top: MediaQuery.of(context).padding.top + 12,
+                  right: 12,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: _palette.isDark
+                          ? const Color(0xFF0A0818).withValues(alpha: 0.7)
+                          : Colors.white.withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: _palette.goldBright.withValues(alpha: 0.55),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.favorite,
+                            size: 14, color: Color(0xFFE11D48)),
+                        const SizedBox(width: 6),
+                        Text(
+                          '$_hearts/$_heartsMax',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                            color: _palette.isDark
+                                ? _palette.parchment
+                                : _palette.parchment,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 // Joystick knob overlay (visual feedback)
@@ -380,4 +512,13 @@ class _NearPrompt extends StatelessWidget {
       ),
     );
   }
+}
+
+
+Color? _parseHexColor(String? hex) {
+  if (hex == null || hex.isEmpty) return null;
+  var h = hex.replaceFirst('#', '');
+  if (h.length == 6) h = 'FF$h';
+  final n = int.tryParse(h, radix: 16);
+  return n == null ? null : Color(n);
 }
