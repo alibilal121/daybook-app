@@ -41,16 +41,49 @@ class SchoolLesson {
   final String id;
   final String code;
   final String title;
+  final String? summary;
   final int estimatedMinutes;
   final int itemCount;
-  SchoolLesson({required this.id, required this.code, required this.title,
-                required this.estimatedMinutes, required this.itemCount});
+  final int blockCount;
+  final int exerciseBlockCount;
+  final int answeredCount;
+  final String progressStatus;
+  final double progressPct;
+  final bool hasCustomLayout;
+  final DateTime? lastAnsweredAt;
+
+  SchoolLesson({
+    required this.id,
+    required this.code,
+    required this.title,
+    this.summary,
+    required this.estimatedMinutes,
+    required this.itemCount,
+    this.blockCount = 0,
+    this.exerciseBlockCount = 0,
+    this.answeredCount = 0,
+    this.progressStatus = 'new',
+    this.progressPct = 0,
+    this.hasCustomLayout = false,
+    this.lastAnsweredAt,
+  });
+
   factory SchoolLesson.fromJson(Map<String, dynamic> j) => SchoolLesson(
     id: j['id'] as String,
     code: j['code'] as String? ?? '',
     title: j['title'] as String? ?? j['code'] as String? ?? '',
+    summary: j['summary'] as String?,
     estimatedMinutes: (j['estimated_minutes'] as num?)?.toInt() ?? 10,
     itemCount: (j['item_count'] as num?)?.toInt() ?? 0,
+    blockCount: (j['block_count'] as num?)?.toInt() ?? 0,
+    exerciseBlockCount: (j['exercise_block_count'] as num?)?.toInt() ?? 0,
+    answeredCount: (j['answered_count'] as num?)?.toInt() ?? 0,
+    progressStatus: j['progress_status'] as String? ?? 'new',
+    progressPct: (j['progress_pct'] as num?)?.toDouble() ?? 0,
+    hasCustomLayout: j['has_custom_layout'] == true,
+    lastAnsweredAt: j['last_answered_at'] != null
+        ? DateTime.tryParse(j['last_answered_at'].toString())
+        : null,
   );
 }
 
@@ -59,13 +92,37 @@ class SchoolUnit {
   final String code;
   final String title;
   final List<SchoolLesson> lessons;
-  SchoolUnit({required this.id, required this.code, required this.title, required this.lessons});
-  factory SchoolUnit.fromJson(Map<String, dynamic> j) => SchoolUnit(
-    id: j['id'] as String,
-    code: j['code'] as String? ?? '',
-    title: j['title'] as String? ?? j['code'] as String? ?? '',
-    lessons: ((j['lessons'] as List?) ?? []).map((x) => SchoolLesson.fromJson(x as Map<String, dynamic>)).toList(),
-  );
+  final int lessonCount;
+  final int doneCount;
+  final int inProgressCount;
+  final double unitProgress;
+
+  SchoolUnit({
+    required this.id,
+    required this.code,
+    required this.title,
+    required this.lessons,
+    this.lessonCount = 0,
+    this.doneCount = 0,
+    this.inProgressCount = 0,
+    this.unitProgress = 0,
+  });
+
+  factory SchoolUnit.fromJson(Map<String, dynamic> j) {
+    final lessons = ((j['lessons'] as List?) ?? [])
+        .map((x) => SchoolLesson.fromJson(x as Map<String, dynamic>))
+        .toList();
+    return SchoolUnit(
+      id: j['id'] as String,
+      code: j['code'] as String? ?? '',
+      title: j['title'] as String? ?? j['code'] as String? ?? '',
+      lessons: lessons,
+      lessonCount: (j['lesson_count'] as num?)?.toInt() ?? lessons.length,
+      doneCount: (j['done_count'] as num?)?.toInt() ?? 0,
+      inProgressCount: (j['in_progress_count'] as num?)?.toInt() ?? 0,
+      unitProgress: (j['unit_progress'] as num?)?.toDouble() ?? 0,
+    );
+  }
 }
 
 class SchoolTerm {
