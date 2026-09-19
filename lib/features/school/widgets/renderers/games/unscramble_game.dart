@@ -23,7 +23,7 @@ class _UnscrambleGameState extends State<UnscrambleGame> {
   int _idx = 0;
   List<int> _order = [];
   GameResult? _result;
-  bool _reveal = false;
+
   bool _wordSolved = false;
 
   List<Map<String, dynamic>> get _words => ((widget.payload['words'] as List?) ?? [])
@@ -43,7 +43,6 @@ class _UnscrambleGameState extends State<UnscrambleGame> {
     _order = List.generate(letters.length, (i) => i);
     _order = shuffleWithSeed(_order, seed);
     _wordSolved = false;
-    _reveal = false;
   }
 
   String get _currentWord {
