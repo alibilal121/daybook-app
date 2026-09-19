@@ -146,12 +146,8 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
               trailing: const Icon(Icons.play_arrow),
               onTap: () => Navigator.pushNamed(
                 context,
-                '/exercise',
-                arguments: {
-                  'lessonId': id,
-                  'lessonTitle': lt,
-                  'unitTitle': title,
-                },
+                '/school/lessons',
+                arguments: {'lessonId': id},
               ),
             );
           }).toList(),
