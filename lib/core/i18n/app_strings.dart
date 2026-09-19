@@ -34,8 +34,15 @@ class AppStrings {
 
   /// Get a translated string by key.
   /// Falls back to the raw key if not found (helps debugging).
-  String t(String key) {
-    return _strings[key] ?? key;
+  /// Optional params: t('greeting', {'name': 'Ali'}) — replaces {name} in value.
+  String t(String key, [Map<String, String>? params]) {
+    var value = _strings[key] ?? key;
+    if (params != null && params.isNotEmpty) {
+      for (final entry in params.entries) {
+        value = value.replaceAll('{${entry.key}}', entry.value);
+      }
+    }
+    return value;
   }
 
   /// Shorthand for template with params.

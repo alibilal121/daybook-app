@@ -88,6 +88,7 @@ import 'screens/learning/course_detail_screen.dart';
 import 'features/school/screens/study_level_sheet.dart';
 import 'screens/marketplace/marketplace_home_screen.dart';
 import 'screens/marketplace/book_detail_screen.dart';
+import 'screens/marketplace/book_reader_screen.dart';
 import 'screens/marketplace/library_screen.dart';
 import 'screens/marketplace/wishlist_screen.dart';
 import 'screens/marketplace/categories_screen.dart';
@@ -492,6 +493,13 @@ class DaybookApp extends StatelessWidget {
               case '/marketplace/books':
                 return MaterialPageRoute(
                     builder: (_) => const MarketplaceHomeScreen());
+              case '/school/books':
+                final args = settings.arguments as Map<String, dynamic>;
+                return MaterialPageRoute(
+                  builder: (_) => BookReaderScreen(
+                    bookId: args['bookId'].toString(),
+                  ),
+                );
               case '/marketplace/book':
                 final args = settings.arguments as Map<String, dynamic>;
                 return MaterialPageRoute(
