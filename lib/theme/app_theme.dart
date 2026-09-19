@@ -202,7 +202,7 @@ ThemeData buildAppTheme({required Brightness brightness}) {
       onPrimary: Colors.white,
       error: AppColors.rose,
     ),
-    fontFamily: 'Nunito',
+    fontFamily: 'Rubik',
     useMaterial3: true,
     appBarTheme: AppBarTheme(
       backgroundColor: p.surface,
