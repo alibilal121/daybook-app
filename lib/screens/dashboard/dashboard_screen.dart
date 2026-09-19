@@ -1041,3 +1041,79 @@ String daybookDateLine() {
   return '${days[now.weekday - 1]} · ${now.day} ${months[now.month - 1]}'
       .toUpperCase();
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// _MobileDrawer — mirrors React MobileDrawer.jsx
+// ═══════════════════════════════════════════════════════════════════════════
+
+class _MobileDrawer extends StatelessWidget {
+  const _MobileDrawer({required this.palette});
+  final _Palette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    return Drawer(
+      backgroundColor: palette.surface,
+      child: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+              child: Row(
+                children: [
+                  _BrandMark(palette: palette),
+                  const SizedBox(width: 10),
+                  Text(
+                    'Daybook',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                      color: palette.ink,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Divider(height: 1, color: palette.line),
+            const SizedBox(height: 8),
+            ..._sidebarLinks.map((link) => ListTile(
+                  leading: Icon(link.icon, size: 20, color: palette.slate),
+                  title: Text(
+                    link.label,
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w500,
+                      color: palette.ink,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.pushNamed(context, link.route);
+                  },
+                )),
+            const SizedBox(height: 8),
+            Divider(height: 1, color: palette.line),
+            ListTile(
+              leading: Icon(Icons.settings_outlined,
+                  size: 20, color: palette.slate),
+              title: Text(
+                'Settings',
+                style: TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w500,
+                  color: palette.ink,
+                ),
+              ),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.pushNamed(context, '/settings');
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

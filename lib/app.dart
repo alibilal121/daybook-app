@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
-import 'features/school/screens/skill_detail_screen.dart';
 import 'features/school/screens/assessment_history_screen.dart';
 import 'features/school/screens/mock_exam_list_screen.dart';
 import 'features/school/screens/review_screen.dart';
 import 'features/school/screens/mastery_screen.dart';
-import 'features/school/screens/lesson_screen.dart';
-import 'features/school/screens/subject_home_screen.dart';
 import 'features/school/screens/school_home_screen.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
