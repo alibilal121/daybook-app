@@ -3,10 +3,13 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import '../../core/auth/auth_provider.dart';
 import '../../providers/app_settings_provider.dart';
 
 import '../../widgets/notifications/notification_bell.dart';
+import '../../features/school/screens/school_home_screen.dart';
+import '../chat/chat_list_screen.dart';
+import '../learning/courses_screen.dart';
+import '../profile/profile_screen.dart';
 import 'body_tab.dart';
 import 'ledger_tab.dart';
 import 'today_tab.dart';
@@ -255,6 +258,28 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
+  // Routes that should hide the shell chrome — mirrors React AppShell.jsx
+  static const _fullscreenAlways = <String>[
+    '/school/lessons/',
+    '/school/mock-exams/',
+    '/adventure',
+  ];
+  static const _fullscreenMobileOnly = <String>['/practice/match'];
+
+  bool _shouldHideChrome(BuildContext context) {
+    final name = ModalRoute.of(context)?.settings.name ?? '';
+    if (name.isEmpty) return false;
+    for (final prefix in _fullscreenAlways) {
+      if (name.startsWith(prefix)) return true;
+    }
+    if (_isTouchPlatform) {
+      for (final prefix in _fullscreenMobileOnly) {
+        if (name == prefix || name.startsWith('$prefix/')) return true;
+      }
+    }
+    return false;
+  }
+
   int _selectedIndex = 0;
   bool _sidebarExpanded = true;
 
@@ -283,9 +308,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ],
       );
 
+  // Mobile bottom nav switches between these 5 sections — no push, so
+  // the shell (AppBar + BottomNav + Drawer) stays mounted.
+  Widget get _mobileBody {
+    switch (_mobileIndex) {
+      case 0:
+        return _tabStack;
+      case 1:
+        return const CoursesScreen();
+      case 2:
+        return const SchoolHomeScreen();
+      case 3:
+        return const ChatListScreen();
+      case 4:
+        return const ProfileScreen();
+      default:
+        return _tabStack;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = _Palette.of(context);
+
+    // Some routes (lesson viewer, exam, adventure) render fullscreen
+    if (_shouldHideChrome(context)) {
+      return Scaffold(
+        backgroundColor: p.paper,
+        body: _tabStack,
+      );
+    }
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: p.isDark
@@ -313,17 +365,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   // ── Compact shell (mobile) ────────────────────────────────────────────
   Widget _compactShell(_Palette p) {
+    // Shell AppBar only used on Home; other sections bring their own AppBar.
+    final showShellBar = _mobileIndex == 0;
+
     return Scaffold(
       backgroundColor: p.paper,
-      appBar: _DashAppBar(
-        palette: p,
-        trackIndex: _selectedIndex,
-        compact: true,
-        onAddEntry: _onAddEntry,
-      ),
+      appBar: showShellBar
+          ? _DashAppBar(
+              palette: p,
+              trackIndex: _selectedIndex,
+              compact: true,
+            )
+          : null,
       drawer: _MobileDrawer(palette: p),
-      body: _tabStack,
-      bottomNavigationBar: _MobileNav(palette: p),
+      body: _mobileBody,
+      bottomNavigationBar: _MobileNav(
+        palette: p,
+        currentIndex: _mobileIndex,
+        onSelect: (i) => setState(() => _mobileIndex = i),
+      ),
     );
   }
 
@@ -434,8 +494,14 @@ class _DashAppBar extends StatelessWidget implements PreferredSizeWidget {
 }
 
 class _MobileNav extends StatelessWidget {
-  const _MobileNav({required this.palette});
+  const _MobileNav({
+    required this.palette,
+    required this.currentIndex,
+    required this.onSelect,
+  });
   final _Palette palette;
+  final int currentIndex;
+  final ValueChanged<int> onSelect;
 
   @override
   Widget build(BuildContext context) {
