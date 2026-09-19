@@ -281,6 +281,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   int _selectedIndex = 0;
+  int _mobileIndex = 0;
   bool _sidebarExpanded = true;
 
   static const _railBreakpoint = 900.0;
