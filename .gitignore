@@ -4,3 +4,5 @@ build/
 *.dill
 .DS_Store
 .flutter-plugins-dependencies
+*.broken-*
+*.dart-E
