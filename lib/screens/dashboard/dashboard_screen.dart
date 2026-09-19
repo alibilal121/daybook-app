@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../core/auth/auth_provider.dart';
+import '../../providers/app_settings_provider.dart';
 
 import '../../widgets/notifications/notification_bell.dart';
 import 'body_tab.dart';
@@ -66,6 +67,91 @@ const _tracks = <_Track>[
     icon: Icons.grid_view_outlined,
     activeIcon: Icons.grid_view_rounded,
   ),
+];
+
+
+
+// ── Navigation model (mirrors React navModel.js) ──────────────────────────
+
+class _NavGroup {
+  const _NavGroup({
+    required this.id,
+    required this.label,
+    required this.icon,
+    required this.items,
+  });
+  final String id;
+  final String label;
+  final IconData icon;
+  final List<_NavLink> items;
+}
+
+const _navGroups = <_NavGroup>[
+  _NavGroup(
+    id: 'learn', label: 'Learn', icon: Icons.book_outlined,
+    items: [
+      _NavLink(label: 'Overview',     icon: Icons.book_outlined,    activeIcon: Icons.book,    route: '/learn'),
+      _NavLink(label: 'Vocabulary',   icon: Icons.translate,        activeIcon: Icons.translate, route: '/learn/vocabulary'),
+      _NavLink(label: 'Stories',      icon: Icons.bookmark_outline, activeIcon: Icons.bookmark, route: '/learn/stories'),
+      _NavLink(label: 'Achievements', icon: Icons.auto_awesome_outlined, activeIcon: Icons.auto_awesome, route: '/learn/achievements'),
+    ],
+  ),
+  _NavGroup(
+    id: 'school', label: 'School', icon: Icons.school_outlined,
+    items: [
+      _NavLink(label: 'Courses',      icon: Icons.school_outlined, activeIcon: Icons.school, route: '/school'),
+      _NavLink(label: 'Review',       icon: Icons.repeat,          activeIcon: Icons.repeat, route: '/school/review'),
+      _NavLink(label: 'Mastery',      icon: Icons.track_changes,   activeIcon: Icons.track_changes, route: '/school/mastery'),
+      _NavLink(label: 'Mock exams',   icon: Icons.assignment_outlined, activeIcon: Icons.assignment, route: '/school/mock-exams'),
+      _NavLink(label: 'Exam history', icon: Icons.history,         activeIcon: Icons.history, route: '/school/exam-history'),
+    ],
+  ),
+  _NavGroup(
+    id: 'practice', label: 'Practice', icon: Icons.extension_outlined,
+    items: [
+      _NavLink(label: 'Overview',   icon: Icons.extension_outlined, activeIcon: Icons.extension, route: '/practice'),
+      _NavLink(label: 'Mistakes',   icon: Icons.error_outline,      activeIcon: Icons.error, route: '/practice/mistakes'),
+      _NavLink(label: 'Match',      icon: Icons.shuffle,            activeIcon: Icons.shuffle, route: '/practice/match'),
+      _NavLink(label: 'Roleplay',   icon: Icons.theater_comedy_outlined, activeIcon: Icons.theater_comedy, route: '/practice/roleplay'),
+      _NavLink(label: 'Speaking',   icon: Icons.mic_none,           activeIcon: Icons.mic, route: '/practice/speaking'),
+      _NavLink(label: 'Radio',      icon: Icons.radio_outlined,     activeIcon: Icons.radio, route: '/practice/radio'),
+      _NavLink(label: 'Side quests',icon: Icons.flag_outlined,      activeIcon: Icons.flag, route: '/practice/quests'),
+    ],
+  ),
+  _NavGroup(
+    id: 'play', label: 'Play', icon: Icons.explore_outlined,
+    items: [
+      _NavLink(label: 'Adventure',   icon: Icons.explore_outlined, activeIcon: Icons.explore, route: '/adventure'),
+      _NavLink(label: 'Quests',      icon: Icons.sports_martial_arts_outlined, activeIcon: Icons.sports_martial_arts, route: '/adventure/quests'),
+      _NavLink(label: 'Inventory',   icon: Icons.backpack_outlined, activeIcon: Icons.backpack, route: '/adventure/inventory'),
+      _NavLink(label: 'Passport',    icon: Icons.badge_outlined,    activeIcon: Icons.badge, route: '/adventure/passport'),
+      _NavLink(label: 'Leaderboard', icon: Icons.emoji_events_outlined, activeIcon: Icons.emoji_events, route: '/gamification/leaderboard'),
+      _NavLink(label: 'Shop',        icon: Icons.shopping_bag_outlined, activeIcon: Icons.shopping_bag, route: '/gamification/shop'),
+    ],
+  ),
+  _NavGroup(
+    id: 'life', label: 'Life', icon: Icons.grid_view_outlined,
+    items: [
+      _NavLink(label: 'Body',    icon: Icons.favorite_border, activeIcon: Icons.favorite, route: '/body'),
+      _NavLink(label: 'Ledger',  icon: Icons.receipt_long_outlined, activeIcon: Icons.receipt_long, route: '/ledger'),
+      _NavLink(label: 'Work',    icon: Icons.work_outline, activeIcon: Icons.work, route: '/work'),
+      _NavLink(label: 'Widgets', icon: Icons.grid_view_outlined, activeIcon: Icons.grid_view, route: '/widgets'),
+    ],
+  ),
+  _NavGroup(
+    id: 'people', label: 'People', icon: Icons.people_outline,
+    items: [
+      _NavLink(label: 'Social',  icon: Icons.people_outline, activeIcon: Icons.people, route: '/social'),
+      _NavLink(label: 'Friends', icon: Icons.person_add_alt_outlined, activeIcon: Icons.person_add_alt, route: '/social/friends'),
+      _NavLink(label: 'Feed',    icon: Icons.rss_feed_outlined, activeIcon: Icons.rss_feed, route: '/social/feed'),
+    ],
+  ),
+];
+
+const _standaloneLinks = <_NavLink>[
+  _NavLink(label: 'Chat',     icon: Icons.chat_bubble_outline, activeIcon: Icons.chat_bubble, route: '/chat'),
+  _NavLink(label: 'Profile',  icon: Icons.person_outline,      activeIcon: Icons.person,      route: '/profile'),
+  _NavLink(label: 'Settings', icon: Icons.settings_outlined,   activeIcon: Icons.settings,    route: '/settings'),
 ];
 
 const _sidebarLinks = <_NavLink>[
@@ -1031,61 +1117,130 @@ class _MobileDrawer extends StatelessWidget {
     return Drawer(
       backgroundColor: palette.surface,
       child: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+            // ── Brand header ──
+            Container(
+              height: 64,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(color: palette.line)),
+              ),
               child: Row(
                 children: [
-                  _BrandMark(palette: palette),
+                  Container(
+                    width: 32, height: 32,
+                    decoration: BoxDecoration(
+                      color: palette.primary,
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    alignment: Alignment.center,
+                    child: const Icon(Icons.bookmark, size: 15, color: Colors.white),
+                  ),
                   const SizedBox(width: 10),
-                  Text(
-                    'Daybook',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.3,
-                      color: palette.ink,
+                  Expanded(
+                    child: Text('Daybook',
+                        style: TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.w800,
+                            letterSpacing: -0.3, color: palette.ink)),
+                  ),
+                  IconButton(
+                    icon: Icon(Icons.close, size: 20, color: palette.slate),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+            ),
+
+            // ── Search button ──
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Material(
+                color: palette.paper,
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.pushNamed(context, '/search');
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: palette.line),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.search, size: 16, color: palette.slate),
+                        const SizedBox(width: 8),
+                        Text('Search',
+                            style: TextStyle(
+                                fontSize: 14, fontWeight: FontWeight.w600,
+                                color: palette.slate)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+            // ── Links ──
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                children: [
+                  // Home
+                  _DrawerRow(
+                    link: const _NavLink(
+                      label: 'Home', icon: Icons.calendar_today_outlined,
+                      activeIcon: Icons.calendar_month_rounded, route: '/dashboard',
+                    ),
+                    palette: palette,
+                  ),
+
+                  // Groups
+                  ..._navGroups.map((g) => Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(left: 12, bottom: 4),
+                          child: Text(g.label,
+                              style: TextStyle(
+                                  fontSize: 11, fontWeight: FontWeight.w700,
+                                  color: palette.slate)),
+                        ),
+                        ...g.items.map((item) => Padding(
+                          padding: const EdgeInsets.only(left: 12),
+                          child: _DrawerRow(link: item, palette: palette, nested: true),
+                        )),
+                      ],
+                    ),
+                  )),
+
+                  // Standalone links
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: _standaloneLinks
+                          .map((item) => _DrawerRow(link: item, palette: palette))
+                          .toList(),
                     ),
                   ),
                 ],
               ),
             ),
-            Divider(height: 1, color: palette.line),
-            const SizedBox(height: 8),
-            ..._sidebarLinks.map((link) => ListTile(
-                  leading: Icon(link.icon, size: 20, color: palette.slate),
-                  title: Text(
-                    link.label,
-                    style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w500,
-                      color: palette.ink,
-                    ),
-                  ),
-                  onTap: () {
-                    Navigator.pop(context);
-                    Navigator.pushNamed(context, link.route);
-                  },
-                )),
-            const SizedBox(height: 8),
-            Divider(height: 1, color: palette.line),
-            ListTile(
-              leading: Icon(Icons.settings_outlined,
-                  size: 20, color: palette.slate),
-              title: Text(
-                'Settings',
-                style: TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w500,
-                  color: palette.ink,
-                ),
+
+            // ── Theme toggle ──
+            Container(
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: palette.line)),
               ),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.pushNamed(context, '/settings');
-              },
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              child: const _ThemeToggleRow(),
             ),
           ],
         ),
@@ -1093,3 +1248,96 @@ class _MobileDrawer extends StatelessWidget {
     );
   }
 }
+
+class _DrawerRow extends StatelessWidget {
+  const _DrawerRow({
+    required this.link,
+    required this.palette,
+    this.nested = false,
+  });
+  final _NavLink link;
+  final _Palette palette;
+  final bool nested;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () {
+          Navigator.pop(context);
+          Navigator.pushNamed(context, link.route);
+        },
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+              horizontal: nested ? 12 : 12, vertical: 10),
+          child: Row(
+            children: [
+              Icon(link.icon, size: 19, color: palette.slate),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  link.label,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                    color: palette.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ThemeToggleRow extends StatefulWidget {
+  const _ThemeToggleRow();
+  @override
+  State<_ThemeToggleRow> createState() => _ThemeToggleRowState();
+}
+
+class _ThemeToggleRowState extends State<_ThemeToggleRow> {
+  @override
+  Widget build(BuildContext context) {
+    final palette = _Palette.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () {
+          final next = isDark ? ThemeMode.light : ThemeMode.dark;
+          context.read<AppSettingsProvider>().setThemeMode(next);
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              Icon(
+                isDark ? Icons.wb_sunny_outlined : Icons.dark_mode_outlined,
+                size: 19,
+                color: palette.slate,
+              ),
+              const SizedBox(width: 12),
+              Text(
+                isDark ? 'Light mode' : 'Dark mode',
+                style: TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w600,
+                  color: palette.ink,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
