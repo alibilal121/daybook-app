@@ -6,6 +6,7 @@ import 'math_utils.dart';
 import 'world_model.dart';
 import 'morning.dart';
 import 'weather.dart';
+import 'grimoire.dart';
 import 'companion.dart';
 import 'materials.dart';
 import 'ornament.dart';
@@ -142,83 +143,33 @@ class WorldPainter extends CustomPainter {
       final bob = math.sin(time * 1.4 + book.bob) * 10;
       final p = _toScreen(book.x, book.y + bob);
 
-      if (p.dx < -200 ||
-          p.dx > size.width + 200 ||
-          p.dy < -200 ||
-          p.dy > size.height + 200) {
+      // Culling — generous margin for the crystal body + aura + beams
+      if (p.dx < -260 ||
+          p.dx > size.width + 260 ||
+          p.dy < -320 ||
+          p.dy > size.height + 320) {
         continue;
       }
 
       final near = book.id == nearBookId;
-      final glow = near ? 1.0 : 0.0;
+      final hot = near ? 1.0 : 0.0;
 
-      // Glow halo
-      if (glow > 0) {
-        canvas.drawCircle(
-          p,
-          90,
-          Paint()
-            ..color = palette.goldBright.withValues(alpha: 0.18 * glow)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 24),
-        );
-      }
-
-      // Cube — simple 3D-illusion: front face + top face + side face.
-      const w = 80.0, h = 100.0, d = 26.0;
-      final front = Rect.fromLTWH(p.dx - w / 2, p.dy - h / 2, w, h);
-
-      final frontPaint = Paint()..color = book.locked
-          ? book.accent.withValues(alpha: 0.35)
-          : book.accent;
-
-      // Top face
-      final topPath = Path()
-        ..moveTo(front.left, front.top)
-        ..lineTo(front.left + d, front.top - d)
-        ..lineTo(front.right + d, front.top - d)
-        ..lineTo(front.right, front.top)
-        ..close();
-      canvas.drawPath(
-        topPath,
-        Paint()..color = Color.lerp(book.accent, Colors.white, 0.35)!
-            .withValues(alpha: book.locked ? 0.35 : 1.0),
+      canvas.save();
+      canvas.translate(p.dx, p.dy);
+      drawGrimoire(
+        canvas,
+        60,
+        60,
+        time,
+        accent: book.accent,
+        hot: hot,
+        locked: book.locked,
+        current: book.current,
+        pal: palette,
       );
+      canvas.restore();
 
-      // Side face
-      final sidePath = Path()
-        ..moveTo(front.right, front.top)
-        ..lineTo(front.right + d, front.top - d)
-        ..lineTo(front.right + d, front.bottom - d)
-        ..lineTo(front.right, front.bottom)
-        ..close();
-      canvas.drawPath(
-        sidePath,
-        Paint()..color = Color.lerp(book.accent, Colors.black, 0.25)!
-            .withValues(alpha: book.locked ? 0.35 : 1.0),
-      );
-
-      // Front face
-      canvas.drawRect(front, frontPaint);
-
-      // Gold edge outline
-      canvas.drawRect(
-        front,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2
-          ..color = palette.gold.withValues(alpha: book.locked ? 0.4 : 0.9),
-      );
-
-      // Lock indicator
-      if (book.locked) {
-        canvas.drawCircle(
-          Offset(p.dx, p.dy),
-          10,
-          Paint()..color = Colors.black.withValues(alpha: 0.35),
-        );
-      }
-
-      // Title strip beneath the cube
+      // Title strip below the crystal
       if (book.title != null && book.title!.isNotEmpty) {
         final tp = TextPainter(
           text: TextSpan(
@@ -235,7 +186,7 @@ class WorldPainter extends CustomPainter {
           maxLines: 1,
           ellipsis: '…',
         )..layout(maxWidth: 200);
-        tp.paint(canvas, Offset(p.dx - tp.width / 2, front.bottom + 12));
+        tp.paint(canvas, Offset(p.dx - tp.width / 2, p.dy + 70));
       }
     }
   }

@@ -122,12 +122,14 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
         _cam = Offset(_px, _py);
         _loaded = true;
       });
+      AdventureAudio.instance.start();
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _loadError = e.toString();
         _loaded = true;
       });
+      AdventureAudio.instance.start();
     }
   }
 
@@ -244,6 +246,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
   @override
   void dispose() {
     _ticker.dispose();
+    AdventureAudio.instance.stop();
     super.dispose();
   }
 
@@ -329,6 +332,19 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
                     icon: Icons.close,
                     palette: _palette,
                     onTap: () => Navigator.pop(context),
+                  ),
+                ),
+                // Mute toggle
+                Positioned(
+                  top: MediaQuery.of(context).padding.top + 12,
+                  right: 88,
+                  child: _IconBtn(
+                    icon: _muted ? Icons.volume_off : Icons.volume_up,
+                    palette: _palette,
+                    onTap: () {
+                      setState(() => _muted = !_muted);
+                      AdventureAudio.instance.setMuted(_muted);
+                    },
                   ),
                 ),
                 // Hearts indicator
