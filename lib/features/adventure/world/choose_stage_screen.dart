@@ -3,7 +3,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
-import 'constants.dart';
 import 'materials.dart';
 import 'broomrider/br_painter.dart';
 import 'broomrider/br_variants.dart';

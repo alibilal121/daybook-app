@@ -58,7 +58,7 @@ void drawBroomrider(
   _drawBroomstick(ctx, V, t, ph, sp, wind);
   if (V.companion == 'cat') _drawCat(ctx, t, ph);
   if (V.companion == 'rat') _drawRat(ctx, t, ph);
-  _drawLeg(ctx, +1, V, t, ph);
+  _drawLeg(ctx, 1, V, t, ph);
 
   // Upper body — one rotation for torso, arms and head.
   ctx.save();
@@ -74,9 +74,9 @@ void drawBroomrider(
 
   _drawArm(ctx, -1, Offset(backHand.x, backHand.y), V, t, ph);
   _drawHead(ctx, V, t, ph, wind);
-  _drawArm(ctx, +1, Offset(frontHand.x, frontHand.y), V, t, ph);
+  _drawArm(ctx, 1, Offset(frontHand.x, frontHand.y), V, t, ph);
 
-  if (V.wand) _drawWand(ctx, frontHand, t, ph, sp);
+  if (V.wand) _drawWand(ctx, Offset(frontHand.x, frontHand.y), t, ph, sp);
 
   ctx.restore();
 
@@ -165,7 +165,7 @@ void _drawBroomstick(
   }
 
   // Brass bands
-  for (final bx in [tipX - 9, -4]) {
+  for (final bx in <double>[tipX - 9, -4.0]) {
     _ellipse(ctx, bx, yy, 1.3, 2.2, 0, _fill(V.trim));
   }
   _ellipse(ctx, tipX - 9, yy - 0.9, 0.8, 0.8, 0, _fill(withAlpha(_goldBright, 0.7)));

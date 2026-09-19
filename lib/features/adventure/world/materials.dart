@@ -3,7 +3,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'math_utils.dart';
 
 /// Ported from `engine/materials.js`. Storage helpers + crystal shape
 /// mapping + `drawBookCrystal`.

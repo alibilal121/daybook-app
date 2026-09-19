@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:provider/provider.dart';
 
 import '../../../theme/app_theme.dart';
 import 'constants.dart';
@@ -42,6 +43,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
   RiderVariant _rider = seeker;
   int _hearts = 0;
   int _heartsMax = 5;
+  bool _muted = false;
   AdventurePalette _palette = AdventurePalette.light;
 
   // Player state — matches the JS `player` object in AdventureWorld.jsx.

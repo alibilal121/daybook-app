@@ -94,7 +94,7 @@ void drawOrnamentFrame(
       ..strokeCap = StrokeCap.round,
   );
 
-  ctx.drawCircle(cx, cy, 3, Paint()..color = gold);
+  ctx.drawCircle(Offset(cx, cy), 3, Paint()..color = gold);
 
   ctx.restore();
 }
