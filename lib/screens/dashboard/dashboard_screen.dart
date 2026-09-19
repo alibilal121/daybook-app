@@ -134,9 +134,15 @@ const _mobileTabs = <_NavLink>[
   ),
   _NavLink(
     label: 'Learn',
+    icon: Icons.menu_book_outlined,
+    activeIcon: Icons.menu_book,
+    route: '/learn',
+  ),
+  _NavLink(
+    label: 'School',
     icon: Icons.school_outlined,
     activeIcon: Icons.school,
-    route: '/learn',
+    route: '/school',
   ),
   _NavLink(
     label: 'Chat',
@@ -145,37 +151,7 @@ const _mobileTabs = <_NavLink>[
     route: '/chat',
   ),
   _NavLink(
-    label: 'Friends',
-    icon: Icons.people_outline,
-    activeIcon: Icons.people,
-    route: '/social',
-  ),
-  _NavLink(
-    label: 'School',
-    icon: Icons.menu_book_outlined,
-    activeIcon: Icons.menu_book,
-    route: '/school',
-  ),
-  _NavLink(
-    label: 'Adventure',
-    icon: Icons.explore_outlined,
-    activeIcon: Icons.explore,
-    route: '/adventure',
-  ),
-  _NavLink(
-    label: 'Marketplace',
-    icon: Icons.storefront_outlined,
-    activeIcon: Icons.storefront,
-    route: '/marketplace',
-  ),
-  _NavLink(
-    label: 'Wishlist',
-    icon: Icons.favorite_outline,
-    activeIcon: Icons.favorite,
-    route: '/marketplace/wishlist',
-  ),
-  _NavLink(
-    label: 'Profile',
+    label: 'You',
     icon: Icons.person_outline,
     activeIcon: Icons.person,
     route: '/profile',
