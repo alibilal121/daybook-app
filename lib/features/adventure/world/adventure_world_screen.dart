@@ -1,0 +1,376 @@
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+
+import '../../../theme/app_theme.dart';
+import 'constants.dart';
+import 'math_utils.dart';
+import 'world_model.dart';
+import 'world_painter.dart';
+
+/// Native replacement for the WebView Adventure World.
+/// Loads world data from the same API endpoints, ticks a render loop,
+/// draws via `WorldPainter`. Scaffold version: books + placeholder rider
+/// + joystick. Fog-of-war, sounds, ornate UI, and the full broomrider
+/// animation are ported in subsequent commits.
+class AdventureWorldScreen extends StatefulWidget {
+  const AdventureWorldScreen({super.key});
+
+  @override
+  State<AdventureWorldScreen> createState() => _AdventureWorldScreenState();
+}
+
+class _AdventureWorldScreenState extends State<AdventureWorldScreen>
+    with TickerProviderStateMixin {
+  late final Ticker _ticker;
+  Duration _lastTick = Duration.zero;
+  double _time = 0;
+
+  // World state
+  late WorldData _world;
+  AdventurePalette _palette = AdventurePalette.light;
+
+  // Player state — matches the JS `player` object in AdventureWorld.jsx.
+  double _px = 500, _py = 0;
+  double _vx = 0, _vy = 0;
+  double _phase = 0;
+
+  // Camera — lerps toward player.
+  Offset _cam = const Offset(500, 0);
+
+  // Input — joystick state mirrors the web's joyActive/joyOrigin/joyVec.
+  bool _joyActive = false;
+  Offset _joyOrigin = Offset.zero;
+  Offset _joyVec = Offset.zero;
+  static const double _joyMaxRadius = 60;
+
+  // Near book detection
+  String? _nearBookId;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadWorld();
+    _ticker = createTicker(_onTick)..start();
+  }
+
+  void _loadWorld() {
+    // TODO: fetch /adventure/world-tree + /adventure/locations + /adventure/progress
+    // For the scaffold, use three placeholder locations so the canvas has
+    // something to draw and the movement feels real.
+    final locations = <LocInput>[
+      const LocInput(id: 'loc-1', title: 'الثرموداينمك', accent: '#3B82F6', current: true),
+      const LocInput(id: 'loc-2', title: 'الاتزان الكيميائي', accent: '#8B5CF6', locked: true),
+      const LocInput(id: 'loc-3', title: 'الكيمياء الحياتية', accent: '#EC4899', locked: true),
+    ];
+    _world = buildWorld(locations);
+    _px = _world.books.first.x;
+    _py = _world.books.first.y + 150;
+    _cam = Offset(_px, _py);
+    setState(() {});
+  }
+
+  void _onTick(Duration elapsed) {
+    final dt = _lastTick == Duration.zero
+        ? 0.016
+        : (elapsed - _lastTick).inMicroseconds / 1e6;
+    _lastTick = elapsed;
+    if (dt <= 0) return;
+    _time += dt;
+    if (dt > 0.1) return; // skip huge frame gaps
+
+    _updatePlayer(dt);
+    _updateCamera(dt);
+    _updateNearBook();
+    setState(() {});
+  }
+
+  void _updatePlayer(double dt) {
+    // Input vector — joystick if active, else zero.
+    double ix = 0, iy = 0;
+    if (_joyActive && _joyVec.distance > 0.001) {
+      final len = _joyVec.distance;
+      final capped = len > _joyMaxRadius ? _joyMaxRadius : len;
+      final norm = capped / _joyMaxRadius;
+      ix = (_joyVec.dx / len) * norm;
+      iy = (_joyVec.dy / len) * norm;
+    }
+
+    // Accelerate — matches DRIFT_ACCEL / DRIFT_DAMP in constants.js.
+    _vx += ix * AdventurePhysics.driftAccel * dt;
+    _vy += iy * AdventurePhysics.driftAccel * dt;
+
+    // Exponential damping
+    final damping = math.exp(-AdventurePhysics.driftDamp * dt);
+    _vx *= damping;
+    _vy *= damping;
+
+    // Clamp to MAX_SPEED
+    final speed = math.sqrt(_vx * _vx + _vy * _vy);
+    if (speed > AdventurePhysics.maxSpeed) {
+      final k = AdventurePhysics.maxSpeed / speed;
+      _vx *= k;
+      _vy *= k;
+    }
+
+    _px += _vx * dt;
+    _py += _vy * dt;
+
+    // Phase for bob / walk-cycle (kept on state for the real rider port).
+    _phase += math.sqrt(_vx * _vx + _vy * _vy) * dt * 0.06;
+
+    // Clamp to world bounds.
+    _px = clamp(_px, -200, _world.width - 200);
+    _py = clamp(_py, -400, 400);
+  }
+
+  void _updateCamera(double dt) {
+    // Camera follows the player with a smooth catch-up.
+    const k = 4.0;
+    _cam = Offset(
+      lerp(_cam.dx, _px, k * dt),
+      lerp(_cam.dy, _py, k * dt),
+    );
+  }
+
+  void _updateNearBook() {
+    String? nearest;
+    double bestDist = AdventurePhysics.reach;
+    for (final b in _world.books) {
+      final dx = b.x - _px;
+      final dy = b.y - _py;
+      final d = math.sqrt(dx * dx + dy * dy);
+      if (d < bestDist) {
+        bestDist = d;
+        nearest = b.id;
+      }
+    }
+    _nearBookId = nearest;
+  }
+
+  // ── Gesture handling — joystick on the left half, tap on the right. ──
+  void _onPanStart(DragStartDetails d) {
+    _joyActive = true;
+    _joyOrigin = d.localPosition;
+    _joyVec = Offset.zero;
+    setState(() {});
+  }
+
+  void _onPanUpdate(DragUpdateDetails d) {
+    if (!_joyActive) return;
+    _joyVec = d.localPosition - _joyOrigin;
+    setState(() {});
+  }
+
+  void _onPanEnd(DragEndDetails d) {
+    _joyActive = false;
+    _joyVec = Offset.zero;
+    setState(() {});
+  }
+
+  void _onTapUp(TapUpDetails d) {
+    // If near a book, enter its lesson. This is the same flow as
+    // `triggerOpen(book)` in the web code.
+    if (_nearBookId != null) {
+      Navigator.pushNamed(
+        context,
+        '/school/lessons',
+        arguments: {'lessonId': _nearBookId},
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final appPal = AppPalette.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    _palette = isDark ? AdventurePalette.dark : AdventurePalette.light;
+
+    return Scaffold(
+      backgroundColor: appPal.paper,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final size = Size(constraints.maxWidth, constraints.maxHeight);
+          return GestureDetector(
+            onPanStart: _onPanStart,
+            onPanUpdate: _onPanUpdate,
+            onPanEnd: _onPanEnd,
+            onTapUp: _onTapUp,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: WorldPainter(
+                      world: _world,
+                      palette: _palette,
+                      camera: _cam,
+                      playerX: _px,
+                      playerY: _py,
+                      time: _time,
+                      viewportSize: size,
+                      nearBookId: _nearBookId,
+                    ),
+                  ),
+                ),
+                // HUD
+                Positioned(
+                  top: MediaQuery.of(context).padding.top + 12,
+                  left: 12,
+                  child: _IconBtn(
+                    icon: Icons.close,
+                    palette: _palette,
+                    onTap: () => Navigator.pop(context),
+                  ),
+                ),
+                // Joystick knob overlay (visual feedback)
+                if (_joyActive)
+                  Positioned(
+                    left: _joyOrigin.dx - 60,
+                    top: _joyOrigin.dy - 60,
+                    child: IgnorePointer(
+                      child: _JoystickRing(
+                        knob: _joyVec,
+                        maxRadius: _joyMaxRadius,
+                        palette: _palette,
+                      ),
+                    ),
+                  ),
+                // Prompt when near a book
+                if (_nearBookId != null)
+                  Positioned(
+                    bottom: 40,
+                    left: 0,
+                    right: 0,
+                    child: Center(
+                      child: _NearPrompt(palette: _palette),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _IconBtn extends StatelessWidget {
+  const _IconBtn({required this.icon, required this.palette, required this.onTap});
+  final IconData icon;
+  final AdventurePalette palette;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: palette.isDark
+          ? const Color(0xFF0A0818).withValues(alpha: 0.7)
+          : Colors.white.withValues(alpha: 0.85),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Icon(icon, size: 20,
+              color: palette.isDark ? palette.parchment : palette.parchment),
+        ),
+      ),
+    );
+  }
+}
+
+class _JoystickRing extends StatelessWidget {
+  const _JoystickRing({
+    required this.knob,
+    required this.maxRadius,
+    required this.palette,
+  });
+  final Offset knob;
+  final double maxRadius;
+  final AdventurePalette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    final len = knob.distance;
+    final capped = len > maxRadius ? maxRadius : len;
+    final unit = len > 0 ? knob / len : Offset.zero;
+    final knobPos = unit * capped;
+
+    return SizedBox(
+      width: 120,
+      height: 120,
+      child: Stack(
+        children: [
+          Center(
+            child: Container(
+              width: 110,
+              height: 110,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.10),
+                border: Border.all(
+                  color: palette.goldBright.withValues(alpha: 0.55),
+                  width: 1.5,
+                ),
+              ),
+            ),
+          ),
+          Center(
+            child: Transform.translate(
+              offset: knobPos,
+              child: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: palette.goldBright.withValues(alpha: 0.85),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NearPrompt extends StatelessWidget {
+  const _NearPrompt({required this.palette});
+  final AdventurePalette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      decoration: BoxDecoration(
+        color: palette.isDark
+            ? const Color(0xFF0A0818).withValues(alpha: 0.85)
+            : Colors.white.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: palette.goldBright.withValues(alpha: 0.6)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.touch_app, size: 16, color: palette.gold),
+          const SizedBox(width: 8),
+          Text(
+            'Tap to open',
+            style: TextStyle(
+              color: palette.isDark ? palette.parchment : palette.parchment,
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
