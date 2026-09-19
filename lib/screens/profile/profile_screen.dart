@@ -735,15 +735,11 @@ class _DashedBorderPainter extends CustomPainter {
     required this.color,
     this.radius = 12,
     this.strokeWidth = 2,
-    this.dashLength = 6,
-    this.gapLength = 4,
   });
 
   final Color color;
   final double radius;
   final double strokeWidth;
-  final double dashLength;
-  final double gapLength;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -763,7 +759,7 @@ class _DashedBorderPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
 
     final path = Path()..addRRect(rrect);
-    final dashed = _dashPath(path, dashLength, gapLength);
+    final dashed = _dashPath(path, 6, 4);
     canvas.drawPath(dashed, paint);
   }
 
@@ -786,9 +782,7 @@ class _DashedBorderPainter extends CustomPainter {
   bool shouldRepaint(covariant _DashedBorderPainter old) =>
       old.color != color ||
       old.radius != radius ||
-      old.strokeWidth != strokeWidth ||
-      old.dashLength != dashLength ||
-      old.gapLength != gapLength;
+      old.strokeWidth != strokeWidth;
 }
 
 class _StatData {
