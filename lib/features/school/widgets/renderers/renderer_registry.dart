@@ -55,8 +55,11 @@ class _MissingRenderer extends StatelessWidget {
           Text('Template "$code" not yet built', style: const TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 12),
           ElevatedButton(
-            onPressed: () => onAnswer(isCorrect: true, score: 1, answerJson: {}),
-            child: const Text('Skip'),
+            onPressed: () {
+              debugPrint('⚠️  Unimplemented renderer: $code — awarding isCorrect:false');
+              onAnswer(isCorrect: false, score: 0, answerJson: {});
+            },
+            child: const Text('Skip (no credit)'),
           ),
         ],
       ),

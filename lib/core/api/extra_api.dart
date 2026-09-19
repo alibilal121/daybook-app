@@ -60,7 +60,7 @@ class ExtraApi {
 
   Future<Map<String, dynamic>?> sideQuestStart(String questId) async {
     try {
-      final r = await _api.post('/learning/side-quests/$questId/start');
+      final r = await _api.post('/side-quests/$questId/start');
       return r.data is Map ? Map<String, dynamic>.from(r.data) : null;
     } catch (_) {
       return null;
@@ -72,7 +72,7 @@ class ExtraApi {
     required Map<String, dynamic> answers,
   }) async {
     try {
-      final r = await _api.post('/learning/side-quests/$questId/submit',
+      final r = await _api.post('/side-quests/$questId/submit',
           data: {'answers': answers});
       return r.data is Map ? Map<String, dynamic>.from(r.data) : null;
     } catch (_) {
