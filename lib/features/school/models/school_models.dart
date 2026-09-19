@@ -80,7 +80,9 @@ class SchoolLesson {
     answeredCount: (j['answered_count'] as num?)?.toInt() ?? 0,
     progressStatus: j['progress_status'] as String? ?? 'new',
     progressPct: (j['progress_pct'] as num?)?.toDouble() ?? 0,
-    hasCustomLayout: j['has_custom_layout'] == true,
+    hasCustomLayout: j['has_custom_layout'] == true ||
+        j['has_custom_layout'] == 1 ||
+        j['has_custom_layout'] == '1',
     lastAnsweredAt: j['last_answered_at'] != null
         ? DateTime.tryParse(j['last_answered_at'].toString())
         : null,
