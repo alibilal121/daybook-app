@@ -22,17 +22,6 @@ import 'work_tab.dart';
 // Nav data — mirrors React Sidebar.jsx + MobileNav.jsx 1:1
 // ═══════════════════════════════════════════════════════════════════════════
 
-class _Track {
-  const _Track({
-    required this.label,
-    required this.icon,
-    required this.activeIcon,
-  });
-  final String label;
-  final IconData icon;
-  final IconData activeIcon;
-}
-
 class _NavLink {
   const _NavLink({
     required this.label,
@@ -46,33 +35,6 @@ class _NavLink {
   final String route;
 }
 
-const _tracks = <_Track>[
-  _Track(
-    label: 'Today',
-    icon: Icons.calendar_today_outlined,
-    activeIcon: Icons.calendar_month_rounded,
-  ),
-  _Track(
-    label: 'Body',
-    icon: Icons.favorite_border,
-    activeIcon: Icons.favorite,
-  ),
-  _Track(
-    label: 'Ledger',
-    icon: Icons.receipt_long_outlined,
-    activeIcon: Icons.receipt_long,
-  ),
-  _Track(
-    label: 'The Work',
-    icon: Icons.work_outline_rounded,
-    activeIcon: Icons.work_rounded,
-  ),
-  _Track(
-    label: 'Widgets',
-    icon: Icons.grid_view_outlined,
-    activeIcon: Icons.grid_view_rounded,
-  ),
-];
 
 
 
@@ -159,62 +121,6 @@ const _standaloneLinks = <_NavLink>[
   _NavLink(label: 'Settings', icon: Icons.settings_outlined,   activeIcon: Icons.settings,    route: '/settings'),
 ];
 
-const _sidebarLinks = <_NavLink>[
-  _NavLink(
-    label: 'Learning',
-    icon: Icons.school_outlined,
-    activeIcon: Icons.school,
-    route: '/learn',
-  ),
-  _NavLink(
-    label: 'Practice',
-    icon: Icons.fitness_center_outlined,
-    activeIcon: Icons.fitness_center,
-    route: '/practice',
-  ),
-  _NavLink(
-    label: 'Roleplay',
-    icon: Icons.theater_comedy_outlined,
-    activeIcon: Icons.theater_comedy,
-    route: '/practice/roleplay',
-  ),
-  _NavLink(
-    label: 'Leaderboard',
-    icon: Icons.emoji_events_outlined,
-    activeIcon: Icons.emoji_events,
-    route: '/league',
-  ),
-  _NavLink(
-    label: 'Shop',
-    icon: Icons.shopping_bag_outlined,
-    activeIcon: Icons.shopping_bag,
-    route: '/gem-store',
-  ),
-  _NavLink(
-    label: 'Vocabulary',
-    icon: Icons.bookmark_outline,
-    activeIcon: Icons.bookmark,
-    route: '/vocabulary',
-  ),
-  _NavLink(
-    label: 'Chat',
-    icon: Icons.chat_bubble_outline,
-    activeIcon: Icons.chat_bubble,
-    route: '/chat',
-  ),
-  _NavLink(
-    label: 'Friends',
-    icon: Icons.people_outline,
-    activeIcon: Icons.people,
-    route: '/social',
-  ),
-  _NavLink(
-    label: 'Profile',
-    icon: Icons.person_outline,
-    activeIcon: Icons.person,
-    route: '/profile',
-  ),
-];
 
 const _mobileTabs = <_NavLink>[
   _NavLink(
@@ -282,8 +188,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return false;
   }
 
-  int _selectedIndex = 0;
-  int _mobileIndex = 0;
+  String _currentRoute = '/dashboard';
   bool _sidebarExpanded = true;
 
   static const _railBreakpoint = 900.0;
@@ -294,14 +199,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
       (defaultTargetPlatform == TargetPlatform.iOS ||
           defaultTargetPlatform == TargetPlatform.android);
 
-  void _selectTrack(int i) {
-    if (i == _selectedIndex) return;
+  int get _selectedTrackIndex {
+    switch (_currentRoute) {
+      case '/body':    return 1;
+      case '/ledger':  return 2;
+      case '/work':    return 3;
+      case '/widgets': return 4;
+      default:         return 0;
+    }
+  }
+
+
+  void _selectRoute(String route) {
     if (_isTouchPlatform) HapticFeedback.selectionClick();
-    setState(() => _selectedIndex = i);
+    setState(() => _currentRoute = route);
   }
 
   Widget get _tabStack => IndexedStack(
-        index: _selectedIndex,
+        index: _selectedTrackIndex,
         children: const [
           TodayTab(),
           BodyTab(),
@@ -311,24 +226,40 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ],
       );
 
-  // Mobile bottom nav switches between these 5 sections — no push, so
-  // the shell (AppBar + BottomNav + Drawer) stays mounted.
-  Widget get _mobileBody {
-    switch (_mobileIndex) {
-      case 0:
-        return _tabStack;
-      case 1:
-        return const CoursesScreen();
-      case 2:
-        return const SchoolHomeScreen();
-      case 3:
-        return const ChatListScreen();
-      case 4:
-        return const ProfileScreen();
-      default:
-        return _tabStack;
+  /// Which body to render for a given route — mirrors React's <Outlet />.
+  /// Top-level sections stay inside the shell (sidebar + appbar + bottomnav).
+  /// Deeper routes (chat thread, course detail, etc.) still push fullscreen.
+  Widget _bodyForRoute(String route) {
+    switch (route) {
+      case '/dashboard': return _tabStack;
+      case '/body':
+      case '/ledger':
+      case '/work':
+      case '/widgets':    return _tabStack;
+      case '/learn':      return const CoursesScreen();
+      case '/school':     return const SchoolHomeScreen();
+      case '/chat':       return const ChatListScreen();
+      case '/profile':    return const ProfileScreen();
+      default:            return _tabStack;
     }
   }
+
+  /// Label for the AppBar — matches the sidebar/bottomnav label for the route.
+  String get _routeTitle {
+    switch (_currentRoute) {
+      case '/dashboard': return 'Today';
+      case '/body':      return 'Body';
+      case '/ledger':    return 'Ledger';
+      case '/work':      return 'The Work';
+      case '/widgets':   return 'Widgets';
+      case '/learn':     return 'Learn';
+      case '/school':    return 'School';
+      case '/chat':      return 'Chat';
+      case '/profile':   return 'Profile';
+      default:           return 'Daybook';
+    }
+  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -368,24 +299,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   // ── Compact shell (mobile) ────────────────────────────────────────────
   Widget _compactShell(_Palette p) {
-    // Shell AppBar only used on Home; other sections bring their own AppBar.
-    final showShellBar = _mobileIndex == 0;
-
     return Scaffold(
       backgroundColor: p.paper,
-      appBar: showShellBar
-          ? _DashAppBar(
-              palette: p,
-              trackIndex: _selectedIndex,
-              compact: true,
-            )
-          : null,
+      appBar: _DashAppBar(
+        palette: p,
+        title: _routeTitle,
+        compact: true,
+      ),
       drawer: _MobileDrawer(palette: p),
-      body: _mobileBody,
+      body: _bodyForRoute(_currentRoute),
       bottomNavigationBar: _MobileNav(
         palette: p,
-        currentIndex: _mobileIndex,
-        onSelect: (i) => setState(() => _mobileIndex = i),
+        currentRoute: _currentRoute,
+        onSelect: (route) => _selectRoute(route),
       ),
     );
   }
@@ -401,8 +327,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             _Sidebar(
               palette: p,
               expanded: _sidebarExpanded,
-              selectedTrack: _selectedIndex,
-              onTrackTap: _selectTrack,
+              currentRoute: _currentRoute,
+              onNavigate: _selectRoute,
               onToggle: () =>
                   setState(() => _sidebarExpanded = !_sidebarExpanded),
             ),
@@ -412,10 +338,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 children: [
                   _DashAppBar(
                     palette: p,
-                    trackIndex: _selectedIndex,
+                    title: _routeTitle,
                     compact: false,
                   ),
-                  Expanded(child: _tabStack),
+                  Expanded(child: _bodyForRoute(_currentRoute)),
                 ],
               ),
             ),
@@ -435,12 +361,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
 class _DashAppBar extends StatelessWidget implements PreferredSizeWidget {
   const _DashAppBar({
     required this.palette,
-    required this.trackIndex,
+    required this.title,
     required this.compact,
   });
 
   final _Palette palette;
-  final int trackIndex;
+  final String title;
   final bool compact;
 
   static const double _baseHeight = 64;
@@ -456,7 +382,6 @@ class _DashAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    final track = _tracks[trackIndex];
     final topInset = MediaQuery.of(context).padding.top;
     final baseHeight = compact ? _baseHeightCompact : _baseHeight;
 
@@ -489,7 +414,7 @@ class _DashAppBar extends StatelessWidget implements PreferredSizeWidget {
             ),
           Expanded(
             child: Text(
-              track.label,
+              title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -518,12 +443,12 @@ class _DashAppBar extends StatelessWidget implements PreferredSizeWidget {
 class _MobileNav extends StatelessWidget {
   const _MobileNav({
     required this.palette,
-    required this.currentIndex,
+    required this.currentRoute,
     required this.onSelect,
   });
   final _Palette palette;
-  final int currentIndex;
-  final ValueChanged<int> onSelect;
+  final String currentRoute;
+  final ValueChanged<String> onSelect;
 
   @override
   Widget build(BuildContext context) {
@@ -538,7 +463,12 @@ class _MobileNav extends StatelessWidget {
           height: 62,
           child: Row(
             children: _mobileTabs.map((tab) {
-              final isActive = tab.route == '/dashboard';
+              // Home tab is active when _currentRoute is /dashboard or any
+              // of the life-tab routes (/body, /ledger, /work, /widgets).
+              final isActive = tab.route == currentRoute ||
+                  (tab.route == '/dashboard' &&
+                      const ['/dashboard', '/body', '/ledger', '/work', '/widgets']
+                          .contains(currentRoute));
               final color = isActive ? palette.ink : palette.slate;
               final icon = isActive ? tab.activeIcon : tab.icon;
 
@@ -548,10 +478,7 @@ class _MobileNav extends StatelessWidget {
                   button: true,
                   label: tab.label,
                   child: InkWell(
-                    onTap: () {
-                      if (tab.route == '/dashboard') return;
-                      Navigator.pushNamed(context, tab.route);
-                    },
+                    onTap: () => onSelect(tab.route),
                     splashColor: palette.slate.withValues(alpha: 0.08),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -589,15 +516,15 @@ class _Sidebar extends StatefulWidget {
   const _Sidebar({
     required this.palette,
     required this.expanded,
-    required this.selectedTrack,
-    required this.onTrackTap,
+    required this.currentRoute,
+    required this.onNavigate,
     required this.onToggle,
   });
 
   final _Palette palette;
   final bool expanded;
-  final int selectedTrack;
-  final ValueChanged<int> onTrackTap;
+  final String currentRoute;
+  final ValueChanged<String> onNavigate;
   final VoidCallback onToggle;
 
   @override
@@ -643,19 +570,16 @@ class _SidebarState extends State<_Sidebar> {
     _saveOpen();
   }
 
-  int _trackIndexFor(String route) {
-    switch (route) {
-      case '/body':
-        return 1;
-      case '/ledger':
-        return 2;
-      case '/work':
-        return 3;
-      case '/widgets':
-        return 4;
-      default:
-        return 0;
+  /// Is the given route the section the shell is currently showing?
+  /// Matches both direct equality and "top-level section" membership
+  /// (e.g. /dashboard, /body, /ledger, /work, /widgets all count as Home).
+  bool _isActive(String route) {
+    if (route == widget.currentRoute) return true;
+    if (route == '/dashboard') {
+      const lifeRoutes = ['/dashboard', '/body', '/ledger', '/work', '/widgets'];
+      return lifeRoutes.contains(widget.currentRoute);
     }
+    return false;
   }
 
   @override
@@ -737,9 +661,9 @@ class _SidebarState extends State<_Sidebar> {
                     icon: Icons.calendar_today_outlined,
                     activeIcon: Icons.calendar_month_rounded,
                     expanded: expanded,
-                    isActive: widget.selectedTrack == 0,
+                    isActive: _isActive('/dashboard'),
                     palette: p,
-                    onTap: () => widget.onTrackTap(0),
+                    onTap: () => widget.onNavigate('/dashboard'),
                   ),
                 ),
 
@@ -817,7 +741,12 @@ class _SidebarState extends State<_Sidebar> {
                   ),
                   if (_open.contains(g.id) && expanded)
                     ...g.items.map((item) {
-                      final isLife = g.id == 'life';
+                      const shellSections = {
+                        '/learn', '/school', '/chat', '/profile',
+                        '/body', '/ledger', '/work', '/widgets',
+                        '/dashboard',
+                      };
+                      final swapInShell = shellSections.contains(item.route);
                       return Padding(
                         padding:
                             const EdgeInsetsDirectional.only(start: 14),
@@ -826,13 +755,11 @@ class _SidebarState extends State<_Sidebar> {
                           icon: item.icon,
                           activeIcon: item.activeIcon,
                           expanded: expanded,
-                          isActive: isLife &&
-                              _trackIndexFor(item.route) ==
-                                  widget.selectedTrack,
+                          isActive: _isActive(item.route),
                           palette: p,
                           onTap: () {
-                            if (isLife) {
-                              widget.onTrackTap(_trackIndexFor(item.route));
+                            if (swapInShell) {
+                              widget.onNavigate(item.route);
                             } else {
                               Navigator.pushNamed(context, item.route);
                             }
@@ -858,10 +785,16 @@ class _SidebarState extends State<_Sidebar> {
                       icon: link.icon,
                       activeIcon: link.activeIcon,
                       expanded: expanded,
-                      isActive: false,
+                      isActive: _isActive(link.route),
                       palette: p,
-                      onTap: () =>
-                          Navigator.pushNamed(context, link.route),
+                      onTap: () {
+                        const swapSections = {'/chat', '/profile'};
+                        if (swapSections.contains(link.route)) {
+                          widget.onNavigate(link.route);
+                        } else {
+                          Navigator.pushNamed(context, link.route);
+                        }
+                      },
                     ),
                   ),
               ],
