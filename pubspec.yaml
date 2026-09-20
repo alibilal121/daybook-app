@@ -19,6 +19,7 @@ dependencies:
   # Navigation
   # UI
   flutter_svg: ^2.0.9
+  lucide_icons: ^0.257.0
   shimmer: ^3.0.0
   # Utilities
   intl: 0.20.2

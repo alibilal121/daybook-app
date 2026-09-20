@@ -1,4 +1,5 @@
 import 'screens/splash/splash_screen.dart';
+import 'theme/theme.dart';
 import 'package:flutter/material.dart';
 import 'features/school/screens/assessment_history_screen.dart';
 import 'features/school/screens/mock_exam_list_screen.dart';
@@ -122,8 +123,8 @@ class DaybookApp extends StatelessWidget {
         return MaterialApp(
           navigatorKey: appNavigatorKey,
           title: 'Daybook',
-          theme: buildAppTheme(brightness: Brightness.light),
-          darkTheme: buildAppTheme(brightness: Brightness.dark),
+          theme: buildDbTheme(Brightness.light),
+          darkTheme: buildDbTheme(Brightness.dark),
           themeMode: context.select<AppSettingsProvider, ThemeMode>((s) => s.themeMode),
 
           // ── i18n ──
