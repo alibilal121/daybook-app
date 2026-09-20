@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/widget_provider.dart';
+import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../widgets/marketplace/widget_card.dart';
 
@@ -39,7 +40,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
         ],
       ),
       body: widgetProvider.loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Padding(padding: EdgeInsets.all(DbSpace.x5), child: DbListSkeleton(rows: 6))
           : widgetProvider.allWidgets.isEmpty
               ? const Center(child: Text('No widgets available'))
               : GridView.builder(

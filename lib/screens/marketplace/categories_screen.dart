@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../core/api/api_client.dart';
 import '../../providers/locale_provider.dart';
@@ -40,7 +41,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       backgroundColor: p.paper,
       appBar: AppBar(title: Text(t.t('marketplace.categories'))),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Padding(padding: EdgeInsets.all(DbSpace.x5), child: DbListSkeleton(rows: 6))
           : ListView.separated(
               padding: const EdgeInsets.all(16),
               itemCount: _cats.length,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../core/api/api_client.dart';
 import '../../providers/locale_provider.dart';
@@ -61,7 +62,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     if (_loading) {
       return Scaffold(
         appBar: AppBar(title: Text(t.t('common.loading'))),
-        body: const Center(child: CircularProgressIndicator()),
+        body: const Padding(padding: EdgeInsets.all(DbSpace.x5), child: DbListSkeleton(rows: 6)),
       );
     }
     if (_error != null || _course == null) {

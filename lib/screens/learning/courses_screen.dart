@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/gamification_provider.dart';
 import '../../providers/learning_provider.dart';
 import '../../providers/payment_provider.dart';
 import '../../core/payments/checkout.dart';
-import '../../theme/daybook_theme.dart';
-import '../../widgets/common/error_view.dart';
+import '../../theme/tokens.dart';
+import '../../widgets/db/db.dart';
 import '../../widgets/gamification/gamification_bar.dart';
-import '../../widgets/learning/course_card.dart';
 import '../../widgets/learning/daily_goal_widget.dart';
 
 class CoursesScreen extends StatefulWidget {
@@ -32,228 +32,278 @@ class _CoursesScreenState extends State<CoursesScreen> {
     });
   }
 
+  Future<void> _refresh() async {
+    final lp = context.read<LearningProvider>();
+    final gp = context.read<GamificationProvider>();
+    await lp.loadCourses(force: true);
+    await lp.loadProgress(force: true);
+    await lp.loadDailyGoal();
+    await gp.loadSummary(force: true);
+  }
+
+  Future<void> _onCourseTap(course) async {
+    final pay = context.read<PaymentProvider>();
+    if (!pay.loading && pay.orders.isEmpty) {
+      pay.loadOrders();
+    }
+    final hasAccess = pay.orders.any(
+      (o) => o.courseId == course.id && o.isPaid,
+    );
+    if (!hasAccess) {
+      final wantsBuy = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(course.name),
+          content: const Text(
+              'This course requires a purchase to unlock.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton.icon(
+              icon: const Icon(LucideIcons.lock, size: 16),
+              onPressed: () => Navigator.pop(ctx, true),
+              label: const Text('Unlock'),
+            ),
+          ],
+        ),
+      );
+      if (wantsBuy == true && mounted) {
+        await startCourseCheckout(context, courseId: course.id);
+      }
+      return;
+    }
+    if (!mounted) return;
+    Navigator.pushNamed(
+      context,
+      '/units',
+      arguments: {'courseId': course.id, 'courseName': course.name},
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final p = DaybookPalette.of(context);
+    final c = DbColors.of(context);
 
-    return Scaffold(
-      backgroundColor: p.paper,
-      body: SafeArea(
-        child: Consumer2<LearningProvider, GamificationProvider>(
-          builder: (context, lp, gp, _) {
-            return LayoutBuilder(
-              builder: (context, constraints) {
-                final wide = constraints.maxWidth >= 900;
+    return Consumer2<LearningProvider, GamificationProvider>(
+      builder: (context, lp, gp, _) {
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final wide = constraints.maxWidth >= 900;
 
-                return RefreshIndicator(
-                  onRefresh: () async {
-                    await lp.loadCourses(force: true);
-                    await lp.loadProgress(force: true);
-                    await lp.loadDailyGoal();
-                    await gp.loadSummary(force: true);
-                  },
-                  color: p.pine,
-                  child: SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: wide ? 40 : 24,
-                      vertical: wide ? 32 : 24,
-                    ),
-                    child: Align(
-                      alignment: Alignment.topCenter,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1100),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                IconButton(
-                                  onPressed: () => Navigator.pop(context),
-                                  icon: Icon(Icons.arrow_back_rounded,
-                                      color: p.ink),
-                                  splashRadius: 22,
-                                ),
-                                const SizedBox(width: 4),
-                                Text('LEARNING',
-                                    style: DaybookText.dateLine(p.slate)),
-                                const Spacer(),
-                                IconButton(
-                                  onPressed: () =>
-                                      Navigator.pushNamed(context, '/quests'),
-                                  icon:
-                                      Icon(Icons.flag_outlined, color: p.slate),
-                                  splashRadius: 22,
-                                  tooltip: 'Quests',
-                                ),
-                                IconButton(
-                                  onPressed: () => Navigator.pushNamed(
-                                      context, '/achievements'),
-                                  icon: Icon(Icons.emoji_events_outlined,
-                                      color: p.slate),
-                                  splashRadius: 22,
-                                  tooltip: 'Achievements',
-                                ),
-                                IconButton(
-                                  onPressed: () => Navigator.pushNamed(
-                                      context, '/leaderboard'),
-                                  icon: Icon(Icons.leaderboard_outlined,
-                                      color: p.slate),
-                                  splashRadius: 22,
-                                  tooltip: 'Leaderboard',
-                                ),
-                                IconButton(
-                                  onPressed: () => Navigator.pushNamed(
-                                      context, '/gem-store'),
-                                  icon: Icon(Icons.storefront_outlined,
-                                      color: p.slate),
-                                  splashRadius: 22,
-                                  tooltip: 'Store',
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Text(daybookDateLine(),
-                                style: DaybookText.dateLine(p.slate)),
-                            const SizedBox(height: 10),
-                            Text('Your learning',
-                                style: DaybookText.sectionTitle(p.ink)),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Pick a course and keep the streak going.',
-                              style: DaybookText.body(p.slate),
-                            ),
-                            const SizedBox(height: 20),
-                            GamificationBar(
-                              onHeartsTap: () =>
-                                  Navigator.pushNamed(context, '/gem-store'),
-                              onGemsTap: () =>
-                                  Navigator.pushNamed(context, '/gem-store'),
-                              onStreakTap: () =>
-                                  Navigator.pushNamed(context, '/quests'),
-                              onLevelTap: () =>
-                                  Navigator.pushNamed(context, '/achievements'),
-                            ),
-                            const SizedBox(height: 16),
-                            if (lp.dailyGoal != null)
-                              DailyGoalWidget(goal: lp.dailyGoal!),
-                            const SizedBox(height: 28),
-                            Row(
-                              children: [
-                                Text('COURSES',
-                                    style: DaybookText.dateLine(p.slate)),
-                                const Spacer(),
-                                Text(
-                                  '${lp.courses.length}',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: p.slate,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 14),
-                            if (lp.loadingCourses && lp.courses.isEmpty)
-                              Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 60),
-                                child: Center(
-                                  child:
-                                      CircularProgressIndicator(color: p.pine),
-                                ),
-                              )
-                            else if (lp.courses.isEmpty)
-                              ErrorView(
-                                message: 'No courses yet.',
-                                onRetry: () => lp.loadCourses(force: true),
-                              )
-                            else
-                              ...lp.courses.map((course) => Padding(
-                                    padding: const EdgeInsets.only(bottom: 12),
-                                    child: CourseCard(
-                                      course: course,
-                                      onTap: () async {
-                                        // Check access before opening
-                                        final pay =
-                                            context.read<PaymentProvider>();
-                                        // Load once if not loaded yet
-                                        if (!pay.loading &&
-                                            pay.orders.isEmpty) {
-                                          // Don't await — first tap may be fast, fall through on cached state
-                                          pay.loadOrders();
-                                        }
-                                        final hasAccess = pay.orders.any(
-                                          (o) =>
-                                              o.courseId == course.id &&
-                                              o.isPaid,
-                                        );
-                                        // Free courses skip this check — backend will
-                                        // return has_access for open courses.
-                                        if (!hasAccess) {
-                                          final wantsBuy =
-                                              await showDialog<bool>(
-                                            context: context,
-                                            builder: (ctx) => AlertDialog(
-                                              title: Text(course.name),
-                                              content: const Text(
-                                                  'This course requires a purchase to unlock.'),
-                                              actions: [
-                                                TextButton(
-                                                  onPressed: () =>
-                                                      Navigator.pop(ctx, false),
-                                                  child: const Text('Cancel'),
-                                                ),
-                                                FilledButton.icon(
-                                                  icon: const Icon(
-                                                      Icons.lock_open),
-                                                  onPressed: () =>
-                                                      Navigator.pop(ctx, true),
-                                                  label: const Text('Unlock'),
-                                                ),
-                                              ],
-                                            ),
-                                          );
-                                          if (wantsBuy == true &&
-                                              context.mounted) {
-                                            await startCourseCheckout(
-                                              context,
-                                              courseId: course.id,
-                                            );
-                                          }
-                                          return;
-                                        }
-                                        if (!context.mounted) return;
-                                        Navigator.pushNamed(
-                                          context,
-                                          '/units',
-                                          arguments: {
-                                            'courseId': course.id,
-                                            'courseName': course.name,
-                                          },
-                                        );
-                                      },
-                                      onProgressTap: () => Navigator.pushNamed(
-                                        context,
-                                        '/progress',
-                                        arguments: {
-                                          'courseId': course.id,
-                                          'courseName': course.name,
-                                        },
-                                      ),
-                                    ),
-                                  )),
-                            const SizedBox(height: 24),
-                          ],
+            return RefreshIndicator(
+              onRefresh: _refresh,
+              color: c.primary,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.symmetric(
+                  horizontal: wide ? DbSpace.x10 : DbSpace.x5,
+                  vertical: wide ? DbSpace.x8 : DbSpace.x5,
+                ),
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1100),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // ── Gamification strip ──
+                        if (gp.loadingSummary && gp.summary == null)
+                          const DbGamificationBarSkeleton()
+                        else
+                        GamificationBar(
+                          onHeartsTap: () => Navigator.pushNamed(
+                              context, '/gem-store'),
+                          onGemsTap: () =>
+                              Navigator.pushNamed(context, '/gem-store'),
+                          onStreakTap: () =>
+                              Navigator.pushNamed(context, '/quests'),
+                          onLevelTap: () => Navigator.pushNamed(
+                              context, '/learn/achievements'),
                         ),
-                      ),
+
+                        // ── Daily goal ──
+                        if (lp.dailyGoal != null) ...[
+                          const SizedBox(height: DbSpace.x4),
+                          DailyGoalWidget(goal: lp.dailyGoal!),
+                        ],
+
+                        // ── Courses heading ──
+                        DbSectionHeader(
+                          title: 'Courses',
+                          actionLabel: lp.courses.isEmpty
+                              ? null
+                              : '${lp.courses.length}',
+                          onAction: null,
+                        ),
+
+                        // ── Courses list ──
+                        if (lp.loadingCourses && lp.courses.isEmpty)
+                          for (var i = 0; i < 4; i++)
+                            const Padding(
+                              padding: EdgeInsets.only(bottom: DbSpace.x3),
+                              child: DbCourseCardSkeleton(),
+                            )
+                        else if (lp.courses.isEmpty)
+                          DbEmptyState(
+                            icon: LucideIcons.graduationCap,
+                            title: 'No courses yet',
+                            body: 'Courses you enrol in will appear here.',
+                            actionLabel: 'Refresh',
+                            onAction: () =>
+                                lp.loadCourses(force: true),
+                          )
+                        else
+                          for (final course in lp.courses)
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                  bottom: DbSpace.x3),
+                              child: _CourseCard(
+                                course: course,
+                                onTap: () => _onCourseTap(course),
+                                onProgressTap: () =>
+                                    Navigator.pushNamed(
+                                  context,
+                                  '/progress',
+                                  arguments: {
+                                    'courseId': course.id,
+                                    'courseName': course.name,
+                                  },
+                                ),
+                              ),
+                            ),
+
+                        const SizedBox(height: DbSpace.x6),
+                      ],
                     ),
                   ),
-                );
-              },
+                ),
+              ),
             );
           },
-        ),
+        );
+      },
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Course card
+// ═══════════════════════════════════════════════════════════════════
+class _CourseCard extends StatelessWidget {
+  const _CourseCard({
+    required this.course,
+    required this.onTap,
+    this.onProgressTap,
+  });
+
+  final dynamic course;
+  final VoidCallback onTap;
+  final VoidCallback? onProgressTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = DbColors.of(context);
+
+    return DbCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(DbSpace.x4),
+      child: Row(
+        children: [
+          // Icon tile
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: c.primarySubtle,
+              borderRadius: DbRadius.rLg,
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              course.icon ?? '📘',
+              style: const TextStyle(fontSize: 26),
+            ),
+          ),
+          const SizedBox(width: DbSpace.x4),
+
+          // Info
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  course.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: DbType.titleLg.copyWith(color: c.text),
+                ),
+                const SizedBox(height: 3),
+                Row(
+                  children: [
+                    if (course.language != null) ...[
+                      Text(
+                        course.language,
+                        style: DbType.caption.copyWith(
+                          color: c.textMuted,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: DbSpace.x2),
+                    ],
+                    if (course.level != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: c.surfaceAlt,
+                          borderRadius: DbRadius.rSm,
+                          border: Border.all(color: c.border),
+                        ),
+                        child: Text(
+                          course.level,
+                          style: DbType.label.copyWith(
+                            color: c.textMuted,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                if (course.description != null &&
+                    course.description!.isNotEmpty) ...[
+                  const SizedBox(height: DbSpace.x2),
+                  Text(
+                    course.description!,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: DbType.body.copyWith(color: c.textMuted),
+                  ),
+                ],
+              ],
+            ),
+          ),
+
+          // Trailing — progress + chevron
+          const SizedBox(width: DbSpace.x2),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (onProgressTap != null)
+                IconButton(
+                  onPressed: onProgressTap,
+                  icon: Icon(LucideIcons.barChart3,
+                      size: 18, color: c.textMuted),
+                  tooltip: 'Progress',
+                  visualDensity: VisualDensity.compact,
+                ),
+              Icon(LucideIcons.chevronRight,
+                  size: 18, color: c.textFaint),
+            ],
+          ),
+        ],
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../models/gamification.dart';
 import '../../providers/gamification_provider.dart';
 import '../../theme/daybook_theme.dart';
+import 'package:daybook_app/widgets/db/db.dart';
 
 class QuestBoardScreen extends StatefulWidget {
   const QuestBoardScreen({super.key});

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../core/api/extra_api.dart';
 
@@ -35,7 +36,7 @@ class _MatchLeaderboardScreenState extends State<MatchLeaderboardScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Match madness leaderboard')),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Padding(padding: EdgeInsets.all(DbSpace.x5), child: DbListSkeleton(rows: 6))
           : RefreshIndicator(
               onRefresh: _load,
               child: _rows.isEmpty

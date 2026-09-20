@@ -6,6 +6,7 @@ import '../../providers/content_provider.dart';
 import '../../providers/learn_path_provider.dart';
 import '../../theme/duolingo_theme.dart';
 import '../../widgets/media/duo_image.dart';
+import 'package:daybook_app/widgets/db/db.dart';
 
 class VocabularyScreen extends StatefulWidget {
   const VocabularyScreen({super.key, this.courseId});

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../providers/chat_provider.dart';
 import '../../widgets/chat/chat_avatar.dart';
@@ -35,7 +36,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
     return Consumer<ChatProvider>(
         builder: (context, chat, _) {
           if (chat.loadingList && chat.conversations.isEmpty) {
-            return const Center(child: CircularProgressIndicator());
+            return const Padding(padding: EdgeInsets.all(DbSpace.x5), child: DbListSkeleton(rows: 6));
           }
           if (chat.conversations.isEmpty) {
             return Center(

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:daybook_app/widgets/db/db.dart';
 
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
@@ -582,7 +583,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                 ),
               Expanded(
                 child: chat.loadingThread && messages.isEmpty
-                    ? const Center(child: CircularProgressIndicator())
+                    ? const Padding(padding: EdgeInsets.all(DbSpace.x5), child: DbListSkeleton(rows: 6))
                     : messages.isEmpty
                         ? const Center(child: Text('Say hello'))
                         : ListView.builder(

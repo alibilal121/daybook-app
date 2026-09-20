@@ -285,6 +285,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
             onPressed: () => Navigator.pushNamed(context, '/chat/new'),
           ),
         ];
+      case '/learn':
+        return [
+          IconButton(
+            icon: const Icon(Icons.flag_outlined, size: 20),
+            tooltip: 'Quests',
+            onPressed: () => Navigator.pushNamed(context, '/quests'),
+          ),
+          IconButton(
+            icon: const Icon(Icons.emoji_events_outlined, size: 20),
+            tooltip: 'Achievements',
+            onPressed: () => Navigator.pushNamed(context, '/achievements'),
+          ),
+          IconButton(
+            icon: const Icon(Icons.leaderboard_outlined, size: 20),
+            tooltip: 'Leaderboard',
+            onPressed: () => Navigator.pushNamed(context, '/leaderboard'),
+          ),
+          IconButton(
+            icon: const Icon(Icons.storefront_outlined, size: 20),
+            tooltip: 'Store',
+            onPressed: () => Navigator.pushNamed(context, '/gem-store'),
+          ),
+        ];
       case '/school':
         return [
           IconButton(

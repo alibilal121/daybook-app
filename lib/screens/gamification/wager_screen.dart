@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../core/api/extra_api.dart';
 
@@ -52,7 +53,7 @@ class _WagerScreenState extends State<WagerScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Daily wager')),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Padding(padding: EdgeInsets.all(DbSpace.x5), child: DbListSkeleton(rows: 6))
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [

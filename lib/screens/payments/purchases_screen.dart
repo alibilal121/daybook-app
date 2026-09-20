@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../providers/payment_provider.dart';
 
@@ -40,7 +41,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
       body: Consumer<PaymentProvider>(
         builder: (context, p, _) {
           if (p.loading && p.orders.isEmpty) {
-            return const Center(child: CircularProgressIndicator());
+            return const Padding(padding: EdgeInsets.all(DbSpace.x5), child: DbListSkeleton(rows: 6));
           }
           if (p.orders.isEmpty) {
             return const Center(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/auth/auth_provider.dart';
@@ -203,7 +204,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           foregroundColor: p.ink,
           elevation: 0,
         ),
-        body: const Center(child: CircularProgressIndicator()),
+        body: const Padding(padding: EdgeInsets.all(DbSpace.x5), child: DbListSkeleton(rows: 6)),
       );
     }
 

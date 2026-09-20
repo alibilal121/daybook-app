@@ -8,6 +8,7 @@ import '../../providers/side_quest_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common/duo_button.dart';
 import '../../widgets/media/duo_image.dart';
+import 'package:daybook_app/widgets/db/db.dart';
 
 class SideQuestScreen extends StatefulWidget {
   final String questId;
@@ -145,7 +146,7 @@ class _SideQuestScreenState extends State<SideQuestScreen> {
     if (_loading) {
       return const Scaffold(
         backgroundColor: Colors.white,
-        body: Center(child: CircularProgressIndicator(color: AppColors.amber)),
+        body: const Padding(padding: EdgeInsets.all(DbSpace.x5), child: DbListSkeleton(rows: 6)),
       );
     }
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../models/chat.dart';
 import '../../providers/chat_provider.dart';
@@ -44,7 +45,7 @@ class _StarredMessagesScreenState extends State<StarredMessagesScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Starred messages')),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Padding(padding: EdgeInsets.all(DbSpace.x5), child: DbListSkeleton(rows: 6))
           : _items.isEmpty
               ? const Center(
                   child: Padding(
