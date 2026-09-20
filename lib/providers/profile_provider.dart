@@ -51,7 +51,11 @@ class ProfileProvider extends ChangeNotifier {
           .map((j) => StreakDay.fromJson(j as Map<String, dynamic>))
           .toList();
     } catch (e) {
-      debugPrint('loadCalendar: $e');
+      // Endpoint not yet deployed — silent 404. When it lands on the
+      // backend this will start populating automatically.
+      if (!e.toString().contains('404')) {
+        debugPrint('loadCalendar: $e');
+      }
     }
   }
 

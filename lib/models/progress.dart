@@ -13,21 +13,33 @@ class LearningProgress {
   });
 
   factory LearningProgress.fromJson(Map<String, dynamic> json) {
+    // Tolerant to both /learning/progress (snake_case) and
+    // /learning/gamification/summary (camelCase + missing fields).
+    num? pickNum(List<String> keys) {
+      for (final k in keys) {
+        final v = json[k];
+        if (v is num) return v;
+      }
+      return null;
+    }
+
     return LearningProgress(
-      userId: json['user_id'],
-      courseId: json['course_id'],
+      userId: pickNum(['user_id', 'userId'])?.toInt() ?? 0,
+      courseId: (json['course_id'] ?? json['courseId']) as String?,
       completedLessons: json['completed_lessons'] != null
           ? List<String>.from(json['completed_lessons'])
-          : [],
+          : const [],
       completedUnits: json['completed_units'] != null
           ? List<String>.from(json['completed_units'])
-          : [],
-      currentUnitId: json['current_unit_id'],
-      currentLessonId: json['current_lesson_id'],
-      totalXp: json['total_xp'] ?? 0,
-      streak: json['streak'] ?? 0,
-      longestStreak: json['longest_streak'] ?? 0,
-      hearts: json['hearts'] ?? 5,
+          : const [],
+      currentUnitId: (json['current_unit_id'] ?? json['currentUnitId']) as String?,
+      currentLessonId:
+          (json['current_lesson_id'] ?? json['currentLessonId']) as String?,
+      totalXp: pickNum(['total_xp', 'totalXp'])?.toInt() ?? 0,
+      streak: pickNum(['streak'])?.toInt() ?? 0,
+      longestStreak:
+          pickNum(['longest_streak', 'longestStreak'])?.toInt() ?? 0,
+      hearts: pickNum(['hearts'])?.toInt() ?? 5,
     );
   }
   final int userId;

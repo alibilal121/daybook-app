@@ -437,7 +437,11 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     final diff = today.difference(target).inDays;
     if (diff == 0) return 'Today';
     if (diff == 1) return 'Yesterday';
-    if (diff < 7) return '${d.weekday}'.substring(0, 3);
+    if (diff < 7) {
+      // DateTime.weekday is 1..7 (Mon..Sun) — map it explicitly.
+      const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      return names[d.weekday - 1];
+    }
     return '${d.day}/${d.month}/${d.year}';
   }
 

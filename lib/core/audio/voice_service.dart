@@ -87,7 +87,12 @@ class VoiceService {
 
   static Future<void> dispose() async {
     _ticker?.cancel();
-    await _recorder.dispose();
+    try {
+      await _recorder.dispose();
+    } catch (_) {
+      // Recorder was never created (or already disposed after a hot
+      // reload). Safe to ignore — the platform channel is gone.
+    }
   }
 }
 

@@ -163,7 +163,15 @@ class LearningProvider extends ChangeNotifier {
     notifyListeners();
     try {
       final res = await api.get('/learning/gamification/summary');
-      _progress = LearningProgress.fromJson(res.data as Map<String, dynamic>);
+      final data = res.data as Map<String, dynamic>;
+      try {
+        _progress = LearningProgress.fromJson(data);
+      } catch (parseErr) {
+        // Print the raw payload so we can pinpoint the missing field.
+        debugPrint('loadProgress parse failed: $parseErr');
+        debugPrint('loadProgress raw payload: $data');
+        _progress = null;
+      }
     } catch (e) {
       debugPrint('loadProgress error: $e');
     } finally {
