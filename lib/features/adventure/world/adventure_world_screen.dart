@@ -49,7 +49,6 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
   // Player state — matches the JS `player` object in AdventureWorld.jsx.
   double _px = 500, _py = 0;
   double _vx = 0, _vy = 0;
-  double _phase = 0;
 
   // Camera — lerps toward player.
   Offset _cam = const Offset(500, 0);
@@ -177,6 +176,9 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
   }
 
   void _onTick(Duration elapsed) {
+    // Skip until the world has actually loaded — _world is late-init.
+    if (!_loaded) return;
+
     final dt = _lastTick == Duration.zero
         ? 0.016
         : (elapsed - _lastTick).inMicroseconds / 1e6;
@@ -188,7 +190,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
     _updatePlayer(dt);
     _updateCamera(dt);
     _updateNearBook();
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
   void _updatePlayer(double dt) {
@@ -221,9 +223,6 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
 
     _px += _vx * dt;
     _py += _vy * dt;
-
-    // Phase for bob / walk-cycle (kept on state for the real rider port).
-    _phase += math.sqrt(_vx * _vx + _vy * _vy) * dt * 0.06;
 
     // Clamp to world bounds.
     _px = clamp(_px, -200, _world.width - 200);
