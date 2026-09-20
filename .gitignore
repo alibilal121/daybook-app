@@ -6,3 +6,7 @@ build/
 .flutter-plugins-dependencies
 *.broken-*
 *.dart-E
+
+# Firebase config — contains API keys, never commit
+ios/GoogleService-Info.plist
+android/app/google-services.json
