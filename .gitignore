@@ -8,8 +8,6 @@ build/
 *.dart-E
 
 # Firebase config — contains API keys, never commit
-ios/GoogleService-Info.plist
-android/app/google-services.json
 
 # IDE and OS
 .idea/
@@ -22,3 +20,11 @@ android/app/google-services.json
 # Flutter noise
 ios/Podfile.lock
 macos/Flutter/GeneratedPluginRegistrant.swift
+
+# Firebase config — contains API keys, never commit
+**/GoogleService-Info.plist
+**/google-services.json
+
+# Duplicate/OS files
+*.dupe
+.DS_Store
