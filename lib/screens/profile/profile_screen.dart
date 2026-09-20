@@ -75,16 +75,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final p = AppPalette.of(context);
     final user = context.watch<AuthProvider>().user;
 
-    return Scaffold(
-      backgroundColor: p.paper,
-      appBar: AppBar(
-        title: const Text('Profile'),
-        backgroundColor: p.surface,
-        foregroundColor: p.ink,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-      ),
-      body: Consumer<ProfileProvider>(
+    return Consumer<ProfileProvider>(
         builder: (context, pp, _) {
           if (pp.loading && pp.stats.username.isEmpty) {
             return const Center(child: CircularProgressIndicator());
@@ -116,7 +107,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           );
         },
-      ),
     );
   }
 

@@ -32,25 +32,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Messages'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.search),
-            onPressed: () => Navigator.pushNamed(context, '/chat/search'),
-          ),
-          IconButton(
-            icon: const Icon(Icons.star_outline),
-            onPressed: () => Navigator.pushNamed(context, '/chat/starred'),
-          ),
-          IconButton(
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: () => Navigator.pushNamed(context, '/chat/new'),
-          ),
-        ],
-      ),
-      body: Consumer<ChatProvider>(
+    return Consumer<ChatProvider>(
         builder: (context, chat, _) {
           if (chat.loadingList && chat.conversations.isEmpty) {
             return const Center(child: CircularProgressIndicator());
@@ -166,7 +148,6 @@ class _ChatListScreenState extends State<ChatListScreen> {
             ),
           );
         },
-      ),
     );
   }
 }

@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import '../../../providers/locale_provider.dart';
 import '../providers/school_provider.dart';
 import 'subject_home_screen.dart';
-import 'mastery_screen.dart';
 import 'mock_exam_list_screen.dart';
 import 'review_screen.dart';
 
@@ -35,25 +34,9 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
       );
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('🎓 School Curriculum'),
-        actions: [
-          if (p.isEnrolled)
-            IconButton(
-              icon: const Icon(Icons.bar_chart),
-              tooltip: 'My mastery',
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const MasteryScreen()),
-              ),
-            ),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: () async => _load(),
-        child: p.isEnrolled ? _buildEnrolled(context, p) : _buildPicker(context, p),
-      ),
+    return RefreshIndicator(
+      onRefresh: () async => _load(),
+      child: p.isEnrolled ? _buildEnrolled(context, p) : _buildPicker(context, p),
     );
   }
 

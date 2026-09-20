@@ -9,6 +9,7 @@ import '../../providers/app_settings_provider.dart';
 
 import '../../widgets/notifications/notification_bell.dart';
 import '../../features/school/screens/school_home_screen.dart';
+import '../../features/school/screens/mastery_screen.dart';
 import '../chat/chat_list_screen.dart';
 import '../learning/courses_screen.dart';
 import '../profile/profile_screen.dart';
@@ -260,6 +261,46 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  /// Per-route AppBar actions — mirrors the AppBars that used to live
+  /// on each screen. Returns null when the section has no actions.
+  List<Widget>? _appBarActions() {
+    switch (_currentRoute) {
+      case '/chat':
+        return [
+          IconButton(
+            icon: const Icon(Icons.search, size: 20),
+            tooltip: 'Search chats',
+            onPressed: () =>
+                Navigator.pushNamed(context, '/chat/search'),
+          ),
+          IconButton(
+            icon: const Icon(Icons.star_outline, size: 20),
+            tooltip: 'Starred messages',
+            onPressed: () =>
+                Navigator.pushNamed(context, '/chat/starred'),
+          ),
+          IconButton(
+            icon: const Icon(Icons.edit_outlined, size: 20),
+            tooltip: 'New chat',
+            onPressed: () => Navigator.pushNamed(context, '/chat/new'),
+          ),
+        ];
+      case '/school':
+        return [
+          IconButton(
+            icon: const Icon(Icons.bar_chart, size: 20),
+            tooltip: 'My mastery',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const MasteryScreen()),
+            ),
+          ),
+        ];
+      default:
+        return null;
+    }
+  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -305,6 +346,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         palette: p,
         title: _routeTitle,
         compact: true,
+        actions: _appBarActions(),
       ),
       drawer: _MobileDrawer(palette: p),
       body: _bodyForRoute(_currentRoute),
@@ -340,6 +382,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     palette: p,
                     title: _routeTitle,
                     compact: false,
+                    actions: _appBarActions(),
                   ),
                   Expanded(child: _bodyForRoute(_currentRoute)),
                 ],
@@ -363,11 +406,13 @@ class _DashAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.palette,
     required this.title,
     required this.compact,
+    this.actions,
   });
 
   final _Palette palette;
   final String title;
   final bool compact;
+  final List<Widget>? actions;
 
   static const double _baseHeight = 64;
   static const double _baseHeightCompact = 56;
@@ -431,6 +476,7 @@ class _DashAppBar extends StatelessWidget implements PreferredSizeWidget {
               color: palette.slate,
               onPressed: () => Navigator.pushNamed(context, '/search'),
             ),
+          if (actions != null) ...actions!,
           const NotificationBell(),
             ],
           ),
