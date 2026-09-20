@@ -61,6 +61,15 @@ class WorldPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final entrySaveCount = canvas.getSaveCount();
+    try {
+      _paint(canvas, size);
+    } finally {
+      canvas.restoreToCount(entrySaveCount);
+    }
+  }
+
+  void _paint(Canvas canvas, Size size) {
     // Sky + sun + rays (morning.dart)
     drawSky(canvas, size.width, size.height, camera, time, palette);
 

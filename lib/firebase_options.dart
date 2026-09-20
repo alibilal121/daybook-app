@@ -47,26 +47,26 @@ class DefaultFirebaseOptions {
   );
 
   // ═══════════════════════════════════════════════════════
-  // iOS — fill in when you build the native app
+  // iOS — configured from GoogleService-Info.plist
   // ═══════════════════════════════════════════════════════
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'REPLACE_WHEN_IOS',
-    appId: 'REPLACE_WHEN_IOS',
+    apiKey: 'AlzaSyB7X_-Cet46deZ8QsL1T7M7BGnlHjp4hj4',
+    appId: '1:121858009108:ios:95f1b2e96f491caea91f01',
     messagingSenderId: '121858009108',
     projectId: 'daybook-erydu',
     storageBucket: 'daybook-erydu.firebasestorage.app',
-    iosBundleId: 'com.example.daybookApp',
+    iosBundleId: 'com.erydu.daybook',
   );
 
   // ═══════════════════════════════════════════════════════
   // macOS
   // ═══════════════════════════════════════════════════════
   static const FirebaseOptions macos = FirebaseOptions(
-    apiKey: 'REPLACE_WHEN_MACOS',
-    appId: 'REPLACE_WHEN_MACOS',
+    apiKey: 'AlzaSyB7X_-Cet46deZ8QsL1T7M7BGnlHjp4hj4',
+    appId: '1:121858009108:ios:95f1b2e96f491caea91f01',
     messagingSenderId: '121858009108',
     projectId: 'daybook-erydu',
     storageBucket: 'daybook-erydu.firebasestorage.app',
-    iosBundleId: 'com.example.daybookApp',
+    iosBundleId: 'com.erydu.daybook',
   );
 }

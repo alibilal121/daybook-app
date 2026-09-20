@@ -20,9 +20,28 @@ class AdventureAudio {
 
   /// Base URL for the audio files. The web serves them from the site root;
   /// the Flutter app defaults to the same origin (realtime.erydu.com).
-  static const String _base = 'https://realtime.erydu.com';
+  static const String _base = 'https://erydu.com';
+
+  Future<void> _configureSession() async {
+    await _player.setAudioContext(
+      AudioContext(
+        iOS: AudioContextIOS(
+          category: AVAudioSessionCategory.playback,
+          options: const {AVAudioSessionOptions.mixWithOthers},
+        ),
+        android: AudioContextAndroid(
+          isSpeakerphoneOn: false,
+          stayAwake: false,
+          contentType: AndroidContentType.music,
+          usageType: AndroidUsageType.media,
+          audioFocus: AndroidAudioFocus.gain,
+        ),
+      ),
+    );
+  }
 
   Future<void> start() async {
+    await _configureSession();
     final id = await readStoredTrack();
     await play(id);
   }

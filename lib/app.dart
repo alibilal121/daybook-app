@@ -1,4 +1,5 @@
 import 'screens/splash/splash_screen.dart';
+import 'package:flutter/material.dart';
 import 'features/school/screens/assessment_history_screen.dart';
 import 'features/school/screens/mock_exam_list_screen.dart';
 import 'features/school/screens/review_screen.dart';
@@ -179,7 +180,7 @@ class DaybookApp extends StatelessWidget {
               }
               return const LoginScreen();
             },
-          ),
+          )),
           onGenerateRoute: (settings) {
             // ── React-parity path aliases ──────────────────────────
             const _reactPathAliases = <String, String>{
@@ -205,6 +206,20 @@ class DaybookApp extends StatelessWidget {
                     arguments: settings.arguments,
                   )
                 : settings;
+
+            // ── Prefix route: /school/lessons/<id> ──
+            // today_tab.dart pushes URL-style paths with the lesson id
+            // in the path. The switch below matches exact names only, so
+            // we intercept that shape here and route to LessonScreen.
+            final _nameStr = _effectiveSettings.name ?? '';
+            if (_nameStr.startsWith('/school/lessons/') &&
+                _nameStr != '/school/lessons/' &&
+                !_nameStr.startsWith('/school/lessons/webview')) {
+              final lessonId = _nameStr.substring('/school/lessons/'.length);
+              return MaterialPageRoute(
+                builder: (_) => school_lesson.LessonScreen(lessonId: lessonId),
+              );
+            }
 
             switch (_effectiveSettings.name) {
               case '/forgot-password':
@@ -579,10 +594,9 @@ class DaybookApp extends StatelessWidget {
   }
 }
 
-
-/// Shows the animated splash until (a) its animation completes AND
-/// (b) LocaleProvider has finished its first load. Then crossfades into
-/// the real home.
+/// Shows the animated splash until (a) the animation completes AND
+/// (b) LocaleProvider has finished its first load. Then crossfades
+/// into the real home.
 class _BootGate extends StatefulWidget {
   const _BootGate({required this.child});
   final Widget child;
@@ -601,8 +615,6 @@ class _BootGateState extends State<_BootGate> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_initCalled && mounted) {
         _initCalled = true;
-        // Ensure locale boot kicks off even if the app's own trigger ran
-        // before this gate existed.
         context.read<LocaleProvider>().init();
       }
     });

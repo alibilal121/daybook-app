@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
 
@@ -35,7 +36,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
   double _time = 0;
 
   // World state
-  late WorldData _world;
+  WorldData? _world;
   WeatherKind _weather = WeatherKind.clear;
   late final AdventureWorldApi _api;
   bool _loaded = false;
@@ -65,9 +66,39 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
   @override
   void initState() {
     super.initState();
+    // Go edge-to-edge: hides status bar for a fullscreen game feel.
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     _api = AdventureWorldApi(context.read<ApiClient>());
     _loadWorld();
     _ticker = createTicker(_onTick)..start();
+  }
+
+  Future<void> _changeBook() async {
+    try {
+      final locs = await _api.locations();
+      final books = locs.map((r) => ChooseBook(
+        id: r['id'].toString(),
+        titleEn: r['title_en']?.toString(),
+        titleAr: r['title_ar']?.toString(),
+        subjectCode: r['subject_code']?.toString(),
+        accent: _parseHexColor(r['accent_color']?.toString()) ??
+            const Color(0xFFE8C87A),
+        bob: (r['rank_order'] as num?)?.toDouble() ?? 0,
+      )).toList();
+      if (!mounted) return;
+      final picked = await Navigator.of(context).pushNamed(
+        '/adventure/choose',
+        arguments: {'baseCode': 'boy', 'locations': books},
+      );
+      if (picked is String && picked.isNotEmpty) {
+        await storeMaterial(picked);
+        if (!mounted) return;
+        setState(() => _loaded = false);
+        await _loadWorld();
+      }
+    } catch (e) {
+      debugPrint('[changeBook] $e');
+    }
   }
 
   Future<void> _loadWorld() async {
@@ -155,9 +186,9 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
         _rider = variant;
         _hearts = (heartsRes['hearts'] as num?)?.toInt() ?? 0;
         _heartsMax = (heartsRes['max'] as num?)?.toInt() ?? 5;
-        final cur = _world.books.firstWhere(
+        final cur = _world!.books.firstWhere(
           (b) => b.current,
-          orElse: () => _world.books.first,
+          orElse: () => _world!.books.first,
         );
         _px = cur.x;
         _py = cur.y + 150;
@@ -225,7 +256,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
     _py += _vy * dt;
 
     // Clamp to world bounds.
-    _px = clamp(_px, -200, _world.width - 200);
+    _px = clamp(_px, -200, (_world?.width ?? 2400) - 200);
     _py = clamp(_py, -400, 400);
   }
 
@@ -241,7 +272,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
   void _updateNearBook() {
     String? nearest;
     double bestDist = AdventurePhysics.reach;
-    for (final b in _world.books) {
+    for (final b in (_world?.books ?? const <WorldBook>[])) {
       final dx = b.x - _px;
       final dy = b.y - _py;
       final d = math.sqrt(dx * dx + dy * dy);
@@ -289,6 +320,8 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
   void dispose() {
     _ticker.dispose();
     AdventureAudio.instance.stop();
+    // Restore status bar when leaving the world.
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
 
@@ -337,6 +370,8 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
 
     return Scaffold(
       backgroundColor: appPal.paper,
+      extendBody: true,
+      extendBodyBehindAppBar: true,
       body: LayoutBuilder(
         builder: (context, constraints) {
           final size = Size(constraints.maxWidth, constraints.maxHeight);
@@ -350,7 +385,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
                 Positioned.fill(
                   child: CustomPaint(
                     painter: WorldPainter(
-                      world: _world,
+                      world: _world!,
                       palette: _palette,
                       camera: _cam,
                       playerX: _px,
@@ -441,13 +476,62 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
                 // Prompt when near a book
                 if (_nearBookId != null)
                   Positioned(
-                    bottom: 40,
+                    bottom: 100,
                     left: 0,
                     right: 0,
                     child: Center(
                       child: _NearPrompt(palette: _palette),
                     ),
                   ),
+
+                // Medallion row — passport, inventory, quests, avatar, change book
+                PositionedDirectional(
+                  bottom: 24,
+                  start: 24,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _Medallion(
+                        icon: Icons.map_outlined,
+                        label: 'Map',
+                        palette: _palette,
+                        onTap: () => Navigator.pushNamed(
+                            context, '/adventure/passport'),
+                      ),
+                      const SizedBox(width: 10),
+                      _Medallion(
+                        icon: Icons.inventory_2_outlined,
+                        label: 'Items',
+                        palette: _palette,
+                        onTap: () => Navigator.pushNamed(
+                            context, '/adventure/inventory'),
+                      ),
+                      const SizedBox(width: 10),
+                      _Medallion(
+                        icon: Icons.checklist,
+                        label: 'Quests',
+                        palette: _palette,
+                        onTap: () => Navigator.pushNamed(
+                            context, '/adventure/quests'),
+                      ),
+                      const SizedBox(width: 10),
+                      _Medallion(
+                        icon: Icons.person_outline,
+                        label: 'Avatar',
+                        palette: _palette,
+                        onTap: () => Navigator.pushNamed(
+                            context, '/adventure/avatar'),
+                      ),
+                      const SizedBox(width: 10),
+                      _Medallion(
+                        icon: Icons.auto_stories_outlined,
+                        label: 'Focus',
+                        palette: _palette,
+                        onTap: _changeBook,
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           );
@@ -579,4 +663,65 @@ Color? _parseHexColor(String? hex) {
   if (h.length == 6) h = 'FF$h';
   final n = int.tryParse(h, radix: 16);
   return n == null ? null : Color(n);
+}
+
+
+/// Small rounded button used in the world HUD medallion row.
+class _Medallion extends StatelessWidget {
+  const _Medallion({
+    required this.icon,
+    required this.label,
+    required this.palette,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final AdventurePalette palette;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = palette.isDark;
+    final bg = isDark
+        ? const Color(0xFF0A0818).withValues(alpha: 0.72)
+        : Colors.white.withValues(alpha: 0.88);
+    final fg = isDark ? palette.parchment : palette.parchment;
+
+    return Material(
+      color: bg,
+      borderRadius: BorderRadius.circular(14),
+      elevation: 2,
+      shadowColor: Colors.black26,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: palette.goldBright.withValues(alpha: 0.55),
+              width: 1.2,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 20, color: fg),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.4,
+                  color: fg,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

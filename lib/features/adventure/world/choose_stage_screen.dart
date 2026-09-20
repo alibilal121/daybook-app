@@ -132,10 +132,15 @@ class _ChooseStageScreenState extends State<ChooseStageScreen>
 
   void _enter() {
     if (_pickedId == null || _confirmed) return;
+    final id = _pickedId!;
     setState(() => _confirmed = true);
-    storeMaterial(_pickedId!);
+    storeMaterial(id);
+    widget.onComplete?.call(id);
+    // Also pop with the picked id so callers using pushNamed().then(...)
+    // get the result. Without this the screen fades to invisible but
+    // stays mounted, blocking the world underneath — the "black screen".
     Future.delayed(const Duration(milliseconds: 380), () {
-      widget.onComplete?.call(_pickedId!);
+      if (mounted) Navigator.of(context).pop(id);
     });
   }
 
@@ -309,6 +314,17 @@ class _ChooseStagePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final entrySaveCount = canvas.getSaveCount();
+    try {
+      _paint(canvas, size);
+    } finally {
+      // Force the canvas back to how we found it. If any helper
+      // leaves a save() open, this cleans it silently.
+      canvas.restoreToCount(entrySaveCount);
+    }
+  }
+
+  void _paint(Canvas canvas, Size size) {
     final W = size.width;
     final H = size.height;
     final cx = W / 2;
@@ -376,7 +392,7 @@ class _ChooseStagePainter extends CustomPainter {
       final mx = cx + math.cos(ang) * rx;
       final my = cy + math.sin(ang) * ry;
 
-      var x = mx, y = my, sc = 1.0, rot = 0.0;
+      var x = mx, y = my, sc = 2.0, rot = 0.0;
       if (pickedId == book.id) {
         final p = flyProgress.clamp(0.0, 1.0);
         final e = 1 - math.pow(1 - p, 3).toDouble();
@@ -386,7 +402,7 @@ class _ChooseStagePainter extends CustomPainter {
         final fy = flyFrom?.dy ?? my;
         x = fx + (tx - fx) * e;
         y = fy + (ty - fy) * e - math.sin(p * math.pi) * 60;
-        sc = 1 + e * 0.55;
+        sc = 2.0 + e * 0.6;
         rot = e * 3.5;
       }
 
@@ -403,7 +419,7 @@ class _ChooseStagePainter extends CustomPainter {
       );
       canvas.restore();
 
-      hits.add(_Hit(id: book.id, x: x, y: y, r: 26 * sc));
+      hits.add(_Hit(id: book.id, x: x, y: y, r: 42 * sc));
     }
     onHits(hits);
 

@@ -443,21 +443,38 @@ class _DashAppBar extends StatelessWidget implements PreferredSizeWidget {
   final int trackIndex;
   final bool compact;
 
+  static const double _baseHeight = 64;
+  static const double _baseHeightCompact = 56;
+
   @override
-  Size get preferredSize => Size.fromHeight(compact ? 56 : 64);
+  Size get preferredSize {
+    // PreferredSizeWidget can't read context, so we rely on the MediaQuery
+    // captured at build time via `_safeTop`. Scaffold asks for the size
+    // once; the build then pads by the same amount.
+    return const Size.fromHeight(_baseHeight);
+  }
 
   @override
   Widget build(BuildContext context) {
     final track = _tracks[trackIndex];
+    final topInset = MediaQuery.of(context).padding.top;
+    final baseHeight = compact ? _baseHeightCompact : _baseHeight;
 
     return Container(
-      height: compact ? 56 : 64,
+      // Total height = safe-area inset + base. The Container paints
+      // its background under the status bar; content sits below.
+      // No explicit height: Padding(top: topInset) + SizedBox(baseHeight)
+      // naturally produces topInset + baseHeight. No 1px rounding.
       decoration: BoxDecoration(
         color: palette.surface,
         border: Border(bottom: BorderSide(color: palette.line, width: 1)),
       ),
-      padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 28),
-      child: Row(
+      padding: EdgeInsets.only(top: topInset),
+      child: SizedBox(
+        height: baseHeight,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 28),
+          child: Row(
         children: [
           if (compact)
             Builder(
@@ -490,7 +507,9 @@ class _DashAppBar extends StatelessWidget implements PreferredSizeWidget {
               onPressed: () => Navigator.pushNamed(context, '/search'),
             ),
           const NotificationBell(),
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }

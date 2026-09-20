@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 import 'app.dart';
+import 'firebase_options.dart';
 import 'core/api/api_client.dart';
 import 'core/api/extra_api.dart';
 import 'core/auth/auth_provider.dart';
@@ -32,20 +34,28 @@ import 'providers/task_provider.dart';
 import 'providers/widget_provider.dart';
 import 'providers/win_provider.dart';
 import 'core/audio/sound_service.dart';
-import 'core/push/firebase_service.dart';
+import 'core/push/firebase_service.dart' as fb_service;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize Firebase with options from plist
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+  } catch (e) {
+    print('Firebase init error: $e');
+  }
+
   final prefs = await SharedPreferences.getInstance();
   final apiClient = ApiClient(prefs);
 
   // Preload sound effects (non-blocking)
   SoundService.preload();
 
-  // Init Firebase (non-blocking) + wire notification taps
-  FirebaseService.init().then((_) {
-    FirebaseService.wireNotificationTapHandlers();
-  });
+  // Wire notification tap handlers
+  fb_service.FirebaseService.wireNotificationTapHandlers();
 
   runApp(
     MultiProvider(

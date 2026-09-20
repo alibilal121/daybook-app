@@ -10,3 +10,15 @@ build/
 # Firebase config — contains API keys, never commit
 ios/GoogleService-Info.plist
 android/app/google-services.json
+
+# IDE and OS
+.idea/
+*.iml
+.DS_Store
+*.bak
+*.bak-*
+*.pre-*
+
+# Flutter noise
+ios/Podfile.lock
+macos/Flutter/GeneratedPluginRegistrant.swift

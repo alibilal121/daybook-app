@@ -826,8 +826,7 @@ void _drawScarfTail(
   ribbon.close();
   ctx.drawPath(ribbon, _fill(V.scarfA));
 
-  // Stripes clipped to the ribbon
-  ctx.save();
+  // Stripes clipped to the ribbon (outer save still active)
   ctx.clipPath(ribbon);
   final stripePaint = _fill(V.scarfB);
   for (var i = 1; i <= segs; i += 2) {

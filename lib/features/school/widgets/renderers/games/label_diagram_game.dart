@@ -16,7 +16,7 @@ class LabelDiagramGame extends StatefulWidget {
 class _LabelDiagramGameState extends State<LabelDiagramGame> {
   List<String> _bank = [];
   final Map<int, String> _placed = {};
-  int? _selected;
+  String? _selected;
   GameResult? _result;
 
   List<Map<String, dynamic>> get _pins =>
