@@ -30,7 +30,17 @@ class _SpeakingListScreenState extends State<SpeakingListScreen> {
 
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: const Text('Speaking')),
+      appBar: AppBar(
+        title: const Text('Speaking'),
+        actions: [
+          IconButton(
+            icon: const Icon(LucideIcons.history),
+            tooltip: 'Past submissions',
+            onPressed: () =>
+                Navigator.pushNamed(context, '/speaking/review'),
+          ),
+        ],
+      ),
       body: Consumer<SpeakingProvider>(
         builder: (context, sp, _) {
           return LayoutBuilder(

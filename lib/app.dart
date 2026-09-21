@@ -53,6 +53,7 @@ import 'screens/learning/side_quest_list_screen.dart';
 import 'screens/learning/speaking_list_screen.dart';
 import 'screens/learning/speaking_prompt_screen.dart';
 import 'screens/learning/speaking_submitted_screen.dart';
+import 'screens/learning/speaking_review_screen.dart';
 import 'screens/learning/side_quest_result_screen.dart';
 import 'screens/marketplace/marketplace_screen.dart';
 import 'screens/marketplace/widget_detail_screen.dart';
@@ -435,6 +436,9 @@ class DaybookApp extends StatelessWidget {
                   builder: (_) =>
                       SpeakingPromptScreen(promptId: args['promptId']),
                 );
+              case '/speaking/review':
+                return MaterialPageRoute(
+                    builder: (_) => const SpeakingReviewScreen());
               case '/speaking/submitted':
                 return MaterialPageRoute(
                     builder: (_) => const SpeakingSubmittedScreen());

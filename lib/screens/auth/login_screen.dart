@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../core/auth/auth_provider.dart';
 import '../../widgets/auth/social_buttons.dart';
 import '../../providers/locale_provider.dart';
+import 'two_fa_challenge_sheet.dart';
 
 /// Daybook — sign in. Responsive across phone, tablet, web and desktop.
 ///
@@ -84,13 +85,24 @@ class _LoginScreenState extends State<LoginScreen>
 
     setState(() => _error = null);
 
-    final success = await context.read<AuthProvider>().login(email, password);
+    final auth = context.read<AuthProvider>();
+    final success = await auth.login(email, password);
     if (!mounted) return;
 
-    if (!success) {
-      setState(() => _error =
-          "That email and password don't match. Check them and try again.");
+    // Server-side credentials accepted — an AuthGate handles navigation.
+    if (success) return;
+
+    // Did the server require 2FA?
+    if (auth.pending2FAToken != null) {
+      final verified = await showTwoFAChallenge(context);
+      if (!mounted) return;
+      if (!verified) auth.cancel2FA();
+      return;
     }
+
+    // Real credential failure.
+    setState(() => _error =
+        "That email and password don't match. Check them and try again.");
   }
 
   @override
