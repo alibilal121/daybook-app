@@ -75,7 +75,10 @@ class _LessonScreenState extends State<LessonScreen> {
         _lesson = lesson;
         _loading = false;
       });
-    } catch (_) {
+    } catch (e, st) {
+      debugPrint('[LessonScreen] LOAD FAILED: $e');
+      debugPrint('[LessonScreen] lessonId=${widget.lessonId} lang=$lang');
+      debugPrint('[LessonScreen] stack: $st');
       if (mounted) setState(() => _loading = false);
     }
   }

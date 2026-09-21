@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../providers/app_settings_provider.dart';
 
 import '../../widgets/notifications/notification_bell.dart';
+import '../../widgets/notifications/push_prompt.dart';
 import '../../features/school/screens/school_home_screen.dart';
 import '../chat/chat_list_screen.dart';
 import '../learning/courses_screen.dart';
@@ -318,7 +319,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
         showDateChip: false,
       ),
       drawer: _MobileDrawer(palette: p),
-      body: _bodyForRoute(_currentRoute),
+      body: Stack(
+        children: [
+          _bodyForRoute(_currentRoute),
+          const PushPrompt(),
+        ],
+      ),
       bottomNavigationBar: _MobileNav(
         palette: p,
         currentRoute: _currentRoute,
@@ -353,7 +359,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     compact: false,
                     showDateChip: false,
                   ),
-                  Expanded(child: _bodyForRoute(_currentRoute)),
+                  Expanded(
+                    child: Stack(
+                      children: [
+                        _bodyForRoute(_currentRoute),
+                        const PushPrompt(),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),

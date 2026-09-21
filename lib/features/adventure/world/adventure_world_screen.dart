@@ -19,6 +19,7 @@ import 'broomrider/br_variants.dart';
 import 'materials.dart';
 import 'choose_stage_screen.dart';
 import 'adventure_audio.dart';
+import '../widgets/sound_picker_sheet.dart';
 
 /// Native replacement for the WebView Adventure World.
 /// Loads world data from the same API endpoints, ticks a render loop,
@@ -421,9 +422,9 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
                   child: _IconBtn(
                     icon: _muted ? LucideIcons.volumeX : LucideIcons.volume2,
                     palette: _palette,
-                    onTap: () {
-                      setState(() => _muted = !_muted);
-                      AdventureAudio.instance.setMuted(_muted);
+                    onTap: () async {
+                      await showSoundPickerSheet(context);
+                      if (mounted) setState(() {});
                     },
                   ),
                 ),
@@ -524,6 +525,14 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
                         palette: _palette,
                         onTap: () => Navigator.pushNamed(
                             context, '/adventure/avatar'),
+                      ),
+                      const SizedBox(width: 10),
+                      _Medallion(
+                        icon: LucideIcons.libraryBig,
+                        label: 'Shelf',
+                        palette: _palette,
+                        onTap: () => Navigator.pushNamed(
+                            context, '/adventure/shelf'),
                       ),
                       const SizedBox(width: 10),
                       _Medallion(

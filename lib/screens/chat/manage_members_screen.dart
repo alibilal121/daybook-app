@@ -1,11 +1,12 @@
 import 'dart:async';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
-import '../../widgets/db/db.dart';
 import 'package:provider/provider.dart';
+
 import '../../providers/chat_provider.dart';
 import '../../widgets/chat/chat_avatar.dart';
+import '../../widgets/db/db.dart';
 
 class ManageMembersScreen extends StatefulWidget {
   const ManageMembersScreen({super.key, required this.conversationId});
@@ -61,16 +62,17 @@ class _ManageMembersScreenState extends State<ManageMembersScreen> {
   }
 
   Future<void> _remove(int userId) async {
+    final c = DbColors.of(context);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.0)),
         title: const Text('Remove member?'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel')),
+              onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Colors.red),
+              style: FilledButton.styleFrom(backgroundColor: c.danger),
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text('Remove')),
         ],
@@ -85,6 +87,7 @@ class _ManageMembersScreenState extends State<ManageMembersScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     return Consumer<ChatProvider>(
       builder: (context, chat, _) {
         final conv = chat.conversationById(widget.conversationId);
@@ -94,6 +97,7 @@ class _ManageMembersScreenState extends State<ManageMembersScreen> {
         final canManage = myRole == 'owner' || myRole == 'admin';
 
         return Scaffold(
+          backgroundColor: c.bg,
           appBar: AppBar(
             title: const Text('Manage members'),
             actions: [
@@ -112,26 +116,41 @@ class _ManageMembersScreenState extends State<ManageMembersScreen> {
             children: [
               if (_adding)
                 Container(
-                  padding: const EdgeInsets.all(12),
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  padding: const EdgeInsets.all(DbSpace.x4),
+                  color: c.surfaceAlt,
                   child: Column(
                     children: [
-                      TextField(
-                        controller: _search,
-                        onChanged: _onSearch,
-                        autofocus: true,
-                        decoration: InputDecoration(
-                          hintText: 'Search users to add',
-                          prefixIcon: const Icon(LucideIcons.search),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: c.surface,
+                          borderRadius: DbRadius.rMd,
+                          border: Border.all(color: c.border),
+                        ),
+                        child: TextField(
+                          controller: _search,
+                          onChanged: _onSearch,
+                          autofocus: true,
+                          style: DbType.body.copyWith(color: c.text),
+                          decoration: InputDecoration(
+                            hintText: 'Search users to add',
+                            hintStyle: DbType.body.copyWith(color: c.textFaint),
+                            prefixIcon: Icon(LucideIcons.search, size: 19, color: c.textMuted),
+                            border: InputBorder.none,
+                            contentPadding: const EdgeInsets.symmetric(vertical: DbSpace.x3),
                           ),
                         ),
                       ),
                       if (_results.isNotEmpty)
                         Container(
-                          constraints: const BoxConstraints(maxHeight: 200),
+                          margin: const EdgeInsets.only(top: DbSpace.x2),
+                          constraints: const BoxConstraints(maxHeight: 220),
+                          decoration: BoxDecoration(
+                            color: c.surface,
+                            borderRadius: DbRadius.rMd,
+                            border: Border.all(color: c.border),
+                          ),
                           child: ListView.builder(
+                            shrinkWrap: true,
                             itemCount: _results.length,
                             itemBuilder: (context, i) {
                               final u = _results[i];
@@ -140,18 +159,36 @@ class _ManageMembersScreenState extends State<ManageMembersScreen> {
                                 return const SizedBox.shrink();
                               }
                               final name = (u['username'] ?? 'User').toString();
-                              return ListTile(
-                                leading: ChatAvatar(name: name),
-                                title: Text(name),
-                                subtitle: Text((u['email'] ?? '').toString()),
-                                trailing: _busy
-                                    ? const SizedBox(
-                                        height: 16,
-                                        width: 16,
-                                        child: DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm),
-                                      )
-                                    : const Icon(LucideIcons.plus),
-                                onTap: _busy ? null : () => _add(id),
+                              return Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  onTap: _busy ? null : () => _add(id),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: DbSpace.x4, vertical: DbSpace.x3),
+                                    child: Row(
+                                      children: [
+                                        ChatAvatar(name: name, size: 36),
+                                        const SizedBox(width: DbSpace.x3),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(name,
+                                                  style: DbType.body.copyWith(
+                                                      color: c.text, fontWeight: FontWeight.w600)),
+                                              Text((u['email'] ?? '').toString(),
+                                                  style: DbType.caption
+                                                      .copyWith(color: c.textMuted)),
+                                            ],
+                                          ),
+                                        ),
+                                        Icon(LucideIcons.plus, size: 20, color: c.primary),
+                                      ],
+                                    ),
+                                  ),
+                                ),
                               );
                             },
                           ),
@@ -159,60 +196,57 @@ class _ManageMembersScreenState extends State<ManageMembersScreen> {
                     ],
                   ),
                 ),
-              const Divider(height: 1),
+              Divider(height: 1, color: c.border),
               Expanded(
                 child: ListView.separated(
                   itemCount: members.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  separatorBuilder: (_, __) => Divider(height: 1, color: c.border),
                   itemBuilder: (context, i) {
                     final m = members[i];
                     final isOwner = m.role == 'owner';
                     final isAdmin = m.role == 'admin';
-                    return ListTile(
-                      leading:
-                          ChatAvatar(name: m.username, avatarUrl: m.avatar),
-                      title: Row(
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: DbSpace.x5, vertical: DbSpace.x3),
+                      child: Row(
                         children: [
-                          Flexible(
-                            child: Text(m.username,
-                                maxLines: 1, overflow: TextOverflow.ellipsis),
+                          ChatAvatar(name: m.username, avatarUrl: m.avatar, size: 40),
+                          const SizedBox(width: DbSpace.x3),
+                          Expanded(
+                            child: Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    m.username,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: DbType.title.copyWith(color: c.text),
+                                  ),
+                                ),
+                                if (m.id == myId)
+                                  Padding(
+                                    padding: const EdgeInsets.only(left: DbSpace.x2),
+                                    child: Text('(you)',
+                                        style: DbType.caption.copyWith(color: c.textMuted)),
+                                  ),
+                                if (isOwner) ...[
+                                  const SizedBox(width: DbSpace.x2),
+                                  DbPill(label: 'Owner', color: c.primary, filled: false),
+                                ],
+                                if (isAdmin) ...[
+                                  const SizedBox(width: DbSpace.x2),
+                                  DbPill(label: 'Admin', color: c.textMuted, filled: false),
+                                ],
+                              ],
+                            ),
                           ),
-                          if (m.id == myId)
-                            const Padding(
-                              padding: EdgeInsets.only(left: 6),
-                              child: Text('(you)',
-                                  style: TextStyle(
-                                      fontSize: 11, color: Colors.grey)),
-                            ),
-                          if (isOwner)
-                            const Padding(
-                              padding: EdgeInsets.only(left: 6),
-                              child: Chip(
-                                label: Text('Owner',
-                                    style: TextStyle(fontSize: 10)),
-                                visualDensity: VisualDensity.compact,
-                                padding: EdgeInsets.zero,
-                              ),
-                            ),
-                          if (isAdmin)
-                            const Padding(
-                              padding: EdgeInsets.only(left: 6),
-                              child: Chip(
-                                label: Text('Admin',
-                                    style: TextStyle(fontSize: 10)),
-                                visualDensity: VisualDensity.compact,
-                                padding: EdgeInsets.zero,
-                              ),
+                          if (canManage && !isOwner && m.id != myId)
+                            IconButton(
+                              icon: Icon(LucideIcons.userMinus, color: c.danger, size: 20),
+                              onPressed: _busy ? null : () => _remove(m.id),
                             ),
                         ],
                       ),
-                      trailing: (canManage && !isOwner && m.id != myId)
-                          ? IconButton(
-                              icon: const Icon(LucideIcons.minusCircle,
-                                  color: Colors.red),
-                              onPressed: _busy ? null : () => _remove(m.id),
-                            )
-                          : null,
                     );
                   },
                 ),

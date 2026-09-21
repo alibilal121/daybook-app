@@ -194,8 +194,8 @@ class SchoolLessonDetail {
         .map((x) => SchoolBlock.fromJson(x as Map<String, dynamic>))
         .toList();
     return SchoolLessonDetail(
-      id: j['id'] as String,
-      title: j['title'] as String? ?? '',
+      id: (j['id'] ?? '').toString(),
+      title: (j['title'] ?? '').toString(),
       summary: j['summary'] as String?,
       notPublished: j['not_published'] == true,
       items: ((j['items'] as List?) ?? [])

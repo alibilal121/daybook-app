@@ -1,12 +1,12 @@
 import 'dart:async';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
-import '../../widgets/db/db.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/chat_provider.dart';
 import '../../widgets/chat/chat_avatar.dart';
+import '../../widgets/db/db.dart';
 
 class CreateGroupScreen extends StatefulWidget {
   const CreateGroupScreen({super.key});
@@ -57,15 +57,13 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
   Future<void> _create() async {
     final title = _titleController.text.trim();
     if (title.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Group needs a title')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Group needs a title')));
       return;
     }
     if (_selected.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Add at least one member')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Add at least one member')));
       return;
     }
     setState(() => _creating = true);
@@ -73,113 +71,173 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
     final conv = await chat.createGroup(title, _selected.keys.toList());
     setState(() => _creating = false);
     if (conv != null && mounted) {
-      Navigator.pushReplacementNamed(
-        context,
-        '/chat/thread',
-        arguments: {'chatId': conv.id},
-      );
+      Navigator.pushReplacementNamed(context, '/chat/thread', arguments: {'chatId': conv.id});
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     return Scaffold(
+      backgroundColor: c.bg,
       appBar: AppBar(
         title: const Text('New group'),
         actions: [
-          TextButton(
-            onPressed: _creating ? null : _create,
-            child: _creating
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm),
-                  )
-                : const Text('Create'),
+          Padding(
+            padding: const EdgeInsets.only(right: DbSpace.x2),
+            child: Center(
+              child: _creating
+                  ? const Padding(
+                padding: EdgeInsets.symmetric(horizontal: DbSpace.x4),
+                child: SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              )
+                  : TextButton(
+                onPressed: _create,
+                child: Text('Create',
+                    style: DbType.button.copyWith(color: c.primary)),
+              ),
+            ),
           ),
         ],
       ),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(12),
-            child: TextField(
-              controller: _titleController,
-              decoration: InputDecoration(
-                hintText: 'Group name',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+            padding: const EdgeInsets.fromLTRB(DbSpace.x4, DbSpace.x4, DbSpace.x4, DbSpace.x2),
+            child: Container(
+              decoration: BoxDecoration(
+                color: c.surfaceAlt,
+                borderRadius: DbRadius.rMd,
+                border: Border.all(color: c.border),
+              ),
+              child: TextField(
+                controller: _titleController,
+                style: DbType.body.copyWith(color: c.text),
+                decoration: InputDecoration(
+                  hintText: 'Group name',
+                  hintStyle: DbType.body.copyWith(color: c.textFaint),
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(
+                      horizontal: DbSpace.x4, vertical: DbSpace.x3),
                 ),
               ),
             ),
           ),
           if (_selected.isNotEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              height: 50,
-              alignment: Alignment.centerLeft,
+            SizedBox(
+              height: 56,
               child: ListView(
+                padding: const EdgeInsets.symmetric(horizontal: DbSpace.x4),
                 scrollDirection: Axis.horizontal,
                 children: _selected.values.map((u) {
                   final name = (u['username'] ?? 'User').toString();
                   return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: Chip(
-                      avatar: ChatAvatar(name: name, size: 24),
-                      label: Text(name),
-                      onDeleted: () => _toggle(u),
+                    padding: const EdgeInsets.only(right: DbSpace.x2),
+                    child: Container(
+                      padding: const EdgeInsets.only(
+                          left: 4, right: DbSpace.x3, top: 4, bottom: 4),
+                      decoration: BoxDecoration(
+                        color: c.primarySubtle,
+                        borderRadius: DbRadius.rPill,
+                        border: Border.all(color: c.border),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ChatAvatar(name: name, size: 26),
+                          const SizedBox(width: DbSpace.x2),
+                          Text(name, style: DbType.caption.copyWith(color: c.text, fontWeight: FontWeight.w600)),
+                          const SizedBox(width: DbSpace.x1),
+                          InkWell(
+                            onTap: () => _toggle(u),
+                            borderRadius: DbRadius.rPill,
+                            child: Icon(LucideIcons.x, size: 15, color: c.textMuted),
+                          ),
+                        ],
+                      ),
                     ),
                   );
                 }).toList(),
               ),
             ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: TextField(
-              controller: _searchController,
-              onChanged: _onSearch,
-              decoration: InputDecoration(
-                hintText: 'Add members…',
-                prefixIcon: const Icon(LucideIcons.search),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+            padding: const EdgeInsets.symmetric(horizontal: DbSpace.x4),
+            child: Container(
+              decoration: BoxDecoration(
+                color: c.surfaceAlt,
+                borderRadius: DbRadius.rMd,
+                border: Border.all(color: c.border),
+              ),
+              child: TextField(
+                controller: _searchController,
+                onChanged: _onSearch,
+                style: DbType.body.copyWith(color: c.text),
+                decoration: InputDecoration(
+                  hintText: 'Add members…',
+                  hintStyle: DbType.body.copyWith(color: c.textFaint),
+                  prefixIcon: Icon(LucideIcons.search, size: 19, color: c.textMuted),
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(vertical: DbSpace.x3),
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: DbSpace.x2),
           Expanded(
             child: _results.isEmpty
-                ? Center(
-                    child: Text(
-                      'Search users to add',
-                      style: TextStyle(color: Theme.of(context).disabledColor),
-                    ),
-                  )
+                ? DbEmptyState(
+              icon: LucideIcons.userPlus,
+              title: 'Add people to your group',
+              body: 'Search by name or email above.',
+            )
                 : ListView.separated(
-                    itemCount: _results.length,
-                    separatorBuilder: (_, __) => const Divider(height: 1),
-                    itemBuilder: (context, i) {
-                      final u = _results[i];
-                      final id = (u['id'] as num).toInt();
-                      final name = (u['username'] ?? 'User').toString();
-                      final isSel = _selected.containsKey(id);
-                      return ListTile(
-                        leading: ChatAvatar(name: name),
-                        title: Text(name),
-                        subtitle: Text((u['email'] ?? '').toString()),
-                        trailing: Icon(
-                          isSel
-                              ? LucideIcons.checkCircle
-                              : LucideIcons.circle,
-                          color: isSel
-                              ? Theme.of(context).colorScheme.primary
-                              : null,
-                        ),
-                        onTap: () => _toggle(u),
-                      );
-                    },
+              itemCount: _results.length,
+              separatorBuilder: (_, __) => Divider(height: 1, color: c.border),
+              itemBuilder: (context, i) {
+                final u = _results[i];
+                final id = (u['id'] as num).toInt();
+                final name = (u['username'] ?? 'User').toString();
+                final email = (u['email'] ?? '').toString();
+                final isSel = _selected.containsKey(id);
+                return Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () => _toggle(u),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: DbSpace.x5, vertical: DbSpace.x3),
+                      child: Row(
+                        children: [
+                          ChatAvatar(name: name, size: 40),
+                          const SizedBox(width: DbSpace.x3),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(name, style: DbType.title.copyWith(color: c.text)),
+                                if (email.isNotEmpty)
+                                  Text(email,
+                                      style: DbType.caption.copyWith(color: c.textMuted)),
+                              ],
+                            ),
+                          ),
+                          Icon(
+                            isSel ? LucideIcons.checkCircle : LucideIcons.circle,
+                            color: isSel ? c.primary : c.textFaint,
+                            fill: isSel ? 1 : 0,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
+                );
+              },
+            ),
           ),
         ],
       ),

@@ -84,6 +84,8 @@ import 'screens/practice/roleplay_list_screen.dart';
 import 'screens/practice/roleplay_chat_screen.dart';
 import 'screens/practice/roleplay_summary_screen.dart';
 import 'features/adventure/screens/adventure_webview_screen.dart';
+import 'features/adventure/screens/adventure_shelf_screen.dart';
+import 'features/adventure/screens/book_map_screen.dart';
 import 'features/adventure/world/adventure_world_screen.dart';
 import 'features/adventure/world/choose_stage_screen.dart';
 import 'features/adventure/screens/avatar_select_screen.dart';
@@ -280,6 +282,26 @@ class DaybookApp extends StatelessWidget {
                 return MaterialPageRoute(builder: (_) => const InventoryScreen());
               case '/adventure/quests':
                 return MaterialPageRoute(builder: (_) => const QuestsScreen());
+              case '/adventure/shelf':
+                return MaterialPageRoute(
+                    builder: (_) => const AdventureShelfScreen());
+              case '/adventure/book':
+                final bookArgs = Map<String, dynamic>.from(
+                    settings.arguments as Map? ?? {});
+                return MaterialPageRoute(
+                  builder: (_) => BookMapScreen(
+                    bookId: bookArgs['bookId'].toString(),
+                  ),
+                );
+              case '/adventure/gate':
+                final gateArgs = Map<String, dynamic>.from(
+                    settings.arguments as Map? ?? {});
+                return MaterialPageRoute(
+                  builder: (_) => LessonWebViewScreen(
+                    lessonId: gateArgs['lessonId'].toString(),
+                    baseUrl: 'https://realtime.erydu.com/app',
+                  ),
+                );
               case '/adventure/passport':
                 return MaterialPageRoute(builder: (_) => const PassportScreen());
               case '/dashboard':

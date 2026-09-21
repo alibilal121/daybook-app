@@ -4,12 +4,19 @@ import 'package:provider/provider.dart';
 
 import '../../models/chat.dart';
 import '../../providers/chat_provider.dart';
+import '../db/db.dart';
 import 'chat_avatar.dart';
 
 Future<Conversation?> showChatPicker(BuildContext context) {
+  final c = DbColors.of(context);
   return showModalBottomSheet<Conversation>(
     context: context,
     isScrollControlled: true,
+    backgroundColor: c.surface,
+    showDragHandle: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(18.0)),
+    ),
     builder: (_) => const ChatPickerSheet(),
   );
 }
@@ -25,89 +32,115 @@ class _ChatPickerSheetState extends State<ChatPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final c = DbColors.of(context);
     return SafeArea(
       child: SizedBox(
         height: MediaQuery.of(context).size.height * 0.7,
         child: Column(
           children: [
-            Container(
-              margin: const EdgeInsets.symmetric(vertical: 10),
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: theme.dividerColor,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.fromLTRB(DbSpace.x5, DbSpace.x1, DbSpace.x3, DbSpace.x3),
               child: Row(
                 children: [
-                  const Icon(LucideIcons.forward, size: 20),
-                  const SizedBox(width: 8),
-                  const Text('Forward to...',
-                      style:
-                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  Icon(LucideIcons.forward, size: 20, color: c.textMuted),
+                  const SizedBox(width: DbSpace.x2),
+                  Text('Forward to…', style: DbType.titleLg.copyWith(color: c.text)),
                   const Spacer(),
                   IconButton(
-                    icon: const Icon(LucideIcons.x),
+                    icon: Icon(LucideIcons.x, color: c.textMuted),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: TextField(
-                onChanged: (v) => setState(() => _query = v),
-                decoration: InputDecoration(
-                  isDense: true,
-                  hintText: 'Search conversations',
-                  prefixIcon: const Icon(LucideIcons.search, size: 18),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
+              padding: const EdgeInsets.symmetric(horizontal: DbSpace.x5),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: c.surfaceAlt,
+                  borderRadius: DbRadius.rMd,
+                  border: Border.all(color: c.border),
+                ),
+                child: TextField(
+                  onChanged: (v) => setState(() => _query = v),
+                  style: DbType.body.copyWith(color: c.text),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: 'Search conversations',
+                    hintStyle: DbType.body.copyWith(color: c.textFaint),
+                    prefixIcon: Icon(LucideIcons.search, size: 19, color: c.textMuted),
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(vertical: DbSpace.x3),
                   ),
                 ),
               ),
             ),
-            const Divider(height: 1),
+            const SizedBox(height: DbSpace.x3),
+            Divider(height: 1, color: c.border),
             Expanded(
               child: Consumer<ChatProvider>(
                 builder: (context, chat, _) {
                   final list = chat.conversations.where((c) {
                     if (_query.trim().isEmpty) return true;
                     final name = c.displayName(myId: chat.myUserId);
-                    return name
-                        .toLowerCase()
-                        .contains(_query.trim().toLowerCase());
+                    return name.toLowerCase().contains(_query.trim().toLowerCase());
                   }).toList();
 
                   if (list.isEmpty) {
-                    return const Center(child: Text('No conversations found'));
+                    return DbEmptyState(
+                      icon: LucideIcons.messageCircle,
+                      title: 'No conversations found',
+                      body: 'Try a different name.',
+                    );
                   }
 
                   return ListView.separated(
                     itemCount: list.length,
-                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    separatorBuilder: (_, __) => Divider(height: 1, color: c.border),
                     itemBuilder: (context, i) {
-                      final c = list[i];
-                      final name = c.displayName(myId: chat.myUserId);
-                      return ListTile(
-                        leading: ChatAvatar(
-                          name: name,
-                          isGroup: c.isGroup,
-                          avatarUrl: c.avatar,
+                      final conv = list[i];
+                      final name = conv.displayName(myId: chat.myUserId);
+                      return Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () => Navigator.pop(context, conv),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: DbSpace.x5, vertical: DbSpace.x3),
+                            child: Row(
+                              children: [
+                                ChatAvatar(
+                                  name: name,
+                                  isGroup: conv.isGroup,
+                                  avatarUrl: conv.avatar,
+                                  size: 40,
+                                ),
+                                const SizedBox(width: DbSpace.x3),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: DbType.title.copyWith(color: c.text),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        conv.isGroup
+                                            ? '${conv.participants.length} members'
+                                            : 'Direct message',
+                                        style: DbType.caption.copyWith(color: c.textMuted),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                        title: Text(name,
-                            maxLines: 1, overflow: TextOverflow.ellipsis),
-                        subtitle: Text(
-                          c.isGroup
-                              ? '${c.participants.length} members'
-                              : 'Direct message',
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                        onTap: () => Navigator.pop(context, c),
                       );
                     },
                   );

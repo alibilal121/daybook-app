@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -6,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../models/chat.dart';
 import '../../providers/chat_provider.dart';
 import '../../widgets/chat/chat_avatar.dart';
+import '../../widgets/db/db.dart';
 
 class ChatSearchScreen extends StatefulWidget {
   const ChatSearchScreen({super.key});
@@ -50,80 +52,133 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
     });
   }
 
+  String _attachmentLabel(String? type) {
+    switch (type) {
+      case 'image':
+        return 'Photo';
+      case 'audio':
+        return 'Voice message';
+      case 'result':
+        return 'Shared result';
+      case 'file':
+        return 'File';
+      default:
+        return 'Message';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     return Scaffold(
+      backgroundColor: c.bg,
       appBar: AppBar(
-        title: TextField(
-          controller: _controller,
-          onChanged: _onSearch,
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'Search messages…',
-            border: InputBorder.none,
+        titleSpacing: DbSpace.x2,
+        title: Container(
+          height: 40,
+          decoration: BoxDecoration(
+            color: c.surfaceAlt,
+            borderRadius: DbRadius.rMd,
+            border: Border.all(color: c.border),
+          ),
+          child: TextField(
+            controller: _controller,
+            onChanged: _onSearch,
+            autofocus: true,
+            style: DbType.body.copyWith(color: c.text),
+            decoration: InputDecoration(
+              hintText: 'Search messages…',
+              hintStyle: DbType.body.copyWith(color: c.textFaint),
+              prefixIcon: Icon(LucideIcons.search, size: 19, color: c.textMuted),
+              border: InputBorder.none,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: DbSpace.x2 + 2),
+            ),
           ),
         ),
       ),
       body: Column(
         children: [
-          if (_loading) const LinearProgressIndicator(),
+          if (_loading)
+            LinearProgressIndicator(
+              minHeight: 2,
+              backgroundColor: c.surfaceAlt,
+              valueColor: AlwaysStoppedAnimation(c.primary),
+            ),
           Expanded(
             child: !_searched
-                ? const Center(child: Text('Type to search messages'))
+                ? DbEmptyState(
+              icon: LucideIcons.search,
+              title: 'Search your messages',
+              body: 'Type at least 2 characters to look across every chat.',
+            )
                 : _hits.isEmpty
-                    ? const Center(child: Text('No messages found'))
-                    : ListView.separated(
-                        itemCount: _hits.length,
-                        separatorBuilder: (_, __) => const Divider(height: 1),
-                        itemBuilder: (context, i) {
-                          final h = _hits[i];
-                          final name = h.conversationTitle ?? 'Chat';
-                          return ListTile(
-                            leading: ChatAvatar(
-                              name: name,
-                              isGroup: h.conversationType == 'group',
+                ? DbEmptyState(
+              icon: LucideIcons.searchX,
+              title: 'No messages found',
+              body: 'Try a different word or phrase.',
+            )
+                : ListView.separated(
+              itemCount: _hits.length,
+              separatorBuilder: (_, __) => Divider(height: 1, color: c.border),
+              itemBuilder: (context, i) {
+                final h = _hits[i];
+                final name = h.conversationTitle ?? 'Chat';
+                return Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () => Navigator.pushNamed(
+                      context,
+                      '/chat/thread',
+                      arguments: {
+                        'chatId': h.conversationId,
+                        'messageId': h.id,
+                      },
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: DbSpace.x5, vertical: DbSpace.x3),
+                      child: Row(
+                        children: [
+                          ChatAvatar(
+                            name: name,
+                            isGroup: h.conversationType == 'group',
+                            size: 40,
+                          ),
+                          const SizedBox(width: DbSpace.x3),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  h.body.isEmpty
+                                      ? _attachmentLabel(h.attachmentType)
+                                      : h.body,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: DbType.body.copyWith(color: c.text),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '$name · ${h.senderUsername}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: DbType.caption.copyWith(color: c.textMuted),
+                                ),
+                              ],
                             ),
-                            title: Text(
-                              h.body.isEmpty
-                                  ? (_attachmentLabel(h.attachmentType))
-                                  : h.body,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            subtitle: Text(
-                              '$name · ${h.senderUsername}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            onTap: () => Navigator.pushNamed(
-                              context,
-                              '/chat/thread',
-                              arguments: {
-                                'chatId': h.conversationId,
-                                'messageId': h.id,
-                              },
-                            ),
-                          );
-                        },
+                          ),
+                        ],
                       ),
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
         ],
       ),
     );
-  }
-
-  String _attachmentLabel(String? type) {
-    switch (type) {
-      case 'image':
-        return '📷 Photo';
-      case 'audio':
-        return '🎤 Voice message';
-      case 'result':
-        return '🏆 Shared result';
-      case 'file':
-        return '📎 File';
-      default:
-        return 'Message';
-    }
   }
 }

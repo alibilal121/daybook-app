@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/chat_provider.dart';
+import '../db/db.dart';
 import 'chat_picker_sheet.dart';
 
 /// Drop onto any result screen.
@@ -62,7 +63,15 @@ class ShareResultButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     return FilledButton.icon(
+      style: FilledButton.styleFrom(
+        backgroundColor: c.primary,
+        foregroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: DbRadius.rPill),
+        padding: const EdgeInsets.symmetric(horizontal: DbSpace.x5, vertical: DbSpace.x3),
+        textStyle: DbType.button,
+      ),
       icon: Icon(icon, size: 18),
       label: Text(label),
       onPressed: () => _share(context),

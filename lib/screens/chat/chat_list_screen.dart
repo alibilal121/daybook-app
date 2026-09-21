@@ -36,34 +36,44 @@ class _ChatListScreenState extends State<ChatListScreen> {
     final c = DbColors.of(context);
     return Column(
       children: [
+        // Screen-specific actions live here, in the screen, rather than
+        // stacked into the shared app bar — Search and New chat are the
+        // two things people reach for often; Starred sits behind the
+        // overflow since it's used far less.
         Padding(
           padding: const EdgeInsets.fromLTRB(
-            DbSpace.x4, DbSpace.x2, DbSpace.x3, DbSpace.x2,
+            DbSpace.x5, DbSpace.x4, DbSpace.x2, DbSpace.x3,
           ),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
             children: [
+              Expanded(
+                child: Text('Chats', style: DbType.heading.copyWith(color: c.text)),
+              ),
               IconButton(
-                icon: const Icon(LucideIcons.search, size: 20),
+                icon: const Icon(LucideIcons.search, size: 22),
+                color: c.textMuted,
                 tooltip: 'Search chats',
                 onPressed: () => Navigator.pushNamed(context, '/chat/search'),
               ),
               IconButton(
-                icon: const Icon(LucideIcons.pencil, size: 20),
+                icon: const Icon(LucideIcons.squarePen, size: 22),
+                color: c.textMuted,
                 tooltip: 'New chat',
                 onPressed: () => Navigator.pushNamed(context, '/chat/new'),
               ),
               PopupMenuButton<void>(
                 tooltip: 'More',
-                icon: Icon(LucideIcons.moreVertical, size: 20, color: c.textMuted),
+                icon: Icon(LucideIcons.moreVertical, size: 22, color: c.textMuted),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12.0)),
                 itemBuilder: (context) => [
                   PopupMenuItem(
                     onTap: () => Navigator.pushNamed(context, '/chat/starred'),
-                    child: const Row(
+                    child: Row(
                       children: [
-                        Icon(LucideIcons.star, size: 18),
-                        SizedBox(width: DbSpace.x3),
-                        Text('Starred messages'),
+                        Icon(LucideIcons.star, size: 18, color: c.textMuted),
+                        const SizedBox(width: DbSpace.x3),
+                        const Text('Starred messages'),
                       ],
                     ),
                   ),
@@ -96,7 +106,7 @@ class _ChatListBody extends StatelessWidget {
         } else if (chat.conversations.isEmpty) {
           child = DbEmptyState(
             key: const ValueKey('empty'),
-            icon: LucideIcons.messageSquare,
+            icon: LucideIcons.messageCircle,
             title: 'No conversations yet',
             body: 'Start chatting with friends from the Social page.',
             actionLabel: 'Start a chat',
@@ -183,25 +193,17 @@ class _ChatRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: DbSpace.x5,
-            vertical: DbSpace.x3,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: DbSpace.x5, vertical: DbSpace.x3),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              ChatAvatar(
-                name: name,
-                isGroup: isGroup,
-                avatarUrl: avatarUrl,
-              ),
+              ChatAvatar(name: name, isGroup: isGroup, avatarUrl: avatarUrl),
               const SizedBox(width: DbSpace.x3),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Title row — name + mute icon + timestamp
                     Row(
                       children: [
                         Expanded(
@@ -211,16 +213,13 @@ class _ChatRow extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: DbType.title.copyWith(
                               color: c.text,
-                              fontWeight: hasUnread
-                                  ? FontWeight.w700
-                                  : FontWeight.w600,
+                              fontWeight: hasUnread ? FontWeight.w700 : FontWeight.w600,
                             ),
                           ),
                         ),
                         if (muted) ...[
                           const SizedBox(width: 4),
-                          Icon(LucideIcons.bellOff,
-                              size: 14, color: c.textFaint),
+                          Icon(LucideIcons.bellOff, size: 14, color: c.textFaint),
                         ],
                         if (timestamp.isNotEmpty) ...[
                           const SizedBox(width: DbSpace.x2),
@@ -235,7 +234,6 @@ class _ChatRow extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 3),
-                    // Preview row — preview + unread pill
                     Row(
                       children: [
                         Expanded(
@@ -245,9 +243,7 @@ class _ChatRow extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: DbType.caption.copyWith(
                               color: hasUnread ? c.text : c.textMuted,
-                              fontWeight: hasUnread
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
+                              fontWeight: hasUnread ? FontWeight.w600 : FontWeight.w400,
                             ),
                           ),
                         ),
