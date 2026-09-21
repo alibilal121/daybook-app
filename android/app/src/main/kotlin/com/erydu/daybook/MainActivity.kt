@@ -1,4 +1,4 @@
-package com.example.daybook_app
+package com.erydu.daybook
 
 import io.flutter.embedding.android.FlutterActivity
 
