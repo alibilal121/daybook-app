@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
 import 'package:provider/provider.dart';
 import '../../core/auth/auth_provider.dart';
 import '../../providers/locale_provider.dart';
@@ -40,7 +43,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 decoration: InputDecoration(
                   labelText: strings.t('auth.username'),
                   border: const OutlineInputBorder(),
-                  prefixIcon: const Icon(Icons.person),
+                  prefixIcon: const Icon(LucideIcons.userCircle),
                 ),
               ),
               const SizedBox(height: 16),
@@ -49,7 +52,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 decoration: InputDecoration(
                   labelText: strings.t('auth.email'),
                   border: const OutlineInputBorder(),
-                  prefixIcon: const Icon(Icons.email),
+                  prefixIcon: const Icon(LucideIcons.mail),
                 ),
                 keyboardType: TextInputType.emailAddress,
               ),
@@ -60,11 +63,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 decoration: InputDecoration(
                   labelText: strings.t('auth.password'),
                   border: const OutlineInputBorder(),
-                  prefixIcon: const Icon(Icons.lock),
+                  prefixIcon: const Icon(LucideIcons.lock),
                   suffixIcon: IconButton(
                     icon: Icon(_obscurePassword
-                        ? Icons.visibility
-                        : Icons.visibility_off),
+                        ? LucideIcons.eye
+                        : LucideIcons.eyeOff),
                     onPressed: () {
                       setState(() {
                         _obscurePassword = !_obscurePassword;
@@ -99,8 +102,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ? const SizedBox(
                         height: 24,
                         width: 24,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
+                        child: const DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm),
                       )
                     : Text(strings.t('auth.register'),
                         style: TextStyle(fontSize: 16)),

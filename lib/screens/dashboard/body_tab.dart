@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../widgets/db/db.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -130,7 +133,7 @@ class _BodyTabState extends State<BodyTab> {
       padding: const EdgeInsets.all(16),
       children: [
         _BodyCard(
-          icon: Icons.medication_outlined,
+          icon: LucideIcons.pill,
           iconColor: primary,
           title: 'Medications',
           subtitle:
@@ -152,7 +155,7 @@ class _BodyTabState extends State<BodyTab> {
         ),
         const SizedBox(height: 12),
         _BodyCard(
-          icon: Icons.water_drop_outlined,
+          icon: LucideIcons.droplet,
           iconColor: const Color(0xFF0EA5E9),
           title: 'Water',
           subtitle: '$_water / 5 glasses',
@@ -179,7 +182,7 @@ class _BodyTabState extends State<BodyTab> {
                           ),
                           alignment: Alignment.center,
                           child: Icon(
-                            Icons.water_drop,
+                            LucideIcons.droplet,
                             size: 22,
                             color: on
                                 ? const Color(0xFF0EA5E9)
@@ -206,7 +209,7 @@ class _BodyTabState extends State<BodyTab> {
         ),
         const SizedBox(height: 12),
         _BodyCard(
-          icon: Icons.directions_walk,
+          icon: LucideIcons.footprints,
           iconColor: const Color(0xFF7C3AED),
           title: 'Movement',
           subtitle: '${_thousands(_steps)} / 8,000 steps',
@@ -271,7 +274,7 @@ class _BodyTabState extends State<BodyTab> {
         ),
         const SizedBox(height: 12),
         _BodyCard(
-          icon: Icons.nightlight_outlined,
+          icon: LucideIcons.moonStar,
           iconColor: const Color(0xFF4F46E5),
           title: 'Sleep',
           subtitle: 'Last night',
@@ -414,41 +417,50 @@ class _BodyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: _BodyTabState.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _BodyTabState.line),
-      ),
+    final c = DbColors.of(context);
+    return DbCard(
+      padding: const EdgeInsets.all(DbSpace.x5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Row(
             children: [
-              Icon(icon, size: 18, color: iconColor),
-              const SizedBox(width: 8),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.2,
-                  color: _BodyTabState.ink,
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: iconColor.withValues(alpha: 0.14),
+                  borderRadius: DbRadius.rMd,
+                ),
+                alignment: Alignment.center,
+                child: Icon(icon, size: 17, color: iconColor),
+              ),
+              const SizedBox(width: DbSpace.x3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      style: DbType.title.copyWith(color: c.text),
+                    ),
+                    if (subtitle.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: DbType.caption.copyWith(color: c.textMuted),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 3),
-          Text(
-            subtitle,
-            style: const TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w500,
-              color: _BodyTabState.slate,
-            ),
-          ),
-          const SizedBox(height: 12),
+          const SizedBox(height: DbSpace.x4),
           child,
         ],
       ),
@@ -470,57 +482,57 @@ class _MedRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: on ? const Color(0xFFECFDF5) : _BodyTabState.surface,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: on ? const Color(0xFFA7F3D0) : _BodyTabState.line,
+    final c = DbColors.of(context);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: DbRadius.rMd,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: DbSpace.x3, vertical: DbSpace.x3,
           ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 20,
-              height: 20,
-              decoration: BoxDecoration(
-                color: on ? _BodyTabState.primary : Colors.transparent,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                  color: on ? _BodyTabState.primary : const Color(0xFFD4D4D8),
-                  width: 2,
+          child: Row(
+            children: [
+              // Checkbox
+              Container(
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(
+                  color: on ? c.primary : Colors.transparent,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(
+                    color: on ? c.primary : c.borderStrong,
+                    width: 2,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: on
+                    ? const Icon(LucideIcons.check,
+                        size: 14, color: Colors.white)
+                    : null,
+              ),
+              const SizedBox(width: DbSpace.x3),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: DbType.body.copyWith(
+                    color: on ? c.textMuted : c.text,
+                    decoration: on ? TextDecoration.lineThrough : null,
+                  ),
                 ),
               ),
-              alignment: Alignment.center,
-              child: on
-                  ? const Icon(Icons.check, size: 12, color: Colors.white)
-                  : null,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w500,
-                  decoration: on ? TextDecoration.lineThrough : null,
-                  color: on ? const Color(0xFF064E3B) : const Color(0xFF27272A),
+              Text(
+                time.toUpperCase(),
+                style: DbType.label.copyWith(
+                  color: c.textFaint,
+                  fontSize: 10,
                 ),
               ),
-            ),
-            Text(
-              time.toUpperCase(),
-              style: const TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.6,
-                color: Color(0xFFA1A1AA),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

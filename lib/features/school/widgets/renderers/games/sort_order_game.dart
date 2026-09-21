@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../gamekit/game_kit.dart';
 import '../../../../../theme/app_theme.dart';
 
@@ -109,12 +110,12 @@ class _SortOrderGameState extends State<SortOrderGame> {
                   Column(
                     children: [
                       IconButton(
-                        icon: const Icon(Icons.keyboard_arrow_up),
+                        icon: const Icon(LucideIcons.chevronUp),
                         onPressed: i > 0 ? () => _move(i, i - 1) : null,
                         iconSize: 20, padding: EdgeInsets.zero, constraints: const BoxConstraints(),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.keyboard_arrow_down),
+                        icon: const Icon(LucideIcons.chevronDown),
                         onPressed: i < _order.length - 1 ? () => _move(i, i + 1) : null,
                         iconSize: 20, padding: EdgeInsets.zero, constraints: const BoxConstraints(),
                       ),

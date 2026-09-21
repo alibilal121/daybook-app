@@ -1,5 +1,8 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
@@ -334,7 +337,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
     if (!_loaded) {
       return const Scaffold(
         backgroundColor: Color(0xFF8FB8D8),
-        body: Center(child: CircularProgressIndicator(color: Colors.white)),
+        body: Center(child: const DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm)),
       );
     }
     if (_loadError != null) {
@@ -345,7 +348,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.error_outline, size: 48, color: Colors.black38),
+                const Icon(LucideIcons.alertCircle, size: 48, color: Colors.black38),
                 const SizedBox(height: 16),
                 Text('Could not load adventure world',
                     style: TextStyle(fontWeight: FontWeight.bold, color: appPal.ink)),
@@ -406,7 +409,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
                   top: MediaQuery.of(context).padding.top + 12,
                   left: 12,
                   child: _IconBtn(
-                    icon: Icons.close,
+                    icon: LucideIcons.x,
                     palette: _palette,
                     onTap: () => Navigator.pop(context),
                   ),
@@ -416,7 +419,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
                   top: MediaQuery.of(context).padding.top + 12,
                   right: 88,
                   child: _IconBtn(
-                    icon: _muted ? Icons.volume_off : Icons.volume_up,
+                    icon: _muted ? LucideIcons.volumeX : LucideIcons.volume2,
                     palette: _palette,
                     onTap: () {
                       setState(() => _muted = !_muted);
@@ -443,7 +446,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.favorite,
+                        const Icon(LucideIcons.heart,
                             size: 14, color: Color(0xFFE11D48)),
                         const SizedBox(width: 6),
                         Text(
@@ -492,7 +495,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _Medallion(
-                        icon: Icons.map_outlined,
+                        icon: LucideIcons.map,
                         label: 'Map',
                         palette: _palette,
                         onTap: () => Navigator.pushNamed(
@@ -500,7 +503,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
                       ),
                       const SizedBox(width: 10),
                       _Medallion(
-                        icon: Icons.inventory_2_outlined,
+                        icon: LucideIcons.package,
                         label: 'Items',
                         palette: _palette,
                         onTap: () => Navigator.pushNamed(
@@ -508,7 +511,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
                       ),
                       const SizedBox(width: 10),
                       _Medallion(
-                        icon: Icons.checklist,
+                        icon: LucideIcons.listChecks,
                         label: 'Quests',
                         palette: _palette,
                         onTap: () => Navigator.pushNamed(
@@ -516,7 +519,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
                       ),
                       const SizedBox(width: 10),
                       _Medallion(
-                        icon: Icons.person_outline,
+                        icon: LucideIcons.userCircle,
                         label: 'Avatar',
                         palette: _palette,
                         onTap: () => Navigator.pushNamed(
@@ -524,7 +527,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
                       ),
                       const SizedBox(width: 10),
                       _Medallion(
-                        icon: Icons.auto_stories_outlined,
+                        icon: LucideIcons.bookOpenText,
                         label: 'Focus',
                         palette: _palette,
                         onTap: _changeBook,
@@ -640,7 +643,7 @@ class _NearPrompt extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.touch_app, size: 16, color: palette.gold),
+          Icon(LucideIcons.pointer, size: 16, color: palette.gold),
           const SizedBox(width: 8),
           Text(
             'Tap to open',

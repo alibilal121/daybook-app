@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/audio/sound_service.dart';
 import '../../../models/exercise.dart';
-import '../../../theme/app_theme.dart';
+import '../../../widgets/db/db.dart';
 
 class ListeningExercise extends StatefulWidget {
   final Exercise exercise;
@@ -57,6 +59,7 @@ class _ListeningExerciseState extends State<ListeningExercise> {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     final options = widget.exercise.options ?? [];
     final showFeedback = widget.lastCorrect != null;
 
@@ -69,90 +72,63 @@ class _ListeningExerciseState extends State<ListeningExercise> {
             width: 140,
             height: 140,
             decoration: BoxDecoration(
-              color: AppColors.sky,
+              color: c.info,
               shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.skyDark.withValues(alpha: 0.3),
-                  blurRadius: 20,
-                  offset: const Offset(0, 6),
-                ),
-              ],
             ),
-            child: Icon(
-              _playing ? Icons.volume_up_rounded : Icons.volume_up_outlined,
+            child: const Icon(
+              LucideIcons.volume2,
               color: Colors.white,
               size: 64,
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: DbSpace.x3),
         Text(
           _playing ? 'Playing…' : 'Tap to hear again',
-          style: AppText.body(AppColors.neutral500),
+          style: DbType.body.copyWith(color: c.textMuted),
         ),
-        const SizedBox(height: 32),
+        const SizedBox(height: DbSpace.x8),
 
         // Options
         ...options.map((opt) {
           final isSelected = widget.selected == opt;
           final isCorrect = opt == widget.exercise.correctAnswer;
 
-          Color bg = Colors.white;
-          Color border = AppColors.neutral200;
+          Color bg = c.surface;
+          Color border = c.border;
 
           if (showFeedback && isCorrect) {
-            bg = AppColors.green.withValues(alpha: 0.1);
-            border = AppColors.green;
+            bg = c.success.withValues(alpha: 0.1);
+            border = c.success;
           } else if (showFeedback && isSelected && !isCorrect) {
-            bg = AppColors.rose.withValues(alpha: 0.1);
-            border = AppColors.rose;
+            bg = c.danger.withValues(alpha: 0.1);
+            border = c.danger;
           } else if (isSelected) {
-            bg = AppColors.skyLight;
-            border = AppColors.sky;
+            bg = c.primarySubtle;
+            border = c.primary;
           }
 
           return Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: GestureDetector(
+            padding: const EdgeInsets.only(bottom: DbSpace.x3),
+            child: DbCard(
+              color: bg,
+              borderColor: border,
               onTap: showFeedback
                   ? null
                   : () {
                       sfx('tap');
                       widget.onSelect(opt);
                     },
-              child: Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border(
-                    top: BorderSide(color: border, width: 2),
-                    left: BorderSide(color: border, width: 2),
-                    right: BorderSide(color: border, width: 2),
-                    bottom: BorderSide(color: border, width: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(opt, style: DbType.titleLg.copyWith(color: c.text, fontSize: 16)),
                   ),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        opt,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.neutral700,
-                        ),
-                      ),
-                    ),
-                    if (showFeedback && isCorrect)
-                      const Icon(Icons.check_circle_rounded,
-                          color: AppColors.green, size: 22),
-                    if (showFeedback && isSelected && !isCorrect)
-                      const Icon(Icons.cancel_rounded,
-                          color: AppColors.rose, size: 22),
-                  ],
-                ),
+                  if (showFeedback && isCorrect)
+                    Icon(LucideIcons.checkCircle, color: c.success, size: 22),
+                  if (showFeedback && isSelected && !isCorrect)
+                    Icon(LucideIcons.x, color: c.danger, size: 22),
+                ],
               ),
             ),
           );

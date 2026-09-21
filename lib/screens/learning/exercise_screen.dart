@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
 import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
+
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/audio/sound_service.dart';
 import '../../core/api/api_client.dart';
 import '../../models/exercise.dart';
 import '../../providers/learning_provider.dart';
 import '../../providers/practice_provider.dart';
-import '../../theme/app_theme.dart';
-import '../../widgets/common/duo_button.dart';
 import '../../widgets/lesson/challenge.dart';
 import '../../widgets/lesson/lesson_footer.dart';
 import '../../widgets/lesson/lesson_header.dart';
@@ -470,37 +472,34 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
+    final c = DbColors.of(context);
 
     if (_loading) {
-      return const Scaffold(
-        backgroundColor: Colors.white,
-        body: Center(
-          child: CircularProgressIndicator(color: AppColors.green),
+      return Scaffold(
+        backgroundColor: c.bg,
+        body: const Padding(
+          padding: EdgeInsets.all(DbSpace.x5),
+          child: Column(
+            children: [
+              SizedBox(height: DbSpace.x8),
+              DbCourseCardSkeleton(),
+              SizedBox(height: DbSpace.x4),
+              DbCourseCardSkeleton(),
+            ],
+          ),
         ),
       );
     }
 
     if (_error || _exercises.isEmpty) {
       return Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: c.bg,
         body: SafeArea(
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('📭', style: TextStyle(fontSize: 60)),
-                const SizedBox(height: 16),
-                Text('No exercises yet.', style: AppText.body(p.slate)),
-                const SizedBox(height: 24),
-                DuoButton(
-                  label: 'Go back',
-                  onPressed: () => Navigator.pop(context),
-                  variant: DuoButtonVariant.primary,
-                  size: DuoButtonSize.lg,
-                ),
-              ],
-            ),
+          child: DbEmptyState(
+            icon: LucideIcons.inbox,
+            title: 'No exercises yet.',
+            actionLabel: 'Go back',
+            onAction: () => Navigator.pop(context),
           ),
         ),
       );
@@ -513,7 +512,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
         ((_index + (_lastCorrect == true ? 1 : 0)) / _exercises.length) * 100;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: c.bg,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -592,37 +591,25 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                             if (_lastCorrect == false &&
                                 ex.correctAnswer != null &&
                                 ex.correctAnswer!.isNotEmpty) ...[
-                              const SizedBox(height: 20),
+                              const SizedBox(height: DbSpace.x5),
                               Container(
-                                padding: const EdgeInsets.all(14),
+                                padding: const EdgeInsets.all(DbSpace.x3 + 2),
                                 decoration: BoxDecoration(
-                                  color: AppColors.rose.withValues(alpha: 0.08),
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                    color: AppColors.rose,
-                                    width: 2,
-                                  ),
+                                  color: c.danger.withValues(alpha: 0.08),
+                                  borderRadius: DbRadius.rXl,
+                                  border: Border.all(color: c.danger, width: 2),
                                 ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
                                       'CORRECT ANSWER',
-                                      style: TextStyle(
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: 1.4,
-                                        color: AppColors.rose,
-                                      ),
+                                      style: DbType.label.copyWith(color: c.danger),
                                     ),
-                                    const SizedBox(height: 4),
+                                    const SizedBox(height: DbSpace.x1),
                                     Text(
                                       ex.correctAnswer!,
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.roseDark,
-                                      ),
+                                      style: DbType.titleLg.copyWith(color: c.danger, fontSize: 16),
                                     ),
                                   ],
                                 ),
@@ -633,31 +620,25 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                             if (ex.hint != null &&
                                 _lastCorrect == null &&
                                 !widget.legendary) ...[
-                              const SizedBox(height: 20),
+                              const SizedBox(height: DbSpace.x5),
                               Container(
-                                padding: const EdgeInsets.all(14),
+                                padding: const EdgeInsets.all(DbSpace.x3 + 2),
                                 decoration: BoxDecoration(
-                                  color:
-                                      AppColors.amber.withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(14),
+                                  color: c.warning.withValues(alpha: 0.12),
+                                  borderRadius: DbRadius.rXl,
                                   border: Border.all(
-                                    color:
-                                        AppColors.amber.withValues(alpha: 0.4),
+                                    color: c.warning.withValues(alpha: 0.4),
                                     width: 2,
                                   ),
                                 ),
                                 child: Row(
                                   children: [
-                                    const Text('💡',
-                                        style: TextStyle(fontSize: 20)),
-                                    const SizedBox(width: 10),
+                                    const Text('💡', style: TextStyle(fontSize: 20)),
+                                    const SizedBox(width: DbSpace.x2 + 2),
                                     Expanded(
                                       child: Text(
                                         ex.hint!,
-                                        style: TextStyle(
-                                          fontSize: 13.5,
-                                          color: p.ink,
-                                        ),
+                                        style: DbType.body.copyWith(color: c.text),
                                       ),
                                     ),
                                   ],

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../core/api/api_client.dart';
 import '../../providers/locale_provider.dart';
-import '../../theme/app_theme.dart';
 import 'marketplace_api.dart';
 import 'widgets/book_card.dart';
 
@@ -45,7 +47,7 @@ class _BundleDetailScreenState extends State<BundleDetailScreen> {
   Widget build(BuildContext context) {
     final t = context.watch<LocaleProvider>().strings;
     final lang = context.watch<LocaleProvider>().locale.languageCode;
-    final p = AppPalette.of(context);
+    final c = DbColors.of(context);
 
     if (_loading) {
       return Scaffold(
@@ -56,7 +58,7 @@ class _BundleDetailScreenState extends State<BundleDetailScreen> {
     if (_bundle == null) {
       return Scaffold(
         appBar: AppBar(title: Text(t.t('marketplace.bundle'))),
-        body: Center(child: Text(t.t('common.error'))),
+        body: DbEmptyState(icon: LucideIcons.alertCircle, title: t.t('common.error')),
       );
     }
 
@@ -65,15 +67,14 @@ class _BundleDetailScreenState extends State<BundleDetailScreen> {
     final desc = MarketplaceApi.localized(b, 'description', lang);
 
     return Scaffold(
-      backgroundColor: p.paper,
+      backgroundColor: c.bg,
       appBar: AppBar(title: Text(name)),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(DbSpace.x4),
         children: [
           if (desc.isNotEmpty)
-            Text(desc,
-                style: TextStyle(height: 1.5, color: p.ink, fontSize: 14.5)),
-          const SizedBox(height: 24),
+            Text(desc, style: DbType.body.copyWith(color: c.text, height: 1.5, fontSize: 14.5)),
+          const SizedBox(height: DbSpace.x6),
           if (_books.isNotEmpty)
             GridView.builder(
               shrinkWrap: true,
@@ -81,8 +82,8 @@ class _BundleDetailScreenState extends State<BundleDetailScreen> {
               gridDelegate:
                   const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
-                mainAxisSpacing: 14,
-                crossAxisSpacing: 14,
+                mainAxisSpacing: DbSpace.x3 + 2,
+                crossAxisSpacing: DbSpace.x3 + 2,
                 childAspectRatio: 0.62,
               ),
               itemCount: _books.length,

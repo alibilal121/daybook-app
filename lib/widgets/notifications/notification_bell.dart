@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../providers/notification_provider.dart';
 
@@ -14,7 +15,7 @@ class NotificationBell extends StatelessWidget {
         return Stack(
           children: [
             IconButton(
-              icon: const Icon(Icons.notifications_outlined),
+              icon: const Icon(LucideIcons.bell),
               onPressed: () {
                 Navigator.pushNamed(context, '/notifications');
               },

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../models/vocabulary.dart';
 import '../../providers/content_provider.dart';
 import '../../providers/learn_path_provider.dart';
-import '../../theme/duolingo_theme.dart';
 import '../../widgets/media/duo_image.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
@@ -54,93 +56,80 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded,
-              color: DuoPalette.neutral700),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Vocabulary',
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
-            color: DuoPalette.neutral700,
-            letterSpacing: -0.5,
-          ),
-        ),
-      ),
+      appBar: AppBar(title: const Text('Vocabulary')),
       body: Consumer<ContentProvider>(
         builder: (context, cp, _) {
+          Widget child;
           if (_cid == null) {
-            return const Center(child: Text('No active course'));
-          }
-
-          if (cp.loadingVocab && cp.vocabFor(_cid!).isEmpty) {
-            return const Center(
-              child: CircularProgressIndicator(color: DuoPalette.green),
+            child = const DbEmptyState(
+              key: ValueKey('no-course'),
+              icon: LucideIcons.bookOpen,
+              title: 'No active course',
             );
-          }
+          } else if (cp.loadingVocab && cp.vocabFor(_cid!).isEmpty) {
+            child = const Padding(
+              key: ValueKey('loading'),
+              padding: EdgeInsets.all(DbSpace.x4),
+              child: DbListSkeleton(rows: 6, showAvatar: false),
+            );
+          } else {
+            final all = cp.vocabFor(_cid!);
+            final items = _query.isEmpty
+                ? all
+                : all
+                    .where((v) =>
+                        v.word.toLowerCase().contains(_query.toLowerCase()) ||
+                        v.translation
+                            .toLowerCase()
+                            .contains(_query.toLowerCase()))
+                    .toList();
 
-          final all = cp.vocabFor(_cid!);
-          final items = _query.isEmpty
-              ? all
-              : all
-                  .where((v) =>
-                      v.word.toLowerCase().contains(_query.toLowerCase()) ||
-                      v.translation
-                          .toLowerCase()
-                          .contains(_query.toLowerCase()))
-                  .toList();
-
-          return Column(
-            children: [
-              // Search
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                child: TextField(
-                  onChanged: (v) => setState(() => _query = v),
-                  decoration: InputDecoration(
-                    hintText: 'Search words...',
-                    hintStyle: const TextStyle(color: DuoPalette.neutral400),
-                    prefixIcon: const Icon(Icons.search_rounded,
-                        color: DuoPalette.neutral400),
-                    filled: true,
-                    fillColor: const Color(0xFFF7F7F7),
-                    contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide.none,
+            child = Column(
+              key: const ValueKey('loaded'),
+              children: [
+                // Search
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    DbSpace.x4, DbSpace.x2, DbSpace.x4, DbSpace.x2,
+                  ),
+                  child: TextField(
+                    onChanged: (v) => setState(() => _query = v),
+                    decoration: const InputDecoration(
+                      hintText: 'Search words...',
+                      prefixIcon: Icon(LucideIcons.search, size: 20),
                     ),
                   ),
                 ),
-              ),
 
-              // List
-              Expanded(
-                child: items.isEmpty
-                    ? const Center(
-                        child: Text(
-                          'No vocabulary yet',
-                          style: TextStyle(color: DuoPalette.neutral500),
+                // List
+                Expanded(
+                  child: items.isEmpty
+                      ? DbEmptyState(
+                          icon: LucideIcons.languages,
+                          title: 'No vocabulary yet',
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.all(DbSpace.x4),
+                          itemCount: items.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: DbSpace.x2 + 2),
+                          itemBuilder: (context, i) {
+                            return _VocabTile(
+                              item: items[i],
+                              onPlay: () => _play(items[i].audioUrl),
+                            );
+                          },
                         ),
-                      )
-                    : ListView.separated(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: items.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 10),
-                        itemBuilder: (context, i) {
-                          return _VocabTile(
-                            item: items[i],
-                            onPlay: () => _play(items[i].audioUrl),
-                          );
-                        },
-                      ),
-              ),
-            ],
+                ),
+              ],
+            );
+          }
+
+          return AnimatedSwitcher(
+            duration: DbMotion.base,
+            switchInCurve: DbMotion.easeOut,
+            switchOutCurve: DbMotion.easeIn,
+            child: child,
           );
         },
       ),
@@ -155,68 +144,43 @@ class _VocabTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border(
-          top: BorderSide(color: DuoPalette.slate200, width: 2),
-          left: BorderSide(color: DuoPalette.slate200, width: 2),
-          right: BorderSide(color: DuoPalette.slate200, width: 2),
-          bottom: BorderSide(color: DuoPalette.slate200, width: 4),
-        ),
-      ),
+    final c = DbColors.of(context);
+    return DbCard(
+      padding: const EdgeInsets.all(DbSpace.x3 + 2),
       child: Row(
         children: [
           if (item.imageUrl != null)
             Padding(
-              padding: const EdgeInsets.only(right: 12),
+              padding: const EdgeInsets.only(right: DbSpace.x3),
               child: DuoImage(
                 src: item.imageUrl,
                 width: 56,
                 height: 56,
-                radius: BorderRadius.circular(10),
+                radius: DbRadius.rMd,
               ),
             ),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  item.word,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.3,
-                    color: DuoPalette.neutral700,
-                  ),
-                ),
+                Text(item.word, style: DbType.titleLg.copyWith(color: c.text, fontSize: 17)),
                 if (item.pronunciation != null)
                   Text(
                     item.pronunciation!,
-                    style: const TextStyle(
-                      fontSize: 12,
+                    style: DbType.caption.copyWith(
                       fontStyle: FontStyle.italic,
-                      color: DuoPalette.neutral500,
+                      color: c.textMuted,
                     ),
                   ),
                 const SizedBox(height: 4),
-                Text(
-                  item.translation,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: DuoPalette.neutral600,
-                  ),
-                ),
+                Text(item.translation, style: DbType.body.copyWith(color: c.text)),
                 if (item.exampleSentence != null) ...[
-                  const SizedBox(height: 6),
+                  const SizedBox(height: DbSpace.x1 + 2),
                   Text(
                     '"${item.exampleSentence}"',
-                    style: const TextStyle(
-                      fontSize: 12,
+                    style: DbType.caption.copyWith(
                       fontStyle: FontStyle.italic,
-                      color: DuoPalette.neutral400,
+                      color: c.textFaint,
                     ),
                   ),
                 ],
@@ -226,8 +190,7 @@ class _VocabTile extends StatelessWidget {
           if (item.audioUrl != null)
             IconButton(
               onPressed: onPlay,
-              icon: const Icon(Icons.volume_up_rounded,
-                  color: DuoPalette.skyText),
+              icon: Icon(LucideIcons.volume2, color: c.primary),
             ),
         ],
       ),

@@ -1,11 +1,12 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../core/api/api_client.dart';
 import '../../core/audio/sound_service.dart';
-import '../../theme/app_theme.dart';
-import '../../widgets/common/duo_button.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
 class MatchMadnessScreen extends StatefulWidget {
@@ -188,55 +189,38 @@ class _MatchMadnessScreenState extends State<MatchMadnessScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
+    final c = DbColors.of(context);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: c.bg,
       body: SafeArea(
-        child: _buildBody(p),
+        child: _buildBody(c),
       ),
     );
   }
 
-  Widget _buildBody(AppPalette p) {
+  Widget _buildBody(DbColors c) {
     if (_state == 'loading') {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.amber),
-      );
+      return const _MatchMadnessSkeleton();
     }
 
     if (_state == 'empty' || _state == 'error') {
-      return Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text('📚', style: TextStyle(fontSize: 64)),
-            const SizedBox(height: 16),
-            Text(
-              _state == 'empty'
-                  ? 'No vocabulary to match yet.'
-                  : 'Something went wrong.',
-              style: AppText.body(p.slate),
-            ),
-            const SizedBox(height: 24),
-            DuoButton(
-              label: 'Go back',
-              onPressed: () => Navigator.pop(context),
-              variant: DuoButtonVariant.primary,
-              size: DuoButtonSize.lg,
-            ),
-          ],
-        ),
+      return DbEmptyState(
+        icon: LucideIcons.bookOpenText,
+        title: _state == 'empty'
+            ? 'No vocabulary to match yet.'
+            : 'Something went wrong.',
+        actionLabel: 'Go back',
+        onAction: () => Navigator.pop(context),
       );
     }
 
-    if (_state == 'finished') return _buildFinished(p);
+    if (_state == 'finished') return _buildFinished(c);
 
-    return _buildPlaying(p);
+    return _buildPlaying(c);
   }
 
-  Widget _buildPlaying(AppPalette p) {
+  Widget _buildPlaying(DbColors c) {
     final sec = (_elapsedMs / 1000).toStringAsFixed(1);
 
     return LayoutBuilder(
@@ -246,70 +230,62 @@ class _MatchMadnessScreenState extends State<MatchMadnessScreen> {
           children: [
             // Top bar
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              padding: const EdgeInsets.fromLTRB(
+                  DbSpace.x4, DbSpace.x3, DbSpace.x4, DbSpace.x3),
               child: Row(
                 children: [
                   IconButton(
                     onPressed: () => Navigator.pop(context),
-                    icon: Icon(Icons.close_rounded, color: p.ink),
+                    icon: Icon(LucideIcons.x, color: c.text),
                     splashRadius: 22,
                   ),
                   const Spacer(),
-                  _Stat(label: 'TIME', value: '${sec}s', color: AppColors.sky),
-                  const SizedBox(width: 16),
-                  _Stat(
-                      label: 'SCORE', value: '$_score', color: AppColors.amber),
-                  const SizedBox(width: 16),
+                  _Stat(label: 'TIME', value: '${sec}s', color: c.info),
+                  const SizedBox(width: DbSpace.x4),
+                  _Stat(label: 'SCORE', value: '$_score', color: c.warning),
+                  const SizedBox(width: DbSpace.x4),
                   if (_combo >= 2)
-                    _Stat(
-                      label: 'COMBO',
-                      value: 'x$_combo',
-                      color: AppColors.rose,
-                    ),
+                    _Stat(label: 'COMBO', value: 'x$_combo', color: c.danger),
                 ],
               ),
             ),
 
             // Title
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.symmetric(horizontal: DbSpace.x6),
               child: Row(
                 children: [
-                  Text('MATCH MADNESS', style: AppText.dateLine(p.slate)),
+                  Text('MATCH MADNESS', style: DbType.label.copyWith(color: c.textMuted)),
                   const Spacer(),
                   Text(
                     '$_matched / ${_pairs.length}',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: p.slate,
-                    ),
+                    style: DbType.caption.copyWith(color: c.textMuted, fontWeight: FontWeight.w800),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: DbSpace.x2),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.symmetric(horizontal: DbSpace.x6),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(5),
+                borderRadius: DbRadius.rSm,
                 child: LinearProgressIndicator(
                   value: _pairs.isEmpty ? 0 : _matched / _pairs.length,
                   minHeight: 8,
-                  backgroundColor: AppColors.neutral200,
-                  valueColor: const AlwaysStoppedAnimation(AppColors.amber),
+                  backgroundColor: c.surfaceAlt,
+                  valueColor: AlwaysStoppedAnimation(c.warning),
                 ),
               ),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: DbSpace.x5),
 
             // Grid
             Expanded(
               child: SingleChildScrollView(
                 padding: EdgeInsets.symmetric(
-                  horizontal: wide ? 40 : 16,
-                  vertical: 8,
+                  horizontal: wide ? DbSpace.x10 : DbSpace.x4,
+                  vertical: DbSpace.x2,
                 ),
                 child: Align(
                   alignment: Alignment.topCenter,
@@ -324,20 +300,20 @@ class _MatchMadnessScreenState extends State<MatchMadnessScreen> {
                                 .map((t) => _TileWidget(
                                       tile: t,
                                       selected: _selectedLeft == t,
-                                      color: AppColors.sky,
+                                      color: c.info,
                                       onTap: () => _selectLeft(t),
                                     ))
                                 .toList(),
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: DbSpace.x3),
                         Expanded(
                           child: Column(
                             children: _rightTiles
                                 .map((t) => _TileWidget(
                                       tile: t,
                                       selected: _selectedRight == t,
-                                      color: AppColors.green,
+                                      color: c.primary,
                                       onTap: () => _selectRight(t),
                                     ))
                                 .toList(),
@@ -355,90 +331,88 @@ class _MatchMadnessScreenState extends State<MatchMadnessScreen> {
     );
   }
 
-  Widget _buildFinished(AppPalette p) {
+  Widget _buildFinished(DbColors c) {
     final sec = (_elapsedMs / 1000).toStringAsFixed(1);
     final accuracy = _pairs.isEmpty
         ? 0
         : ((_pairs.length / (_pairs.length + _mistakes)) * 100).round();
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(DbSpace.x6),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
           child: Column(
             children: [
-              const SizedBox(height: 20),
+              const SizedBox(height: DbSpace.x5),
               const Text('🎉', style: TextStyle(fontSize: 80)),
-              const SizedBox(height: 16),
-              Text(
-                'All matched!',
-                style: TextStyle(
-                  fontSize: 32,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -1,
-                  color: p.ink,
-                ),
-              ),
-              const SizedBox(height: 32),
+              const SizedBox(height: DbSpace.x4),
+              Text('All matched!', style: DbType.display.copyWith(color: c.text, fontSize: 32)),
+              const SizedBox(height: DbSpace.x8),
               Row(
                 children: [
-                  Expanded(
-                    child: _FinishStat(
-                      label: 'SCORE',
-                      value: '$_score',
-                      color: AppColors.amber,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _FinishStat(
-                      label: 'TIME',
-                      value: '${sec}s',
-                      color: AppColors.sky,
-                    ),
-                  ),
+                  Expanded(child: _FinishStat(label: 'SCORE', value: '$_score', color: c.warning)),
+                  const SizedBox(width: DbSpace.x3),
+                  Expanded(child: _FinishStat(label: 'TIME', value: '${sec}s', color: c.info)),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: DbSpace.x3),
               Row(
                 children: [
-                  Expanded(
-                    child: _FinishStat(
-                      label: 'BEST COMBO',
-                      value: 'x$_bestCombo',
-                      color: AppColors.rose,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _FinishStat(
-                      label: 'ACCURACY',
-                      value: '$accuracy%',
-                      color: AppColors.green,
-                    ),
-                  ),
+                  Expanded(child: _FinishStat(label: 'BEST COMBO', value: 'x$_bestCombo', color: c.danger)),
+                  const SizedBox(width: DbSpace.x3),
+                  Expanded(child: _FinishStat(label: 'ACCURACY', value: '$accuracy%', color: c.success)),
                 ],
               ),
-              const SizedBox(height: 40),
-              DuoButton(
+              const SizedBox(height: DbSpace.x10),
+              DbButton(
                 label: 'Play again',
                 onPressed: _restart,
-                variant: DuoButtonVariant.secondary,
-                size: DuoButtonSize.lg,
-                fullWidth: true,
+                variant: DbButtonVariant.secondary,
+                size: DbButtonSize.lg,
+                expand: true,
               ),
-              const SizedBox(height: 10),
-              DuoButton(
+              const SizedBox(height: DbSpace.x2 + 2),
+              DbButton(
                 label: 'Back',
                 onPressed: () => Navigator.pop(context),
-                variant: DuoButtonVariant.default_,
-                size: DuoButtonSize.lg,
-                fullWidth: true,
+                variant: DbButtonVariant.ghost,
+                size: DbButtonSize.lg,
+                expand: true,
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _MatchMadnessSkeleton extends StatelessWidget {
+  const _MatchMadnessSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget column() => Expanded(
+          child: DbShimmer(
+            child: Column(
+              children: List.generate(
+                5,
+                (_) => Padding(
+                  padding: const EdgeInsets.only(bottom: DbSpace.x2 + 2),
+                  child: DbSkeletonBox(height: 56, radius: DbRadius.lg),
+                ),
+              ),
+            ),
+          ),
+        );
+    return Padding(
+      padding: const EdgeInsets.all(DbSpace.x5),
+      child: Column(
+        children: [
+          const SizedBox(height: DbSpace.x6),
+          Row(children: [column(), const SizedBox(width: DbSpace.x3), column()]),
+        ],
       ),
     );
   }
@@ -474,27 +448,28 @@ class _TileWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color bg = Colors.white;
-    Color border = AppColors.neutral200;
+    final c = DbColors.of(context);
+    Color bg = c.surface;
+    Color border = c.border;
 
     if (tile.matched) {
-      bg = AppColors.green.withValues(alpha: 0.15);
-      border = AppColors.green;
+      bg = c.success.withValues(alpha: 0.15);
+      border = c.success;
     } else if (selected) {
       bg = color.withValues(alpha: 0.12);
       border = color;
     }
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: DbSpace.x2 + 2),
       child: GestureDetector(
         onTap: tile.matched ? null : onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+          duration: DbMotion.fast,
+          padding: const EdgeInsets.symmetric(horizontal: DbSpace.x3 + 2, vertical: DbSpace.x4),
           decoration: BoxDecoration(
             color: bg,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: DbRadius.rLg,
             border: Border(
               top: BorderSide(color: border, width: 2),
               left: BorderSide(color: border, width: 2),
@@ -507,18 +482,13 @@ class _TileWidget extends StatelessWidget {
               Expanded(
                 child: Text(
                   tile.label,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: tile.matched
-                        ? AppColors.greenDark
-                        : AppColors.neutral700,
+                  style: DbType.title.copyWith(
+                    color: tile.matched ? c.success : c.text,
                   ),
                 ),
               ),
               if (tile.matched)
-                const Icon(Icons.check_circle_rounded,
-                    color: AppColors.green, size: 18),
+                Icon(LucideIcons.checkCircle, color: c.success, size: 18),
             ],
           ),
         ),
@@ -535,26 +505,12 @@ class _Stat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 9,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1,
-            color: AppColors.neutral500,
-          ),
-        ),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: color,
-          ),
-        ),
+        Text(label, style: DbType.label.copyWith(color: c.textFaint, fontSize: 9)),
+        Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: color)),
       ],
     );
   }
@@ -572,34 +528,19 @@ class _FinishStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
+      padding: const EdgeInsets.symmetric(vertical: DbSpace.x5, horizontal: DbSpace.x3),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: DbRadius.rXl,
         border: Border.all(color: color, width: 2),
       ),
       child: Column(
         children: [
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.5,
-              color: color,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1,
-              color: AppColors.neutral500,
-            ),
-          ),
+          Text(value, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: color)),
+          const SizedBox(height: DbSpace.x1),
+          Text(label, style: DbType.label.copyWith(color: c.textFaint)),
         ],
       ),
     );

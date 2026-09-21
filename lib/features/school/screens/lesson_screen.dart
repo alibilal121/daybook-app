@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../../providers/locale_provider.dart';
+import '../../../widgets/db/db.dart';
 import '../providers/school_provider.dart';
 import '../models/school_models.dart';
 import '../widgets/renderers/renderer_registry.dart';
@@ -187,42 +191,25 @@ class _LessonScreenState extends State<LessonScreen> {
     }
 
     if (_loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: _LessonSkeleton());
     }
     if (_lesson == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Text('❌', style: TextStyle(fontSize: 52)),
-              const SizedBox(height: 12),
-              Text(isAr ? 'لم يتم العثور على الدرس' : 'Lesson not found',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-              const SizedBox(height: 16),
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(isAr ? 'رجوع' : 'Back'),
-              ),
-            ],
-          ),
+        body: DbEmptyState(
+          icon: LucideIcons.alertCircle,
+          title: isAr ? 'لم يتم العثور على الدرس' : 'Lesson not found',
+          actionLabel: isAr ? 'رجوع' : 'Back',
+          onAction: () => Navigator.pop(context),
         ),
       );
     }
     if (_lesson!.notPublished) {
       return Scaffold(
         appBar: AppBar(title: Text(_lesson!.title)),
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Text('🚧', style: TextStyle(fontSize: 52)),
-              const SizedBox(height: 12),
-              Text(isAr ? 'قريباً' : 'Coming soon',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-            ],
-          ),
+        body: DbEmptyState(
+          icon: LucideIcons.hammer,
+          title: isAr ? 'قريباً' : 'Coming soon',
         ),
       );
     }
@@ -236,16 +223,9 @@ class _LessonScreenState extends State<LessonScreen> {
     if (_lesson!.items.isEmpty) {
       return Scaffold(
         appBar: AppBar(title: Text(_lesson!.title)),
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Text('📭', style: TextStyle(fontSize: 52)),
-              const SizedBox(height: 12),
-              Text(isAr ? 'لا توجد أسئلة بعد' : 'No items yet',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-            ],
-          ),
+        body: DbEmptyState(
+          icon: LucideIcons.inbox,
+          title: isAr ? 'لا توجد أسئلة بعد' : 'No items yet',
         ),
       );
     }
@@ -271,41 +251,23 @@ class _LessonScreenState extends State<LessonScreen> {
       }).toList();
 
       if (blocks.isEmpty) {
-        return Scaffold(
-          backgroundColor: const Color(0xFFECFDF5),
-          body: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(32),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Text('🎉', style: TextStyle(fontSize: 64)),
-                  const SizedBox(height: 12),
-                  Text(
-                    isAr ? 'لا توجد أخطاء!' : 'No mistakes!',
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 22),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    isAr ? 'أجبت على كل الأسئلة بشكل صحيح.' : 'You got every question right.',
-                    style: const TextStyle(color: Colors.black54),
-                  ),
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF059669),
-                      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
-                    ),
-                    onPressed: () => Navigator.pushReplacementNamed(
-                        context, '/school/lessons',
-                        arguments: {'lessonId': widget.lessonId}),
-                    child: Text(isAr ? 'عد إلى الدرس' : 'Back to lesson'),
-                  ),
-                ],
-              ),
+        return Builder(builder: (context) {
+          final c = DbColors.of(context);
+          return Scaffold(
+            backgroundColor: c.primarySubtle,
+            body: DbEmptyState(
+              icon: LucideIcons.partyPopper,
+              title: isAr ? 'لا توجد أخطاء!' : 'No mistakes!',
+              body: isAr
+                  ? 'أجبت على كل الأسئلة بشكل صحيح.'
+                  : 'You got every question right.',
+              actionLabel: isAr ? 'عد إلى الدرس' : 'Back to lesson',
+              onAction: () => Navigator.pushReplacementNamed(
+                  context, '/school/lessons',
+                  arguments: {'lessonId': widget.lessonId}),
             ),
-          ),
-        );
+          );
+        });
       }
     } else {
       blocks = allBlocks;
@@ -323,13 +285,14 @@ class _LessonScreenState extends State<LessonScreen> {
     final progress = total == 0 ? 1.0 : answeredCount / total;
     final canFinish = total == 0 || answeredCount >= total;
 
+    final c = DbColors.of(context);
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: c.surface,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: c.surface,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.close, color: Colors.black54),
+          icon: Icon(LucideIcons.x, color: c.textMuted),
           onPressed: () => Navigator.pop(context),
         ),
         title: Column(
@@ -338,27 +301,26 @@ class _LessonScreenState extends State<LessonScreen> {
             Text(_lesson!.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                    fontSize: 13, fontWeight: FontWeight.w600, color: Colors.black87)),
-            const SizedBox(height: 4),
+                style: DbType.title.copyWith(color: c.text, fontSize: 13)),
+            const SizedBox(height: DbSpace.x1),
             ClipRRect(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: DbRadius.rSm,
               child: LinearProgressIndicator(
                 value: progress,
                 minHeight: 6,
-                backgroundColor: const Color(0xFFE4E4E7),
-                valueColor: const AlwaysStoppedAnimation(Color(0xFF10B981)),
+                backgroundColor: c.surfaceAlt,
+                valueColor: AlwaysStoppedAnimation(c.primary),
               ),
             ),
           ],
         ),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 12),
+            padding: const EdgeInsets.only(right: DbSpace.x3),
             child: Center(
               child: Text('$answeredCount / $total',
-                  style: const TextStyle(
-                      fontWeight: FontWeight.bold, color: Colors.grey, fontSize: 12)),
+                  style: DbType.caption.copyWith(
+                      color: c.textFaint, fontWeight: FontWeight.w700)),
             ),
           ),
         ],
@@ -368,49 +330,48 @@ class _LessonScreenState extends State<LessonScreen> {
         child: Column(
           children: [
             if (_isRetryMode)
-              Container(
-                margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFFBEB),
-                  border: Border.all(color: const Color(0xFFF59E0B), width: 2),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.refresh, color: Color(0xFFB45309), size: 18),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            isAr ? 'وضع المراجعة' : 'Review mode',
-                            style: const TextStyle(
-                                fontWeight: FontWeight.bold, color: Color(0xFF78350F)),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            isAr
-                                ? 'أعد المحاولة على ${blocks.length} سؤال'
-                                : 'Retry ${blocks.length} question${blocks.length == 1 ? '' : 's'} you got wrong',
-                            style: const TextStyle(fontSize: 11, color: Color(0xFF92400E)),
-                          ),
-                        ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    DbSpace.x4, DbSpace.x3, DbSpace.x4, 0),
+                child: DbCard(
+                  color: c.warning.withValues(alpha: 0.10),
+                  borderColor: c.warning,
+                  padding: const EdgeInsets.all(DbSpace.x3 + 2),
+                  child: Row(
+                    children: [
+                      Icon(LucideIcons.refreshCw, color: c.warning, size: 18),
+                      const SizedBox(width: DbSpace.x2 + 2),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isAr ? 'وضع المراجعة' : 'Review mode',
+                              style: DbType.title.copyWith(color: c.text, fontSize: 13),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              isAr
+                                  ? 'أعد المحاولة على ${blocks.length} سؤال'
+                                  : 'Retry ${blocks.length} question${blocks.length == 1 ? '' : 's'} you got wrong',
+                              style: DbType.caption.copyWith(color: c.textMuted),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    TextButton(
-                      onPressed: () => Navigator.pushReplacementNamed(
-                          context, '/school/lessons',
-                          arguments: {'lessonId': widget.lessonId}),
-                      child: Text(isAr ? 'إلغاء' : 'Cancel'),
-                    ),
-                  ],
+                      TextButton(
+                        onPressed: () => Navigator.pushReplacementNamed(
+                            context, '/school/lessons',
+                            arguments: {'lessonId': widget.lessonId}),
+                        child: Text(isAr ? 'إلغاء' : 'Cancel'),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             Expanded(
               child: ListView.builder(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(DbSpace.x4),
                 itemCount: blocks.length,
                 itemBuilder: (context, i) {
                   final b = blocks[i];
@@ -419,14 +380,9 @@ class _LessonScreenState extends State<LessonScreen> {
                   final saved = _answeredMap[key];
                   final locked = saved != null;
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        border: Border.all(color: const Color(0xFFE4E4E7)),
-                        borderRadius: BorderRadius.circular(18),
-                      ),
+                    padding: const EdgeInsets.only(bottom: DbSpace.x4),
+                    child: DbCard(
+                      padding: const EdgeInsets.all(DbSpace.x5),
                       child: buildRenderer(
                         templateCode: b.type,
                         payload: b.props,
@@ -453,44 +409,30 @@ class _LessonScreenState extends State<LessonScreen> {
             ),
             if (canFinish)
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  border: Border(top: BorderSide(color: Color(0xFFE4E4E7))),
+                padding: const EdgeInsets.symmetric(
+                    horizontal: DbSpace.x4, vertical: DbSpace.x3),
+                decoration: BoxDecoration(
+                  color: c.surface,
+                  border: Border(top: BorderSide(color: c.border)),
                 ),
                 child: SafeArea(
                   top: false,
                   child: Row(
                     children: [
-                      const Icon(Icons.check_circle,
-                          color: Color(0xFF059669), size: 20),
-                      const SizedBox(width: 10),
+                      Icon(LucideIcons.checkCircle, color: c.primary, size: 20),
+                      const SizedBox(width: DbSpace.x2 + 2),
                       Expanded(
                         child: Text(
                           total == 0
                               ? (isAr ? 'وصلت إلى نهاية الدرس' : 'You\'ve reached the end')
                               : (isAr ? 'أكملت جميع التمارين' : 'All exercises complete'),
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w600, color: Colors.black87),
+                          style: DbType.title.copyWith(color: c.text, fontSize: 13.5),
                         ),
                       ),
-                      FilledButton(
+                      DbButton(
+                        label: isAr ? 'إنهاء الدرس' : 'Finish lesson',
+                        loading: _finishing,
                         onPressed: _finishing ? null : _finish,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFF059669),
-                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12)),
-                        ),
-                        child: _finishing
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                    strokeWidth: 2, color: Colors.white))
-                            : Text(isAr ? 'إنهاء الدرس' : 'Finish lesson',
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w700, color: Colors.white)),
                       ),
                     ],
                   ),
@@ -511,27 +453,29 @@ class _LessonScreenState extends State<LessonScreen> {
     final isLast = _index == _lesson!.items.length - 1;
     final pct = (_index + (_feedback != null ? 1 : 0)) / _lesson!.items.length;
 
+    final c = DbColors.of(context);
+    final correct = _feedback?['isCorrect'] == true;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: c.surface,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: c.surface,
         elevation: 0,
         title: ClipRRect(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: DbRadius.rSm,
           child: LinearProgressIndicator(
             value: pct,
             minHeight: 8,
-            backgroundColor: const Color(0xFFE4E4E7),
-            valueColor: const AlwaysStoppedAnimation(Color(0xFF10B981)),
+            backgroundColor: c.surfaceAlt,
+            valueColor: AlwaysStoppedAnimation(c.primary),
           ),
         ),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 12),
+            padding: const EdgeInsets.only(right: DbSpace.x3),
             child: Center(
               child: Text('${_index + 1} / ${_lesson!.items.length}',
-                  style: const TextStyle(
-                      fontWeight: FontWeight.bold, color: Colors.grey)),
+                  style: DbType.caption.copyWith(
+                      color: c.textFaint, fontWeight: FontWeight.w700)),
             ),
           ),
         ],
@@ -541,27 +485,19 @@ class _LessonScreenState extends State<LessonScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              padding: const EdgeInsets.fromLTRB(
+                  DbSpace.x4, DbSpace.x4, DbSpace.x4, DbSpace.x2),
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(_lesson!.title.toUpperCase(),
-                    style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.grey,
-                        letterSpacing: 1.5)),
+                    style: DbType.label.copyWith(color: c.textFaint)),
               ),
             ),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    border: Border.all(color: const Color(0xFFE4E4E7)),
-                    borderRadius: BorderRadius.circular(18),
-                  ),
+                padding: const EdgeInsets.all(DbSpace.x4),
+                child: DbCard(
+                  padding: const EdgeInsets.all(DbSpace.x5),
                   child: buildRenderer(
                     templateCode: item.templateCode,
                     payload: item.payload,
@@ -574,16 +510,14 @@ class _LessonScreenState extends State<LessonScreen> {
             ),
             if (_feedback != null)
               Container(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(DbSpace.x4),
                 decoration: BoxDecoration(
-                  color: _feedback!['isCorrect'] == true
-                      ? const Color(0xFFECFDF5)
-                      : const Color(0xFFFEF2F2),
+                  color: correct
+                      ? c.primarySubtle
+                      : c.danger.withValues(alpha: 0.10),
                   border: Border(
                     top: BorderSide(
-                      color: _feedback!['isCorrect'] == true
-                          ? const Color(0xFF10B981)
-                          : const Color(0xFFF43F5E),
+                      color: correct ? c.primary : c.danger,
                       width: 2,
                     ),
                   ),
@@ -594,37 +528,22 @@ class _LessonScreenState extends State<LessonScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          _feedback!['isCorrect'] == true
+                          correct
                               ? (isAr ? '✅ إجابة صحيحة!' : '✅ Correct!')
                               : (isAr ? '❌ ليست صحيحة' : '❌ Not quite'),
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 16,
-                            color: _feedback!['isCorrect'] == true
-                                ? const Color(0xFF047857)
-                                : const Color(0xFFBE123C),
+                          style: DbType.titleLg.copyWith(
+                            color: correct ? c.primary : c.danger,
                           ),
                         ),
                       ),
-                      SizedBox(
-                        height: 44,
-                        child: ElevatedButton(
-                          onPressed: _nextItem,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _feedback!['isCorrect'] == true
-                                ? const Color(0xFF059669)
-                                : const Color(0xFFE11D48),
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12)),
-                          ),
-                          child: Text(
-                            isLast
-                                ? (isAr ? 'إنهاء' : 'Finish')
-                                : (isAr ? 'متابعة' : 'Continue'),
-                            style: const TextStyle(
-                                fontWeight: FontWeight.bold, color: Colors.white),
-                          ),
-                        ),
+                      DbButton(
+                        label: isLast
+                            ? (isAr ? 'إنهاء' : 'Finish')
+                            : (isAr ? 'متابعة' : 'Continue'),
+                        variant: correct
+                            ? DbButtonVariant.primary
+                            : DbButtonVariant.danger,
+                        onPressed: _nextItem,
                       ),
                     ],
                   ),
@@ -632,6 +551,26 @@ class _LessonScreenState extends State<LessonScreen> {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _LessonSkeleton extends StatelessWidget {
+  const _LessonSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(DbSpace.x4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: const [
+          SizedBox(height: DbSpace.x8),
+          DbShimmer(child: DbSkeletonBox(height: 8)),
+          SizedBox(height: DbSpace.x5),
+          DbCourseCardSkeleton(),
+        ],
       ),
     );
   }

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../widgets/db/db.dart';
 
 class MockExamResultScreen extends StatelessWidget {
   const MockExamResultScreen({
@@ -11,6 +14,7 @@ class MockExamResultScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     final pct = (result['percent'] as num?)?.toInt() ?? 0;
     final score = result['score'];
     final maxScore = result['max_score'];
@@ -29,96 +33,85 @@ class MockExamResultScreen extends StatelessWidget {
     }).toList()
       ..sort((a, b) => (a['percent'] as int).compareTo(b['percent'] as int));
 
-    final color = pct >= 80
-        ? const Color(0xFF059669)
+    final color = pct >= 80 ? c.primary : pct >= 60 ? c.warning : c.danger;
+    final icon = pct >= 80
+        ? LucideIcons.partyPopper
         : pct >= 60
-            ? const Color(0xFFF59E0B)
-            : const Color(0xFFE11D48);
-    final emoji = pct >= 80 ? '🎉' : pct >= 60 ? '👍' : '💪';
+            ? LucideIcons.thumbsUp
+            : LucideIcons.dumbbell;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Exam result')),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(DbSpace.x5),
         children: [
-          const SizedBox(height: 8),
-          Center(child: Text(emoji, style: const TextStyle(fontSize: 64))),
-          const SizedBox(height: 12),
-          const Center(
+          const SizedBox(height: DbSpace.x2),
+          Center(
+            child: Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(color: color.withValues(alpha: 0.14), shape: BoxShape.circle),
+              alignment: Alignment.center,
+              child: Icon(icon, size: 32, color: color),
+            ),
+          ),
+          const SizedBox(height: DbSpace.x3),
+          Center(
               child: Text('Exam complete',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold))),
-          const SizedBox(height: 20),
+                  style: DbType.titleLg.copyWith(color: c.text, fontSize: 22))),
+          const SizedBox(height: DbSpace.x5),
           Center(
             child: Text('$pct%',
-                style: TextStyle(
-                    fontSize: 56, fontWeight: FontWeight.w900, color: color)),
+                style: DbType.display.copyWith(fontSize: 56, color: color)),
           ),
           Center(
               child: Text('$score / $maxScore correct',
-                  style: const TextStyle(color: Colors.grey, fontSize: 14))),
-          const SizedBox(height: 32),
+                  style: DbType.body.copyWith(color: c.textMuted))),
+          const SizedBox(height: DbSpace.x8),
           if (skills.isNotEmpty) ...[
-            const Text('BY SKILL',
-                style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.grey,
-                    letterSpacing: 1.5)),
-            const SizedBox(height: 12),
+            Text('BY SKILL', style: DbType.label.copyWith(color: c.textFaint)),
+            const SizedBox(height: DbSpace.x3),
             ...skills.map((s) {
               final p = s['percent'] as int;
-              final barColor = p < 60
-                  ? Colors.red
-                  : p < 80
-                      ? Colors.orange
-                      : Colors.green;
+              final barColor = p < 60 ? c.danger : p < 80 ? c.warning : c.primary;
               return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.only(bottom: DbSpace.x3),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(children: [
                       Expanded(
                           child: Text(s['id'] as String,
-                              style: const TextStyle(
-                                  fontFamily: 'monospace',
-                                  fontSize: 11,
-                                  color: Colors.grey))),
+                              style: DbType.caption.copyWith(
+                                  fontFamily: 'monospace', color: c.textFaint))),
                       Text('$p%',
-                          style: TextStyle(
-                              fontWeight: FontWeight.bold, color: barColor)),
+                          style: DbType.body.copyWith(
+                              fontWeight: FontWeight.w700, color: barColor)),
                     ]),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: DbSpace.x2),
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: DbRadius.rSm,
                       child: LinearProgressIndicator(
                         value: p / 100.0,
                         minHeight: 8,
-                        backgroundColor: const Color(0xFFE4E4E7),
+                        backgroundColor: c.surfaceAlt,
                         valueColor: AlwaysStoppedAnimation(barColor),
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: DbSpace.x1),
                     Text('${s['correct']} / ${s['total']} correct',
-                        style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                        style: DbType.caption.copyWith(color: c.textFaint)),
                   ],
                 ),
               );
             }),
           ],
-          const SizedBox(height: 24),
-          ElevatedButton(
+          const SizedBox(height: DbSpace.x6),
+          DbButton(
+            label: 'Back to school',
+            size: DbButtonSize.lg,
+            expand: true,
             onPressed: () => Navigator.popUntil(context, (r) => r.isFirst),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF059669),
-              minimumSize: const Size.fromHeight(50),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            ),
-            child: const Text('Back to school',
-                style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                    fontSize: 16)),
           ),
         ],
       ),

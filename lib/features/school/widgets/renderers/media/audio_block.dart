@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:just_audio/just_audio.dart';
 import '../../../../../theme/app_theme.dart';
 
@@ -57,8 +58,8 @@ class _AudioBlockState extends State<AudioBlock> {
               IconButton(
                 iconSize: 44,
                 icon: Icon(_player.playing
-                    ? Icons.pause_circle
-                    : Icons.play_circle),
+                    ? LucideIcons.circlePause
+                    : LucideIcons.circlePlay),
                 color: p.primary,
                 onPressed: _ready
                     ? () => _player.playing ? _player.pause() : _player.play()

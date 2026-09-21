@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../core/auth/auth_provider.dart';
@@ -290,8 +293,8 @@ class _LoginScreenState extends State<LoginScreen>
                 tooltip: _obscurePassword ? 'Show password' : 'Hide password',
                 icon: Icon(
                   _obscurePassword
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
+                      ? LucideIcons.eye
+                      : LucideIcons.eyeOff,
                   size: 20,
                   color: p.slate,
                 ),
@@ -593,8 +596,7 @@ class _PrimaryButton extends StatelessWidget {
                       SizedBox(
                         height: 18,
                         width: 18,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: palette.onPine),
+                        child: const DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm),
                       ),
                       const SizedBox(width: 12),
                       Text(
@@ -643,7 +645,7 @@ class _ErrorNote extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.error_outline_rounded, size: 18, color: palette.danger),
+            Icon(LucideIcons.alertCircle, size: 18, color: palette.danger),
             const SizedBox(width: 10),
             Expanded(
               child: Text(

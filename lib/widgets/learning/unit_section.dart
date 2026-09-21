@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../models/learn_path.dart';
-import '../../theme/app_theme.dart';
+import '../db/db.dart';
 import 'lesson_button.dart';
 
 class UnitSection extends StatelessWidget {
@@ -89,9 +91,10 @@ class UnitSection extends StatelessWidget {
   }
 
   void _showLessonOptions(BuildContext context, PathLesson lesson) {
+    final c = DbColors.of(context);
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: c.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -104,24 +107,19 @@ class UnitSection extends StatelessWidget {
             children: [
               Text(
                 lesson.title,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.4,
-                  color: AppColors.neutral700,
-                ),
+                style: DbType.heading.copyWith(color: c.text, fontSize: 20),
               ),
               const SizedBox(height: 6),
               Text(
                 'Choose how you want to practice',
-                style: AppText.body(AppColors.neutral500),
+                style: DbType.body.copyWith(color: c.textMuted),
               ),
               const SizedBox(height: 20),
               _OptionRow(
-                icon: '🔁',
+                icon: LucideIcons.rotateCcw,
                 title: 'Review',
                 subtitle: 'Repeat this lesson · ${lesson.xpReward} XP',
-                color: AppColors.sky,
+                color: c.info,
                 onTap: () {
                   Navigator.pop(context);
                   Navigator.pushNamed(context, '/exercise', arguments: {
@@ -133,10 +131,10 @@ class UnitSection extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               _OptionRow(
-                icon: '🏆',
+                icon: LucideIcons.trophy,
                 title: 'Legendary',
                 subtitle: 'Perfect score for gold · 40 XP',
-                color: AppColors.amber,
+                color: c.warning,
                 onTap: () {
                   Navigator.pop(context);
                   Navigator.pushNamed(context, '/exercise', arguments: {
@@ -171,41 +169,32 @@ class _UnitBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
       decoration: BoxDecoration(
-        color: AppColors.green,
-        borderRadius: BorderRadius.circular(16),
+        color: c.primary,
+        borderRadius: DbRadius.rXl,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'UNIT $unitNumber',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 2.0,
+            style: DbType.label.copyWith(
               color: Colors.white.withValues(alpha: 0.85),
             ),
           ),
           const SizedBox(height: 6),
           Text(
             title,
-            style: const TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.4,
-              color: Colors.white,
-              height: 1.15,
-            ),
+            style: DbType.heading.copyWith(color: Colors.white, height: 1.15),
           ),
           if (description.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(
               description,
-              style: TextStyle(
-                fontSize: 14,
+              style: DbType.body.copyWith(
                 color: Colors.white.withValues(alpha: 0.9),
                 height: 1.3,
               ),
@@ -222,28 +211,16 @@ class _UnitBanner extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border(
-                  top: BorderSide(color: AppColors.neutral200, width: 2),
-                  left: BorderSide(color: AppColors.neutral200, width: 2),
-                  right: BorderSide(color: AppColors.neutral200, width: 2),
-                  bottom: BorderSide(color: AppColors.neutral200, width: 4),
-                ),
+                borderRadius: DbRadius.rMd,
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.menu_book_rounded,
-                      size: 16, color: AppColors.green),
-                  SizedBox(width: 6),
+                  Icon(LucideIcons.bookOpen, size: 16, color: c.primary),
+                  const SizedBox(width: 6),
                   Text(
                     'GUIDEBOOK',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
-                      color: AppColors.green,
-                    ),
+                    style: DbType.label.copyWith(color: c.primary),
                   ),
                 ],
               ),
@@ -257,7 +234,7 @@ class _UnitBanner extends StatelessWidget {
 
 // ── Bottom sheet option row ────────────────────────
 class _OptionRow extends StatelessWidget {
-  final String icon;
+  final IconData icon;
   final String title;
   final String subtitle;
   final Color color;
@@ -273,58 +250,36 @@ class _OptionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    final c = DbColors.of(context);
+    return DbCard(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border(
-            top: BorderSide(color: color, width: 2),
-            left: BorderSide(color: color, width: 2),
-            right: BorderSide(color: color, width: 2),
-            bottom: BorderSide(color: color, width: 4),
+      borderColor: color.withValues(alpha: 0.3),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: DbRadius.rLg,
+            ),
+            alignment: Alignment.center,
+            child: Icon(icon, color: color, size: 22),
           ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Center(
-                  child: Text(icon, style: const TextStyle(fontSize: 22))),
+          const SizedBox(width: DbSpace.x4),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(title, style: DbType.titleLg.copyWith(color: c.text, fontSize: 16)),
+                const SizedBox(height: 2),
+                Text(subtitle, style: DbType.caption.copyWith(color: c.textMuted)),
+              ],
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.2,
-                      color: AppColors.neutral700,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                        fontSize: 12.5, color: AppColors.neutral500),
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.chevron_right_rounded, color: color),
-          ],
-        ),
+          ),
+          Icon(LucideIcons.chevronRight, color: color),
+        ],
       ),
     );
   }

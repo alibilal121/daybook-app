@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../theme/tokens.dart';
 
 /// Top bar for the lesson screen.
 /// Matches React components/lesson/LessonHeader.jsx 1:1.
@@ -18,17 +20,13 @@ class LessonHeader extends StatelessWidget {
   final VoidCallback onClose;
   final bool hasActiveSubscription;
 
-  static const _slate = Color(0xFF71717A);
-  static const _line = Color(0xFFE4E4E7);
-  static const _green = Color(0xFF10B981);
-  static const _rose = Color(0xFFF43F5E);
-
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     final pct = percentage.clamp(0.0, 100.0);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      padding: const EdgeInsets.all(DbSpace.x4),
       child: Row(
         children: [
           // Close
@@ -38,32 +36,28 @@ class LessonHeader extends StatelessWidget {
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: onClose,
-              child: const SizedBox(
+              child: SizedBox(
                 width: 40,
                 height: 40,
-                child: Icon(
-                  Icons.close_rounded,
-                  size: 22,
-                  color: _slate,
-                ),
+                child: Icon(LucideIcons.x, size: 22, color: c.textMuted),
               ),
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: DbSpace.x3 + 2),
 
           // Progress bar
           Expanded(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: DbRadius.rMd,
               child: SizedBox(
                 height: 18,
                 child: Stack(
                   children: [
-                    Container(color: _line),
+                    Container(color: c.surfaceAlt),
                     FractionallySizedBox(
                       widthFactor: pct / 100,
                       child: Container(
-                        decoration: const BoxDecoration(color: _green),
+                        decoration: BoxDecoration(color: c.primary),
                         alignment: Alignment.topCenter,
                         child: FractionallySizedBox(
                           heightFactor: 0.33,
@@ -78,24 +72,20 @@ class LessonHeader extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: DbSpace.x3 + 2),
 
           // Hearts
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.favorite, size: 22, color: _rose),
+              Icon(LucideIcons.heart, size: 22, color: c.danger),
               const SizedBox(width: 4),
               if (hasActiveSubscription)
-                const Icon(Icons.all_inclusive, size: 20, color: _rose)
+                Icon(LucideIcons.infinity, size: 20, color: c.danger)
               else
                 Text(
                   heartsMax != null ? '$hearts / $heartsMax' : '$hearts',
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: _rose,
-                  ),
+                  style: DbType.title.copyWith(color: c.danger, fontSize: 17),
                 ),
             ],
           ),

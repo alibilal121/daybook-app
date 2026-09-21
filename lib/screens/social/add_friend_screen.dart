@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/social.dart';
 import '../../providers/social_provider.dart';
-import '../../theme/app_theme.dart';
+import '../../widgets/db/db.dart';
 
 class AddFriendScreen extends StatefulWidget {
   const AddFriendScreen({super.key});
@@ -45,12 +48,13 @@ class _AddFriendScreenState extends State<AddFriendScreen> {
   }
 
   Future<void> _sendRequest(SearchResult r) async {
+    final c = DbColors.of(context);
     final ok = await context.read<SocialProvider>().sendRequest(r.id);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(ok ? 'Request sent to ${r.username}' : 'Failed to send'),
-        backgroundColor: ok ? AppColors.green : Colors.redAccent,
+        backgroundColor: ok ? c.success : c.danger,
       ),
     );
     if (ok) _onChanged(_controller.text);
@@ -58,19 +62,20 @@ class _AddFriendScreenState extends State<AddFriendScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
+    final c = DbColors.of(context);
     final social = context.watch<SocialProvider>();
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: c.bg,
+      appBar: AppBar(title: const Text('Find friends')),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
             final wide = constraints.maxWidth >= 900;
             return SingleChildScrollView(
               padding: EdgeInsets.symmetric(
-                horizontal: wide ? 40 : 20,
-                vertical: wide ? 32 : 20,
+                horizontal: wide ? DbSpace.x10 : DbSpace.x5,
+                vertical: wide ? DbSpace.x8 : DbSpace.x5,
               ),
               child: Align(
                 alignment: Alignment.topCenter,
@@ -79,69 +84,46 @@ class _AddFriendScreenState extends State<AddFriendScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          _backButton(() => Navigator.pop(context)),
-                          const SizedBox(width: 8),
-                          Text('ADD FRIEND', style: AppText.dateLine(p.slate)),
-                        ],
-                      ),
-                      const SizedBox(height: 20),
-                      Text('Find friends', style: AppText.sectionTitle(p.ink)),
-                      const SizedBox(height: 6),
-                      Text('Search by username to send a request.',
-                          style: AppText.body(p.slate)),
-                      const SizedBox(height: 24),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                          border:
-                              Border.all(color: AppColors.neutral200, width: 2),
-                        ),
-                        child: TextField(
-                          controller: _controller,
-                          onChanged: _onChanged,
-                          autofocus: true,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.neutral700,
-                          ),
-                          decoration: const InputDecoration(
-                            hintText: 'Username…',
-                            border: InputBorder.none,
-                            contentPadding: EdgeInsets.symmetric(
-                                horizontal: 18, vertical: 16),
-                            prefixIcon: Icon(Icons.search_rounded,
-                                color: AppColors.neutral500),
-                          ),
+                      Text('Search by username to send a request.', style: DbType.body.copyWith(color: c.textMuted)),
+                      const SizedBox(height: DbSpace.x5),
+                      TextField(
+                        controller: _controller,
+                        onChanged: _onChanged,
+                        autofocus: true,
+                        decoration: const InputDecoration(
+                          hintText: 'Username…',
+                          prefixIcon: Icon(LucideIcons.search),
                         ),
                       ),
-                      const SizedBox(height: 20),
-                      if (_searching)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 30),
-                          child: Center(
-                            child: CircularProgressIndicator(
-                                color: AppColors.green),
-                          ),
-                        )
-                      else if (_results.isEmpty && _controller.text.length >= 2)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 30),
-                          child: Center(
-                            child: Text(
-                              'No users found',
-                              style: TextStyle(
-                                color: AppColors.neutral500,
-                                fontSize: 14,
-                              ),
-                            ),
-                          ),
-                        )
-                      else
-                        ..._results.map((r) => _resultCard(r, social)),
+                      const SizedBox(height: DbSpace.x5),
+                      AnimatedSwitcher(
+                        duration: DbMotion.base,
+                        switchInCurve: DbMotion.easeOut,
+                        switchOutCurve: DbMotion.easeIn,
+                        child: _searching
+                            ? const Padding(
+                                key: ValueKey('loading'),
+                                padding: EdgeInsets.symmetric(vertical: DbSpace.x2),
+                                child: DbListSkeleton(rows: 3, showAvatar: true),
+                              )
+                            : (_results.isEmpty && _controller.text.length >= 2)
+                                ? Padding(
+                                    key: const ValueKey('empty'),
+                                    padding: const EdgeInsets.symmetric(vertical: DbSpace.x6),
+                                    child: Center(
+                                      child: Text('No users found', style: DbType.body.copyWith(color: c.textMuted)),
+                                    ),
+                                  )
+                                : Column(
+                                    key: const ValueKey('results'),
+                                    children: _results
+                                        .map((r) => Padding(
+                                              padding: const EdgeInsets.only(bottom: DbSpace.x2 + 2),
+                                              child: _resultCard(c, r, social),
+                                            ))
+                                        .toList(),
+                                  ),
+                      ),
                     ],
                   ),
                 ),
@@ -153,117 +135,47 @@ class _AddFriendScreenState extends State<AddFriendScreen> {
     );
   }
 
-  Widget _resultCard(SearchResult r, SocialProvider social) {
+  Widget _resultCard(DbColors c, SearchResult r, SocialProvider social) {
     final bool alreadyFriend = r.isFriend;
     final bool pending = r.alreadyRequested;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.neutral200, width: 2),
-      ),
+    return DbCard(
+      padding: const EdgeInsets.all(DbSpace.x3 + 2),
       child: Row(
         children: [
           Container(
             width: 46,
             height: 46,
-            decoration: BoxDecoration(
-              color: AppColors.green.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(12),
-            ),
+            decoration: BoxDecoration(color: c.primarySubtle, borderRadius: DbRadius.rLg),
             child: Center(
               child: Text(
                 r.username.isNotEmpty ? r.username[0].toUpperCase() : '?',
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.green,
-                ),
+                style: DbType.titleLg.copyWith(color: c.primary, fontSize: 20),
               ),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: DbSpace.x3),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  r.username,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.neutral700,
-                  ),
-                ),
+                Text(r.username, style: DbType.titleLg.copyWith(color: c.text, fontSize: 15)),
                 const SizedBox(height: 2),
-                Text(
-                  '🔥 ${r.streak}  ·  ⭐ ${r.totalXp}',
-                  style: const TextStyle(
-                      fontSize: 12, color: AppColors.neutral500),
-                ),
+                Text('🔥 ${r.streak}  ·  ⭐ ${r.totalXp}', style: DbType.caption.copyWith(color: c.textMuted)),
               ],
             ),
           ),
           if (alreadyFriend)
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 12),
-              child: Text('Friends',
-                  style: TextStyle(
-                      color: AppColors.green, fontWeight: FontWeight.w700)),
-            )
+            Text('Friends', style: DbType.caption.copyWith(color: c.primary, fontWeight: FontWeight.w700))
           else if (pending)
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 12),
-              child: Text('Pending',
-                  style: TextStyle(
-                      color: AppColors.neutral500,
-                      fontWeight: FontWeight.w700)),
-            )
+            Text('Pending', style: DbType.caption.copyWith(color: c.textMuted, fontWeight: FontWeight.w700))
           else
-            GestureDetector(
-              onTap: () => _sendRequest(r),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(
-                  color: AppColors.green,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Text(
-                  'Add',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13,
-                  ),
-                ),
-              ),
+            DbButton(
+              label: 'Add',
+              size: DbButtonSize.sm,
+              onPressed: () => _sendRequest(r),
             ),
         ],
-      ),
-    );
-  }
-
-  Widget _backButton(VoidCallback onTap) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.neutral200, width: 2),
-          ),
-          child: const Icon(Icons.arrow_back_rounded,
-              color: AppColors.neutral700, size: 22),
-        ),
       ),
     );
   }

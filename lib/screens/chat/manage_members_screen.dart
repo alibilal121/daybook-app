@@ -1,6 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../widgets/db/db.dart';
 import 'package:provider/provider.dart';
 import '../../providers/chat_provider.dart';
 import '../../widgets/chat/chat_avatar.dart';
@@ -97,7 +101,7 @@ class _ManageMembersScreenState extends State<ManageMembersScreen> {
             actions: [
               if (canManage)
                 IconButton(
-                  icon: Icon(_adding ? Icons.close : Icons.person_add),
+                  icon: Icon(_adding ? LucideIcons.x : LucideIcons.userPlus),
                   onPressed: () => setState(() {
                     _adding = !_adding;
                     _results = [];
@@ -120,7 +124,7 @@ class _ManageMembersScreenState extends State<ManageMembersScreen> {
                         autofocus: true,
                         decoration: InputDecoration(
                           hintText: 'Search users to add',
-                          prefixIcon: const Icon(Icons.search),
+                          prefixIcon: const Icon(LucideIcons.search),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
@@ -146,10 +150,9 @@ class _ManageMembersScreenState extends State<ManageMembersScreen> {
                                     ? const SizedBox(
                                         height: 16,
                                         width: 16,
-                                        child: CircularProgressIndicator(
-                                            strokeWidth: 2),
+                                        child: const DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm),
                                       )
-                                    : const Icon(Icons.add),
+                                    : const Icon(LucideIcons.plus),
                                 onTap: _busy ? null : () => _add(id),
                               );
                             },
@@ -207,7 +210,7 @@ class _ManageMembersScreenState extends State<ManageMembersScreen> {
                       ),
                       trailing: (canManage && !isOwner && m.id != myId)
                           ? IconButton(
-                              icon: const Icon(Icons.remove_circle_outline,
+                              icon: const Icon(LucideIcons.minusCircle,
                                   color: Colors.red),
                               onPressed: _busy ? null : () => _remove(m.id),
                             )

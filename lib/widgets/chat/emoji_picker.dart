@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const _categories = <String, List<String>>{
   'Smileys': [
@@ -329,7 +330,7 @@ class _EmojiPickerSheetState extends State<EmojiPickerSheet> {
                 decoration: InputDecoration(
                   isDense: true,
                   hintText: 'Search emoji…',
-                  prefixIcon: const Icon(Icons.search, size: 18),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),

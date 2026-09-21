@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../models/daily_goal.dart';
 import '../../theme/daybook_theme.dart';
 
@@ -32,7 +33,7 @@ class DailyGoalWidget extends StatelessWidget {
                 DaybookPill(
                   label: 'Done',
                   color: p.pine,
-                  icon: Icons.check_circle_rounded,
+                  icon: LucideIcons.checkCircle,
                 ),
             ],
           ),

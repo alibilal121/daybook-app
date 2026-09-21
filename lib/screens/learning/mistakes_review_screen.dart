@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../core/audio/sound_service.dart';
 import '../../models/practice.dart';
 import '../../providers/practice_provider.dart';
-import '../../theme/app_theme.dart';
 import '../../widgets/common/duo_button.dart';
-import '../../widgets/common/empty_view.dart';
-import '../../widgets/common/loading_view.dart';
+import '../../widgets/db/db.dart';
 import '../../widgets/media/duo_image.dart';
 
 class MistakesReviewScreen extends StatefulWidget {
@@ -60,17 +61,20 @@ class _MistakesReviewScreenState extends State<MistakesReviewScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
+    final c = DbColors.of(context);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: c.bg,
       body: SafeArea(
         child: Consumer<PracticeProvider>(
           builder: (context, pp, _) {
             final mistakes = pp.mistakes;
 
             if (pp.loadingMistakes && mistakes.isEmpty) {
-              return const LoadingView(message: 'Loading mistakes…');
+              return const Padding(
+                padding: EdgeInsets.all(DbSpace.x4),
+                child: DbListSkeleton(rows: 4, showAvatar: false),
+              );
             }
 
             if (mistakes.isEmpty) {
@@ -80,18 +84,17 @@ class _MistakesReviewScreenState extends State<MistakesReviewScreen> {
                     padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
                     child: Row(
                       children: [
-                        _backButton(() => Navigator.pop(context)),
+                        _backButton(c, () => Navigator.pop(context)),
                         const SizedBox(width: 8),
-                        Text('REVIEW', style: AppText.dateLine(p.slate)),
+                        Text('REVIEW', style: DbType.label.copyWith(color: c.textMuted)),
                       ],
                     ),
                   ),
-                  const Expanded(
-                    child: EmptyView(
-                      icon: '✨',
+                  Expanded(
+                    child: DbEmptyState(
+                      icon: LucideIcons.sparkles,
                       title: 'No mistakes yet!',
-                      message:
-                          'Keep learning — anything you get wrong will appear here.',
+                      body: 'Keep learning — anything you get wrong will appear here.',
                     ),
                   ),
                 ],
@@ -113,7 +116,7 @@ class _MistakesReviewScreenState extends State<MistakesReviewScreen> {
                         children: [
                           IconButton(
                             onPressed: () => Navigator.pop(context),
-                            icon: Icon(Icons.close_rounded, color: p.ink),
+                            icon: Icon(LucideIcons.x, color: c.text),
                             splashRadius: 22,
                           ),
                           Expanded(
@@ -125,9 +128,8 @@ class _MistakesReviewScreenState extends State<MistakesReviewScreen> {
                                 child: LinearProgressIndicator(
                                   value: progress,
                                   minHeight: 10,
-                                  backgroundColor: AppColors.neutral200,
-                                  valueColor: const AlwaysStoppedAnimation(
-                                      AppColors.rose),
+                                  backgroundColor: c.border,
+                                  valueColor: AlwaysStoppedAnimation(c.danger),
                                 ),
                               ),
                             ),
@@ -138,7 +140,7 @@ class _MistakesReviewScreenState extends State<MistakesReviewScreen> {
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: p.slate,
+                              color: c.textMuted,
                             ),
                           ),
                         ],
@@ -163,21 +165,20 @@ class _MistakesReviewScreenState extends State<MistakesReviewScreen> {
                                       horizontal: 12, vertical: 6),
                                   decoration: BoxDecoration(
                                     color:
-                                        AppColors.rose.withValues(alpha: 0.12),
+                                        c.danger.withValues(alpha: 0.12),
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(Icons.refresh_rounded,
-                                          size: 14, color: AppColors.rose),
+                                      Icon(LucideIcons.refreshCw,
+                                          size: 14, color: c.danger),
                                       const SizedBox(width: 6),
                                       Text(
                                         'Missed ${m.wrongCount} time${m.wrongCount == 1 ? "" : "s"}',
-                                        style: const TextStyle(
-                                          fontSize: 11,
+                                        style: DbType.caption.copyWith(
                                           fontWeight: FontWeight.w800,
-                                          color: AppColors.rose,
+                                          color: c.danger,
                                         ),
                                       ),
                                     ],
@@ -193,7 +194,7 @@ class _MistakesReviewScreenState extends State<MistakesReviewScreen> {
                                     height: 1.35,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: -0.5,
-                                    color: p.ink,
+                                    color: c.text,
                                   ),
                                 ),
 
@@ -217,19 +218,19 @@ class _MistakesReviewScreenState extends State<MistakesReviewScreen> {
                                   final isCorrect = opt == m.correctAnswer;
                                   final showFeedback = _lastCorrect != null;
 
-                                  Color bg = Colors.white;
-                                  Color border = AppColors.neutral200;
+                                  Color bg = c.surface;
+                                  Color border = c.border;
                                   if (showFeedback && isCorrect) {
-                                    bg = AppColors.green.withValues(alpha: 0.1);
-                                    border = AppColors.green;
+                                    bg = c.success.withValues(alpha: 0.1);
+                                    border = c.success;
                                   } else if (showFeedback &&
                                       selected &&
                                       !isCorrect) {
-                                    bg = AppColors.rose.withValues(alpha: 0.1);
-                                    border = AppColors.rose;
+                                    bg = c.danger.withValues(alpha: 0.1);
+                                    border = c.danger;
                                   } else if (selected) {
-                                    bg = AppColors.skyLight;
-                                    border = AppColors.sky;
+                                    bg = c.info.withValues(alpha: 0.12);
+                                    border = c.info;
                                   }
 
                                   return Padding(
@@ -263,24 +264,20 @@ class _MistakesReviewScreenState extends State<MistakesReviewScreen> {
                                             Expanded(
                                               child: Text(
                                                 opt,
-                                                style: const TextStyle(
-                                                  fontSize: 16,
+                                                style: DbType.bodyLg.copyWith(
                                                   fontWeight: FontWeight.w700,
-                                                  color: AppColors.neutral700,
+                                                  color: c.text,
                                                 ),
                                               ),
                                             ),
                                             if (showFeedback && isCorrect)
-                                              const Icon(
-                                                  Icons.check_circle_rounded,
-                                                  color: AppColors.green,
-                                                  size: 22),
+                                              Icon(LucideIcons.checkCircle,
+                                                  color: c.success, size: 22),
                                             if (showFeedback &&
                                                 selected &&
                                                 !isCorrect)
-                                              const Icon(Icons.cancel_rounded,
-                                                  color: AppColors.rose,
-                                                  size: 22),
+                                              Icon(LucideIcons.x,
+                                                  color: c.danger, size: 22),
                                           ],
                                         ),
                                       ),
@@ -307,9 +304,9 @@ class _MistakesReviewScreenState extends State<MistakesReviewScreen> {
                                     padding: const EdgeInsets.all(16),
                                     decoration: BoxDecoration(
                                       color: _lastCorrect == true
-                                          ? AppColors.green
+                                          ? c.success
                                               .withValues(alpha: 0.1)
-                                          : AppColors.rose
+                                          : c.danger
                                               .withValues(alpha: 0.1),
                                       borderRadius: BorderRadius.circular(14),
                                     ),
@@ -321,8 +318,8 @@ class _MistakesReviewScreenState extends State<MistakesReviewScreen> {
                                         fontSize: 15,
                                         fontWeight: FontWeight.w800,
                                         color: _lastCorrect == true
-                                            ? AppColors.greenDark
-                                            : AppColors.roseDark,
+                                            ? c.success
+                                            : c.danger,
                                       ),
                                     ),
                                   ),
@@ -343,22 +340,21 @@ class _MistakesReviewScreenState extends State<MistakesReviewScreen> {
   }
 }
 
-Widget _backButton(VoidCallback onTap) {
+Widget _backButton(DbColors c, VoidCallback onTap) {
   return Material(
     color: Colors.transparent,
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: DbRadius.rMd,
       child: Container(
         width: 44,
         height: 44,
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.neutral200, width: 2),
+          color: c.surface,
+          borderRadius: DbRadius.rMd,
+          border: Border.all(color: c.border, width: 2),
         ),
-        child: const Icon(Icons.arrow_back_rounded,
-            color: AppColors.neutral700, size: 22),
+        child: Icon(LucideIcons.arrowLeft, color: c.text, size: 22),
       ),
     ),
   );

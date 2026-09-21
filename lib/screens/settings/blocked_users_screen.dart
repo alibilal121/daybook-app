@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
@@ -73,62 +76,88 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Blocked users')),
-      body: _loading
-          ? const Padding(padding: EdgeInsets.all(DbSpace.x5), child: DbListSkeleton(rows: 6))
-          : _rows.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
+    final c = DbColors.of(context);
+    Widget body;
+    if (_loading) {
+      body = const Padding(
+        key: ValueKey('loading'),
+        padding: EdgeInsets.all(DbSpace.x5),
+        child: DbListSkeleton(rows: 6),
+      );
+    } else if (_rows.isEmpty) {
+      body = DbEmptyState(
+        key: const ValueKey('empty'),
+        icon: LucideIcons.userX,
+        title: 'No blocked users',
+        body: 'People you block will appear here.',
+      );
+    } else {
+      body = RefreshIndicator(
+        key: const ValueKey('loaded'),
+        onRefresh: _load,
+        child: ListView.separated(
+          padding: const EdgeInsets.symmetric(vertical: DbSpace.x2),
+          itemCount: _rows.length,
+          separatorBuilder: (_, __) => Padding(
+            padding: const EdgeInsets.symmetric(horizontal: DbSpace.x5),
+            child: Divider(height: 1, color: c.border),
+          ),
+          itemBuilder: (context, i) {
+            final r = _rows[i];
+            final name = (r['username'] ?? 'User').toString();
+            final email = r['email']?.toString();
+            final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
+            return Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: DbSpace.x5, vertical: DbSpace.x3,
+              ),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 20,
+                    backgroundColor: c.danger.withValues(alpha: 0.12),
+                    child: Text(
+                      initial,
+                      style: DbType.title.copyWith(color: c.danger),
+                    ),
+                  ),
+                  const SizedBox(width: DbSpace.x3),
+                  Expanded(
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
-                      children: const [
-                        Icon(Icons.person_off, size: 64, color: Colors.grey),
-                        SizedBox(height: 16),
-                        Text('No blocked users',
-                            style: TextStyle(fontSize: 16)),
-                        SizedBox(height: 8),
-                        Text(
-                          'People you block will appear here.',
-                          style: TextStyle(fontSize: 13, color: Colors.grey),
-                        ),
+                      children: [
+                        Text(name, style: DbType.title.copyWith(color: c.text)),
+                        if (email != null) ...[
+                          const SizedBox(height: 2),
+                          Text(email, style: DbType.caption.copyWith(color: c.textMuted)),
+                        ],
                       ],
                     ),
                   ),
-                )
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView.separated(
-                    itemCount: _rows.length,
-                    separatorBuilder: (_, __) => const Divider(height: 1),
-                    itemBuilder: (context, i) {
-                      final r = _rows[i];
-                      final name = (r['username'] ?? 'User').toString();
-                      final initial =
-                          name.isNotEmpty ? name[0].toUpperCase() : '?';
-                      return ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: Colors.red.shade50,
-                          child: Text(initial,
-                              style: TextStyle(
-                                color: Colors.red.shade700,
-                                fontWeight: FontWeight.bold,
-                              )),
-                        ),
-                        title: Text(name),
-                        subtitle: r['email'] != null
-                            ? Text(r['email'].toString())
-                            : null,
-                        trailing: OutlinedButton(
-                          onPressed: () =>
-                              _unblock((r['id'] as num).toInt(), name),
-                          child: const Text('Unblock'),
-                        ),
-                      );
-                    },
+                  const SizedBox(width: DbSpace.x2),
+                  DbButton(
+                    label: 'Unblock',
+                    variant: DbButtonVariant.secondary,
+                    size: DbButtonSize.sm,
+                    onPressed: () => _unblock((r['id'] as num).toInt(), name),
                   ),
-                ),
+                ],
+              ),
+            );
+          },
+        ),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Blocked users')),
+      body: AnimatedSwitcher(
+        duration: DbMotion.base,
+        switchInCurve: DbMotion.easeOut,
+        switchOutCurve: DbMotion.easeIn,
+        child: body,
+      ),
     );
   }
 }

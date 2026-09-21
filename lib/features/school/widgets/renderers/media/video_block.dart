@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
 import 'package:video_player/video_player.dart';
 import '../../../../../theme/app_theme.dart';
 
@@ -39,7 +42,7 @@ class _VideoBlockState extends State<VideoBlock> {
       return Container(
         height: 200,
         color: p.paper,
-        child: Center(child: CircularProgressIndicator(color: p.primary)),
+        child: Center(child: const DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm)),
       );
     }
     return ClipRRect(
@@ -58,8 +61,8 @@ class _VideoBlockState extends State<VideoBlock> {
                 iconSize: 56,
                 icon: Icon(
                   _controller!.value.isPlaying
-                      ? Icons.pause_circle_filled
-                      : Icons.play_circle_fill,
+                      ? LucideIcons.circlePause
+                      : LucideIcons.circlePlay,
                   color: Colors.white.withValues(alpha: 0.85),
                 ),
                 onPressed: () => setState(() {

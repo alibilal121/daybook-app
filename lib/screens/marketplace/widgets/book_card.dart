@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../marketplace_api.dart';
-import '../../../theme/app_theme.dart';
+import '../../../widgets/db/db.dart';
 
 class BookCard extends StatelessWidget {
   const BookCard({
@@ -18,7 +20,7 @@ class BookCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
+    final c = DbColors.of(context);
     final title = MarketplaceApi.localized(book, 'title', lang);
     final cover = MarketplaceApi.absoluteUrl(
         (book['cover_url'] ?? book['cover'] ?? book['image']) as String?);
@@ -27,101 +29,81 @@ class BookCard extends StatelessWidget {
     final creator = (book['creator_name'] ?? '').toString();
     final rating = book['rating_avg']?.toString() ?? '';
 
-    return InkWell(
+    return DbCard(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        decoration: BoxDecoration(
-          color: p.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: p.line),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ClipRRect(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(13)),
-              child: AspectRatio(
-                aspectRatio: 3 / 4,
-                child: cover.isEmpty
-                    ? Container(
-                        color: p.paper,
-                        child: const Center(
-                            child: Icon(Icons.menu_book, size: 40)),
-                      )
-                    : Image.network(
-                        cover,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                          color: p.paper,
-                          child: const Center(
-                              child: Icon(Icons.menu_book, size: 40)),
-                        ),
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(DbRadius.xl - 1)),
+            child: AspectRatio(
+              aspectRatio: 3 / 4,
+              child: cover.isEmpty
+                  ? Container(
+                      color: c.surfaceAlt,
+                      child: Center(
+                          child: Icon(LucideIcons.bookOpen,
+                              size: 40, color: c.textFaint)),
+                    )
+                  : Image.network(
+                      cover,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                        color: c.surfaceAlt,
+                        child: Center(
+                            child: Icon(LucideIcons.bookOpen,
+                                size: 40, color: c.textFaint)),
                       ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w800, fontSize: 14),
-                  ),
-                  if (creator.isNotEmpty) ...[
-                    const SizedBox(height: 3),
-                    Text(
-                      creator,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11.5, color: p.slate),
                     ),
-                  ],
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      if (rating.isNotEmpty) ...[
-                        const Icon(Icons.star,
-                            size: 13, color: Color(0xFFC68014)),
-                        const SizedBox(width: 3),
-                        Text(rating,
-                            style: const TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700)),
-                        const Spacer(),
-                      ] else
-                        const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: isFree
-                              ? AppColors.green.withValues(alpha: 0.12)
-                              : AppColors.amber.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          isFree ? freeLabel : price,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: isFree
-                                ? AppColors.green
-                                : AppColors.amber,
-                          ),
-                        ),
-                      ),
-                    ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(DbSpace.x2 + 2),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: DbType.title.copyWith(color: c.text, fontSize: 14),
+                ),
+                if (creator.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    creator,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: DbType.caption.copyWith(color: c.textMuted, fontSize: 11.5),
                   ),
                 ],
-              ),
+                const SizedBox(height: DbSpace.x2),
+                Row(
+                  children: [
+                    if (rating.isNotEmpty) ...[
+                      Icon(LucideIcons.star, size: 13, color: c.warning),
+                      const SizedBox(width: 3),
+                      Text(rating,
+                          style: DbType.caption.copyWith(
+                              color: c.text,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 11.5)),
+                      const Spacer(),
+                    ] else
+                      const Spacer(),
+                    DbPill(
+                      label: isFree ? freeLabel : price,
+                      color: isFree ? c.success : c.warning,
+                      filled: false,
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

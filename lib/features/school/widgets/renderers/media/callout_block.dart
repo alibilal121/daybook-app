@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../../theme/app_theme.dart';
 
 class CalloutBlock extends StatelessWidget {
@@ -18,19 +19,19 @@ class CalloutBlock extends StatelessWidget {
     switch (variant) {
       case 'warning':
         accent = AppColors.amber;
-        icon = Icons.warning_amber_rounded;
+        icon = LucideIcons.alertTriangle;
         break;
       case 'success':
         accent = AppColors.green;
-        icon = Icons.check_circle_outline;
+        icon = LucideIcons.checkCircle;
         break;
       case 'error':
         accent = AppColors.rose;
-        icon = Icons.error_outline;
+        icon = LucideIcons.alertCircle;
         break;
       default:
         accent = AppColors.sky;
-        icon = Icons.info_outline;
+        icon = LucideIcons.info;
     }
 
     return Container(

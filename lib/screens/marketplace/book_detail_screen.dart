@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../core/api/api_client.dart';
 import '../../providers/locale_provider.dart';
-import '../../theme/app_theme.dart';
 import 'marketplace_api.dart';
 
 class BookDetailScreen extends StatefulWidget {
@@ -60,7 +62,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
   Widget build(BuildContext context) {
     final t = context.watch<LocaleProvider>().strings;
     final lang = context.watch<LocaleProvider>().locale.languageCode;
-    final p = AppPalette.of(context);
+    final c = DbColors.of(context);
 
     if (_loading) {
       return Scaffold(
@@ -71,7 +73,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     if (_book == null) {
       return Scaffold(
         appBar: AppBar(title: Text(t.t('marketplace.book'))),
-        body: Center(child: Text(t.t('common.error'))),
+        body: DbEmptyState(icon: LucideIcons.alertCircle, title: t.t('common.error')),
       );
     }
 
@@ -89,41 +91,41 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     final subjectName = MarketplaceApi.localized(b, 'subject_name', lang);
 
     return Scaffold(
-      backgroundColor: p.paper,
+      backgroundColor: c.bg,
       appBar: AppBar(
         title: Text(title, overflow: TextOverflow.ellipsis),
         actions: [
           IconButton(
-            icon: const Icon(Icons.favorite_border),
+            icon: const Icon(LucideIcons.heart),
+            tooltip: 'Add to wishlist',
             onPressed: _toggleWishlist,
           ),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(DbSpace.x4),
         children: [
           Center(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: DbRadius.rXl,
               child: SizedBox(
                 width: 200,
                 height: 260,
                 child: cover.isEmpty
                     ? Container(
-                        color: p.surface,
-                        child: const Center(
-                            child: Icon(Icons.menu_book, size: 64)),
+                        color: c.surfaceAlt,
+                        child: Center(
+                            child: Icon(LucideIcons.bookOpen,
+                                size: 64, color: c.textFaint)),
                       )
                     : Image.network(cover, fit: BoxFit.cover),
               ),
             ),
           ),
-          const SizedBox(height: 20),
-          Text(title,
-              style: const TextStyle(
-                  fontWeight: FontWeight.w900, fontSize: 22)),
+          const SizedBox(height: DbSpace.x5),
+          Text(title, style: DbType.heading.copyWith(color: c.text)),
           if (creator.isNotEmpty) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: DbSpace.x1 + 2),
             GestureDetector(
               onTap: () => Navigator.pushNamed(
                 context,
@@ -131,105 +133,71 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 arguments: {'teacherId': b['creator_id'].toString()},
               ),
               child: Text(creator,
-                  style: TextStyle(
-                      color: AppColors.sky,
-                      fontWeight: FontWeight.w600)),
+                  style: DbType.body.copyWith(
+                      color: c.info, fontWeight: FontWeight.w600)),
             ),
           ],
-          const SizedBox(height: 12),
+          const SizedBox(height: DbSpace.x3),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: DbSpace.x2,
+            runSpacing: DbSpace.x2,
             children: [
-              if (gradeName.isNotEmpty) _chip(gradeName, AppColors.sky),
-              if (subjectName.isNotEmpty) _chip(subjectName, AppColors.green),
+              if (gradeName.isNotEmpty) DbPill(label: gradeName, color: c.info),
+              if (subjectName.isNotEmpty) DbPill(label: subjectName, color: c.success),
               if (rating.isNotEmpty)
-                _chip('★ $rating ($ratingCount)', AppColors.amber),
+                DbPill(label: '★ $rating ($ratingCount)', color: c.warning),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: DbSpace.x5),
           if (desc.isNotEmpty)
             Text(desc,
-                style: TextStyle(height: 1.6, color: p.ink, fontSize: 14.5)),
-          const SizedBox(height: 24),
-          _statsRow(b, p, t),
-          const SizedBox(height: 24),
-          SizedBox(
-            height: 54,
-            child: ElevatedButton(
-              onPressed: () {
-                if (_owned || isFree) {
-                  Navigator.pushNamed(context, '/school/books',
-                      arguments: {'bookId': widget.bookId});
-                } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(t.t('marketplace.checkoutComing'))),
-                  );
-                }
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.green,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              child: Text(
-                _owned
-                    ? t.t('marketplace.read')
-                    : isFree
-                        ? t.t('marketplace.startReading')
-                        : t.t('marketplace.buy') + ' · $price',
-                style: const TextStyle(
-                    fontWeight: FontWeight.w800, fontSize: 16),
-              ),
-            ),
+                style: DbType.body.copyWith(color: c.text, height: 1.6, fontSize: 14.5)),
+          const SizedBox(height: DbSpace.x6),
+          _statsRow(b, c, t),
+          const SizedBox(height: DbSpace.x6),
+          DbButton(
+            label: _owned
+                ? t.t('marketplace.read')
+                : isFree
+                    ? t.t('marketplace.startReading')
+                    : '${t.t('marketplace.buy')} · $price',
+            size: DbButtonSize.lg,
+            expand: true,
+            onPressed: () {
+              if (_owned || isFree) {
+                Navigator.pushNamed(context, '/school/books',
+                    arguments: {'bookId': widget.bookId});
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(t.t('marketplace.checkoutComing'))),
+                );
+              }
+            },
           ),
         ],
       ),
     );
   }
 
-  Widget _chip(String label, Color color) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(label,
-            style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: color)),
-      );
-
-  Widget _statsRow(Map<String, dynamic> b, AppPalette p, dynamic t) {
+  Widget _statsRow(Map<String, dynamic> b, DbColors c, dynamic t) {
     Widget cell(String label, String value) => Expanded(
           child: Column(
             children: [
-              Text(value,
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w900, fontSize: 18)),
-              const SizedBox(height: 4),
-              Text(label,
-                  style: TextStyle(
-                      fontSize: 11, color: p.slate)),
+              Text(value, style: DbType.titleLg.copyWith(color: c.text, fontSize: 18)),
+              const SizedBox(height: DbSpace.x1),
+              Text(label, style: DbType.label.copyWith(color: c.textMuted)),
             ],
           ),
         );
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: p.line),
-      ),
+    return DbCard(
+      padding: const EdgeInsets.symmetric(vertical: DbSpace.x4),
       child: Row(
         children: [
           cell(t.t('marketplace.lessons'),
               (b['total_lessons'] ?? 0).toString()),
-          Container(width: 1, height: 30, color: p.line),
+          Container(width: 1, height: 30, color: c.border),
           cell(t.t('marketplace.units'), (b['total_units'] ?? 0).toString()),
-          Container(width: 1, height: 30, color: p.line),
+          Container(width: 1, height: 30, color: c.border),
           cell(t.t('marketplace.views'), (b['view_count'] ?? 0).toString()),
         ],
       ),

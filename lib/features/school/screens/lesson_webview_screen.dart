@@ -1,7 +1,11 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../../../widgets/db/db.dart';
 import '../../adventure/services/token_bridge.dart';
 
 /// Renders a custom-layout school lesson inside the React app.
@@ -108,68 +112,50 @@ class _LessonWebViewScreenState extends State<LessonWebViewScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     if (_error != null) {
       return Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: c.surface,
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: c.surface,
           elevation: 0,
-          foregroundColor: const Color(0xFF18181B),
+          foregroundColor: c.text,
           leading: IconButton(
-            icon: const Icon(Icons.close),
+            icon: const Icon(LucideIcons.x),
             onPressed: () => Navigator.of(context).pop(),
           ),
         ),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.info_outline,
-                    size: 40, color: Color(0xFF71717A)),
-                const SizedBox(height: 12),
-                Text(
-                  _error!,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Color(0xFF52525B)),
-                ),
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('Close'),
-                ),
-              ],
-            ),
-          ),
+        body: DbEmptyState(
+          icon: LucideIcons.info,
+          title: _error!,
+          actionLabel: 'Close',
+          onAction: () => Navigator.of(context).pop(),
         ),
       );
     }
 
     final controller = _controller;
     if (controller == null) {
-      return const Scaffold(
-        backgroundColor: Colors.white,
-        body: Center(
-          child: CircularProgressIndicator(color: Color(0xFF10B981)),
-        ),
+      return Scaffold(
+        backgroundColor: c.surface,
+        body: const Center(child: const DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm)),
       );
     }
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: c.surface,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: c.surface,
         elevation: 0,
-        foregroundColor: const Color(0xFF18181B),
+        foregroundColor: c.text,
         leading: IconButton(
-          icon: const Icon(Icons.close),
+          icon: const Icon(LucideIcons.x),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: const Text('Lesson'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(LucideIcons.refreshCw),
             tooltip: 'Reload',
             onPressed: () => controller.reload(),
           ),
@@ -179,18 +165,16 @@ class _LessonWebViewScreenState extends State<LessonWebViewScreen> {
         children: [
           WebViewWidget(controller: controller),
           if (!_ready)
-            const ColoredBox(
-              color: Colors.white,
+            ColoredBox(
+              color: c.surface,
               child: Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    CircularProgressIndicator(color: Color(0xFF10B981)),
-                    SizedBox(height: 16),
+                    const DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm),
+                    const SizedBox(height: DbSpace.x4),
                     Text('Loading lesson…',
-                        style: TextStyle(
-                            color: Color(0xFF52525B),
-                            fontWeight: FontWeight.w500)),
+                        style: DbType.body.copyWith(color: c.textMuted)),
                   ],
                 ),
               ),

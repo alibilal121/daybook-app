@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../models/widget.dart';
 
 class WidgetCard extends StatelessWidget {
@@ -39,11 +40,11 @@ class WidgetCard extends StatelessWidget {
                   Text('${widget.installedCount} installs',
                       style: const TextStyle(fontSize: 12)),
                   if (isInstalled)
-                    const Icon(Icons.check_circle,
+                    const Icon(LucideIcons.checkCircle,
                         color: Colors.green, size: 16)
                   else
                     IconButton(
-                      icon: const Icon(Icons.download, size: 16),
+                      icon: const Icon(LucideIcons.download, size: 16),
                       onPressed: onInstall,
                       color: const Color(0xFF2B6E63),
                     ),

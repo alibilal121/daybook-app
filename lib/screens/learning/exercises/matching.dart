@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/audio/sound_service.dart';
 import '../../../models/exercise.dart';
 import '../../../theme/app_theme.dart';
@@ -212,7 +213,7 @@ class _MatchTile extends StatelessWidget {
                 ),
               ),
               if (matched)
-                const Icon(Icons.check_circle_rounded,
+                const Icon(LucideIcons.checkCircle,
                     color: AppColors.green, size: 18),
             ],
           ),

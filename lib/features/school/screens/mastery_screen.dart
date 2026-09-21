@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/locale_provider.dart';
+import '../../../widgets/db/db.dart';
 import '../providers/school_provider.dart';
 import '../models/school_models.dart';
 
@@ -30,59 +34,74 @@ class _MasteryScreenState extends State<MasteryScreen> {
     }
   }
 
-  Color _stateColor(String s) {
+  Color _stateColor(DbColors c, String s) {
     switch (s) {
-      case 'mastered': return const Color(0xFFD1FAE5);
-      case 'practiced': return const Color(0xFFDBEAFE);
-      case 'learning': return const Color(0xFFFEF3C7);
-      case 'needs_review': return const Color(0xFFFEE2E2);
-      default: return const Color(0xFFF3F4F6);
+      case 'mastered': return c.success;
+      case 'practiced': return c.info;
+      case 'learning': return c.warning;
+      case 'needs_review': return c.danger;
+      default: return c.textMuted;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('📊 My mastery')),
-      body: _loading
-        ? const Center(child: CircularProgressIndicator())
-        : _rows == null || _rows!.isEmpty
-          ? const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('Complete a lesson to start tracking mastery.', style: TextStyle(color: Colors.grey))))
-          : ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: _rows!.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
-              itemBuilder: (_, i) {
-                final m = _rows![i];
-                return Card(
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: Colors.grey.shade300)),
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(m.title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                              decoration: BoxDecoration(color: _stateColor(m.state), borderRadius: BorderRadius.circular(8)),
-                              child: Text(m.state.replaceAll('_', ' '),
-                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                            ),
-                            const Spacer(),
-                            Text('${(m.score * 100).round()}% · ${m.evidence} attempts',
-                              style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                          ],
-                        ),
-                      ],
+    final c = DbColors.of(context);
+
+    Widget body;
+    if (_loading) {
+      body = const Padding(
+        key: ValueKey('loading'),
+        padding: EdgeInsets.all(DbSpace.x4),
+        child: DbListSkeleton(rows: 6, showAvatar: false),
+      );
+    } else if (_rows == null || _rows!.isEmpty) {
+      body = const DbEmptyState(
+        key: ValueKey('empty'),
+        icon: LucideIcons.barChart,
+        title: 'No mastery data yet',
+        body: 'Complete a lesson to start tracking mastery.',
+      );
+    } else {
+      body = ListView.separated(
+        key: const ValueKey('loaded'),
+        padding: const EdgeInsets.all(DbSpace.x4),
+        itemCount: _rows!.length,
+        separatorBuilder: (_, __) => const SizedBox(height: DbSpace.x2),
+        itemBuilder: (_, i) {
+          final m = _rows![i];
+          final stateColor = _stateColor(c, m.state);
+          return DbCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(m.title, style: DbType.title.copyWith(color: c.text)),
+                const SizedBox(height: DbSpace.x2),
+                Row(
+                  children: [
+                    DbPill(label: m.state.replaceAll('_', ' '), color: stateColor),
+                    const Spacer(),
+                    Text(
+                      '${(m.score * 100).round()}% · ${m.evidence} attempts',
+                      style: DbType.caption.copyWith(color: c.textMuted),
                     ),
-                  ),
-                );
-              },
+                  ],
+                ),
+              ],
             ),
+          );
+        },
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('My mastery')),
+      body: AnimatedSwitcher(
+        duration: DbMotion.base,
+        switchInCurve: DbMotion.easeOut,
+        switchOutCurve: DbMotion.easeIn,
+        child: body,
+      ),
     );
   }
 }

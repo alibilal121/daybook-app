@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/extra_api.dart';
@@ -45,7 +46,7 @@ class _LegendaryButtonState extends State<LegendaryButton> {
   @override
   Widget build(BuildContext context) {
     return OutlinedButton.icon(
-      icon: const Icon(Icons.auto_awesome, size: 18),
+      icon: const Icon(LucideIcons.sparkles, size: 18),
       label: Text(_busy ? 'Loading...' : 'Legendary mode'),
       style: OutlinedButton.styleFrom(
         foregroundColor: Colors.purple.shade700,

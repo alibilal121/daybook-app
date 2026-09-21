@@ -95,6 +95,9 @@ class DbColors {
   final Color primarySubtle;
   final Color accent;
   final Color accentFg;
+  /// Reserved for the "you are here" ribbon indicator. Never buttons
+  /// or links. Matches the amber tab in the logo.
+  final Color ribbon;
   final Color success;
   final Color warning;
   final Color danger;
@@ -114,6 +117,7 @@ class DbColors {
     required this.primarySubtle,
     required this.accent,
     required this.accentFg,
+    required this.ribbon,
     required this.success,
     required this.warning,
     required this.danger,
@@ -132,7 +136,8 @@ class DbColors {
     primary:       Color(0xFF2B6E63),
     primaryFg:     Color(0xFFFFFFFF),
     primarySubtle: Color(0xFFDCEBE5),
-    accent:        Color(0xFFC68014),
+    accent:        Color(0xFFF97316),   // streak / XP — was amber
+    ribbon:        Color(0xFFE8A33D),   // "you are here" indicator
     accentFg:      Color(0xFFFFFFFF),
     success:       Color(0xFF16A34A),
     warning:       Color(0xFFF59E0B),
@@ -152,7 +157,8 @@ class DbColors {
     primary:       Color(0xFF52C2A8),
     primaryFg:     Color(0xFF0F1A1C),
     primarySubtle: Color(0xFF1A302B),
-    accent:        Color(0xFFF0B760),
+    accent:        Color(0xFFFB923C),   // streak / XP — dark variant
+    ribbon:        Color(0xFFE8A33D),   // same amber in both themes
     accentFg:      Color(0xFF0C1311),
     success:       Color(0xFF4ADE80),
     warning:       Color(0xFFFBBF24),

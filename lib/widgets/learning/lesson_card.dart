@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../models/lesson.dart';
 import '../../theme/daybook_theme.dart';
 
@@ -125,9 +126,9 @@ class LessonCard extends StatelessWidget {
                   ),
                 ),
                 if (completed)
-                  Icon(Icons.check_circle_rounded, color: p.pine, size: 22)
+                  Icon(LucideIcons.checkCircle, color: p.pine, size: 22)
                 else if (!locked)
-                  Icon(Icons.chevron_right_rounded, color: p.slate, size: 22),
+                  Icon(LucideIcons.chevronRight, color: p.slate, size: 22),
               ],
             ),
           ),

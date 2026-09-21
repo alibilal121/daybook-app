@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../widgets/db/db.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/chat_provider.dart';
@@ -51,7 +53,7 @@ class _NewChatScreenState extends State<NewChatScreen> {
       Navigator.pushReplacementNamed(
         context,
         '/chat/thread',
-        arguments: {'conversationId': conv.id},
+        arguments: {'chatId': conv.id},
       );
     }
   }
@@ -63,7 +65,7 @@ class _NewChatScreenState extends State<NewChatScreen> {
         title: const Text('New chat'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.group_add_outlined),
+            icon: const Icon(LucideIcons.userPlus),
             onPressed: () => Navigator.pushNamed(context, '/chat/group'),
           ),
         ],
@@ -78,7 +80,7 @@ class _NewChatScreenState extends State<NewChatScreen> {
               autofocus: true,
               decoration: InputDecoration(
                 hintText: 'Search by name or email',
-                prefixIcon: const Icon(Icons.search),
+                prefixIcon: const Icon(LucideIcons.search),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),

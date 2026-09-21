@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../core/audio/sound_service.dart';
 import '../../providers/prefs_provider.dart';
@@ -247,7 +248,7 @@ class _GoalCard extends StatelessWidget {
                 border: Border.all(color: border, width: 2),
               ),
               child: selected
-                  ? const Icon(Icons.check_rounded,
+                  ? const Icon(LucideIcons.check,
                       color: Colors.white, size: 16)
                   : null,
             ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../models/task.dart';
 
 class TaskCard extends StatelessWidget {
@@ -30,7 +31,7 @@ class TaskCard extends StatelessWidget {
         ),
         subtitle: Text('Priority: ${task.priority}'),
         trailing: IconButton(
-          icon: const Icon(Icons.delete_outline),
+          icon: const Icon(LucideIcons.trash2),
           onPressed: onDelete,
         ),
       ),

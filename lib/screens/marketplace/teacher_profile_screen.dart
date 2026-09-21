@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../core/api/api_client.dart';
 import '../../providers/locale_provider.dart';
-import '../../theme/app_theme.dart';
 import 'marketplace_api.dart';
 import 'widgets/book_card.dart';
 
@@ -46,7 +48,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
   Widget build(BuildContext context) {
     final t = context.watch<LocaleProvider>().strings;
     final lang = context.watch<LocaleProvider>().locale.languageCode;
-    final p = AppPalette.of(context);
+    final c = DbColors.of(context);
 
     if (_loading) {
       return Scaffold(
@@ -57,7 +59,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
     if (_teacher == null) {
       return Scaffold(
         appBar: AppBar(title: Text(t.t('marketplace.teacher'))),
-        body: Center(child: Text(t.t('common.error'))),
+        body: DbEmptyState(icon: LucideIcons.alertCircle, title: t.t('common.error')),
       );
     }
 
@@ -67,33 +69,32 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
         (_teacher!['avatar_url'] ?? _teacher!['avatar']) as String?);
 
     return Scaffold(
-      backgroundColor: p.paper,
+      backgroundColor: c.bg,
       appBar: AppBar(title: Text(name)),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(DbSpace.x4),
         children: [
           Center(
             child: CircleAvatar(
               radius: 44,
+              backgroundColor: c.primarySubtle,
               backgroundImage: avatar.isEmpty ? null : NetworkImage(avatar),
               child: avatar.isEmpty
                   ? Text(name.isNotEmpty ? name[0] : '?',
-                      style: const TextStyle(fontSize: 32))
+                      style: DbType.display.copyWith(color: c.primary, fontSize: 32))
                   : null,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: DbSpace.x3),
           Center(
-            child: Text(name,
-                style: const TextStyle(
-                    fontWeight: FontWeight.w900, fontSize: 20)),
+            child: Text(name, style: DbType.heading.copyWith(color: c.text, fontSize: 20)),
           ),
           if (bio.isNotEmpty) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: DbSpace.x2),
             Text(bio, textAlign: TextAlign.center,
-                style: TextStyle(color: p.slate)),
+                style: DbType.body.copyWith(color: c.textMuted)),
           ],
-          const SizedBox(height: 24),
+          const SizedBox(height: DbSpace.x6),
           if (_books.isNotEmpty)
             GridView.builder(
               shrinkWrap: true,
@@ -101,8 +102,8 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
               gridDelegate:
                   const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
-                mainAxisSpacing: 14,
-                crossAxisSpacing: 14,
+                mainAxisSpacing: DbSpace.x3 + 2,
+                crossAxisSpacing: DbSpace.x3 + 2,
                 childAspectRatio: 0.62,
               ),
               itemCount: _books.length,

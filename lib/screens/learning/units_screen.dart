@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
+import '../../models/unit.dart';
 import '../../providers/learning_provider.dart';
-import '../../theme/app_theme.dart';
-import '../../widgets/common/duo_button.dart';
-import '../../widgets/common/loading_view.dart';
-import '../../widgets/common/error_view.dart';
-import '../../widgets/learning/unit_card.dart';
+import '../../widgets/db/db.dart';
 
 class UnitsScreen extends StatefulWidget {
   final String courseId;
@@ -37,14 +37,33 @@ class _UnitsScreenState extends State<UnitsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
+    final c = DbColors.of(context);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: c.bg,
+      appBar: AppBar(
+        title: Text(widget.courseName ?? 'Units'),
+        actions: [
+          if (widget.courseName != null)
+            IconButton(
+              onPressed: () => Navigator.pushNamed(
+                context,
+                '/progress',
+                arguments: {
+                  'courseId': widget.courseId,
+                  'courseName': widget.courseName ?? 'Course',
+                },
+              ),
+              icon: const Icon(LucideIcons.lineChart, size: 20),
+              tooltip: 'Progress',
+            ),
+        ],
+      ),
       body: SafeArea(
         child: Consumer<LearningProvider>(
           builder: (context, lp, _) {
             final units = lp.unitsFor(widget.courseId);
+            final loading = lp.loadingProgress && units.isEmpty;
 
             return LayoutBuilder(
               builder: (context, constraints) {
@@ -52,8 +71,8 @@ class _UnitsScreenState extends State<UnitsScreen> {
 
                 return SingleChildScrollView(
                   padding: EdgeInsets.symmetric(
-                    horizontal: wide ? 40 : 24,
-                    vertical: wide ? 32 : 24,
+                    horizontal: wide ? DbSpace.x10 : DbSpace.x5,
+                    vertical: wide ? DbSpace.x8 : DbSpace.x5,
                   ),
                   child: Align(
                     alignment: Alignment.topCenter,
@@ -62,114 +81,79 @@ class _UnitsScreenState extends State<UnitsScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // ── Top bar with BACK button ──
-                          Row(
-                            children: [
-                              // Back button — visible always
-                              _BackButton(
-                                onTap: () => Navigator.of(context).maybePop(),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                'COURSE',
-                                style: AppText.dateLine(p.slate),
-                              ),
-                              const Spacer(),
-                              // Progress shortcut
-                              if (widget.courseName != null)
-                                IconButton(
-                                  onPressed: () => Navigator.pushNamed(
-                                    context,
-                                    '/progress',
-                                    arguments: {
-                                      'courseId': widget.courseId,
-                                      'courseName':
-                                          widget.courseName ?? 'Course',
-                                    },
-                                  ),
-                                  icon: Icon(Icons.insights_rounded,
-                                      color: p.slate),
-                                  splashRadius: 22,
-                                  tooltip: 'Progress',
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-
-                          // Masthead
-                          Text(daybookDateLine(),
-                              style: AppText.dateLine(p.slate)),
-                          const SizedBox(height: 10),
-                          Text(
-                            widget.courseName ?? 'Units',
-                            style: AppText.sectionTitle(p.ink),
-                          ),
-                          const SizedBox(height: 6),
                           Text(
                             units.isEmpty
                                 ? 'Loading…'
                                 : '${units.length} units · ${units.fold<int>(0, (s, u) => s + u.vocabCount)} words',
-                            style: AppText.body(p.slate),
+                            style: DbType.body.copyWith(color: c.textMuted),
+                          ),
+                          const SizedBox(height: DbSpace.x6),
+
+                          AnimatedSwitcher(
+                            duration: DbMotion.base,
+                            switchInCurve: DbMotion.easeOut,
+                            switchOutCurve: DbMotion.easeIn,
+                            child: loading
+                                ? Column(
+                                    key: const ValueKey('loading'),
+                                    children: const [
+                                      DbCourseCardSkeleton(),
+                                      SizedBox(height: DbSpace.x3),
+                                      DbCourseCardSkeleton(),
+                                      SizedBox(height: DbSpace.x3),
+                                      DbCourseCardSkeleton(),
+                                    ],
+                                  )
+                                : units.isEmpty
+                                    ? DbEmptyState(
+                                        key: const ValueKey('empty'),
+                                        icon: LucideIcons.bookOpen,
+                                        title: 'No units yet',
+                                        body: 'This course has no units yet.',
+                                        actionLabel: 'Retry',
+                                        onAction: () => lp.loadUnits(
+                                            widget.courseId, force: true),
+                                      )
+                                    : Column(
+                                        key: const ValueKey('loaded'),
+                                        children: [
+                                          for (final u in units)
+                                            Padding(
+                                              padding: const EdgeInsets.only(
+                                                  bottom: DbSpace.x3),
+                                              child: _UnitRow(
+                                                unit: u,
+                                                completed:
+                                                    lp.isUnitCompleted(u.id),
+                                                onTap: () => Navigator.pushNamed(
+                                                  context,
+                                                  '/lessons',
+                                                  arguments: {
+                                                    'unitId': u.id,
+                                                    'unitTitle': u.title,
+                                                  },
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
                           ),
 
-                          const SizedBox(height: 28),
+                          const SizedBox(height: DbSpace.x8),
 
-                          // Units list
-                          if (lp.loadingProgress && units.isEmpty)
-                            const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 60),
-                              child: LoadingView(message: 'Loading units…'),
-                            )
-                          else if (units.isEmpty)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 40),
-                              child: ErrorView(
-                                message: 'No units yet.',
-                                onRetry: () async {
-                                  await lp.loadUnits(widget.courseId,
-                                      force: true);
-                                },
-                              ),
-                            )
-                          else
-                            ...units.asMap().entries.map((entry) {
-                              final i = entry.key;
-                              final u = entry.value;
-                              final isCompleted = lp.isUnitCompleted(u.id);
-
-                              return Padding(
-                                padding: const EdgeInsets.only(bottom: 12),
-                                child: UnitCard(
-                                  unit: u,
-                                  completed: isCompleted,
-                                  onTap: () => Navigator.pushNamed(
-                                    context,
-                                    '/lessons',
-                                    arguments: {
-                                      'unitId': u.id,
-                                      'unitTitle': u.title,
-                                    },
-                                  ),
-                                ),
-                              );
-                            }),
-
-                          const SizedBox(height: 32),
-
-                          // Continue button at the bottom (optional)
                           if (units.isNotEmpty)
-                            DuoButton(
+                            DbButton(
                               label: 'Back to learn',
+                              variant: DbButtonVariant.secondary,
+                              size: DbButtonSize.lg,
+                              expand: true,
                               onPressed: () => Navigator.pushReplacementNamed(
                                 context,
                                 '/learn',
                               ),
-                              variant: DuoButtonVariant.secondary,
-                              size: DuoButtonSize.lg,
-                              fullWidth: true,
                             ),
 
-                          const SizedBox(height: 24),
+                          const SizedBox(height: DbSpace.x6),
                         ],
                       ),
                     ),
@@ -184,36 +168,73 @@ class _UnitsScreenState extends State<UnitsScreen> {
   }
 }
 
-// ── Back button with Duolingo-style 3D look ────────
-class _BackButton extends StatelessWidget {
+class _UnitRow extends StatelessWidget {
+  const _UnitRow({
+    required this.unit,
+    required this.onTap,
+    this.completed = false,
+    this.locked = false,
+  });
+
+  final Unit unit;
+  final bool completed;
+  final bool locked;
   final VoidCallback onTap;
-  const _BackButton({required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border(
-              top: BorderSide(color: AppColors.neutral200, width: 2),
-              left: BorderSide(color: AppColors.neutral200, width: 2),
-              right: BorderSide(color: AppColors.neutral200, width: 2),
-              bottom: BorderSide(color: AppColors.neutral200, width: 4),
+    final c = DbColors.of(context);
+    final accent = completed ? c.success : (locked ? c.textFaint : c.primary);
+    final icon = completed
+        ? LucideIcons.checkCircle
+        : (locked ? LucideIcons.lock : LucideIcons.bookOpen);
+
+    return Opacity(
+      opacity: locked ? 0.55 : 1.0,
+      child: DbCard(
+        onTap: locked ? null : onTap,
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.12),
+                borderRadius: DbRadius.rLg,
+              ),
+              alignment: Alignment.center,
+              child: Icon(icon, color: accent, size: 22),
             ),
-          ),
-          child: const Icon(
-            Icons.arrow_back_rounded,
-            color: AppColors.neutral700,
-            size: 22,
-          ),
+            const SizedBox(width: DbSpace.x4),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('UNIT ${unit.orderNumber}',
+                      style: DbType.label.copyWith(color: c.textFaint)),
+                  const SizedBox(height: 3),
+                  Text(unit.title, style: DbType.titleLg.copyWith(color: c.text)),
+                  if (unit.description.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      unit.description,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: DbType.caption.copyWith(color: c.textMuted),
+                    ),
+                  ],
+                  const SizedBox(height: 4),
+                  Text(
+                    '${unit.vocabCount} words',
+                    style: DbType.label.copyWith(color: c.textMuted, fontSize: 10.5),
+                  ),
+                ],
+              ),
+            ),
+            if (!locked)
+              Icon(LucideIcons.chevronRight, color: c.textFaint, size: 22),
+          ],
         ),
       ),
     );

@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
+import '../../widgets/db/db.dart';
 
 /// Social landing page — mirrors the React SocialHome.jsx structure.
 /// Groups together: friends, requests, feed, compare, add friend.
@@ -18,16 +22,6 @@ class _SocialHomeScreenState extends State<SocialHomeScreen> {
   List<Map<String, dynamic>> _friends = [];
   List<Map<String, dynamic>> _requests = [];
   List<Map<String, dynamic>> _feed = [];
-
-  // ── Palette (mirrors dashboard tokens) ──
-  static const paper = Color(0xFFFAFAFA);
-  static const surface = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF18181B);
-  static const slate = Color(0xFF71717A);
-  static const line = Color(0xFFE4E4E7);
-  static const primary = Color(0xFF059669);
-  static const primaryBg = Color(0xFFECFDF5);
-  static const primaryInk = Color(0xFF064E3B);
 
   @override
   void initState() {
@@ -86,73 +80,59 @@ class _SocialHomeScreenState extends State<SocialHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     return Scaffold(
-      backgroundColor: paper,
+      backgroundColor: c.bg,
       appBar: AppBar(
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        backgroundColor: surface,
-        surfaceTintColor: Colors.transparent,
-        foregroundColor: ink,
-        titleSpacing: 20,
-        title: const Text(
-          'Friends',
-          style: TextStyle(
-            fontSize: 19,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.4,
-            color: ink,
-          ),
-        ),
+        title: const Text('Friends'),
         actions: [
           IconButton(
             tooltip: 'Find friends',
-            icon: const Icon(Icons.person_add_alt),
+            icon: const Icon(LucideIcons.userPlus),
             onPressed: () => Navigator.pushNamed(context, '/social/add'),
           ),
-          const SizedBox(width: 8),
         ],
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: _HairLine(),
-        ),
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _load,
-              color: primary,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-                children: [
-                  _StatsRow(
-                    friendsCount: _friendsCount,
-                    requestsCount: _requestsCount,
-                  ),
-                  const SizedBox(height: 16),
-                  const _QuickActions(),
-                  if (_requests.isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    _RequestsPreview(requests: _requests),
+      body: AnimatedSwitcher(
+        duration: DbMotion.base,
+        switchInCurve: DbMotion.easeOut,
+        switchOutCurve: DbMotion.easeIn,
+        child: _loading
+            ? const Padding(
+                key: ValueKey('loading'),
+                padding: EdgeInsets.all(DbSpace.x4),
+                child: Column(
+                  children: [
+                    DbStatGridSkeleton(count: 2, height: 76),
+                    SizedBox(height: DbSpace.x4),
+                    DbListSkeleton(rows: 4, showAvatar: true),
                   ],
-                  const SizedBox(height: 16),
-                  _FriendsPreview(friends: _friends),
-                  const SizedBox(height: 16),
-                  _FeedPreview(feed: _feed),
-                ],
+                ),
+              )
+            : RefreshIndicator(
+                key: const ValueKey('loaded'),
+                onRefresh: _load,
+                color: c.primary,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                  children: [
+                    _StatsRow(friendsCount: _friendsCount, requestsCount: _requestsCount),
+                    const SizedBox(height: DbSpace.x4),
+                    const _QuickActions(),
+                    if (_requests.isNotEmpty) ...[
+                      const SizedBox(height: DbSpace.x4),
+                      _RequestsPreview(requests: _requests),
+                    ],
+                    const SizedBox(height: DbSpace.x4),
+                    _FriendsPreview(friends: _friends),
+                    const SizedBox(height: DbSpace.x4),
+                    _FeedPreview(feed: _feed),
+                  ],
+                ),
               ),
-            ),
+      ),
     );
   }
-}
-
-// ══════════════════════════════════════════════════════════════════════════
-
-class _HairLine extends StatelessWidget {
-  const _HairLine();
-  @override
-  Widget build(BuildContext context) =>
-      Container(height: 1, color: _SocialHomeScreenState.line);
 }
 
 // ══════════════════════════════════════════════════════════════════════════
@@ -160,10 +140,7 @@ class _HairLine extends StatelessWidget {
 // ══════════════════════════════════════════════════════════════════════════
 
 class _StatsRow extends StatelessWidget {
-  const _StatsRow({
-    required this.friendsCount,
-    required this.requestsCount,
-  });
+  const _StatsRow({required this.friendsCount, required this.requestsCount});
   final int friendsCount;
   final int requestsCount;
 
@@ -172,16 +149,12 @@ class _StatsRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: _StatCard(
-            icon: Icons.people_alt,
-            label: 'FRIENDS',
-            value: '$friendsCount',
-          ),
+          child: _StatCard(icon: LucideIcons.users, label: 'FRIENDS', value: '$friendsCount'),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: DbSpace.x3),
         Expanded(
           child: _StatCard(
-            icon: Icons.inbox,
+            icon: LucideIcons.inbox,
             label: 'REQUESTS',
             value: '$requestsCount',
             highlight: requestsCount > 0,
@@ -211,59 +184,29 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const ink = _SocialHomeScreenState.ink;
-    const slate = _SocialHomeScreenState.slate;
-    const line = _SocialHomeScreenState.line;
-    const surface = _SocialHomeScreenState.surface;
-    const primary = _SocialHomeScreenState.primary;
-
-    final card = Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: line),
-      ),
+    final c = DbColors.of(context);
+    return DbCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(DbSpace.x4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(icon, size: 16, color: highlight ? primary : slate),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 10.5,
-                  letterSpacing: 1.0,
-                  fontWeight: FontWeight.w600,
-                  color: slate,
-                ),
-              ),
+              Icon(icon, size: 16, color: highlight ? c.primary : c.textMuted),
+              const SizedBox(width: DbSpace.x2),
+              Text(label, style: DbType.label.copyWith(color: c.textMuted)),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: DbSpace.x2),
           Text(
             value,
-            style: TextStyle(
+            style: DbType.display.copyWith(
               fontSize: 22,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.6,
-              color: highlight ? primary : ink,
+              color: highlight ? c.primary : c.text,
             ),
           ),
         ],
-      ),
-    );
-
-    if (onTap == null) return card;
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: card,
       ),
     );
   }
@@ -278,55 +221,27 @@ class _QuickActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const slate = _SocialHomeScreenState.slate;
+    final c = DbColors.of(context);
     final items = <_QuickActionItem>[
-      const _QuickActionItem(
-        icon: Icons.person_add_alt,
-        label: 'Add friend',
-        sub: 'Find new people',
-        route: '/social/add',
-      ),
-      const _QuickActionItem(
-        icon: Icons.inbox,
-        label: 'Requests',
-        sub: 'Pending invites',
-        route: '/social/requests',
-      ),
-      const _QuickActionItem(
-        icon: Icons.dynamic_feed,
-        label: 'Activity',
-        sub: 'Friend updates',
-        route: '/social/feed',
-      ),
-      const _QuickActionItem(
-        icon: Icons.compare_arrows,
-        label: 'Compare',
-        sub: 'See your rank',
-        route: '/social/friends',
-      ),
+      const _QuickActionItem(icon: LucideIcons.userPlus, label: 'Add friend', sub: 'Find new people', route: '/social/add'),
+      const _QuickActionItem(icon: LucideIcons.inbox, label: 'Requests', sub: 'Pending invites', route: '/social/requests'),
+      const _QuickActionItem(icon: LucideIcons.newspaper, label: 'Activity', sub: 'Friend updates', route: '/social/feed'),
+      const _QuickActionItem(icon: LucideIcons.arrowLeftRight, label: 'Compare', sub: 'See your rank', route: '/social/friends'),
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'JUMP TO',
-          style: TextStyle(
-            fontSize: 10.5,
-            letterSpacing: 1.4,
-            fontWeight: FontWeight.w600,
-            color: slate,
-          ),
-        ),
-        const SizedBox(height: 12),
+        Text('JUMP TO', style: DbType.label.copyWith(color: c.textMuted)),
+        const SizedBox(height: DbSpace.x3),
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: items.length,
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
+            mainAxisSpacing: DbSpace.x3,
+            crossAxisSpacing: DbSpace.x3,
             childAspectRatio: 2.5,
           ),
           itemBuilder: (context, i) => _QuickActionTile(item: items[i]),
@@ -355,69 +270,32 @@ class _QuickActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const surface = _SocialHomeScreenState.surface;
-    const line = _SocialHomeScreenState.line;
-    const ink = _SocialHomeScreenState.ink;
-    const slate = _SocialHomeScreenState.slate;
-    const primary = _SocialHomeScreenState.primary;
-    const primaryBg = _SocialHomeScreenState.primaryBg;
-
-    return Material(
-      color: surface,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () => Navigator.pushNamed(context, item.route),
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: line),
+    final c = DbColors.of(context);
+    return DbCard(
+      onTap: () => Navigator.pushNamed(context, item.route),
+      padding: const EdgeInsets.all(DbSpace.x3),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(color: c.primarySubtle, borderRadius: DbRadius.rMd),
+            alignment: Alignment.center,
+            child: Icon(item.icon, size: 18, color: c.primary),
           ),
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: primaryBg,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                alignment: Alignment.center,
-                child: Icon(item.icon, size: 18, color: primary),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      item.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: ink,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      item.sub,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: slate,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          const SizedBox(width: DbSpace.x2 + 2),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(item.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: DbType.title.copyWith(color: c.text, fontSize: 13)),
+                const SizedBox(height: 2),
+                Text(item.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: DbType.caption.copyWith(color: c.textMuted, fontSize: 11)),
+              ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -435,7 +313,7 @@ class _RequestsPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     return _Card(
       title: 'Friend requests',
-      icon: Icons.inbox,
+      icon: LucideIcons.inbox,
       badge: requests.length,
       actionLabel: 'See all',
       onAction: () => Navigator.pushNamed(context, '/social/requests'),
@@ -457,60 +335,24 @@ class _RequestRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const ink = _SocialHomeScreenState.ink;
-    const slate = _SocialHomeScreenState.slate;
-    const primary = _SocialHomeScreenState.primary;
-    const primaryBg = _SocialHomeScreenState.primaryBg;
-    const primaryInk = _SocialHomeScreenState.primaryInk;
-
+    final c = DbColors.of(context);
     final name = (item['username'] ?? item['name'] ?? 'User').toString();
     final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: DbSpace.x5, vertical: DbSpace.x2 + 2),
       child: Row(
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: const BoxDecoration(
-              color: primaryBg,
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              initial,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: primaryInk,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
+          CircleAvatar(radius: 18, backgroundColor: c.primarySubtle, child: Text(initial, style: DbType.title.copyWith(color: c.primary, fontSize: 13))),
+          const SizedBox(width: DbSpace.x3),
           Expanded(
-            child: Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-                color: ink,
-              ),
-            ),
+            child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: DbType.title.copyWith(color: c.text, fontSize: 13.5)),
           ),
-          TextButton(
+          DbButton(
+            label: 'Review',
+            variant: DbButtonVariant.ghost,
+            size: DbButtonSize.sm,
             onPressed: () => Navigator.pushNamed(context, '/social/requests'),
-            style: TextButton.styleFrom(
-              foregroundColor: primary,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              minimumSize: const Size(0, 30),
-            ),
-            child: const Text(
-              'Review',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-            ),
           ),
         ],
       ),
@@ -530,12 +372,12 @@ class _FriendsPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     return _Card(
       title: 'Your friends',
-      icon: Icons.people_alt,
+      icon: LucideIcons.users,
       actionLabel: 'See all',
       onAction: () => Navigator.pushNamed(context, '/social/friends'),
       child: friends.isEmpty
           ? _EmptyBlock(
-              emoji: '👥',
+              icon: LucideIcons.users,
               title: 'No friends yet',
               subtitle: 'Add a few people to get started',
               buttonLabel: 'Find friends',
@@ -559,12 +401,7 @@ class _FriendRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const ink = _SocialHomeScreenState.ink;
-    const slate = _SocialHomeScreenState.slate;
-    const primary = _SocialHomeScreenState.primary;
-    const primaryBg = _SocialHomeScreenState.primaryBg;
-    const primaryInk = _SocialHomeScreenState.primaryInk;
-
+    final c = DbColors.of(context);
     final id = item['id'] ?? item['userId'] ?? item['user_id'];
     final name = (item['username'] ?? item['name'] ?? 'User').toString();
     final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
@@ -575,73 +412,30 @@ class _FriendRow extends StatelessWidget {
       child: InkWell(
         onTap: () => Navigator.pushNamed(context, '/social/friends'),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: DbSpace.x5, vertical: DbSpace.x2 + 2),
           child: Row(
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: const BoxDecoration(
-                  color: primaryBg,
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  initial,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: primaryInk,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
+              CircleAvatar(radius: 18, backgroundColor: c.primarySubtle, child: Text(initial, style: DbType.title.copyWith(color: c.primary, fontSize: 13))),
+              const SizedBox(width: DbSpace.x3),
               Expanded(
-                child: Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: ink,
-                  ),
-                ),
+                child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: DbType.title.copyWith(color: c.text, fontSize: 13.5)),
               ),
               if (streak != null && streak > 0)
                 Padding(
-                  padding: const EdgeInsets.only(right: 6),
+                  padding: const EdgeInsets.only(right: DbSpace.x2),
                   child: Row(
                     children: [
-                      const Icon(
-                        Icons.local_fire_department,
-                        size: 14,
-                        color: Colors.orange,
-                      ),
+                      Icon(LucideIcons.flame, size: 14, color: c.accent),
                       const SizedBox(width: 2),
-                      Text(
-                        '$streak',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: slate,
-                        ),
-                      ),
+                      Text('$streak', style: DbType.caption.copyWith(color: c.textMuted, fontWeight: FontWeight.w600)),
                     ],
                   ),
                 ),
               if (id != null)
                 IconButton(
                   tooltip: 'Compare',
-                  icon: const Icon(Icons.compare_arrows,
-                      size: 18, color: primary),
-                  onPressed: () {
-                    Navigator.pushNamed(
-                      context,
-                      '/social/compare',
-                      arguments: {'userId': id},
-                    );
-                  },
+                  icon: Icon(LucideIcons.arrowLeftRight, size: 18, color: c.primary),
+                  onPressed: () => Navigator.pushNamed(context, '/social/compare', arguments: {'userId': id}),
                 ),
             ],
           ),
@@ -663,14 +457,14 @@ class _FeedPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     return _Card(
       title: 'Recent activity',
-      icon: Icons.auto_awesome,
+      icon: LucideIcons.sparkles,
       actionLabel: 'See all',
       onAction: () => Navigator.pushNamed(context, '/social/feed'),
       child: feed.isEmpty
           ? const _EmptyBlock(
-              emoji: '📭',
+              icon: LucideIcons.messageSquare,
               title: 'No activity yet',
-              subtitle: 'Your friends haven\'t posted anything',
+              subtitle: "Your friends haven't posted anything",
             )
           : Column(
               children: [
@@ -690,30 +484,25 @@ class _FeedRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const ink = _SocialHomeScreenState.ink;
-    const slate = _SocialHomeScreenState.slate;
-
+    final c = DbColors.of(context);
     final icon = (item['icon'] ?? '✨').toString();
     final username = (item['username'] ?? '').toString();
     final title = (item['title'] ?? '').toString();
     final subtitle = item['subtitle']?.toString();
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: DbSpace.x5, vertical: DbSpace.x2 + 2),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
             width: 32,
             height: 32,
-            decoration: BoxDecoration(
-              color: const Color(0xFFF4F4F5),
-              borderRadius: BorderRadius.circular(8),
-            ),
+            decoration: BoxDecoration(color: c.surfaceAlt, borderRadius: DbRadius.rMd),
             alignment: Alignment.center,
             child: Text(icon, style: const TextStyle(fontSize: 16)),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: DbSpace.x3),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -722,12 +511,9 @@ class _FeedRow extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   text: TextSpan(
-                    style: const TextStyle(fontSize: 13, color: ink),
+                    style: DbType.body.copyWith(color: c.text, fontSize: 13),
                     children: [
-                      TextSpan(
-                        text: username,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
+                      TextSpan(text: username, style: const TextStyle(fontWeight: FontWeight.w700)),
                       const TextSpan(text: ' '),
                       TextSpan(text: title),
                     ],
@@ -735,12 +521,7 @@ class _FeedRow extends StatelessWidget {
                 ),
                 if (subtitle != null && subtitle.isNotEmpty) ...[
                   const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11.5, color: slate),
-                  ),
+                  Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: DbType.caption.copyWith(color: c.textMuted)),
                 ],
               ],
             ),
@@ -773,79 +554,38 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const surface = _SocialHomeScreenState.surface;
-    const line = _SocialHomeScreenState.line;
-    const ink = _SocialHomeScreenState.ink;
-    const slate = _SocialHomeScreenState.slate;
-    const primary = _SocialHomeScreenState.primary;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: line),
-      ),
+    final c = DbColors.of(context);
+    return DbCard(
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 14, 14, 12),
+            padding: const EdgeInsets.fromLTRB(DbSpace.x5, DbSpace.x4, DbSpace.x3, DbSpace.x3),
             child: Row(
               children: [
-                Icon(icon, size: 16, color: slate),
-                const SizedBox(width: 8),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.2,
-                    color: ink,
-                  ),
-                ),
+                Icon(icon, size: 16, color: c.textMuted),
+                const SizedBox(width: DbSpace.x2),
+                Text(title, style: DbType.title.copyWith(color: c.text)),
                 if (badge != null && badge! > 0) ...[
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 1,
-                    ),
-                    decoration: BoxDecoration(
-                      color: primary,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      '$badge',
-                      style: const TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
+                  const SizedBox(width: DbSpace.x2),
+                  DbPill(label: '$badge', color: c.primary, filled: true),
                 ],
                 const Spacer(),
                 if (actionLabel != null && onAction != null)
                   TextButton(
                     onPressed: onAction,
                     style: TextButton.styleFrom(
-                      foregroundColor: primary,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      minimumSize: const Size(0, 30),
+                      padding: const EdgeInsets.symmetric(horizontal: DbSpace.x2),
+                      minimumSize: const Size(0, 32),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    child: Text(
-                      actionLabel!,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    child: Text(actionLabel!, style: DbType.caption.copyWith(color: c.primary, fontWeight: FontWeight.w700)),
                   ),
               ],
             ),
           ),
-          const _RowDivider(),
+          Divider(height: 1, color: c.border),
           child,
         ],
       ),
@@ -856,19 +596,18 @@ class _Card extends StatelessWidget {
 class _RowDivider extends StatelessWidget {
   const _RowDivider();
   @override
-  Widget build(BuildContext context) =>
-      Container(height: 1, color: _SocialHomeScreenState.line);
+  Widget build(BuildContext context) => Divider(height: 1, color: DbColors.of(context).border, indent: DbSpace.x5, endIndent: DbSpace.x5);
 }
 
 class _EmptyBlock extends StatelessWidget {
   const _EmptyBlock({
-    required this.emoji,
+    required this.icon,
     required this.title,
     required this.subtitle,
     this.buttonLabel,
     this.onTap,
   });
-  final String emoji;
+  final IconData icon;
   final String title;
   final String subtitle;
   final String? buttonLabel;
@@ -876,45 +615,14 @@ class _EmptyBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const ink = _SocialHomeScreenState.ink;
-    const slate = _SocialHomeScreenState.slate;
-    const primary = _SocialHomeScreenState.primary;
-
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 20),
-      child: Column(
-        children: [
-          Text(emoji, style: const TextStyle(fontSize: 30)),
-          const SizedBox(height: 8),
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w600,
-              color: ink,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, color: slate),
-          ),
-          if (buttonLabel != null && onTap != null) ...[
-            const SizedBox(height: 10),
-            TextButton(
-              onPressed: onTap,
-              style: TextButton.styleFrom(foregroundColor: primary),
-              child: Text(
-                buttonLabel!,
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ],
+      padding: const EdgeInsets.symmetric(vertical: DbSpace.x4),
+      child: DbEmptyState(
+        icon: icon,
+        title: title,
+        body: subtitle,
+        actionLabel: buttonLabel,
+        onAction: onTap,
       ),
     );
   }

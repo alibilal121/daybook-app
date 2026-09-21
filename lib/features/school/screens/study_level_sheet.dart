@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
 import 'package:provider/provider.dart';
 
 import '../services/school_api.dart';
 import '../../../providers/locale_provider.dart';
-import '../../../theme/app_theme.dart';
+import '../../../widgets/db/db.dart';
 
 class StudyLevelSheet extends StatefulWidget {
   const StudyLevelSheet({super.key});
@@ -63,7 +65,7 @@ class _StudyLevelSheetState extends State<StudyLevelSheet> {
       await api.enroll(_selectedGrade!, branchId: _selectedBranch);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('✓ Saved')),
+        const SnackBar(content: Text('Saved')),
       );
       Navigator.pop(context, true);
     } catch (e) {
@@ -78,69 +80,106 @@ class _StudyLevelSheetState extends State<StudyLevelSheet> {
   @override
   Widget build(BuildContext context) {
     final t = context.watch<LocaleProvider>().strings;
-    final p = AppPalette.of(context);
+    final c = DbColors.of(context);
 
     return Scaffold(
-      backgroundColor: p.paper,
+      backgroundColor: c.bg,
       appBar: AppBar(title: Text(t.t('profile.studyLevel'))),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Text(t.t('profile.pickGrade'),
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                const SizedBox(height: 12),
-                ..._grades.map((g) {
-                  final id = g['id'].toString();
-                  final name = (g['name'] ?? g['code'] ?? '').toString();
-                  final selected = id == _selectedGrade;
-                  return RadioListTile<String>(
-                    value: id,
-                    groupValue: _selectedGrade,
-                    onChanged: (v) {
-                      setState(() {
-                        _selectedGrade = v;
-                        _selectedBranch = null;
-                      });
-                      if (v != null) _loadBranches(v);
-                    },
-                    title: Text(name),
-                    selected: selected,
-                  );
-                }).toList(),
-                if (_branches.isNotEmpty) ...[
-                  const SizedBox(height: 24),
-                  Text(t.t('profile.pickBranch'),
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                  const SizedBox(height: 12),
-                  ..._branches.map((b) {
-                    final id = b['id'].toString();
-                    final name = (b['name'] ?? b['code'] ?? '').toString();
-                    return RadioListTile<String>(
-                      value: id,
-                      groupValue: _selectedBranch,
-                      onChanged: (v) => setState(() => _selectedBranch = v),
-                      title: Text(name),
-                    );
-                  }).toList(),
-                ],
-                const SizedBox(height: 24),
-                SizedBox(
-                  height: 52,
-                  child: ElevatedButton(
-                    onPressed: (_selectedGrade != null && !_saving) ? _save : null,
-                    child: _saving
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Colors.white))
-                        : Text(t.t('common.save')),
+      body: AnimatedSwitcher(
+        duration: DbMotion.base,
+        switchInCurve: DbMotion.easeOut,
+        switchOutCurve: DbMotion.easeIn,
+        child: _loading
+            ? const Padding(
+                key: ValueKey('loading'),
+                padding: EdgeInsets.all(DbSpace.x4),
+                child: DbListSkeleton(rows: 5, showAvatar: false),
+              )
+            : ListView(
+                key: const ValueKey('loaded'),
+                padding: const EdgeInsets.all(DbSpace.x4),
+                children: [
+                  Text(
+                    t.t('profile.pickGrade'),
+                    style: DbType.titleLg.copyWith(color: c.text),
                   ),
-                ),
-              ],
-            ),
+                  const SizedBox(height: DbSpace.x3),
+                  DbCard(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < _grades.length; i++) ...[
+                          _gradeTile(c, _grades[i]),
+                          if (i < _grades.length - 1)
+                            Divider(height: 1, color: c.border),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (_branches.isNotEmpty) ...[
+                    const SizedBox(height: DbSpace.x6),
+                    Text(
+                      t.t('profile.pickBranch'),
+                      style: DbType.titleLg.copyWith(color: c.text),
+                    ),
+                    const SizedBox(height: DbSpace.x3),
+                    DbCard(
+                      padding: EdgeInsets.zero,
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < _branches.length; i++) ...[
+                            _branchTile(c, _branches[i]),
+                            if (i < _branches.length - 1)
+                              Divider(height: 1, color: c.border),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: DbSpace.x6),
+                  DbButton(
+                    label: t.t('common.save'),
+                    expand: true,
+                    size: DbButtonSize.lg,
+                    loading: _saving,
+                    onPressed:
+                        (_selectedGrade != null && !_saving) ? _save : null,
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+
+  Widget _gradeTile(DbColors c, Map<String, dynamic> g) {
+    final id = g['id'].toString();
+    final name = (g['name'] ?? g['code'] ?? '').toString();
+    final selected = id == _selectedGrade;
+    return RadioListTile<String>(
+      value: id,
+      groupValue: _selectedGrade,
+      onChanged: (v) {
+        setState(() {
+          _selectedGrade = v;
+          _selectedBranch = null;
+        });
+        if (v != null) _loadBranches(v);
+      },
+      title: Text(name, style: DbType.body.copyWith(color: c.text)),
+      selected: selected,
+      activeColor: c.primary,
+    );
+  }
+
+  Widget _branchTile(DbColors c, Map<String, dynamic> b) {
+    final id = b['id'].toString();
+    final name = (b['name'] ?? b['code'] ?? '').toString();
+    return RadioListTile<String>(
+      value: id,
+      groupValue: _selectedBranch,
+      onChanged: (v) => setState(() => _selectedBranch = v),
+      title: Text(name, style: DbType.body.copyWith(color: c.text)),
+      activeColor: c.primary,
     );
   }
 }

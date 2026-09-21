@@ -2,6 +2,10 @@ import 'dart:async';
 import 'package:daybook_app/widgets/db/db.dart';
 
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -119,7 +123,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.image),
+              leading: const Icon(LucideIcons.image),
               title: const Text('Photo from gallery'),
               onTap: () {
                 Navigator.pop(ctx);
@@ -127,7 +131,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.attach_file),
+              leading: const Icon(LucideIcons.paperclip),
               title: const Text('Document'),
               onTap: () {
                 Navigator.pop(ctx);
@@ -301,7 +305,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
               onPressed: () => Navigator.pop(ctx, false),
               child: const Text('Cancel')),
           FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Colors.red),
+              style: FilledButton.styleFrom(
+                  backgroundColor: DbColors.of(ctx).danger),
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text('Delete')),
         ],
@@ -327,8 +332,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
           children: [
             ListTile(
               leading: Icon(conv.muted
-                  ? Icons.notifications_active_outlined
-                  : Icons.notifications_off_outlined),
+                  ? LucideIcons.bellRing
+                  : LucideIcons.bellOff),
               title: Text(conv.muted ? 'Unmute' : 'Mute'),
               onTap: () async {
                 Navigator.pop(ctx);
@@ -338,7 +343,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
             ),
             if (isGroup && isAdmin)
               ListTile(
-                leading: const Icon(Icons.edit_outlined),
+                leading: const Icon(LucideIcons.pencil),
                 title: const Text('Rename group'),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -347,7 +352,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
               ),
             if (isGroup)
               ListTile(
-                leading: const Icon(Icons.group_outlined),
+                leading: const Icon(LucideIcons.users),
                 title: const Text('Manage members'),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -362,7 +367,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
               ),
             if (isGroup && !isOwner)
               ListTile(
-                leading: const Icon(Icons.exit_to_app, color: Colors.red),
+                leading: const Icon(LucideIcons.logOut, color: Colors.red),
                 title: const Text('Leave group',
                     style: TextStyle(color: Colors.red)),
                 onTap: () async {
@@ -374,7 +379,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
               ),
             if (isGroup && isOwner)
               ListTile(
-                leading: const Icon(Icons.delete_outline, color: Colors.red),
+                leading: const Icon(LucideIcons.trash2, color: Colors.red),
                 title: const Text('Delete group',
                     style: TextStyle(color: Colors.red)),
                 onTap: () async {
@@ -386,7 +391,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
               ),
             if (!isGroup)
               ListTile(
-                leading: const Icon(Icons.delete_outline, color: Colors.red),
+                leading: const Icon(LucideIcons.trash2, color: Colors.red),
                 title: const Text('Delete chat',
                     style: TextStyle(color: Colors.red)),
                 onTap: () async {
@@ -448,7 +453,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final c = DbColors.of(context);
     return Consumer<ChatProvider>(
       builder: (context, chat, _) {
         final conv = chat.conversationById(widget.conversationId);
@@ -465,6 +470,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
         final dayKeys = grouped.keys.toList();
 
         return Scaffold(
+          backgroundColor: c.bg,
           appBar: AppBar(
             titleSpacing: 0,
             title: Row(
@@ -475,27 +481,29 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                   avatarUrl: conv?.avatar,
                   size: 36,
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: DbSpace.x3),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 16)),
+                      Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: DbType.titleLg.copyWith(color: c.text),
+                      ),
                       Text(
                         typing.isNotEmpty
                             ? 'typing…'
                             : (conv?.isGroup == true
                                 ? '${conv?.participants.length ?? 0} members'
                                 : (chat.connected ? 'online' : 'offline')),
-                        style: TextStyle(
-                          fontSize: 11,
+                        style: DbType.label.copyWith(
                           color: typing.isNotEmpty
-                              ? theme.colorScheme.primary
-                              : theme.disabledColor,
+                              ? c.primary
+                              : c.textMuted,
+                          fontSize: 11,
                         ),
                       ),
                     ],
@@ -505,91 +513,35 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
             ),
             actions: [
               IconButton(
-                icon: const Icon(Icons.more_vert),
+                icon: const Icon(LucideIcons.moreVertical),
                 onPressed: () => _showConversationMenu(conv),
               ),
             ],
           ),
           body: Column(
             children: [
-              if (_pinned.isNotEmpty)
-                Container(
-                  color: theme.colorScheme.surfaceContainerHighest
-                      .withValues(alpha: 0.4),
-                  child: Column(
-                    children: [
-                      InkWell(
-                        onTap: () => setState(() => _pinnedOpen = !_pinnedOpen),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 10),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.push_pin, size: 14),
-                              const SizedBox(width: 8),
-                              Text('${_pinned.length} pinned',
-                                  style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold)),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  _pinned.first.body,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 12),
-                                ),
-                              ),
-                              Icon(
-                                  _pinnedOpen
-                                      ? Icons.expand_less
-                                      : Icons.expand_more,
-                                  size: 18),
-                            ],
-                          ),
-                        ),
-                      ),
-                      if (_pinnedOpen)
-                        Container(
-                          constraints: const BoxConstraints(maxHeight: 200),
-                          child: ListView.builder(
-                            itemCount: _pinned.length,
-                            itemBuilder: (context, i) {
-                              final p = _pinned[i];
-                              return ListTile(
-                                dense: true,
-                                title: Text(p.senderUsername,
-                                    style: const TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.bold)),
-                                subtitle: Text(p.body,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis),
-                                trailing: IconButton(
-                                  icon: const Icon(Icons.push_pin, size: 16),
-                                  onPressed: () async {
-                                    final chat = context.read<ChatProvider>();
-                                    await chat.pinMessage(
-                                        widget.conversationId, p.id, false);
-                                    _refreshPinned();
-                                  },
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
+              // ── Pinned messages card ──
+              if (_pinned.isNotEmpty) _buildPinnedCard(c),
+
+              // ── Messages list ──
               Expanded(
                 child: chat.loadingThread && messages.isEmpty
-                    ? const Padding(padding: EdgeInsets.all(DbSpace.x5), child: DbListSkeleton(rows: 6))
+                    ? const Padding(
+                        padding: EdgeInsets.all(DbSpace.x5),
+                        child: DbListSkeleton(rows: 6, showAvatar: true),
+                      )
                     : messages.isEmpty
-                        ? const Center(child: Text('Say hello'))
+                        ? const DbEmptyState(
+                            icon: LucideIcons.hand,
+                            title: 'Say hello',
+                            body: 'Send the first message to start the chat.',
+                          )
                         : ListView.builder(
                             controller: _scroll,
                             padding: const EdgeInsets.symmetric(
-                                vertical: 12, horizontal: 8),
+                              vertical: DbSpace.x3,
+                              horizontal: DbSpace.x4,
+                            ),
                             itemCount: dayKeys.length,
                             itemBuilder: (context, dayIdx) {
                               final dayKey = dayKeys[dayIdx];
@@ -597,24 +549,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                               return Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                        vertical: 12),
-                                    child: Row(
-                                      children: [
-                                        const Expanded(child: Divider()),
-                                        Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 12),
-                                          child: Text(dayKey,
-                                              style: TextStyle(
-                                                  fontSize: 11,
-                                                  color: theme.disabledColor)),
-                                        ),
-                                        const Expanded(child: Divider()),
-                                      ],
-                                    ),
-                                  ),
+                                  // Day divider — centered pill
+                                  _buildDayDivider(c, dayKey),
                                   ...dayMsgs.asMap().entries.map((entry) {
                                     final i = entry.key;
                                     final m = entry.value;
@@ -644,139 +580,357 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                             },
                           ),
               ),
-              if (_replyingTo != null)
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  color: theme.colorScheme.primaryContainer,
-                  child: Row(
-                    children: [
-                      const Icon(Icons.reply, size: 16),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text('Replying to ${_replyingTo!.senderUsername}',
-                                style: const TextStyle(
-                                    fontSize: 11, fontWeight: FontWeight.bold)),
-                            Text(_replyingTo!.body,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 12)),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.close, size: 18),
-                        onPressed: () => setState(() => _replyingTo = null),
-                      ),
-                    ],
-                  ),
+
+              // ── Reply preview ──
+              if (_replyingTo != null) _buildReplyPreview(c),
+
+              // ── Upload progress ──
+              if (_uploading)
+                LinearProgressIndicator(
+                  value: _uploadProgress,
+                  minHeight: 3,
+                  backgroundColor: c.surfaceAlt,
+                  valueColor: AlwaysStoppedAnimation(c.primary),
                 ),
-              if (_uploading) LinearProgressIndicator(value: _uploadProgress),
+
+              // ── Input row (or recording) ──
               SafeArea(
                 top: false,
                 child: _recording
-                    ? Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 8),
-                        color: theme.colorScheme.surface,
-                        child: Row(
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.close, color: Colors.red),
-                              onPressed: _cancelVoice,
-                            ),
-                            const SizedBox(width: 8),
-                            const Icon(Icons.fiber_manual_record,
-                                color: Colors.red, size: 12),
-                            const SizedBox(width: 6),
-                            Text(formatVoiceDuration(_recordSeconds),
-                                style: const TextStyle(
-                                    fontSize: 16, fontWeight: FontWeight.bold)),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text('Recording...',
-                                  style: TextStyle(
-                                      fontSize: 12,
-                                      color: theme.disabledColor)),
-                            ),
-                            IconButton.filled(
-                              icon: const Icon(Icons.send),
-                              onPressed: _stopAndSendVoice,
-                            ),
-                          ],
-                        ),
-                      )
-                    : Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surface,
-                          border: Border(
-                              top: BorderSide(color: theme.dividerColor)),
-                        ),
-                        child: Row(
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.emoji_emotions_outlined),
-                              onPressed: () {
-                                showModalBottomSheet(
-                                  context: context,
-                                  builder: (ctx) => EmojiPickerSheet(
-                                    onPick: (emoji) {
-                                      final t = _controller.text + emoji;
-                                      _controller.text = t;
-                                      _controller.selection =
-                                          TextSelection.collapsed(
-                                              offset: t.length);
-                                      setState(() {});
-                                    },
-                                  ),
-                                );
-                              },
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.attach_file),
-                              onPressed: _uploading ? null : _showAttachSheet,
-                            ),
-                            Expanded(
-                              child: TextField(
-                                controller: _controller,
-                                onChanged: _onTextChanged,
-                                textInputAction: TextInputAction.send,
-                                onSubmitted: (_) => _send(),
-                                decoration: InputDecoration(
-                                  hintText: 'Message...',
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(24),
-                                  ),
-                                  contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 16, vertical: 10),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            if (_controller.text.trim().isEmpty)
-                              IconButton.filled(
-                                icon: const Icon(Icons.mic),
-                                onPressed: _uploading ? null : _startRecording,
-                              )
-                            else
-                              IconButton.filled(
-                                icon: const Icon(Icons.send),
-                                onPressed: _send,
-                              ),
-                          ],
-                        ),
-                      ),
+                    ? _buildRecordingRow(c)
+                    : _buildInputRow(c),
               ),
             ],
           ),
         );
       },
+    );
+  }
+
+  // ═══════════════════════════════════════════════════════════════════
+  //  Pinned messages
+  // ═══════════════════════════════════════════════════════════════════
+  Widget _buildPinnedCard(DbColors c) {
+    return Container(
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border(bottom: BorderSide(color: c.border)),
+      ),
+      child: Column(
+        children: [
+          InkWell(
+            onTap: () => setState(() => _pinnedOpen = !_pinnedOpen),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: DbSpace.x5,
+                vertical: DbSpace.x3,
+              ),
+              child: Row(
+                children: [
+                  Icon(LucideIcons.pin, size: 14, color: c.primary),
+                  const SizedBox(width: DbSpace.x2),
+                  Text(
+                    '${_pinned.length} pinned',
+                    style: DbType.label.copyWith(color: c.primary),
+                  ),
+                  const SizedBox(width: DbSpace.x3),
+                  Expanded(
+                    child: Text(
+                      _pinned.first.body,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: DbType.caption.copyWith(color: c.textMuted),
+                    ),
+                  ),
+                  Icon(
+                    _pinnedOpen
+                        ? LucideIcons.chevronUp
+                        : LucideIcons.chevronDown,
+                    size: 18,
+                    color: c.textMuted,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_pinnedOpen)
+            Container(
+              constraints: const BoxConstraints(maxHeight: 200),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: c.border)),
+              ),
+              child: ListView.builder(
+                itemCount: _pinned.length,
+                itemBuilder: (context, i) {
+                  final p = _pinned[i];
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: DbSpace.x5,
+                      vertical: DbSpace.x2,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                p.senderUsername,
+                                style: DbType.label.copyWith(color: c.primary),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                p.body,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: DbType.caption.copyWith(color: c.text),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: Icon(LucideIcons.pin,
+                              size: 16, color: c.textMuted),
+                          onPressed: () async {
+                            await context
+                                .read<ChatProvider>()
+                                .pinMessage(
+                                    widget.conversationId, p.id, false);
+                            _refreshPinned();
+                          },
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════════════════════
+  //  Day divider
+  // ═══════════════════════════════════════════════════════════════════
+  Widget _buildDayDivider(DbColors c, String label) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: DbSpace.x4),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+              horizontal: DbSpace.x3, vertical: 5),
+          decoration: BoxDecoration(
+            color: c.surfaceAlt,
+            borderRadius: DbRadius.rPill,
+          ),
+          child: Text(
+            label,
+            style: DbType.label.copyWith(color: c.textMuted, fontSize: 10.5),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════════════════════
+  //  Reply preview
+  // ═══════════════════════════════════════════════════════════════════
+  Widget _buildReplyPreview(DbColors c) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: DbSpace.x4,
+        vertical: DbSpace.x3,
+      ),
+      decoration: BoxDecoration(
+        color: c.primarySubtle,
+        border: Border(top: BorderSide(color: c.border)),
+      ),
+      child: Row(
+        children: [
+          Icon(LucideIcons.reply, size: 16, color: c.primary),
+          const SizedBox(width: DbSpace.x3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Replying to ${_replyingTo!.senderUsername}',
+                  style: DbType.label.copyWith(color: c.primary),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  _replyingTo!.body,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: DbType.caption.copyWith(color: c.textMuted),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            icon: Icon(LucideIcons.x, size: 18, color: c.textMuted),
+            onPressed: () => setState(() => _replyingTo = null),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════════════════════
+  //  Recording row
+  // ═══════════════════════════════════════════════════════════════════
+  Widget _buildRecordingRow(DbColors c) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: DbSpace.x4,
+        vertical: DbSpace.x3,
+      ),
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border(top: BorderSide(color: c.border)),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            icon: Icon(LucideIcons.x, color: c.danger),
+            onPressed: _cancelVoice,
+          ),
+          const SizedBox(width: DbSpace.x2),
+          Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(
+              color: c.danger,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: DbSpace.x2),
+          Text(
+            formatVoiceDuration(_recordSeconds),
+            style: DbType.titleLg.copyWith(
+              color: c.text,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(width: DbSpace.x3),
+          Expanded(
+            child: Text(
+              'Recording...',
+              style: DbType.caption.copyWith(color: c.textMuted),
+            ),
+          ),
+          Material(
+            color: c.primary,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: _stopAndSendVoice,
+              child: const Padding(
+                padding: EdgeInsets.all(DbSpace.x3),
+                child: Icon(LucideIcons.send, size: 20, color: Colors.white),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════════════════════
+  //  Input row
+  // ═══════════════════════════════════════════════════════════════════
+  Widget _buildInputRow(DbColors c) {
+    final hasText = _controller.text.trim().isNotEmpty;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: DbSpace.x2,
+        vertical: DbSpace.x2,
+      ),
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border(top: BorderSide(color: c.border)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          IconButton(
+            icon: Icon(LucideIcons.smile,
+                size: 22, color: c.textMuted),
+            onPressed: () {
+              showModalBottomSheet(
+                context: context,
+                builder: (ctx) => EmojiPickerSheet(
+                  onPick: (emoji) {
+                    final t = _controller.text + emoji;
+                    _controller.text = t;
+                    _controller.selection =
+                        TextSelection.collapsed(offset: t.length);
+                    setState(() {});
+                  },
+                ),
+              );
+            },
+          ),
+          IconButton(
+            icon: Icon(LucideIcons.paperclip, size: 22, color: c.textMuted),
+            onPressed: _uploading ? null : _showAttachSheet,
+          ),
+          Expanded(
+            child: Container(
+              constraints: const BoxConstraints(maxHeight: 120),
+              decoration: BoxDecoration(
+                color: c.surfaceAlt,
+                borderRadius: DbRadius.rXl,
+                border: Border.all(color: c.border),
+              ),
+              padding: const EdgeInsets.symmetric(
+                horizontal: DbSpace.x4,
+                vertical: DbSpace.x1,
+              ),
+              child: TextField(
+                controller: _controller,
+                onChanged: _onTextChanged,
+                maxLines: null,
+                textInputAction: TextInputAction.send,
+                onSubmitted: (_) => _send(),
+                style: DbType.body.copyWith(color: c.text, fontSize: 14.5),
+                decoration: InputDecoration(
+                  hintText: 'Message...',
+                  hintStyle: DbType.body.copyWith(color: c.textFaint),
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  isDense: true,
+                  contentPadding:
+                      const EdgeInsets.symmetric(vertical: DbSpace.x3),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: DbSpace.x1),
+          Material(
+            color: c.primary,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: _uploading
+                  ? null
+                  : (hasText ? _send : _startRecording),
+              child: Padding(
+                padding: const EdgeInsets.all(DbSpace.x3),
+                child: Icon(
+                  hasText ? LucideIcons.send : LucideIcons.mic,
+                  size: 20,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

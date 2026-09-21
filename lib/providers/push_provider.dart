@@ -105,7 +105,7 @@ class PushProvider extends ChangeNotifier {
     final msgId = int.tryParse(data['messageId']?.toString() ?? '');
 
     if (type == 'chat' && convId != null) {
-      _pendingChatRoute = {'conversationId': convId, 'messageId': msgId};
+      _pendingChatRoute = {'chatId': convId, 'messageId': msgId};
       _flushPendingRoute();
     }
   }

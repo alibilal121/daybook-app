@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
@@ -84,7 +85,7 @@ class _StreakWagerCardState extends State<StreakWagerCard> {
             children: [
               Row(
                 children: [
-                  Icon(Icons.local_fire_department, color: AppColors.amber, size: 20),
+                  Icon(LucideIcons.flame, color: AppColors.amber, size: 20),
                   const SizedBox(width: 8),
                   Text(t.t('game.streakWager'),
                       style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: p.ink)),
@@ -132,7 +133,7 @@ class _StreakWagerCardState extends State<StreakWagerCard> {
           border: const Color(0xFF6EE7B7), bg: const Color(0xFFECFDF5),
           child: Row(
             children: [
-              const Icon(Icons.check_circle, color: Color(0xFF059669), size: 32),
+              const Icon(LucideIcons.checkCircle, color: Color(0xFF059669), size: 32),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -156,7 +157,7 @@ class _StreakWagerCardState extends State<StreakWagerCard> {
           border: const Color(0xFFFECACA), bg: const Color(0xFFFFE4E6),
           child: Row(
             children: [
-              const Icon(Icons.cancel, color: Color(0xFFE11D48), size: 32),
+              const Icon(LucideIcons.x, color: Color(0xFFE11D48), size: 32),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -191,12 +192,12 @@ class _StreakWagerCardState extends State<StreakWagerCard> {
         children: [
           Row(
             children: [
-              Icon(Icons.trending_up, color: AppColors.amber, size: 20),
+              Icon(LucideIcons.trendingUp, color: AppColors.amber, size: 20),
               const SizedBox(width: 8),
               Text(t.t('wager.title'),
                   style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: Color(0xFF78350F))),
               const Spacer(),
-              Icon(Icons.diamond, color: AppColors.amber, size: 14),
+              Icon(LucideIcons.gem, color: AppColors.amber, size: 14),
               const SizedBox(width: 4),
               Text('$gems',
                   style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Color(0xFF78350F))),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/audio/sound_service.dart';
-import '../../theme/app_theme.dart';
+import '../../theme/tokens.dart';
 
 /// Duolingo-style winding path lesson node.
 /// Renders ONE button. The parent UnitSection stacks many.
@@ -58,7 +59,9 @@ class _LessonButtonState extends State<LessonButton>
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     final isLast = widget.index == widget.totalCount - 1;
+    final primaryDark = _darken(c.primary, 0.12);
 
     Color bg;
     Color shadow;
@@ -66,30 +69,30 @@ class _LessonButtonState extends State<LessonButton>
     IconData icon;
 
     if (widget.current) {
-      bg = AppColors.green;
-      shadow = AppColors.greenDark;
+      bg = c.primary;
+      shadow = primaryDark;
       iconColor = Colors.white;
-      icon = Icons.star_rounded;
+      icon = LucideIcons.star;
     } else if (widget.completed) {
-      bg = AppColors.green;
-      shadow = AppColors.greenDark;
+      bg = c.primary;
+      shadow = primaryDark;
       iconColor = Colors.white;
-      icon = Icons.check_rounded;
+      icon = LucideIcons.check;
     } else if (isLast) {
-      bg = widget.locked ? AppColors.neutral200 : AppColors.green;
-      shadow = widget.locked ? AppColors.neutral400 : AppColors.greenDark;
-      iconColor = widget.locked ? AppColors.neutral400 : Colors.white;
-      icon = Icons.workspace_premium_rounded;
+      bg = widget.locked ? c.surfaceAlt : c.primary;
+      shadow = widget.locked ? c.borderStrong : primaryDark;
+      iconColor = widget.locked ? c.textFaint : Colors.white;
+      icon = LucideIcons.award;
     } else if (widget.locked) {
-      bg = AppColors.neutral200;
-      shadow = AppColors.neutral400;
-      iconColor = AppColors.neutral400;
-      icon = Icons.star_rounded;
+      bg = c.surfaceAlt;
+      shadow = c.borderStrong;
+      iconColor = c.textFaint;
+      icon = LucideIcons.star;
     } else {
-      bg = AppColors.green;
-      shadow = AppColors.greenDark;
+      bg = c.primary;
+      shadow = primaryDark;
       iconColor = Colors.white;
-      icon = Icons.star_rounded;
+      icon = LucideIcons.star;
     }
 
     return SizedBox(
@@ -148,29 +151,30 @@ class _StartBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: c.surface,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.neutral200, width: 2),
+            border: Border.all(color: c.border, width: 2),
           ),
-          child: const Text(
+          child: Text(
             'START',
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w800,
               letterSpacing: 1.2,
-              color: AppColors.green,
+              color: c.primary,
             ),
           ),
         ),
         CustomPaint(
           size: const Size(16, 8),
-          painter: _DownArrowPainter(),
+          painter: _DownArrowPainter(fillColor: c.surface, strokeColor: c.border),
         ),
       ],
     );
@@ -178,13 +182,17 @@ class _StartBubble extends StatelessWidget {
 }
 
 class _DownArrowPainter extends CustomPainter {
+  _DownArrowPainter({required this.fillColor, required this.strokeColor});
+  final Color fillColor;
+  final Color strokeColor;
+
   @override
   void paint(Canvas canvas, Size size) {
     final fill = Paint()
-      ..color = Colors.white
+      ..color = fillColor
       ..style = PaintingStyle.fill;
     final stroke = Paint()
-      ..color = AppColors.neutral200
+      ..color = strokeColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
 
@@ -199,7 +207,8 @@ class _DownArrowPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _DownArrowPainter oldDelegate) =>
+      oldDelegate.fillColor != fillColor || oldDelegate.strokeColor != strokeColor;
 }
 
 // ── Simple 70×70 with 3D shadow ─────────────────────
@@ -262,6 +271,7 @@ class _CurrentNode extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     return SizedBox(
       width: 110,
       height: 110,
@@ -272,7 +282,11 @@ class _CurrentNode extends StatelessWidget {
             width: 110,
             height: 110,
             child: CustomPaint(
-              painter: _RingPainter(progress: percentage / 100),
+              painter: _RingPainter(
+                progress: percentage / 100,
+                trackColor: c.border,
+                progressColor: c.primary,
+              ),
             ),
           ),
           _SimpleNode(
@@ -289,7 +303,13 @@ class _CurrentNode extends StatelessWidget {
 
 class _RingPainter extends CustomPainter {
   final double progress;
-  _RingPainter({required this.progress});
+  final Color trackColor;
+  final Color progressColor;
+  _RingPainter({
+    required this.progress,
+    required this.trackColor,
+    required this.progressColor,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -298,12 +318,12 @@ class _RingPainter extends CustomPainter {
     final radius = (size.width - strokeWidth) / 2;
 
     final track = Paint()
-      ..color = AppColors.neutral200
+      ..color = trackColor
       ..strokeWidth = strokeWidth
       ..style = PaintingStyle.stroke;
 
     final prog = Paint()
-      ..color = AppColors.green
+      ..color = progressColor
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
@@ -322,4 +342,12 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _RingPainter old) => old.progress != progress;
+}
+
+/// Darkens [color] by [amount] (0..1) — used for the 3D-bevel shadow under
+/// the path nodes, since the design system has no "dark primary" token.
+Color _darken(Color color, double amount) {
+  final hsl = HSLColor.fromColor(color);
+  final l = (hsl.lightness - amount).clamp(0.0, 1.0);
+  return hsl.withLightness(l).toColor();
 }

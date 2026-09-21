@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:daybook_app/widgets/db/db_shimmer_loading.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/notification_provider.dart';
@@ -30,15 +32,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   IconData _categoryIcon(String c) {
     switch (c) {
       case 'chat':
-        return Icons.chat_bubble_outline;
+        return LucideIcons.messageCircle;
       case 'learning':
-        return Icons.school_outlined;
+        return LucideIcons.graduationCap;
       case 'social':
-        return Icons.people_outline;
+        return LucideIcons.users;
       case 'achievement':
-        return Icons.emoji_events_outlined;
+        return LucideIcons.trophy;
       default:
-        return Icons.settings_outlined;
+        return LucideIcons.settings;
     }
   }
 
@@ -77,7 +79,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       body: Consumer<NotificationProvider>(
         builder: (context, n, _) {
           if (n.loading && n.items.isEmpty) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(child: const DbPageShimmer(rows: 6, showAvatar: true));
           }
           if (n.items.isEmpty) {
             return const Center(
@@ -102,7 +104,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     color: Colors.red,
                     alignment: Alignment.centerRight,
                     padding: const EdgeInsets.only(right: 20),
-                    child: const Icon(Icons.delete, color: Colors.white),
+                    child: const Icon(LucideIcons.trash2, color: Colors.white),
                   ),
                   onDismissed: (_) => n.remove(item.id),
                   child: ListTile(
@@ -186,7 +188,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         Navigator.pushNamed(
           context,
           '/chat/thread',
-          arguments: {'conversationId': id},
+          arguments: {'chatId': id},
         );
       }
     }

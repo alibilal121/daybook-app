@@ -1,12 +1,13 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../core/api/extra_api.dart';
 import '../../core/audio/sound_service.dart';
 import '../../models/side_quest.dart';
 import '../../providers/side_quest_provider.dart';
-import '../../theme/app_theme.dart';
-import '../../widgets/common/duo_button.dart';
 import '../../widgets/media/duo_image.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
@@ -141,50 +142,41 @@ class _SideQuestScreenState extends State<SideQuestScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
+    final c = DbColors.of(context);
 
     if (_loading) {
-      return const Scaffold(
-        backgroundColor: Colors.white,
-        body: const Padding(padding: EdgeInsets.all(DbSpace.x5), child: DbListSkeleton(rows: 6)),
+      return Scaffold(
+        backgroundColor: c.bg,
+        body: const Padding(
+          padding: EdgeInsets.all(DbSpace.x5),
+          child: DbListSkeleton(rows: 6),
+        ),
       );
     }
 
     if (_session == null || _session!.exercises.isEmpty) {
       return Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: c.bg,
         body: SafeArea(
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(DbSpace.x4),
                 child: Row(
                   children: [
                     IconButton(
                       onPressed: () => Navigator.pop(context),
-                      icon: Icon(Icons.close_rounded, color: p.ink),
+                      icon: Icon(LucideIcons.x, color: c.text),
                     ),
                   ],
                 ),
               ),
               Expanded(
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text('⚡', style: TextStyle(fontSize: 64)),
-                      const SizedBox(height: 16),
-                      Text('No exercises available',
-                          style: AppText.body(p.slate)),
-                      const SizedBox(height: 24),
-                      DuoButton(
-                        label: 'Back',
-                        onPressed: () => Navigator.pop(context),
-                        variant: DuoButtonVariant.primary,
-                        size: DuoButtonSize.lg,
-                      ),
-                    ],
-                  ),
+                child: DbEmptyState(
+                  icon: LucideIcons.zap,
+                  title: 'No exercises available',
+                  actionLabel: 'Back',
+                  onAction: () => Navigator.pop(context),
                 ),
               ),
             ],
@@ -199,13 +191,13 @@ class _SideQuestScreenState extends State<SideQuestScreen> {
     final seconds = (_timeLeftMs / 1000).ceil();
     final timeRatio = _timeLeftMs / _totalMs;
     final timeColor = timeRatio > 0.5
-        ? AppColors.green
+        ? c.success
         : timeRatio > 0.2
-            ? AppColors.amber
-            : AppColors.rose;
+            ? c.warning
+            : c.danger;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: c.bg,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -214,55 +206,36 @@ class _SideQuestScreenState extends State<SideQuestScreen> {
               children: [
                 // Top bar with timer
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  padding: const EdgeInsets.fromLTRB(
+                      DbSpace.x4, DbSpace.x3, DbSpace.x4, DbSpace.x3),
                   child: Row(
                     children: [
                       IconButton(
                         onPressed: () => Navigator.pop(context),
-                        icon: Icon(Icons.close_rounded, color: p.ink),
+                        icon: Icon(LucideIcons.x, color: c.text),
                         splashRadius: 22,
                       ),
                       Expanded(
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: DbSpace.x2),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(5),
                             child: LinearProgressIndicator(
                               value: progress,
                               minHeight: 10,
-                              backgroundColor: AppColors.neutral200,
-                              valueColor:
-                                  const AlwaysStoppedAnimation(AppColors.amber),
+                              backgroundColor: c.surfaceAlt,
+                              valueColor: AlwaysStoppedAnimation(c.warning),
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: DbSpace.x3),
                       // Timer
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: timeColor.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: timeColor, width: 2),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.timer_rounded,
-                                size: 14, color: timeColor),
-                            const SizedBox(width: 5),
-                            Text(
-                              '${seconds}s',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w800,
-                                color: timeColor,
-                              ),
-                            ),
-                          ],
-                        ),
+                      DbPill(
+                        icon: LucideIcons.timer,
+                        label: '${seconds}s',
+                        color: timeColor,
+                        filled: false,
                       ),
                     ],
                   ),
@@ -270,13 +243,13 @@ class _SideQuestScreenState extends State<SideQuestScreen> {
 
                 // Time bar
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.symmetric(horizontal: DbSpace.x4),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(4),
                     child: LinearProgressIndicator(
                       value: timeRatio.clamp(0.0, 1.0),
                       minHeight: 4,
-                      backgroundColor: AppColors.neutral200,
+                      backgroundColor: c.surfaceAlt,
                       valueColor: AlwaysStoppedAnimation(timeColor),
                     ),
                   ),
@@ -286,8 +259,8 @@ class _SideQuestScreenState extends State<SideQuestScreen> {
                 Expanded(
                   child: SingleChildScrollView(
                     padding: EdgeInsets.symmetric(
-                      horizontal: wide ? 40 : 24,
-                      vertical: 24,
+                      horizontal: wide ? DbSpace.x10 : DbSpace.x5,
+                      vertical: DbSpace.x5,
                     ),
                     child: Align(
                       alignment: Alignment.topCenter,
@@ -298,111 +271,85 @@ class _SideQuestScreenState extends State<SideQuestScreen> {
                           children: [
                             Text(
                               '${session.quest.icon} ${session.quest.title.toUpperCase()}',
-                              style: AppText.dateLine(AppColors.amber),
+                              style: DbType.label.copyWith(color: c.warning),
                             ),
-                            const SizedBox(height: 20),
+                            const SizedBox(height: DbSpace.x5),
                             Text(
                               ex.question,
-                              style: TextStyle(
-                                fontSize: 22,
-                                height: 1.35,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: -0.5,
-                                color: p.ink,
-                              ),
+                              style: DbType.heading.copyWith(color: c.text, fontSize: 22),
                             ),
                             if (ex.imageUrl != null) ...[
-                              const SizedBox(height: 16),
+                              const SizedBox(height: DbSpace.x4),
                               Center(
                                 child: DuoImage(
                                   src: ex.imageUrl,
                                   width: 200,
                                   height: 200,
-                                  radius: BorderRadius.circular(14),
+                                  radius: DbRadius.rLg,
                                 ),
                               ),
                             ],
-                            const SizedBox(height: 24),
+                            const SizedBox(height: DbSpace.x6),
                             ...ex.options.map((opt) {
                               final selected = _selected == opt;
                               final isCorrect = opt == ex.correctAnswer;
                               final showFeedback = _lastCorrect != null;
 
-                              Color bg = Colors.white;
-                              Color border = AppColors.neutral200;
+                              Color bg = c.surface;
+                              Color border = c.border;
                               if (showFeedback && isCorrect) {
-                                bg = AppColors.green.withValues(alpha: 0.1);
-                                border = AppColors.green;
+                                bg = c.success.withValues(alpha: 0.1);
+                                border = c.success;
                               } else if (showFeedback &&
                                   selected &&
                                   !isCorrect) {
-                                bg = AppColors.rose.withValues(alpha: 0.1);
-                                border = AppColors.rose;
+                                bg = c.danger.withValues(alpha: 0.1);
+                                border = c.danger;
                               } else if (selected) {
-                                bg = AppColors.amber.withValues(alpha: 0.12);
-                                border = AppColors.amber;
+                                bg = c.warning.withValues(alpha: 0.12);
+                                border = c.warning;
                               }
 
                               return Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: GestureDetector(
+                                padding: const EdgeInsets.only(bottom: DbSpace.x2 + 2),
+                                child: DbCard(
+                                  color: bg,
+                                  borderColor: border,
                                   onTap: showFeedback
                                       ? null
                                       : () {
                                           sfx('tap');
                                           setState(() => _selected = opt);
                                         },
-                                  child: Container(
-                                    padding: const EdgeInsets.all(16),
-                                    decoration: BoxDecoration(
-                                      color: bg,
-                                      borderRadius: BorderRadius.circular(14),
-                                      border: Border(
-                                        top:
-                                            BorderSide(color: border, width: 2),
-                                        left:
-                                            BorderSide(color: border, width: 2),
-                                        right:
-                                            BorderSide(color: border, width: 2),
-                                        bottom:
-                                            BorderSide(color: border, width: 4),
-                                      ),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            opt,
-                                            style: const TextStyle(
-                                              fontSize: 15,
-                                              fontWeight: FontWeight.w700,
-                                              color: AppColors.neutral700,
-                                            ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          opt,
+                                          style: DbType.bodyLg.copyWith(
+                                            color: c.text,
+                                            fontWeight: FontWeight.w700,
                                           ),
                                         ),
-                                        if (showFeedback && isCorrect)
-                                          const Icon(Icons.check_circle_rounded,
-                                              color: AppColors.green, size: 20),
-                                        if (showFeedback &&
-                                            selected &&
-                                            !isCorrect)
-                                          const Icon(Icons.cancel_rounded,
-                                              color: AppColors.rose, size: 20),
-                                      ],
-                                    ),
+                                      ),
+                                      if (showFeedback && isCorrect)
+                                        Icon(LucideIcons.checkCircle,
+                                            color: c.success, size: 20),
+                                      if (showFeedback && selected && !isCorrect)
+                                        Icon(LucideIcons.x,
+                                            color: c.danger, size: 20),
+                                    ],
                                   ),
                                 ),
                               );
                             }),
-                            const SizedBox(height: 20),
-                            DuoButton(
+                            const SizedBox(height: DbSpace.x5),
+                            DbButton(
                               label: 'Confirm',
                               onPressed: _selected != null ? _submit : null,
-                              variant: _selected != null
-                                  ? DuoButtonVariant.super_
-                                  : DuoButtonVariant.locked,
-                              size: DuoButtonSize.lg,
-                              fullWidth: true,
+                              variant: DbButtonVariant.primary,
+                              size: DbButtonSize.lg,
+                              expand: true,
                             ),
                           ],
                         ),

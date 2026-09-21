@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../models/gamification.dart';
 import '../../providers/gamification_provider.dart';
-import '../../theme/daybook_theme.dart';
+import '../../theme/app_theme.dart' show daybookDateLine;
 import 'package:daybook_app/widgets/db/db.dart';
 
 class QuestBoardScreen extends StatefulWidget {
@@ -25,24 +28,26 @@ class _QuestBoardScreenState extends State<QuestBoardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = DaybookPalette.of(context);
+    final c = DbColors.of(context);
 
     return Scaffold(
-      backgroundColor: p.paper,
+      backgroundColor: c.bg,
+      appBar: AppBar(title: const Text('Daily quests')),
       body: SafeArea(
         child: Consumer<GamificationProvider>(
           builder: (context, gp, _) {
             final quests = gp.quests;
             final summary = gp.summary;
             final doneCount = quests.where((q) => q.completed).length;
+            final loading = quests.isEmpty;
 
             return LayoutBuilder(
               builder: (context, constraints) {
                 final wide = constraints.maxWidth >= 900;
                 return SingleChildScrollView(
                   padding: EdgeInsets.symmetric(
-                    horizontal: wide ? 40 : 24,
-                    vertical: wide ? 32 : 24,
+                    horizontal: wide ? DbSpace.x10 : DbSpace.x5,
+                    vertical: wide ? DbSpace.x8 : DbSpace.x5,
                   ),
                   child: Align(
                     alignment: Alignment.topCenter,
@@ -51,83 +56,54 @@ class _QuestBoardScreenState extends State<QuestBoardScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Back row
-                          Row(
-                            children: [
-                              IconButton(
-                                onPressed: () => Navigator.pop(context),
-                                icon: Icon(Icons.arrow_back_rounded,
-                                    color: p.ink),
-                                splashRadius: 22,
-                              ),
-                              const SizedBox(width: 4),
-                              Text('DAILY QUESTS',
-                                  style: DaybookText.dateLine(p.slate)),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-
-                          Text(daybookDateLine(),
-                              style: DaybookText.dateLine(p.slate)),
-                          const SizedBox(height: 10),
-                          Text('Today\'s challenges',
-                              style: DaybookText.sectionTitle(p.ink)),
-                          const SizedBox(height: 6),
+                          Text(daybookDateLine(), style: DbType.label.copyWith(color: c.textMuted)),
+                          const SizedBox(height: DbSpace.x2 + 2),
+                          Text("Today's challenges", style: DbType.heading.copyWith(color: c.text)),
+                          const SizedBox(height: DbSpace.x1 + 2),
                           Text(
-                            quests.isEmpty
-                                ? 'Loading quests…'
-                                : '$doneCount of ${quests.length} complete',
-                            style: DaybookText.body(p.slate),
+                            loading ? 'Loading quests…' : '$doneCount of ${quests.length} complete',
+                            style: DbType.body.copyWith(color: c.textMuted),
                           ),
+                          const SizedBox(height: DbSpace.x5),
 
-                          const SizedBox(height: 20),
-
-                          // Stats summary
                           if (summary != null)
-                            Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: p.surface,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: p.line),
-                              ),
+                            DbCard(
+                              padding: const EdgeInsets.all(DbSpace.x4),
                               child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceAround,
+                                mainAxisAlignment: MainAxisAlignment.spaceAround,
                                 children: [
-                                  _miniStat('💎', '${summary.gems}', 'Gems', p),
-                                  _miniStat(
-                                      '🔥', '${summary.streak}', 'Streak', p),
-                                  _miniStat(
-                                      '⭐', '${summary.totalXp}', 'Total XP', p),
-                                  _miniStat('❄️', '${summary.streakFreezes}',
-                                      'Freezes', p),
+                                  _miniStat(c, LucideIcons.gem, '${summary.gems}', 'Gems'),
+                                  _miniStat(c, LucideIcons.flame, '${summary.streak}', 'Streak'),
+                                  _miniStat(c, LucideIcons.star, '${summary.totalXp}', 'Total XP'),
+                                  _miniStat(c, LucideIcons.snowflake, '${summary.streakFreezes}', 'Freezes'),
                                 ],
                               ),
                             ),
 
-                          const SizedBox(height: 28),
+                          const DbSectionHeader(title: 'Quests'),
 
-                          Text('QUESTS', style: DaybookText.dateLine(p.slate)),
-                          const SizedBox(height: 14),
-
-                          if (quests.isEmpty)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 60),
-                              child: Center(
-                                child: CircularProgressIndicator(color: p.pine),
-                              ),
-                            )
-                          else
-                            ...quests.map((q) => Padding(
-                                  padding: const EdgeInsets.only(bottom: 12),
-                                  child: _QuestCard(
-                                    quest: q,
-                                    palette: p,
+                          AnimatedSwitcher(
+                            duration: DbMotion.base,
+                            switchInCurve: DbMotion.easeOut,
+                            switchOutCurve: DbMotion.easeIn,
+                            child: loading
+                                ? const Padding(
+                                    key: ValueKey('loading'),
+                                    padding: EdgeInsets.symmetric(vertical: DbSpace.x2),
+                                    child: DbListSkeleton(rows: 4, showAvatar: true),
+                                  )
+                                : Column(
+                                    key: const ValueKey('loaded'),
+                                    children: [
+                                      for (final q in quests)
+                                        Padding(
+                                          padding: const EdgeInsets.only(bottom: DbSpace.x3),
+                                          child: _QuestCard(quest: q),
+                                        ),
+                                    ],
                                   ),
-                                )),
-
-                          const SizedBox(height: 24),
+                          ),
+                          const SizedBox(height: DbSpace.x6),
                         ],
                       ),
                     ),
@@ -141,54 +117,33 @@ class _QuestBoardScreenState extends State<QuestBoardScreen> {
     );
   }
 
-  Widget _miniStat(String icon, String value, String label, DaybookPalette p) {
+  Widget _miniStat(DbColors c, IconData icon, String value, String label) {
     return Column(
       children: [
-        Text(icon, style: const TextStyle(fontSize: 20)),
-        const SizedBox(height: 6),
+        Icon(icon, size: 20, color: c.textMuted),
+        const SizedBox(height: DbSpace.x1 + 2),
         Text(
           value,
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.4,
-            color: p.ink,
-          ),
+          style: DbType.title.copyWith(color: c.text, fontSize: 16, letterSpacing: -0.4),
         ),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 10.5,
-            fontWeight: FontWeight.w600,
-            color: p.slate,
-          ),
-        ),
+        Text(label, style: DbType.caption.copyWith(color: c.textMuted, fontSize: 10.5)),
       ],
     );
   }
 }
 
 class _QuestCard extends StatelessWidget {
-  const _QuestCard({required this.quest, required this.palette});
+  const _QuestCard({required this.quest});
   final Quest quest;
-  final DaybookPalette palette;
 
   @override
   Widget build(BuildContext context) {
-    final accent = quest.completed ? palette.pine : DaybookTracks.learn;
+    final c = DbColors.of(context);
+    final accent = quest.completed ? c.primary : c.info;
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: quest.completed
-              ? palette.pine.withValues(alpha: 0.4)
-              : palette.line,
-          width: quest.completed ? 1.5 : 1,
-        ),
-      ),
+    return DbCard(
+      padding: const EdgeInsets.all(DbSpace.x4),
+      borderColor: quest.completed ? c.primary.withValues(alpha: 0.4) : c.border,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -199,58 +154,33 @@ class _QuestCard extends StatelessWidget {
                 height: 48,
                 decoration: BoxDecoration(
                   color: accent.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: DbRadius.rLg,
                 ),
                 child: Center(
-                  child: Text(
-                    quest.icon,
-                    style: const TextStyle(fontSize: 22),
-                  ),
+                  child: Text(quest.icon, style: const TextStyle(fontSize: 22)),
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: DbSpace.x4),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      quest.title,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.2,
-                        color: palette.ink,
-                      ),
-                    ),
+                    Text(quest.title, style: DbType.title.copyWith(color: c.text)),
                     if (quest.description != null) ...[
                       const SizedBox(height: 2),
-                      Text(
-                        quest.description!,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: palette.slate,
-                        ),
-                      ),
+                      Text(quest.description!, style: DbType.caption.copyWith(color: c.textMuted)),
                     ],
-                    const SizedBox(height: 4),
+                    const SizedBox(height: DbSpace.x1),
                     Row(
                       children: [
                         Text(
                           '${quest.currentValue} / ${quest.targetValue}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: accent,
-                          ),
+                          style: DbType.caption.copyWith(color: accent, fontWeight: FontWeight.w700),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: DbSpace.x2),
                         Text(
                           '· +${quest.xpReward} XP',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: DaybookTracks.amber,
-                          ),
+                          style: DbType.caption.copyWith(color: c.warning, fontWeight: FontWeight.w600),
                         ),
                       ],
                     ),
@@ -258,20 +188,16 @@ class _QuestCard extends StatelessWidget {
                 ),
               ),
               if (quest.completed)
-                Icon(
-                  Icons.check_circle_rounded,
-                  color: palette.pine,
-                  size: 26,
-                ),
+                Icon(LucideIcons.checkCircle, color: c.primary, size: 26),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: DbSpace.x3),
           ClipRRect(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: DbRadius.rSm,
             child: LinearProgressIndicator(
               value: quest.progress,
               minHeight: 6,
-              backgroundColor: palette.line,
+              backgroundColor: c.surfaceAlt,
               valueColor: AlwaysStoppedAnimation(accent),
             ),
           ),

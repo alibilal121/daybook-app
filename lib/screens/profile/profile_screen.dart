@@ -1,22 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../widgets/db/db.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/auth/auth_provider.dart';
 import '../../providers/profile_provider.dart';
-import '../../theme/app_theme.dart';
 import '../../widgets/profile/avatar_uploader.dart';
-
-class _Tw {
-  static const orange500  = Color(0xFFF97316);
-  static const amber500   = Color(0xFFF59E0B);
-  static const sky500     = Color(0xFF0EA5E9);
-  static const rose500    = Color(0xFFF43F5E);
-  static const emerald50  = Color(0xFFECFDF5);
-  static const emerald200 = Color(0xFFA7F3D0);
-  static const amber50    = Color(0xFFFFFBEB);
-  static const amber700   = Color(0xFFB45309);
-  static const cyan50     = Color(0xFFECFEFF);
-}
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -46,7 +37,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.rose),
+            style: FilledButton.styleFrom(
+                backgroundColor: DbColors.of(ctx).danger),
             child: const Text('Sign out'),
           ),
         ],
@@ -72,116 +64,109 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
     final user = context.watch<AuthProvider>().user;
 
     return Consumer<ProfileProvider>(
-        builder: (context, pp, _) {
-          if (pp.loading && pp.stats.username.isEmpty) {
-            return const Center(child: CircularProgressIndicator());
-          }
+      builder: (context, pp, _) {
+        Widget child;
+        if (pp.loading && pp.stats.username.isEmpty) {
+          child = const _ProfileSkeleton(key: ValueKey('loading'));
+        } else {
           final s = pp.stats;
-
-          return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 96),
+          child = SingleChildScrollView(
+            key: const ValueKey('loaded'),
+            padding: const EdgeInsets.fromLTRB(
+              DbSpace.x6, DbSpace.x6, DbSpace.x6, DbSpace.x12,
+            ),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 672),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _userCard(context, p, user, s),
-                    const SizedBox(height: 20),
-                    _statsStrip(context, p, s),
-                    const SizedBox(height: 20),
-                    _detailStats(context, p, s),
-                    const SizedBox(height: 20),
-                    _quickLinks(context, p, s),
-                    const SizedBox(height: 20),
-                    _signOutCard(context, p),
-                    const SizedBox(height: 20),
-                    _footer(p),
+                    _userCard(context, user, s),
+                    const SizedBox(height: DbSpace.x5),
+                    _statsStrip(context, s),
+                    const SizedBox(height: DbSpace.x5),
+                    _detailStats(context, s),
+                    const SizedBox(height: DbSpace.x5),
+                    _quickLinks(context, s),
+                    const SizedBox(height: DbSpace.x5),
+                    _signOutCard(context),
+                    const SizedBox(height: DbSpace.x5),
+                    _footer(context),
                   ],
                 ),
               ),
             ),
           );
-        },
+        }
+        return AnimatedSwitcher(
+          duration: DbMotion.base,
+          switchInCurve: DbMotion.easeOut,
+          switchOutCurve: DbMotion.easeIn,
+          child: child,
+        );
+      },
     );
   }
 
-  Widget _userCard(BuildContext context, AppPalette p, dynamic user, dynamic s) {
+  Widget _userCard(BuildContext context, dynamic user, dynamic s) {
     final wide = MediaQuery.of(context).size.width >= 640;
     final username = (s.username as String).isNotEmpty
         ? s.username as String
         : (user?.username as String? ?? 'User');
     final email = (user?.email as String?) ?? '';
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: p.line),
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [_Tw.emerald50, Colors.white, _Tw.cyan50],
-          ),
-        ),
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: IgnorePointer(
-                child: CustomPaint(
-                  painter: _DashedBorderPainter(
-                    color: _Tw.emerald200,
-                    radius: 12,
-                    strokeWidth: 2,
+    return DbCard(
+      padding: EdgeInsets.zero,
+      child: Stack(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(DbSpace.x6),
+            child: wide
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      _avatar(user, username),
+                      const SizedBox(width: DbSpace.x5),
+                      Expanded(child: _identity(context, username, email, s)),
+                      const SizedBox(width: DbSpace.x3),
+                      _totalXp(context, s),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          _avatar(user, username),
+                          const SizedBox(width: DbSpace.x4),
+                          Expanded(child: _identity(context, username, email, s)),
+                        ],
+                      ),
+                      const SizedBox(height: DbSpace.x4),
+                      _totalXp(context, s, alignEnd: false),
+                    ],
                   ),
-                ),
-              ),
+          ),
+          PositionedDirectional(
+            top: DbSpace.x3,
+            end: DbSpace.x3,
+            child: DbButton(
+              label: 'Upload cover',
+              icon: LucideIcons.camera,
+              variant: DbButtonVariant.secondary,
+              size: DbButtonSize.sm,
+              onPressed: _coverComingSoon,
             ),
-            Padding(
-              padding: const EdgeInsets.all(24),
-              child: wide
-                  ? Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        _avatar(user, username, s),
-                        const SizedBox(width: 20),
-                        Expanded(child: _identity(p, username, email, s)),
-                        const SizedBox(width: 12),
-                        _totalXp(p, s),
-                      ],
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            _avatar(user, username, s),
-                            const SizedBox(width: 16),
-                            Expanded(child: _identity(p, username, email, s)),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        _totalXp(p, s, alignEnd: false),
-                      ],
-                    ),
-            ),
-            PositionedDirectional(
-              top: 12,
-              end: 12,
-              child: _coverButton(p),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _avatar(dynamic user, String username, dynamic s) {
+  Widget _avatar(dynamic user, String username) {
     return AvatarUploader(
       currentUrl: user?.avatar as String?,
       username: username,
@@ -190,7 +175,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _identity(AppPalette p, String username, String email, dynamic s) {
+  Widget _identity(BuildContext context, String username, String email, dynamic s) {
+    final c = DbColors.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -199,12 +185,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           username,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.5,
-            color: p.ink,
-          ),
+          style: DbType.heading.copyWith(color: c.text),
         ),
         if (email.isNotEmpty) ...[
           const SizedBox(height: 2),
@@ -212,45 +193,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
             email,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 14, color: p.slate),
+            style: DbType.body.copyWith(color: c.textMuted),
           ),
         ],
-        const SizedBox(height: 12),
+        const SizedBox(height: DbSpace.x3),
         Wrap(
-          spacing: 8,
-          runSpacing: 6,
+          spacing: DbSpace.x2,
+          runSpacing: DbSpace.x1 + 2,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             if (s.league != null)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: _Tw.amber50,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.emoji_events, size: 12, color: _Tw.amber700),
-                    const SizedBox(width: 4),
-                    Text(
-                      '${s.league!.name} League',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: _Tw.amber700,
-                      ),
-                    ),
-                  ],
-                ),
+              DbPill(
+                label: '${s.league!.name} League',
+                icon: LucideIcons.trophy,
+                color: c.accent,
               ),
             if (s.joinedAt != null)
               Text(
                 'Joined ${_fmtDate(s.joinedAt as DateTime)}',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: p.slate,
+                style: DbType.caption.copyWith(
+                  color: c.textMuted,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
           ],
@@ -259,7 +222,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _totalXp(AppPalette p, dynamic s, {bool alignEnd = true}) {
+  Widget _totalXp(BuildContext context, dynamic s, {bool alignEnd = true}) {
+    final c = DbColors.of(context);
     return Column(
       crossAxisAlignment:
           alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
@@ -267,114 +231,68 @@ class _ProfileScreenState extends State<ProfileScreen> {
       children: [
         Text(
           'TOTAL XP',
-          style: TextStyle(
-            fontSize: 12,
-            letterSpacing: 1.8,
-            fontWeight: FontWeight.w500,
-            color: p.slate,
-          ),
+          style: DbType.label.copyWith(color: c.textFaint),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: DbSpace.x1),
         Text(
           _thousands(s.totalXp as int?),
-          style: TextStyle(
-            fontSize: 30,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -1,
-            color: p.ink,
-          ),
+          style: DbType.display.copyWith(color: c.text),
         ),
       ],
     );
   }
 
-  Widget _coverButton(AppPalette p) {
-    return Material(
-      color: p.surface,
-      borderRadius: BorderRadius.circular(8),
-      elevation: 1.5,
-      shadowColor: Colors.black26,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: _coverComingSoon,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            border: Border.all(color: p.line),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.camera_alt_outlined, size: 14, color: p.ink),
-              const SizedBox(width: 6),
-              Text(
-                'Upload cover',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: p.ink,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _statsStrip(BuildContext context, AppPalette p, dynamic s) {
+  Widget _statsStrip(BuildContext context, dynamic s) {
+    final c = DbColors.of(context);
     final streak = (s.streak as int?) ?? 0;
     final cards = [
       _StatData(
-        icon: Icons.local_fire_department,
-        iconColor: _Tw.orange500,
+        icon: LucideIcons.flame,
+        iconColor: c.accent,
         label: 'STREAK',
         value: '$streak ${streak == 1 ? "day" : "days"}',
       ),
       _StatData(
-        icon: Icons.star,
-        iconColor: _Tw.amber500,
+        icon: LucideIcons.star,
+        iconColor: c.warning,
         label: 'TOTAL XP',
         value: _thousands(s.totalXp as int?),
       ),
       _StatData(
-        icon: Icons.diamond,
-        iconColor: _Tw.sky500,
+        icon: LucideIcons.gem,
+        iconColor: c.info,
         label: 'GEMS',
         value: _thousands(s.gems as int?),
       ),
       _StatData(
-        icon: Icons.favorite,
-        iconColor: _Tw.rose500,
+        icon: LucideIcons.heart,
+        iconColor: c.danger,
         label: 'HEARTS',
         value: '${s.hearts as int? ?? 0} / 5',
       ),
     ];
 
     return LayoutBuilder(
-      builder: (context, c) {
-        final wide = c.maxWidth >= 640;
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 640;
         return GridView.count(
           crossAxisCount: wide ? 4 : 2,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
+          mainAxisSpacing: DbSpace.x3,
+          crossAxisSpacing: DbSpace.x3,
           childAspectRatio: 1.9,
-          children: cards.map((d) => _statCard(p, d)).toList(),
+          children: cards.map((d) => _statCard(context, d)).toList(),
         );
       },
     );
   }
 
-  Widget _statCard(AppPalette p, _StatData d) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: p.line),
+  Widget _statCard(BuildContext context, _StatData d) {
+    final c = DbColors.of(context);
+    return DbCard(
+      padding: const EdgeInsets.symmetric(
+        horizontal: DbSpace.x4, vertical: DbSpace.x3,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -384,82 +302,65 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Row(
             children: [
               Icon(d.icon, size: 16, color: d.iconColor),
-              const SizedBox(width: 6),
+              const SizedBox(width: DbSpace.x2),
               Expanded(
                 child: Text(
                   d.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    letterSpacing: 0.5,
-                    fontWeight: FontWeight.w500,
-                    color: p.slate,
-                  ),
+                  style: DbType.label.copyWith(color: c.textMuted),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: DbSpace.x2),
           Text(
             d.value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.4,
-              color: p.ink,
-            ),
+            style: DbType.display.copyWith(color: c.text, fontSize: 20),
           ),
         ],
       ),
     );
   }
 
-  Widget _detailStats(BuildContext context, AppPalette p, dynamic s) {
+  Widget _detailStats(BuildContext context, dynamic s) {
+    final c = DbColors.of(context);
     final items = [
-      _DetailData(Icons.school, '${s.lessonsCompleted}', 'LESSONS'),
-      _DetailData(Icons.menu_book_outlined, '${s.unitsCompleted}', 'UNITS'),
-      _DetailData(Icons.chat_bubble_outline, '${s.wordsLearned}', 'WORDS LEARNED'),
-      _DetailData(Icons.workspace_premium_outlined, '${s.achievementsUnlocked}', 'ACHIEVEMENTS'),
-      _DetailData(Icons.local_fire_department, '${s.longestStreak}', 'LONGEST STREAK'),
-      _DetailData(Icons.calendar_today_outlined, '${s.activeDays}', 'ACTIVE DAYS'),
+      _DetailData(LucideIcons.graduationCap, '${s.lessonsCompleted}', 'LESSONS'),
+      _DetailData(LucideIcons.bookOpen, '${s.unitsCompleted}', 'UNITS'),
+      _DetailData(LucideIcons.messageCircle, '${s.wordsLearned}', 'WORDS LEARNED'),
+      _DetailData(LucideIcons.award, '${s.achievementsUnlocked}', 'ACHIEVEMENTS'),
+      _DetailData(LucideIcons.flame, '${s.longestStreak}', 'LONGEST STREAK'),
+      _DetailData(LucideIcons.calendar, '${s.activeDays}', 'ACTIVE DAYS'),
     ];
 
-    return Container(
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: p.line),
-      ),
-      clipBehavior: Clip.antiAlias,
+    return DbCard(
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+            padding: const EdgeInsets.fromLTRB(
+              DbSpace.x5, DbSpace.x4, DbSpace.x5, DbSpace.x4,
+            ),
             child: Row(
               children: [
                 Expanded(
                   child: Text(
                     'Statistics',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.2,
-                      color: p.ink,
-                    ),
+                    style: DbType.title.copyWith(color: c.text),
                   ),
                 ),
-                Icon(Icons.trending_up, size: 16, color: p.slate),
+                Icon(LucideIcons.trendingUp, size: 16, color: c.textMuted),
               ],
             ),
           ),
-          Container(height: 1, color: p.line),
+          Divider(height: 1, color: c.border),
           LayoutBuilder(
-            builder: (context, c) {
-              final wide = c.maxWidth >= 640;
+            builder: (context, constraints) {
+              final wide = constraints.maxWidth >= 640;
               final cols = wide ? 3 : 2;
               final rows = wide ? 2 : 3;
               return Column(
@@ -470,7 +371,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         for (int col = 0; col < cols; col++)
                           Expanded(
                             child: _detailTile(
-                              p,
+                              context,
                               items[r * cols + col],
                               showRight: col < cols - 1,
                               showBottom: r < rows - 1,
@@ -488,17 +389,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _detailTile(
-    AppPalette p,
+    BuildContext context,
     _DetailData d, {
     required bool showRight,
     required bool showBottom,
   }) {
+    final c = DbColors.of(context);
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(DbSpace.x5),
       decoration: BoxDecoration(
         border: Border(
-          right: showRight ? BorderSide(color: p.line, width: 1) : BorderSide.none,
-          bottom: showBottom ? BorderSide(color: p.line, width: 1) : BorderSide.none,
+          right: showRight ? BorderSide(color: c.border) : BorderSide.none,
+          bottom: showBottom ? BorderSide(color: c.border) : BorderSide.none,
         ),
       ),
       child: Row(
@@ -507,13 +409,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: p.pine.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(8),
+              color: c.primarySubtle,
+              borderRadius: DbRadius.rMd,
             ),
             alignment: Alignment.center,
-            child: Icon(d.icon, size: 18, color: p.pine),
+            child: Icon(d.icon, size: 18, color: c.primary),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: DbSpace.x3),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -523,25 +425,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   d.value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.4,
-                    height: 1.0,
-                    color: p.ink,
-                  ),
+                  style: DbType.titleLg.copyWith(color: c.text),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: DbSpace.x1),
                 Text(
                   d.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    letterSpacing: 0.5,
-                    fontWeight: FontWeight.w500,
-                    color: p.slate,
-                  ),
+                  style: DbType.label.copyWith(color: c.textMuted),
                 ),
               ],
             ),
@@ -551,229 +442,111 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _quickLinks(BuildContext context, AppPalette p, dynamic s) {
+  Widget _quickLinks(BuildContext context, dynamic s) {
+    final c = DbColors.of(context);
     final rows = [
-      _QuickRow(Icons.bookmark_border, 'Vocabulary', 'Saved words', '/learn/vocabulary'),
-      _QuickRow(Icons.menu_book_outlined, 'Stories', 'Read & listen', '/learn/stories'),
-      _QuickRow(Icons.workspace_premium_outlined, 'Achievements',
+      _QuickRow(LucideIcons.bookmark, 'Vocabulary', 'Saved words', '/learn/vocabulary'),
+      _QuickRow(LucideIcons.bookOpen, 'Stories', 'Read & listen', '/learn/stories'),
+      _QuickRow(LucideIcons.award, 'Achievements',
           '${s.achievementsUnlocked} badges unlocked', '/learn/achievements'),
-      _QuickRow(Icons.emoji_events_outlined, 'Leaderboard', 'See your rank',
+      _QuickRow(LucideIcons.trophy, 'Leaderboard', 'See your rank',
           '/gamification/leaderboard'),
-      _QuickRow(Icons.diamond_outlined, 'Shop', 'Spend your gems',
+      _QuickRow(LucideIcons.gem, 'Shop', 'Spend your gems',
           '/gamification/shop'),
-      _QuickRow(Icons.mic_none, 'My recordings', 'Speaking practice',
+      _QuickRow(LucideIcons.mic, 'My recordings', 'Speaking practice',
           '/practice/speaking'),
-      _QuickRow(Icons.people_outline, 'Friends', 'Find and compare', '/social'),
-      _QuickRow(Icons.trending_up, 'Activity feed', 'Friend updates', '/social/feed'),
-      _QuickRow(Icons.settings_outlined, 'Settings', 'Preferences', '/settings'),
-      _QuickRow(Icons.verified_user_outlined, 'Two-factor auth', 'Extra security',
+      _QuickRow(LucideIcons.users, 'Friends', 'Find and compare', '/social'),
+      _QuickRow(LucideIcons.trendingUp, 'Activity feed', 'Friend updates', '/social/feed'),
+      _QuickRow(LucideIcons.settings, 'Settings', 'Preferences', '/settings'),
+      _QuickRow(LucideIcons.shieldCheck, 'Two-factor auth', 'Extra security',
           '/profile/security'),
-      _QuickRow(Icons.smartphone, 'Phone number', 'Verify phone', '/profile/phone'),
+      _QuickRow(LucideIcons.smartphone, 'Phone number', 'Verify phone', '/profile/phone'),
     ];
 
-    return Container(
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: p.line),
-      ),
-      clipBehavior: Clip.antiAlias,
+    return DbCard(
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+            padding: const EdgeInsets.fromLTRB(
+              DbSpace.x5, DbSpace.x4, DbSpace.x5, DbSpace.x4,
+            ),
             child: Text(
               'Explore',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.2,
-                color: p.ink,
-              ),
+              style: DbType.title.copyWith(color: c.text),
             ),
           ),
-          Container(height: 1, color: p.line),
+          Divider(height: 1, color: c.border),
           for (var i = 0; i < rows.length; i++) ...[
-            _quickRowTile(context, p, rows[i]),
-            if (i < rows.length - 1) Container(height: 1, color: p.line),
+            DbListRow(
+              title: rows[i].label,
+              subtitle: rows[i].sub,
+              leadingIcon: rows[i].icon,
+              trailing: Icon(LucideIcons.chevronRight, size: 18, color: c.textFaint),
+              onTap: () => Navigator.pushNamed(context, rows[i].route),
+            ),
+            if (i < rows.length - 1) Divider(height: 1, color: c.border, indent: DbSpace.x4, endIndent: DbSpace.x4),
           ],
         ],
       ),
     );
   }
 
-  Widget _quickRowTile(BuildContext context, AppPalette p, _QuickRow r) {
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () => Navigator.pushNamed(context, r.route),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: p.paper,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                alignment: Alignment.center,
-                child: Icon(r.icon, size: 18, color: p.slate),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      r.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: p.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      r.sub,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: p.slate),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Icon(
-                isRtl ? Icons.chevron_left : Icons.chevron_right,
-                size: 16,
-                color: p.slate.withValues(alpha: 0.6),
-              ),
-            ],
-          ),
-        ),
+  Widget _signOutCard(BuildContext context) {
+    return DbCard(
+      padding: EdgeInsets.zero,
+      child: DbListRow(
+        title: 'Sign out',
+        subtitle: 'You will be returned to the login page',
+        leadingIcon: LucideIcons.logOut,
+        onTap: _logout,
       ),
     );
   }
 
-  Widget _signOutCard(BuildContext context, AppPalette p) {
-    return Container(
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: p.line),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: _logout,
-          hoverColor: AppColors.rose.withValues(alpha: 0.08),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            child: Row(
-              children: [
-                Icon(Icons.logout, size: 18, color: p.slate),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Sign out',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: p.ink,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'You will be returned to the login page',
-                        style: TextStyle(fontSize: 12, color: p.slate),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _footer(AppPalette p) {
+  Widget _footer(BuildContext context) {
+    final c = DbColors.of(context);
     return Center(
       child: Padding(
-        padding: const EdgeInsets.only(top: 8),
+        padding: const EdgeInsets.only(top: DbSpace.x2),
         child: Text(
           'Daybook - v1.0.0',
-          style: TextStyle(fontSize: 12, color: p.slate),
+          style: DbType.caption.copyWith(color: c.textFaint),
         ),
       ),
     );
   }
 }
 
-class _DashedBorderPainter extends CustomPainter {
-  _DashedBorderPainter({
-    required this.color,
-    this.radius = 12,
-    this.strokeWidth = 2,
-  });
-
-  final Color color;
-  final double radius;
-  final double strokeWidth;
+class _ProfileSkeleton extends StatelessWidget {
+  const _ProfileSkeleton({super.key});
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final rrect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(
-        strokeWidth / 2,
-        strokeWidth / 2,
-        size.width - strokeWidth,
-        size.height - strokeWidth,
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(
+        DbSpace.x6, DbSpace.x6, DbSpace.x6, DbSpace.x12,
       ),
-      Radius.circular(radius),
+      physics: const NeverScrollableScrollPhysics(),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 672),
+          child: Column(
+            children: [
+              const DbCourseCardSkeleton(),
+              const SizedBox(height: DbSpace.x5),
+              const DbStatGridSkeleton(count: 4, height: 76),
+              const SizedBox(height: DbSpace.x5),
+              const DbListSkeleton(rows: 3, showAvatar: false),
+              const SizedBox(height: DbSpace.x5),
+              const DbListSkeleton(rows: 5, showAvatar: false),
+            ],
+          ),
+        ),
+      ),
     );
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = strokeWidth
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-
-    final path = Path()..addRRect(rrect);
-    final dashed = _dashPath(path, 6, 4);
-    canvas.drawPath(dashed, paint);
   }
-
-  Path _dashPath(Path source, double dash, double gap) {
-    final dest = Path();
-    for (final metric in source.computeMetrics()) {
-      var distance = 0.0;
-      while (distance < metric.length) {
-        final len = (distance + dash) < metric.length
-            ? dash
-            : metric.length - distance;
-        dest.addPath(metric.extractPath(distance, distance + len), Offset.zero);
-        distance += dash + gap;
-      }
-    }
-    return dest;
-  }
-
-  @override
-  bool shouldRepaint(covariant _DashedBorderPainter old) =>
-      old.color != color ||
-      old.radius != radius ||
-      old.strokeWidth != strokeWidth;
 }
 
 class _StatData {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../theme/app_theme.dart';
 import 'search_index.dart';
@@ -64,11 +65,11 @@ class _SearchPaletteScreenState extends State<SearchPaletteScreen> {
           decoration: InputDecoration(
             hintText: 'Search…',
             border: InputBorder.none,
-            prefixIcon: Icon(Icons.search, color: p.slate),
+            prefixIcon: Icon(LucideIcons.search, color: p.slate),
             suffixIcon: _ctl.text.isEmpty
                 ? null
                 : IconButton(
-                    icon: Icon(Icons.close, color: p.slate),
+                    icon: Icon(LucideIcons.x, color: p.slate),
                     onPressed: () {
                       _ctl.clear();
                       _update('');
@@ -89,7 +90,7 @@ class _SearchPaletteScreenState extends State<SearchPaletteScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.search_off, size: 48, color: p.slate),
+                  Icon(LucideIcons.searchX, size: 48, color: p.slate),
                   const SizedBox(height: 12),
                   Text('No results for "${_ctl.text}"',
                       style: TextStyle(color: p.slate)),

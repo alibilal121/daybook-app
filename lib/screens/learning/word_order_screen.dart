@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../theme/daybook_theme.dart';
 
 class WordOrderScreen extends StatefulWidget {
@@ -74,7 +75,7 @@ class _WordOrderScreenState extends State<WordOrderScreen> {
                         children: [
                           IconButton(
                             onPressed: () => Navigator.pop(context),
-                            icon: Icon(Icons.close_rounded, color: p.ink),
+                            icon: Icon(LucideIcons.x, color: p.ink),
                             splashRadius: 22,
                           ),
                           Expanded(

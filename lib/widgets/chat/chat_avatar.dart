@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class ChatAvatar extends StatelessWidget {
   const ChatAvatar({
@@ -91,7 +92,7 @@ class ChatAvatar extends StatelessWidget {
         ),
         alignment: Alignment.center,
         child: Icon(
-          Icons.groups,
+          LucideIcons.users,
           size: size * 0.55,
           color: color,
         ),

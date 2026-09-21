@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/chat_provider.dart';
@@ -22,7 +23,7 @@ class ShareResultButton extends StatelessWidget {
     super.key,
     required this.payload,
     this.label = 'Share',
-    this.icon = Icons.share_outlined,
+    this.icon = LucideIcons.share,
   });
 
   final Map<String, dynamic> payload;

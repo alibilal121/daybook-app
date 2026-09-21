@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../providers/learning_provider.dart';
-import '../../theme/daybook_theme.dart';
 
 class LeaderboardScreen extends StatefulWidget {
   const LeaderboardScreen({super.key});
@@ -23,10 +25,11 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = DaybookPalette.of(context);
+    final c = DbColors.of(context);
 
     return Scaffold(
-      backgroundColor: p.paper,
+      backgroundColor: c.bg,
+      appBar: AppBar(title: const Text('Leaderboard')),
       body: SafeArea(
         child: Consumer<LearningProvider>(
           builder: (context, lp, _) {
@@ -37,8 +40,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 final wide = constraints.maxWidth >= 900;
                 return SingleChildScrollView(
                   padding: EdgeInsets.symmetric(
-                    horizontal: wide ? 40 : 24,
-                    vertical: wide ? 32 : 24,
+                    horizontal: wide ? DbSpace.x10 : DbSpace.x5,
+                    vertical: wide ? DbSpace.x8 : DbSpace.x5,
                   ),
                   child: Align(
                     alignment: Alignment.topCenter,
@@ -47,82 +50,66 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            children: [
-                              IconButton(
-                                onPressed: () => Navigator.pop(context),
-                                icon: Icon(Icons.arrow_back_rounded,
-                                    color: p.ink),
-                                splashRadius: 22,
-                              ),
-                              const SizedBox(width: 4),
-                              Text('RANKINGS',
-                                  style: DaybookText.dateLine(p.slate)),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          Text(daybookDateLine(),
-                              style: DaybookText.dateLine(p.slate)),
-                          const SizedBox(height: 10),
-                          Text('Leaderboard',
-                              style: DaybookText.sectionTitle(p.ink)),
-                          const SizedBox(height: 6),
+                          Text('Leaderboard', style: DbType.heading.copyWith(color: c.text)),
+                          const SizedBox(height: DbSpace.x1 + 2),
                           Text(
                             lb?.title ?? 'Top learners this week',
-                            style: DaybookText.body(p.slate),
+                            style: DbType.body.copyWith(color: c.textMuted),
                           ),
-                          const SizedBox(height: 24),
-                          if (lb == null)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 60),
-                              child: Center(
-                                child: CircularProgressIndicator(color: p.pine),
-                              ),
-                            )
-                          else if (lb.entries.isEmpty)
-                            DaybookCard(
-                              padding: const EdgeInsets.all(32),
-                              child: Center(
-                                child: Text('No entries yet.',
-                                    style: DaybookText.body(p.slate)),
-                              ),
-                            )
-                          else ...[
-                            // Top 3 highlighted
-                            ...lb.entries.take(3).toList().asMap().entries.map(
-                                  (e) => Padding(
-                                    padding: const EdgeInsets.only(bottom: 12),
-                                    child: _TopEntry(
-                                      rank: e.value.rank,
-                                      username: e.value.username,
-                                      xp: e.value.totalXp,
-                                      streak: e.value.streak,
-                                      palette: p,
-                                      isMe: e.value.rank == lb.userRank,
-                                    ),
-                                  ),
-                                ),
-
-                            if (lb.entries.length > 3) ...[
-                              const SizedBox(height: 8),
-                              Text('EVERYONE ELSE',
-                                  style: DaybookText.dateLine(p.slate)),
-                              const SizedBox(height: 12),
-                              ...lb.entries.skip(3).map(
-                                    (e) => Padding(
-                                      padding: const EdgeInsets.only(bottom: 8),
-                                      child: _RowEntry(
-                                        rank: e.rank,
-                                        username: e.username,
-                                        xp: e.totalXp,
-                                        palette: p,
-                                        isMe: e.rank == lb.userRank,
+                          const SizedBox(height: DbSpace.x6),
+                          AnimatedSwitcher(
+                            duration: DbMotion.base,
+                            switchInCurve: DbMotion.easeOut,
+                            switchOutCurve: DbMotion.easeIn,
+                            child: lb == null
+                                ? const Padding(
+                                    key: ValueKey('loading'),
+                                    padding: EdgeInsets.symmetric(vertical: DbSpace.x2),
+                                    child: DbListSkeleton(rows: 6, showAvatar: true),
+                                  )
+                                : lb.entries.isEmpty
+                                    ? DbEmptyState(
+                                        key: const ValueKey('empty'),
+                                        icon: LucideIcons.trophy,
+                                        title: 'No entries yet',
+                                        body: 'Rankings will appear once learners start earning XP.',
+                                      )
+                                    : Column(
+                                        key: const ValueKey('loaded'),
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          ...lb.entries.take(3).toList().asMap().entries.map(
+                                                (e) => Padding(
+                                                  padding: const EdgeInsets.only(bottom: DbSpace.x3),
+                                                  child: _TopEntry(
+                                                    rank: e.value.rank,
+                                                    username: e.value.username,
+                                                    xp: e.value.totalXp,
+                                                    streak: e.value.streak,
+                                                    isMe: e.value.rank == lb.userRank,
+                                                  ),
+                                                ),
+                                              ),
+                                          if (lb.entries.length > 3) ...[
+                                            const SizedBox(height: DbSpace.x2),
+                                            Text('EVERYONE ELSE', style: DbType.label.copyWith(color: c.textMuted)),
+                                            const SizedBox(height: DbSpace.x3),
+                                            ...lb.entries.skip(3).map(
+                                                  (e) => Padding(
+                                                    padding: const EdgeInsets.only(bottom: DbSpace.x2),
+                                                    child: _RowEntry(
+                                                      rank: e.rank,
+                                                      username: e.username,
+                                                      xp: e.totalXp,
+                                                      isMe: e.rank == lb.userRank,
+                                                    ),
+                                                  ),
+                                                ),
+                                          ],
+                                        ],
                                       ),
-                                    ),
-                                  ),
-                            ],
-                          ],
-                          const SizedBox(height: 24),
+                          ),
+                          const SizedBox(height: DbSpace.x6),
                         ],
                       ),
                     ),
@@ -143,22 +130,21 @@ class _TopEntry extends StatelessWidget {
     required this.username,
     required this.xp,
     required this.streak,
-    required this.palette,
     this.isMe = false,
   });
   final int rank;
   final String username;
   final int xp;
   final int streak;
-  final DaybookPalette palette;
   final bool isMe;
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     Color accent;
     String medal;
     if (rank == 1) {
-      accent = DaybookTracks.amber;
+      accent = c.warning;
       medal = '🥇';
     } else if (rank == 2) {
       accent = const Color(0xFFB0BEC5);
@@ -168,84 +154,41 @@ class _TopEntry extends StatelessWidget {
       medal = '🥉';
     }
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isMe
-              ? palette.pine.withValues(alpha: 0.6)
-              : accent.withValues(alpha: 0.4),
-          width: isMe ? 2 : 1.5,
-        ),
-      ),
+    return DbCard(
+      padding: const EdgeInsets.all(DbSpace.x4),
+      borderColor: isMe ? c.primary.withValues(alpha: 0.6) : accent.withValues(alpha: 0.4),
       child: Row(
         children: [
           SizedBox(
             width: 44,
-            child: Center(
-              child: Text(medal, style: const TextStyle(fontSize: 32)),
-            ),
+            child: Center(child: Text(medal, style: const TextStyle(fontSize: 32))),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: DbSpace.x3),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Text(
-                      username,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.2,
-                        color: palette.ink,
-                      ),
-                    ),
+                    Text(username, style: DbType.titleLg.copyWith(color: c.text, fontSize: 16)),
                     if (isMe) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: palette.pine,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Text(
-                          'YOU',
-                          style: TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.8,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
+                      const SizedBox(width: DbSpace.x2),
+                      DbPill(label: 'YOU', color: c.primary, filled: true),
                     ],
                   ],
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: DbSpace.x1),
                 Row(
                   children: [
                     Text(
                       '$xp XP',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: DaybookTracks.amber,
-                      ),
+                      style: DbType.caption.copyWith(color: c.warning, fontWeight: FontWeight.w700),
                     ),
                     if (streak > 0) ...[
-                      const SizedBox(width: 10),
+                      const SizedBox(width: DbSpace.x2 + 2),
                       Text(
                         '🔥 $streak',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: palette.slate,
-                        ),
+                        style: DbType.caption.copyWith(color: c.textMuted, fontWeight: FontWeight.w600),
                       ),
                     ],
                   ],
@@ -264,57 +207,36 @@ class _RowEntry extends StatelessWidget {
     required this.rank,
     required this.username,
     required this.xp,
-    required this.palette,
     this.isMe = false,
   });
   final int rank;
   final String username;
   final int xp;
-  final DaybookPalette palette;
   final bool isMe;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: isMe ? palette.pine.withValues(alpha: 0.06) : palette.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isMe ? palette.pine.withValues(alpha: 0.4) : palette.line,
-          width: isMe ? 1.5 : 1,
-        ),
-      ),
+    final c = DbColors.of(context);
+    return DbCard(
+      padding: const EdgeInsets.symmetric(horizontal: DbSpace.x4, vertical: DbSpace.x3),
+      color: isMe ? c.primarySubtle : c.surface,
+      borderColor: isMe ? c.primary.withValues(alpha: 0.4) : c.border,
+      radius: DbRadius.md,
       child: Row(
         children: [
           SizedBox(
             width: 34,
             child: Text(
               '$rank',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-                color: palette.slate,
-              ),
+              style: DbType.body.copyWith(color: c.textMuted, fontWeight: FontWeight.w800),
             ),
           ),
           Expanded(
-            child: Text(
-              username,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: palette.ink,
-              ),
-            ),
+            child: Text(username, style: DbType.body.copyWith(color: c.text, fontWeight: FontWeight.w600)),
           ),
           Text(
             '$xp XP',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: DaybookTracks.amber,
-            ),
+            style: DbType.caption.copyWith(color: c.warning, fontWeight: FontWeight.w700),
           ),
         ],
       ),

@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
+import '../../widgets/db/db.dart';
 
 class WorkTab extends StatefulWidget {
   const WorkTab({super.key});
@@ -10,12 +14,7 @@ class WorkTab extends StatefulWidget {
 }
 
 class _WorkTabState extends State<WorkTab> {
-  static const ink = Color(0xFF18181B);
-  static const slate = Color(0xFF71717A);
-  static const line = Color(0xFFE4E4E7);
-  static const surface = Color(0xFFFFFFFF);
-  static const primary = Color(0xFF059669);
-  static const why =
+  static const _why =
       "I got into this field to build things that make people's daily lives "
       "noticeably better — not just shinier.";
 
@@ -57,7 +56,7 @@ class _WorkTabState extends State<WorkTab> {
             .toList();
       }
       final settings = settingsRaw is Map
-          ? Map<String, dynamic>.from(settingsRaw as Map)
+          ? Map<String, dynamic>.from(settingsRaw as Map<String, dynamic>)
           : <String, dynamic>{};
       setState(() {
         _wins = wins;
@@ -102,7 +101,8 @@ class _WorkTabState extends State<WorkTab> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(
+                backgroundColor: DbColors.of(ctx).danger),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete'),
           ),
@@ -143,53 +143,45 @@ class _WorkTabState extends State<WorkTab> {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(DbSpace.x4),
       children: [
-        // ── Why card ──
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: primary,
-            borderRadius: BorderRadius.circular(14),
-          ),
+        // ── Why card — the emotional hero of this tab ──
+        DbCard(
+          color: c.primary,
+          borderColor: c.primary,
+          padding: const EdgeInsets.all(DbSpace.x5),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                children: const [
-                  Icon(Icons.auto_awesome, size: 16, color: Colors.white70),
-                  SizedBox(width: 8),
+                children: [
+                  Icon(LucideIcons.sparkles,
+                      size: 16, color: Colors.white.withValues(alpha: 0.8)),
+                  const SizedBox(width: DbSpace.x2),
                   Text(
                     'WHY I AM HERE',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.4,
-                      color: Colors.white70,
+                    style: DbType.label.copyWith(
+                      color: Colors.white.withValues(alpha: 0.8),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              const Text(
-                why,
-                style: TextStyle(
-                  fontSize: 16,
-                  height: 1.5,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.white,
-                ),
+              const SizedBox(height: DbSpace.x3),
+              Text(
+                _why,
+                style: DbType.bodyLg.copyWith(color: Colors.white, height: 1.5),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: DbSpace.x4),
 
         // ── Log a win ──
         _Card(
-          icon: Icons.auto_awesome,
-          iconColor: const Color(0xFFF59E0B),
+          icon: LucideIcons.sparkles,
+          iconColor: c.warning,
           title: 'Log a small win',
           subtitle: 'Small moments add up',
           child: Row(
@@ -197,174 +189,120 @@ class _WorkTabState extends State<WorkTab> {
               Expanded(
                 child: TextField(
                   controller: _newWinCtrl,
-                  decoration: InputDecoration(
-                    hintText: 'What went well today?',
-                    filled: true,
-                    fillColor: surface,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: line),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: line),
-                    ),
-                  ),
+                  decoration:
+                      const InputDecoration(hintText: 'What went well today?'),
                 ),
               ),
-              const SizedBox(width: 8),
-              SizedBox(
-                width: 48,
-                height: 46,
-                child: FilledButton(
-                  onPressed: _addWin,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: primary,
-                    padding: EdgeInsets.zero,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  child: const Icon(Icons.add, size: 20),
+              const SizedBox(width: DbSpace.x2),
+              IconButton.filled(
+                onPressed: _addWin,
+                icon: const Icon(LucideIcons.plus, size: 20),
+                style: IconButton.styleFrom(
+                  backgroundColor: c.primary,
+                  foregroundColor: c.primaryFg,
+                  minimumSize: const Size(48, 48),
+                  shape: RoundedRectangleBorder(borderRadius: DbRadius.rLg),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: DbSpace.x3),
 
         // ── Tomorrow's priority ──
         _Card(
-          icon: Icons.gps_fixed,
-          iconColor: primary,
+          icon: LucideIcons.crosshair,
+          iconColor: c.primary,
           title: "Tomorrow's one priority",
           subtitle: 'Focus on what matters most',
           child: Column(
             children: [
               TextField(
                 controller: _tomorrowCtrl,
-                decoration: InputDecoration(
-                  hintText: 'What matters tomorrow?',
-                  filled: true,
-                  fillColor: surface,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: line),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: line),
-                  ),
-                ),
+                decoration: const InputDecoration(
+                    hintText: 'What matters tomorrow?'),
               ),
-              const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                height: 46,
-                child: OutlinedButton(
-                  onPressed: _saving ? null : _savePriority,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF3F3F46),
-                    side: const BorderSide(color: line),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    textStyle: const TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  child: Text(_saving ? 'Saving...' : 'Save priority'),
-                ),
+              const SizedBox(height: DbSpace.x3),
+              DbButton(
+                label: _saving ? 'Saving...' : 'Save priority',
+                variant: DbButtonVariant.secondary,
+                loading: _saving,
+                expand: true,
+                onPressed: _saving ? null : _savePriority,
               ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: DbSpace.x3),
 
         // ── Recent wins ──
-        Container(
-          decoration: BoxDecoration(
-            color: surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: line),
-          ),
+        DbCard(
+          padding: EdgeInsets.zero,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+                padding: const EdgeInsets.fromLTRB(
+                    DbSpace.x5, DbSpace.x4, DbSpace.x5, DbSpace.x3),
                 child: Row(
                   children: [
-                    const Text(
+                    Text(
                       'Recent wins',
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.2,
-                        color: ink,
-                      ),
+                      style: DbType.title.copyWith(color: c.text),
                     ),
                     const Spacer(),
                     Text(
                       '${_wins.length}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFFA1A1AA),
-                      ),
+                      style: DbType.caption.copyWith(color: c.textFaint),
                     ),
                   ],
                 ),
               ),
-              Container(height: 1, color: line),
-              if (_loading)
-                const Padding(
-                  padding: EdgeInsets.all(30),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else if (_wins.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 40, horizontal: 20),
-                  child: Column(
-                    children: [
-                      Text('✨', style: TextStyle(fontSize: 30)),
-                      SizedBox(height: 8),
-                      Text(
-                        'No wins logged yet',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          color: slate,
-                        ),
-                      ),
-                      SizedBox(height: 4),
-                      Text(
-                        'Add your first one above',
-                        style: TextStyle(fontSize: 11.5, color: slate),
-                      ),
-                    ],
-                  ),
-                )
-              else
-                for (var i = 0; i < _wins.length && i < 10; i++) ...[
-                  if (i > 0) Container(height: 1, color: line),
-                  _WinRow(
-                    win: _wins[i],
-                    onDelete: () {
-                      final id = _wins[i]['id'];
-                      if (id is num) _deleteWin(id.toInt());
-                    },
-                  ),
-                ],
+              Divider(height: 1, color: c.border),
+              AnimatedSwitcher(
+                duration: DbMotion.base,
+                switchInCurve: DbMotion.easeOut,
+                switchOutCurve: DbMotion.easeIn,
+                child: _loading
+                    ? const Padding(
+                        key: ValueKey('loading'),
+                        padding: EdgeInsets.all(DbSpace.x4),
+                        child: DbListSkeleton(rows: 3, showAvatar: false),
+                      )
+                    : _wins.isEmpty
+                        ? Padding(
+                            key: const ValueKey('empty'),
+                            padding: const EdgeInsets.symmetric(
+                                vertical: DbSpace.x2),
+                            child: DbEmptyState(
+                              icon: LucideIcons.sparkles,
+                              title: 'No wins logged yet',
+                              body: 'Add your first one above.',
+                            ),
+                          )
+                        : Column(
+                            key: const ValueKey('loaded'),
+                            children: [
+                              for (var i = 0;
+                                  i < _wins.length && i < 10;
+                                  i++) ...[
+                                if (i > 0)
+                                  Divider(
+                                      height: 1,
+                                      color: c.border,
+                                      indent: DbSpace.x5,
+                                      endIndent: DbSpace.x5),
+                                _WinRow(
+                                  win: _wins[i],
+                                  onDelete: () {
+                                    final id = _wins[i]['id'];
+                                    if (id is num) _deleteWin(id.toInt());
+                                  },
+                                ),
+                              ],
+                            ],
+                          ),
+              ),
             ],
           ),
         ),
@@ -389,41 +327,22 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: _WorkTabState.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _WorkTabState.line),
-      ),
+    final c = DbColors.of(context);
+    return DbCard(
+      padding: const EdgeInsets.all(DbSpace.x4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Icon(icon, size: 16, color: iconColor),
-              const SizedBox(width: 8),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.2,
-                  color: _WorkTabState.ink,
-                ),
-              ),
+              const SizedBox(width: DbSpace.x2),
+              Text(title, style: DbType.title.copyWith(color: c.text)),
             ],
           ),
           const SizedBox(height: 3),
-          Text(
-            subtitle,
-            style: const TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w500,
-              color: _WorkTabState.slate,
-            ),
-          ),
-          const SizedBox(height: 12),
+          Text(subtitle, style: DbType.caption.copyWith(color: c.textMuted)),
+          const SizedBox(height: DbSpace.x3),
           child,
         ],
       ),
@@ -438,11 +357,13 @@ class _WinRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     final text = (win['text'] ?? win['body'] ?? '').toString();
     final createdAt = win['created_at']?.toString();
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      padding: const EdgeInsets.symmetric(
+          horizontal: DbSpace.x5, vertical: DbSpace.x3),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -451,47 +372,31 @@ class _WinRow extends StatelessWidget {
             height: 24,
             margin: const EdgeInsets.only(top: 2),
             decoration: BoxDecoration(
-              color: const Color(0xFFECFDF5),
+              color: c.primarySubtle,
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
-            child: const Text(
-              '✓',
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                color: _WorkTabState.primary,
-              ),
-            ),
+            child: Icon(LucideIcons.check, size: 14, color: c.primary),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: DbSpace.x3),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  text,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    color: Color(0xFF27272A),
-                  ),
-                ),
+                Text(text, style: DbType.body.copyWith(color: c.text)),
                 if (createdAt != null) ...[
                   const SizedBox(height: 3),
                   Text(
                     _shortDate(createdAt),
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: Color(0xFFA1A1AA),
-                    ),
+                    style: DbType.caption.copyWith(color: c.textFaint),
                   ),
                 ],
               ],
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.delete_outline, size: 16),
-            color: const Color(0xFFD4D4D8),
+            icon: const Icon(LucideIcons.trash2, size: 16),
+            color: c.textFaint,
             onPressed: onDelete,
             splashRadius: 20,
           ),
@@ -504,18 +409,8 @@ class _WinRow extends StatelessWidget {
     final dt = DateTime.tryParse(iso);
     if (dt == null) return '';
     const m = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec'
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
     ];
     return '${m[dt.month - 1]} ${dt.day}, ${dt.year}';
   }

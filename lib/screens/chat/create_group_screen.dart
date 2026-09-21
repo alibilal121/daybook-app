@@ -1,6 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../widgets/db/db.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/chat_provider.dart';
@@ -74,7 +78,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
       Navigator.pushReplacementNamed(
         context,
         '/chat/thread',
-        arguments: {'conversationId': conv.id},
+        arguments: {'chatId': conv.id},
       );
     }
   }
@@ -91,7 +95,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                 ? const SizedBox(
                     width: 16,
                     height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: const DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm),
                   )
                 : const Text('Create'),
           ),
@@ -138,7 +142,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
               onChanged: _onSearch,
               decoration: InputDecoration(
                 hintText: 'Add members…',
-                prefixIcon: const Icon(Icons.search),
+                prefixIcon: const Icon(LucideIcons.search),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -168,8 +172,8 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                         subtitle: Text((u['email'] ?? '').toString()),
                         trailing: Icon(
                           isSel
-                              ? Icons.check_circle
-                              : Icons.radio_button_unchecked,
+                              ? LucideIcons.checkCircle
+                              : LucideIcons.circle,
                           color: isSel
                               ? Theme.of(context).colorScheme.primary
                               : null,

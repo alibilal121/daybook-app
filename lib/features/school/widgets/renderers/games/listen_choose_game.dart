@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:just_audio/just_audio.dart';
 import '../../gamekit/game_kit.dart';
 import '../../../../../theme/app_theme.dart';
@@ -75,7 +76,7 @@ class _ListenChooseGameState extends State<ListenChooseGame> {
                 IconButton(
                   iconSize: 64,
                   icon: Icon(
-                    _player.playing ? Icons.pause_circle : Icons.play_circle,
+                    _player.playing ? LucideIcons.circlePause : LucideIcons.circlePlay,
                     color: theme.band,
                   ),
                   onPressed: _ready

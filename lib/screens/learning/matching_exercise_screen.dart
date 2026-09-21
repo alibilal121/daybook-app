@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../theme/daybook_theme.dart';
 
 class MatchingExerciseScreen extends StatefulWidget {
@@ -97,7 +98,7 @@ class _MatchingExerciseScreenState extends State<MatchingExerciseScreen> {
                         children: [
                           IconButton(
                             onPressed: () => Navigator.pop(context),
-                            icon: Icon(Icons.close_rounded, color: p.ink),
+                            icon: Icon(LucideIcons.x, color: p.ink),
                             splashRadius: 22,
                           ),
                           Expanded(
@@ -262,7 +263,7 @@ class _MatchTile extends StatelessWidget {
                 ),
               ),
               if (matched)
-                Icon(Icons.check_circle_rounded, color: palette.pine, size: 18),
+                Icon(LucideIcons.checkCircle, color: palette.pine, size: 18),
             ],
           ),
         ),

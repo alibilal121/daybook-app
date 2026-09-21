@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
@@ -33,50 +36,77 @@ class _MatchLeaderboardScreenState extends State<MatchLeaderboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
+    Widget body;
+    if (_loading) {
+      body = const Padding(
+        key: ValueKey('loading'),
+        padding: EdgeInsets.all(DbSpace.x5),
+        child: DbListSkeleton(rows: 6),
+      );
+    } else if (_rows.isEmpty) {
+      body = DbEmptyState(
+        key: const ValueKey('empty'),
+        icon: LucideIcons.trophy,
+        title: 'No scores yet',
+        body: 'Play a round of Match Madness to appear here.',
+      );
+    } else {
+      body = RefreshIndicator(
+        key: const ValueKey('loaded'),
+        onRefresh: _load,
+        child: ListView.separated(
+          padding: const EdgeInsets.symmetric(vertical: DbSpace.x2),
+          itemCount: _rows.length,
+          separatorBuilder: (_, __) => Padding(
+            padding: const EdgeInsets.symmetric(horizontal: DbSpace.x5),
+            child: Divider(height: 1, color: c.border),
+          ),
+          itemBuilder: (context, i) {
+            final r = _rows[i];
+            final rank = r['rank'] ?? (i + 1);
+            final name = (r['username'] ?? 'Player').toString();
+            final score = (r['score'] ?? 0).toString();
+            final top3 = rank <= 3;
+            return Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: DbSpace.x5, vertical: DbSpace.x3,
+              ),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 18,
+                    backgroundColor: top3
+                        ? c.warning.withValues(alpha: 0.15)
+                        : c.surfaceAlt,
+                    child: Text(
+                      '$rank',
+                      style: DbType.title.copyWith(
+                        color: top3 ? c.warning : c.textMuted,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: DbSpace.x3),
+                  Expanded(
+                    child: Text(name, style: DbType.title.copyWith(color: c.text)),
+                  ),
+                  Text(score, style: DbType.title.copyWith(color: c.text)),
+                ],
+              ),
+            );
+          },
+        ),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(title: const Text('Match madness leaderboard')),
-      body: _loading
-          ? const Padding(padding: EdgeInsets.all(DbSpace.x5), child: DbListSkeleton(rows: 6))
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: _rows.isEmpty
-                  ? ListView(
-                      children: const [
-                        SizedBox(height: 200),
-                        Center(child: Text('No scores yet')),
-                      ],
-                    )
-                  : ListView.separated(
-                      itemCount: _rows.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
-                      itemBuilder: (context, i) {
-                        final r = _rows[i];
-                        final rank = r['rank'] ?? (i + 1);
-                        final name = (r['username'] ?? 'Player').toString();
-                        final score = (r['score'] ?? 0).toString();
-                        return ListTile(
-                          leading: CircleAvatar(
-                            backgroundColor: rank <= 3
-                                ? Colors.amber.shade100
-                                : Colors.grey.shade200,
-                            child: Text('$rank',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: rank <= 3
-                                      ? Colors.orange.shade900
-                                      : Colors.grey.shade700,
-                                )),
-                          ),
-                          title: Text(name),
-                          trailing: Text(score,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              )),
-                        );
-                      },
-                    ),
-            ),
+      body: AnimatedSwitcher(
+        duration: DbMotion.base,
+        switchInCurve: DbMotion.easeOut,
+        switchOutCurve: DbMotion.easeIn,
+        child: body,
+      ),
     );
   }
 }

@@ -1,7 +1,11 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/locale_provider.dart';
+import '../../../widgets/db/db.dart';
 import '../providers/school_provider.dart';
 import '../widgets/renderers/renderer_registry.dart';
 import 'mock_exam_result_screen.dart';
@@ -107,36 +111,54 @@ class _MockExamRunnerScreenState extends State<MockExamRunnerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     final lang = context.watch<LocaleProvider>().locale.languageCode;
-    if (_attempt == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (_attempt == null) {
+      return const Scaffold(
+        body: Padding(
+          padding: EdgeInsets.all(DbSpace.x4),
+          child: DbCourseCardSkeleton(),
+        ),
+      );
+    }
     final items = (_attempt!['items'] as List).cast<Map>();
-    if (items.isEmpty) return const Scaffold(body: Center(child: Text('No items')));
+    if (items.isEmpty) {
+      return const Scaffold(
+        body: DbEmptyState(icon: LucideIcons.inbox, title: 'No items'),
+      );
+    }
     final item = items[_index];
     final mm = (_remaining ~/ 60).toString().padLeft(2, '0');
     final ss = (_remaining % 60).toString().padLeft(2, '0');
     final isLast = _index == items.length - 1;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: c.surface,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: c.surface,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.close),
+          icon: const Icon(LucideIcons.x),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text('${_answers.length} / ${items.length} answered',
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+            style: DbType.title.copyWith(color: c.text, fontSize: 14)),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 12),
+            padding: const EdgeInsets.only(right: DbSpace.x3),
             child: Center(
-              child: Text('⏱ $mm:$ss',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: _remaining < 300 ? Colors.red : Colors.black,
-                  )),
+              child: Row(
+                children: [
+                  Icon(LucideIcons.timer, size: 16,
+                      color: _remaining < 300 ? c.danger : c.textMuted),
+                  const SizedBox(width: 4),
+                  Text('$mm:$ss',
+                      style: DbType.titleLg.copyWith(
+                        color: _remaining < 300 ? c.danger : c.text,
+                        fontSize: 16,
+                      )),
+                ],
+              ),
             ),
           ),
         ],
@@ -146,7 +168,8 @@ class _MockExamRunnerScreenState extends State<MockExamRunnerScreen> {
           SizedBox(
             height: 44,
             child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(
+                  horizontal: DbSpace.x3, vertical: DbSpace.x1 + 2),
               scrollDirection: Axis.horizontal,
               itemCount: items.length,
               separatorBuilder: (_, __) => const SizedBox(width: 4),
@@ -155,22 +178,22 @@ class _MockExamRunnerScreenState extends State<MockExamRunnerScreen> {
                 final isCurrent = i == _index;
                 return InkWell(
                   onTap: () => setState(() => _index = i),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: DbRadius.rMd,
                   child: Container(
                     width: 32, height: 32,
                     decoration: BoxDecoration(
                       color: isCurrent
-                          ? const Color(0xFF059669)
+                          ? c.primary
                           : answered
-                              ? const Color(0xFFD1FAE5)
-                              : const Color(0xFFF4F4F5),
-                      borderRadius: BorderRadius.circular(8),
+                              ? c.primarySubtle
+                              : c.surfaceAlt,
+                      borderRadius: DbRadius.rMd,
                     ),
                     alignment: Alignment.center,
                     child: Text('${i + 1}',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold, fontSize: 12,
-                          color: isCurrent ? Colors.white : Colors.black87,
+                        style: DbType.caption.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: isCurrent ? c.primaryFg : c.text,
                         )),
                   ),
                 );
@@ -179,14 +202,9 @@ class _MockExamRunnerScreenState extends State<MockExamRunnerScreen> {
           ),
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  border: Border.all(color: const Color(0xFFE4E4E7)),
-                  borderRadius: BorderRadius.circular(18),
-                ),
+              padding: const EdgeInsets.all(DbSpace.x4),
+              child: DbCard(
+                padding: const EdgeInsets.all(DbSpace.x5),
                 child: buildRenderer(
                   templateCode: item['template_code'] as String,
                   payload: (item['payload'] as Map).cast<String, dynamic>(),
@@ -200,32 +218,32 @@ class _MockExamRunnerScreenState extends State<MockExamRunnerScreen> {
             ),
           ),
           Container(
-            padding: const EdgeInsets.all(12),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              border: Border(top: BorderSide(color: Color(0xFFE4E4E7), width: 2)),
+            padding: const EdgeInsets.all(DbSpace.x3),
+            decoration: BoxDecoration(
+              color: c.surface,
+              border: Border(top: BorderSide(color: c.border)),
             ),
             child: SafeArea(
               top: false,
               child: Row(children: [
-                OutlinedButton(
+                DbButton(
+                  label: 'Prev',
+                  icon: LucideIcons.arrowLeft,
+                  variant: DbButtonVariant.secondary,
                   onPressed: _index == 0 ? null : () => setState(() => _index -= 1),
-                  child: const Text('← Prev'),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: DbSpace.x2),
                 Expanded(
-                  child: ElevatedButton(
+                  child: DbButton(
+                    label: isLast ? 'Submit exam' : 'Next',
+                    icon: isLast ? null : LucideIcons.arrowRight,
+                    expand: true,
+                    loading: _submitting,
                     onPressed: _submitting
                         ? null
                         : isLast
                             ? () => _submit()
                             : () => setState(() => _index += 1),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF059669),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    child: Text(isLast ? 'Submit exam' : 'Next →',
-                        style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
                   ),
                 ),
               ]),

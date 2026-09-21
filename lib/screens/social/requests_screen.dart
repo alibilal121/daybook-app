@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/social.dart';
 import '../../providers/social_provider.dart';
-import '../../theme/app_theme.dart';
+import '../../widgets/db/db.dart';
 
 class RequestsScreen extends StatefulWidget {
   const RequestsScreen({super.key});
@@ -23,10 +25,11 @@ class _RequestsScreenState extends State<RequestsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
+    final c = DbColors.of(context);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: c.bg,
+      appBar: AppBar(title: const Text('Friend requests')),
       body: SafeArea(
         child: Consumer<SocialProvider>(
           builder: (context, social, _) {
@@ -35,8 +38,8 @@ class _RequestsScreenState extends State<RequestsScreen> {
                 final wide = constraints.maxWidth >= 900;
                 return SingleChildScrollView(
                   padding: EdgeInsets.symmetric(
-                    horizontal: wide ? 40 : 20,
-                    vertical: wide ? 32 : 20,
+                    horizontal: wide ? DbSpace.x10 : DbSpace.x5,
+                    vertical: wide ? DbSpace.x8 : DbSpace.x5,
                   ),
                   child: Align(
                     alignment: Alignment.topCenter,
@@ -45,40 +48,27 @@ class _RequestsScreenState extends State<RequestsScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            children: [
-                              _backButton(() => Navigator.pop(context)),
-                              const SizedBox(width: 8),
-                              Text('REQUESTS',
-                                  style: AppText.dateLine(p.slate)),
-                            ],
-                          ),
-                          const SizedBox(height: 20),
-                          Text('Friend requests',
-                              style: AppText.sectionTitle(p.ink)),
-                          const SizedBox(height: 24),
-
-                          // INCOMING
-                          _sectionHeader(
-                              'Incoming', social.incomingRequests.length),
-                          const SizedBox(height: 10),
+                          _sectionHeader(c, 'Incoming', social.incomingRequests.length),
+                          const SizedBox(height: DbSpace.x2 + 2),
                           if (social.incomingRequests.isEmpty)
-                            _empty('No incoming requests')
+                            _empty(c, 'No incoming requests')
                           else
-                            ...social.incomingRequests
-                                .map((r) => _incomingCard(r, social)),
+                            ...social.incomingRequests.map((r) => Padding(
+                                  padding: const EdgeInsets.only(bottom: DbSpace.x2 + 2),
+                                  child: _incomingCard(c, r, social),
+                                )),
 
-                          const SizedBox(height: 28),
+                          const SizedBox(height: DbSpace.x6),
 
-                          // OUTGOING
-                          _sectionHeader(
-                              'Sent', social.outgoingRequests.length),
-                          const SizedBox(height: 10),
+                          _sectionHeader(c, 'Sent', social.outgoingRequests.length),
+                          const SizedBox(height: DbSpace.x2 + 2),
                           if (social.outgoingRequests.isEmpty)
-                            _empty('No sent requests')
+                            _empty(c, 'No sent requests')
                           else
-                            ...social.outgoingRequests
-                                .map((r) => _outgoingCard(r, social)),
+                            ...social.outgoingRequests.map((r) => Padding(
+                                  padding: const EdgeInsets.only(bottom: DbSpace.x2 + 2),
+                                  child: _outgoingCard(c, r, social),
+                                )),
                         ],
                       ),
                     ),
@@ -92,211 +82,94 @@ class _RequestsScreenState extends State<RequestsScreen> {
     );
   }
 
-  Widget _sectionHeader(String label, int count) {
+  Widget _sectionHeader(DbColors c, String label, int count) {
     return Row(
       children: [
-        Text(
-          label.toUpperCase(),
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-            color: AppColors.neutral500,
-            letterSpacing: 1,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-          decoration: BoxDecoration(
-            color: AppColors.neutral200,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Text(
-            '$count',
-            style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              color: AppColors.neutral700,
-            ),
-          ),
-        ),
+        Text(label.toUpperCase(), style: DbType.label.copyWith(color: c.textMuted)),
+        const SizedBox(width: DbSpace.x2),
+        DbPill(label: '$count', color: c.textMuted),
       ],
     );
   }
 
-  Widget _empty(String text) {
+  Widget _empty(DbColors c, String text) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 24),
+      padding: const EdgeInsets.symmetric(vertical: DbSpace.x6),
       alignment: Alignment.center,
-      child: Text(
-        text,
-        style: const TextStyle(color: AppColors.neutral500, fontSize: 14),
-      ),
+      child: Text(text, style: DbType.body.copyWith(color: c.textMuted)),
     );
   }
 
-  Widget _incomingCard(FriendRequest r, SocialProvider social) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.neutral200, width: 2),
-      ),
+  Widget _incomingCard(DbColors c, FriendRequest r, SocialProvider social) {
+    return DbCard(
+      padding: const EdgeInsets.all(DbSpace.x3 + 2),
       child: Row(
         children: [
           Container(
             width: 46,
             height: 46,
-            decoration: BoxDecoration(
-              color: AppColors.green.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(12),
-            ),
+            decoration: BoxDecoration(color: c.primarySubtle, borderRadius: DbRadius.rLg),
             child: Center(
               child: Text(
                 r.username.isNotEmpty ? r.username[0].toUpperCase() : '?',
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.green,
-                ),
+                style: DbType.titleLg.copyWith(color: c.primary, fontSize: 20),
               ),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: DbSpace.x3),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  r.username,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.neutral700,
-                  ),
-                ),
+                Text(r.username, style: DbType.titleLg.copyWith(color: c.text, fontSize: 15)),
                 const SizedBox(height: 2),
-                Text(
-                  '🔥 ${r.streak}  ·  ⭐ ${r.totalXp}',
-                  style: const TextStyle(
-                      fontSize: 12, color: AppColors.neutral500),
-                ),
+                Text('🔥 ${r.streak}  ·  ⭐ ${r.totalXp}', style: DbType.caption.copyWith(color: c.textMuted)),
               ],
             ),
           ),
-          GestureDetector(
-            onTap: () => social.rejectRequest(r.id),
-            child: Container(
-              padding: const EdgeInsets.all(10),
-              margin: const EdgeInsets.only(right: 6),
-              decoration: BoxDecoration(
-                color: AppColors.neutral200.withValues(alpha: 0.5),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(Icons.close_rounded,
-                  size: 18, color: AppColors.neutral700),
-            ),
+          IconButton(
+            onPressed: () => social.rejectRequest(r.id),
+            icon: Icon(LucideIcons.x, size: 18, color: c.textMuted),
+            style: IconButton.styleFrom(backgroundColor: c.surfaceAlt, shape: RoundedRectangleBorder(borderRadius: DbRadius.rMd)),
           ),
-          GestureDetector(
-            onTap: () => social.acceptRequest(r.id),
-            child: Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppColors.green,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(Icons.check_rounded,
-                  size: 18, color: Colors.white),
-            ),
+          const SizedBox(width: DbSpace.x2),
+          IconButton(
+            onPressed: () => social.acceptRequest(r.id),
+            icon: const Icon(LucideIcons.check, size: 18, color: Colors.white),
+            style: IconButton.styleFrom(backgroundColor: c.primary, shape: RoundedRectangleBorder(borderRadius: DbRadius.rMd)),
           ),
         ],
       ),
     );
   }
 
-  Widget _outgoingCard(FriendRequest r, SocialProvider social) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.neutral200, width: 2),
-      ),
+  Widget _outgoingCard(DbColors c, FriendRequest r, SocialProvider social) {
+    return DbCard(
+      padding: const EdgeInsets.all(DbSpace.x3 + 2),
       child: Row(
         children: [
           Container(
             width: 46,
             height: 46,
-            decoration: BoxDecoration(
-              color: AppColors.neutral200.withValues(alpha: 0.5),
-              borderRadius: BorderRadius.circular(12),
-            ),
+            decoration: BoxDecoration(color: c.surfaceAlt, borderRadius: DbRadius.rLg),
             child: Center(
               child: Text(
                 r.username.isNotEmpty ? r.username[0].toUpperCase() : '?',
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.neutral700,
-                ),
+                style: DbType.titleLg.copyWith(color: c.textMuted, fontSize: 20),
               ),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: DbSpace.x3),
           Expanded(
-            child: Text(
-              r.username,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-                color: AppColors.neutral700,
-              ),
-            ),
+            child: Text(r.username, style: DbType.titleLg.copyWith(color: c.text, fontSize: 15)),
           ),
-          GestureDetector(
-            onTap: () => social.cancelRequest(r.id),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.neutral200, width: 2),
-              ),
-              child: const Text(
-                'Cancel',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.neutral700,
-                ),
-              ),
-            ),
+          DbButton(
+            label: 'Cancel',
+            variant: DbButtonVariant.secondary,
+            size: DbButtonSize.sm,
+            onPressed: () => social.cancelRequest(r.id),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _backButton(VoidCallback onTap) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.neutral200, width: 2),
-          ),
-          child: const Icon(Icons.arrow_back_rounded,
-              color: AppColors.neutral700, size: 22),
-        ),
       ),
     );
   }

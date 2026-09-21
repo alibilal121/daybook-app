@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import '../db/db_skeleton.dart';
 
 /// Renders an image from either:
 ///   - a network URL (/media/... or https://...)
@@ -40,7 +43,7 @@ class DuoImage extends StatelessWidget {
       height: height,
       color: const Color(0xFFF2F5F1),
       child: const Center(
-        child: Icon(Icons.image_outlined, color: Color(0xFFA3A3A3), size: 32),
+        child: Icon(LucideIcons.image, color: Color(0xFFA3A3A3), size: 32),
       ),
     );
 
@@ -65,10 +68,7 @@ class DuoImage extends StatelessWidget {
             child: SizedBox(
               width: 24,
               height: 24,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: Color(0xFF58CC02),
-              ),
+              child: DbSkeletonBox(height: 160, radius: DbRadius.lg),
             ),
           ),
         );

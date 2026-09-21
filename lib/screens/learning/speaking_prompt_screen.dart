@@ -3,6 +3,9 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
@@ -10,12 +13,11 @@ import 'package:record/record.dart';
 import '../../core/api/api_client.dart';
 import '../../models/speaking.dart';
 import '../../providers/speaking_provider.dart';
-import '../../theme/app_theme.dart';
-import '../../widgets/common/duo_button.dart';
 import '../../widgets/media/duo_image.dart';
 import '../../core/api/extra_api.dart';
 import '../../core/upload/upload_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:daybook_app/widgets/db/db.dart';
 
 class SpeakingPromptScreen extends StatefulWidget {
   final String promptId;
@@ -211,7 +213,7 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
               ),
       });
 
-      final res = await api.dio.post('/admin/media/upload', data: formData);
+      final res = await api.dio.post('/media/upload', data: formData);
       return res.data['url']?.toString();
     } catch (e) {
       debugPrint('upload: $e');
@@ -239,22 +241,21 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
+    final c = DbColors.of(context);
 
     if (_loading) {
-      return const Scaffold(
-        backgroundColor: Colors.white,
-        body: Center(
-          child: CircularProgressIndicator(color: AppColors.violet),
+      return Scaffold(
+        backgroundColor: c.bg,
+        body: const Padding(
+          padding: EdgeInsets.all(DbSpace.x5),
+          child: DbListSkeleton(rows: 4, showAvatar: false),
         ),
       );
     }
     if (_prompt == null) {
       return Scaffold(
-        backgroundColor: Colors.white,
-        body: Center(
-          child: Text('Prompt not found.', style: AppText.body(p.slate)),
-        ),
+        backgroundColor: c.bg,
+        body: DbEmptyState(icon: LucideIcons.micOff, title: 'Prompt not found.'),
       );
     }
 
@@ -262,7 +263,7 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
     final seconds = (_recordedMs / 1000).toStringAsFixed(1);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: c.bg,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -271,22 +272,20 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
               children: [
                 // Top bar
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  padding: const EdgeInsets.fromLTRB(
+                      DbSpace.x4, DbSpace.x3, DbSpace.x4, DbSpace.x3),
                   child: Row(
                     children: [
                       IconButton(
                         onPressed: () => Navigator.pop(context),
-                        icon: Icon(Icons.close_rounded, color: p.ink),
+                        icon: Icon(LucideIcons.x, color: c.text),
                         splashRadius: 22,
                       ),
                       const Spacer(),
-                      Text(
-                        '${pr.xpReward} XP',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.amber,
-                        ),
+                      DbPill(
+                        label: '${pr.xpReward} XP',
+                        icon: LucideIcons.star,
+                        color: c.warning,
                       ),
                     ],
                   ),
@@ -296,8 +295,8 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
                 Expanded(
                   child: SingleChildScrollView(
                     padding: EdgeInsets.symmetric(
-                      horizontal: wide ? 40 : 24,
-                      vertical: 16,
+                      horizontal: wide ? DbSpace.x10 : DbSpace.x5,
+                      vertical: DbSpace.x4,
                     ),
                     child: Align(
                       alignment: Alignment.topCenter,
@@ -307,62 +306,37 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
                           children: [
                             if (pr.imageUrl != null)
                               Padding(
-                                padding: const EdgeInsets.only(bottom: 20),
+                                padding: const EdgeInsets.only(bottom: DbSpace.x5),
                                 child: DuoImage(
                                   src: pr.imageUrl,
                                   width: 200,
                                   height: 200,
-                                  radius: BorderRadius.circular(20),
+                                  radius: DbRadius.rXxl,
                                 ),
                               ),
 
                             Text(
-                              'SAY THIS IN CHINESE',
-                              style: AppText.dateLine(AppColors.violet),
+                              'SAY THIS OUT LOUD',
+                              style: DbType.label.copyWith(color: c.primary),
                             ),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: DbSpace.x4),
                             Text(
                               pr.targetText,
                               textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 36,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.8,
-                                color: p.ink,
-                                height: 1.2,
-                              ),
+                              style: DbType.display.copyWith(color: c.text, fontSize: 36),
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: DbSpace.x2),
                             Text(
                               pr.translation,
                               textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                color: AppColors.neutral500,
-                              ),
+                              style: DbType.bodyLg.copyWith(color: c.textMuted),
                             ),
                             if (pr.pronunciationHint != null) ...[
-                              const SizedBox(height: 12),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 14, vertical: 8),
-                                decoration: BoxDecoration(
-                                  color:
-                                      AppColors.violet.withValues(alpha: 0.08),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Text(
-                                  pr.pronunciationHint!,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    fontStyle: FontStyle.italic,
-                                    color: AppColors.violet,
-                                  ),
-                                ),
-                              ),
+                              const SizedBox(height: DbSpace.x3),
+                              DbPill(label: pr.pronunciationHint!, color: c.primary),
                             ],
 
-                            const SizedBox(height: 32),
+                            const SizedBox(height: DbSpace.x8),
 
                             // Big mic / stop button
                             if (_recording)
@@ -372,22 +346,17 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
                                   width: 140,
                                   height: 140,
                                   decoration: BoxDecoration(
-                                    color: AppColors.rose,
+                                    color: c.danger,
                                     shape: BoxShape.circle,
                                     boxShadow: [
                                       BoxShadow(
-                                        color: AppColors.rose
-                                            .withValues(alpha: 0.4),
+                                        color: c.danger.withValues(alpha: 0.4),
                                         blurRadius: 28,
                                         offset: const Offset(0, 10),
                                       ),
                                     ],
                                   ),
-                                  child: const Icon(
-                                    Icons.stop_rounded,
-                                    color: Colors.white,
-                                    size: 64,
-                                  ),
+                                  child: const Icon(LucideIcons.square, color: Colors.white, size: 64),
                                 ),
                               )
                             else if (!_hasRecording)
@@ -397,22 +366,17 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
                                   width: 140,
                                   height: 140,
                                   decoration: BoxDecoration(
-                                    color: AppColors.violet,
+                                    color: c.primary,
                                     shape: BoxShape.circle,
                                     boxShadow: [
                                       BoxShadow(
-                                        color: AppColors.violet
-                                            .withValues(alpha: 0.4),
+                                        color: c.primary.withValues(alpha: 0.4),
                                         blurRadius: 28,
                                         offset: const Offset(0, 10),
                                       ),
                                     ],
                                   ),
-                                  child: const Icon(
-                                    Icons.mic_rounded,
-                                    color: Colors.white,
-                                    size: 64,
-                                  ),
+                                  child: const Icon(LucideIcons.mic, color: Colors.white, size: 64),
                                 ),
                               )
                             else
@@ -420,110 +384,68 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   _circleAction(
-                                    icon: _playingBack
-                                        ? Icons.pause_rounded
-                                        : Icons.play_arrow_rounded,
-                                    color: AppColors.sky,
+                                    context,
+                                    icon: _playingBack ? LucideIcons.pause : LucideIcons.play,
+                                    color: c.info,
                                     onTap: _playback,
                                   ),
-                                  const SizedBox(width: 20),
+                                  const SizedBox(width: DbSpace.x5),
                                   _circleAction(
-                                    icon: Icons.delete_outline_rounded,
-                                    color: AppColors.rose,
+                                    context,
+                                    icon: LucideIcons.trash2,
+                                    color: c.danger,
                                     onTap: _discard,
                                   ),
                                 ],
                               ),
 
-                            const SizedBox(height: 20),
+                            const SizedBox(height: DbSpace.x5),
 
                             if (_recording) ...[
                               Text(
                                 'Recording…',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.rose,
-                                ),
+                                style: DbType.title.copyWith(color: c.danger),
                               ),
-                              const SizedBox(height: 4),
+                              const SizedBox(height: DbSpace.x1),
                               Text(
                                 '${seconds}s / 10.0s',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.neutral500,
-                                ),
+                                style: DbType.caption.copyWith(color: c.textMuted),
                               ),
                             ] else if (_hasRecording) ...[
                               Text(
                                 'Recording ready',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.green,
-                                ),
+                                style: DbType.title.copyWith(color: c.success),
                               ),
-                              const SizedBox(height: 4),
+                              const SizedBox(height: DbSpace.x1),
                               Text(
                                 '${seconds}s',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.neutral500,
-                                ),
+                                style: DbType.caption.copyWith(color: c.textMuted),
                               ),
                             ] else ...[
                               Text(
                                 'Tap to record',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  color: p.slate,
-                                ),
+                                style: DbType.title.copyWith(color: c.textMuted),
                               ),
-                              const SizedBox(height: 4),
-                              const Text(
+                              const SizedBox(height: DbSpace.x1),
+                              Text(
                                 'Max 10 seconds',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.neutral400,
-                                ),
+                                style: DbType.caption.copyWith(color: c.textFaint),
                               ),
                             ],
 
                             if (pr.exampleAudioUrl != null) ...[
-                              const SizedBox(height: 24),
+                              const SizedBox(height: DbSpace.x6),
                               GestureDetector(
                                 onTap: _playExample,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 16, vertical: 10),
-                                  decoration: BoxDecoration(
-                                    color:
-                                        AppColors.sky.withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: const Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(Icons.volume_up_rounded,
-                                          size: 16, color: AppColors.sky),
-                                      SizedBox(width: 6),
-                                      Text(
-                                        'HEAR EXAMPLE',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w800,
-                                          letterSpacing: 0.8,
-                                          color: AppColors.sky,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                                child: DbPill(
+                                  icon: LucideIcons.volume2,
+                                  label: 'HEAR EXAMPLE',
+                                  color: c.info,
                                 ),
                               ),
                             ],
 
-                            const SizedBox(height: 40),
+                            const SizedBox(height: DbSpace.x10),
                           ],
                         ),
                       ),
@@ -534,29 +456,24 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
                 // Bottom button
                 Container(
                   padding: EdgeInsets.fromLTRB(
-                    wide ? 40 : 24,
-                    12,
-                    wide ? 40 : 24,
-                    20,
+                    wide ? DbSpace.x10 : DbSpace.x5,
+                    DbSpace.x3,
+                    wide ? DbSpace.x10 : DbSpace.x5,
+                    DbSpace.x5,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white,
-                    border: Border(
-                      top: BorderSide(color: AppColors.neutral200, width: 2),
-                    ),
+                    color: c.surface,
+                    border: Border(top: BorderSide(color: c.border)),
                   ),
                   child: Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 560),
-                      child: DuoButton(
+                      child: DbButton(
                         label: _uploading ? 'Submitting…' : 'Submit',
-                        onPressed:
-                            (_hasRecording && !_uploading) ? _submit : null,
-                        variant: _hasRecording
-                            ? DuoButtonVariant.super_
-                            : DuoButtonVariant.locked,
-                        size: DuoButtonSize.lg,
-                        fullWidth: true,
+                        onPressed: (_hasRecording && !_uploading) ? _submit : null,
+                        variant: DbButtonVariant.primary,
+                        size: DbButtonSize.lg,
+                        expand: true,
                       ),
                     ),
                   ),
@@ -569,7 +486,8 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
     );
   }
 
-  Widget _circleAction({
+  Widget _circleAction(
+    BuildContext context, {
     required IconData icon,
     required Color color,
     required VoidCallback onTap,

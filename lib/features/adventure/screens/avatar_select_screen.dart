@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
 import 'package:provider/provider.dart';
 import '../../../core/api/api_client.dart';
 import '../services/adventure_api.dart';
@@ -47,7 +49,7 @@ class _AvatarSelectScreenState extends State<AvatarSelectScreen> {
   @override
   Widget build(BuildContext context) {
     if (_bases == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: Center(child: const DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm)));
     }
 
     return Scaffold(

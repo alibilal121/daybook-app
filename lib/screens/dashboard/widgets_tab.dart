@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
+import '../../widgets/db/db.dart';
 
 class WidgetsTab extends StatefulWidget {
   const WidgetsTab({super.key});
@@ -10,12 +14,6 @@ class WidgetsTab extends StatefulWidget {
 }
 
 class _WidgetsTabState extends State<WidgetsTab> {
-  static const ink = Color(0xFF18181B);
-  static const slate = Color(0xFF71717A);
-  static const line = Color(0xFFE4E4E7);
-  static const surface = Color(0xFFFFFFFF);
-  static const primary = Color(0xFF059669);
-
   bool _loading = true;
   List<Map<String, dynamic>> _widgets = [];
 
@@ -57,7 +55,8 @@ class _WidgetsTabState extends State<WidgetsTab> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(
+                backgroundColor: DbColors.of(ctx).danger),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Remove'),
           ),
@@ -83,8 +82,9 @@ class _WidgetsTabState extends State<WidgetsTab> {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(DbSpace.x4),
       children: [
         // ── Header ──
         Row(
@@ -93,123 +93,69 @@ class _WidgetsTabState extends State<WidgetsTab> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'My Widgets',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.3,
-                      color: ink,
-                    ),
-                  ),
+                  Text('My Widgets', style: DbType.titleLg.copyWith(color: c.text)),
                   const SizedBox(height: 3),
                   Text(
                     '${_widgets.length} installed',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: slate,
-                    ),
+                    style: DbType.caption.copyWith(color: c.textMuted),
                   ),
                 ],
               ),
             ),
-            OutlinedButton.icon(
+            DbButton(
+              label: 'Browse',
+              icon: LucideIcons.store,
+              variant: DbButtonVariant.secondary,
+              size: DbButtonSize.sm,
               onPressed: () => Navigator.pushNamed(context, '/marketplace'),
-              icon: const Icon(Icons.storefront_outlined, size: 15),
-              label: const Text('Browse'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF3F3F46),
-                side: const BorderSide(color: line),
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                textStyle: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
             ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: DbSpace.x4),
 
         // ── Body ──
-        if (_loading)
-          const Padding(
-            padding: EdgeInsets.all(40),
-            child: Center(child: CircularProgressIndicator()),
-          )
-        else if (_widgets.isEmpty)
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 60, horizontal: 24),
-            decoration: BoxDecoration(
-              color: surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: line),
-            ),
-            child: Column(
-              children: [
-                const Icon(Icons.inventory_2_outlined,
-                    size: 56, color: Color(0xFFE4E4E7)),
-                const SizedBox(height: 16),
-                const Text(
-                  'No widgets yet',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: ink,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Install widgets from the marketplace to see them here.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 13, color: slate),
-                ),
-                const SizedBox(height: 20),
-                FilledButton.icon(
-                  onPressed: () => Navigator.pushNamed(context, '/marketplace'),
-                  icon: const Icon(Icons.storefront_outlined, size: 16),
-                  label: const Text('Browse marketplace'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: primary,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 18, vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+        AnimatedSwitcher(
+          duration: DbMotion.base,
+          switchInCurve: DbMotion.easeOut,
+          switchOutCurve: DbMotion.easeIn,
+          child: _loading
+              ? const Padding(
+                  key: ValueKey('loading'),
+                  padding: EdgeInsets.only(top: DbSpace.x2),
+                  child: DbStatGridSkeleton(count: 4, height: 140),
+                )
+              : _widgets.isEmpty
+                  ? DbEmptyState(
+                      key: const ValueKey('empty'),
+                      icon: LucideIcons.package,
+                      title: 'No widgets yet',
+                      body: 'Install widgets from the marketplace to see them here.',
+                      actionLabel: 'Browse marketplace',
+                      onAction: () => Navigator.pushNamed(context, '/marketplace'),
+                    )
+                  : GridView.builder(
+                      key: const ValueKey('loaded'),
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: _widgets.length,
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount:
+                            MediaQuery.of(context).size.width >= 900 ? 3 : 2,
+                        mainAxisSpacing: DbSpace.x3,
+                        crossAxisSpacing: DbSpace.x3,
+                        childAspectRatio: 0.95,
+                      ),
+                      itemBuilder: (ctx, i) => _WidgetCard(
+                        widget: _widgets[i],
+                        onRemove: () {
+                          final wid = _widgets[i]['widget_id'] ?? _widgets[i]['id'];
+                          final name = (_widgets[i]['name'] ?? 'widget').toString();
+                          if (wid is num) _remove(wid.toInt(), name);
+                        },
+                        onOpen: () => Navigator.pushNamed(context, '/marketplace'),
+                      ),
                     ),
-                    textStyle: const TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          )
-        else
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: _widgets.length,
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: MediaQuery.of(context).size.width >= 900 ? 3 : 2,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 0.95,
-            ),
-            itemBuilder: (ctx, i) => _WidgetCard(
-              widget: _widgets[i],
-              onRemove: () {
-                final wid = _widgets[i]['widget_id'] ?? _widgets[i]['id'];
-                final name = (_widgets[i]['name'] ?? 'widget').toString();
-                if (wid is num) _remove(wid.toInt(), name);
-              },
-              onOpen: () => Navigator.pushNamed(context, '/marketplace'),
-            ),
-          ),
+        ),
       ],
     );
   }
@@ -227,17 +173,13 @@ class _WidgetCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     final name = (widget['name'] ?? 'Widget').toString();
     final icon = (widget['icon'] ?? '📦').toString();
     final desc = (widget['description'] ?? '').toString();
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: _WidgetsTabState.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _WidgetsTabState.line),
-      ),
+    return DbCard(
+      padding: const EdgeInsets.all(DbSpace.x4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -247,46 +189,37 @@ class _WidgetCard extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF4F4F5),
-                  borderRadius: BorderRadius.circular(12),
+                  color: c.surfaceAlt,
+                  borderRadius: DbRadius.rLg,
                 ),
                 alignment: Alignment.center,
                 child: Text(icon, style: const TextStyle(fontSize: 22)),
               ),
               const Spacer(),
               IconButton(
-                icon: const Icon(Icons.delete_outline, size: 16),
-                color: const Color(0xFFD4D4D8),
+                icon: const Icon(LucideIcons.trash2, size: 16),
+                color: c.textFaint,
                 onPressed: onRemove,
                 splashRadius: 18,
                 tooltip: 'Remove',
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: DbSpace.x2),
           Text(
             name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.2,
-              color: _WidgetsTabState.ink,
-            ),
+            style: DbType.title.copyWith(color: c.text),
           ),
           if (desc.isNotEmpty) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: DbSpace.x1),
             Expanded(
               child: Text(
                 desc,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 12,
-                  height: 1.4,
-                  color: _WidgetsTabState.slate,
-                ),
+                style: DbType.caption.copyWith(color: c.textMuted),
               ),
             ),
           ] else
@@ -294,25 +227,21 @@ class _WidgetCard extends StatelessWidget {
           GestureDetector(
             onTap: onOpen,
             child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              decoration: const BoxDecoration(
-                border: Border(
-                  top: BorderSide(color: Color(0xFFF4F4F5)),
-                ),
+              padding: const EdgeInsets.symmetric(vertical: DbSpace.x2),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: c.border)),
               ),
               child: Row(
-                children: const [
+                children: [
                   Text(
                     'Open',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: _WidgetsTabState.primary,
+                    style: DbType.caption.copyWith(
+                      color: c.primary,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  Spacer(),
-                  Icon(Icons.chevron_right,
-                      size: 14, color: _WidgetsTabState.primary),
+                  const Spacer(),
+                  Icon(LucideIcons.chevronRight, size: 14, color: c.primary),
                 ],
               ),
             ),

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
@@ -6,8 +9,8 @@ import '../../core/api/api_client.dart';
 import '../../core/auth/auth_provider.dart';
 import '../../providers/app_settings_provider.dart';
 import '../../providers/locale_provider.dart';
+import '../legal/legal_screen.dart';
 import '../../providers/push_provider.dart';
-import '../../theme/app_theme.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -28,6 +31,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Map<String, dynamic>? _currentBranch;
   final Map<String, List<Map<String, dynamic>>> _branchesByGrade = {};
   bool _studyOpen = false;
+  Map<String, dynamic>? _gameSettings;
   String _step = 'grade';
   String? _pendingGrade;
   bool _changingGrade = false;
@@ -35,6 +39,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
+    _loadGameSettings();
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadAll());
   }
 
@@ -168,7 +173,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: const Text('Cancel')),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              style: FilledButton.styleFrom(backgroundColor: AppColors.rose),
+              style: FilledButton.styleFrom(
+                  backgroundColor: DbColors.of(ctx).danger),
               child: const Text('Sign out')),
         ],
       ),
@@ -189,7 +195,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
+    final c = DbColors.of(context);
     final t = context.watch<LocaleProvider>().strings;
     final lang = context.watch<LocaleProvider>().locale.languageCode;
     final settings = context.watch<AppSettingsProvider>();
@@ -197,11 +203,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     if (_loading) {
       return Scaffold(
-        backgroundColor: p.paper,
+        backgroundColor: c.bg,
         appBar: AppBar(
           title: Text(t.t('settings.title')),
-          backgroundColor: p.surface,
-          foregroundColor: p.ink,
+          backgroundColor: c.surface,
+          foregroundColor: c.text,
           elevation: 0,
         ),
         body: const Padding(padding: EdgeInsets.all(DbSpace.x5), child: DbListSkeleton(rows: 6)),
@@ -209,11 +215,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
 
     return Scaffold(
-      backgroundColor: p.paper,
+      backgroundColor: c.bg,
       appBar: AppBar(
         title: Text(t.t('settings.title')),
-        backgroundColor: p.surface,
-        foregroundColor: p.ink,
+        backgroundColor: c.surface,
+        foregroundColor: c.text,
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
@@ -223,16 +229,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
             children: [
-              _section(t.t('settings.notifications'), p, [
+              _section(t.t('settings.notifications'), c, [
                 _rowWithAction(
-                  p,
-                  icon: Icons.notifications_active_outlined,
+                  c,
+                  icon: LucideIcons.bellRing,
                   label: t.t('settings.pushNotifications'),
                   sub: 'Get notified about friend requests, achievements, streak reminders',
                   trailing: FilledButton(
                     onPressed: _enablingPush ? null : _enablePush,
                     style: FilledButton.styleFrom(
-                      backgroundColor: p.primary,
+                      backgroundColor: c.primary,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       minimumSize: const Size(0, 36),
                       textStyle: const TextStyle(
@@ -243,42 +249,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ]),
 
-              _section(t.t('settings.account'), p, [
-                _row(p, Icons.person_outline, t.t('settings.username'),
+              _section(t.t('settings.account'), c, [
+                _row(c, LucideIcons.userCircle, t.t('settings.username'),
                     user?.username ?? '—'),
-                _row(p, Icons.mail_outline, t.t('settings.email'),
+                _row(c, LucideIcons.mail, t.t('settings.email'),
                     user?.email ?? '—'),
-                _actionRow(p, Icons.lock_outline, t.t('settings.changePassword'),
+                _actionRow(c, LucideIcons.lock, t.t('settings.changePassword'),
                     'Change your account password',
                     () => Navigator.pushNamed(context, '/forgot-password')),
               ]),
 
-              _section(t.t('settings.preferences'), p, [
+              _section(t.t('settings.preferences'), c, [
                 _toggleRow(
-                  p,
+                  c,
                   icon: _soundEnabled
-                      ? Icons.volume_up_outlined
-                      : Icons.volume_off_outlined,
-                  iconColor: _soundEnabled ? p.primary : null,
+                      ? LucideIcons.volume2
+                      : LucideIcons.volumeX,
+                  iconColor: _soundEnabled ? c.primary : null,
                   label: t.t('settings.soundEffects'),
                   sub: _soundEnabled ? 'Sound effects enabled' : 'Sound effects disabled',
                   value: _soundEnabled,
                   onChanged: (_) => _toggleSound(),
                 ),
-                _dailyGoalRow(p),
+                _dailyGoalRow(c),
               ]),
 
-              _section(t.t('settings.language'), p, [
+              _section(t.t('settings.language'), c, [
                 _rowWithAction(
-                  p,
-                  icon: Icons.language_outlined,
+                  c,
+                  icon: LucideIcons.languages,
                   label: t.t('settings.interfaceLanguage'),
                   sub: lang == 'ar' ? 'العربية' : 'English',
                   trailing: DropdownButton<String>(
                     value: lang == 'ar' ? 'ar' : 'en',
                     underline: const SizedBox.shrink(),
                     style: TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w600, color: p.ink),
+                        fontSize: 13, fontWeight: FontWeight.w600, color: c.text),
                     items: const [
                       DropdownMenuItem(value: 'en', child: Text('English')),
                       DropdownMenuItem(value: 'ar', child: Text('العربية')),
@@ -291,33 +297,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
                 _actionRow(
-                    p,
-                    Icons.auto_awesome_outlined,
+                    c,
+                    LucideIcons.sparkles,
                     t.t('settings.learningLanguage'),
                     'Not set',
                     () => Navigator.pushNamed(context, '/settings/language')),
               ]),
 
-              _section(t.t('settings.appearance'), p, [
-                _themeGrid(p, settings),
+              _section(t.t('settings.appearance'), c, [
+                _themeGrid(c, settings),
               ]),
 
-              _section(lang == 'ar' ? 'المرحلة الدراسية' : 'Study Level', p, [
-                _studyLevelHeader(p, lang),
-                if (_studyOpen) _studyLevelBody(p, lang),
+              _section(lang == 'ar' ? 'المرحلة الدراسية' : 'Study Level', c, [
+                _studyLevelHeader(c, lang),
+                if (_studyOpen) _studyLevelBody(c, lang),
               ]),
 
-              _section(t.t('settings.about'), p, [
-                _row(p, Icons.info_outline, t.t('settings.about'),
+              if (_gameSettings != null && _gameSettings!.isNotEmpty)
+                _gameSettingsSection(c),
+              _section(t.t('settings.about'), c, [
+                _row(c, LucideIcons.info, t.t('settings.about'),
                     'Daybook Mobile v1.0'),
               ]),
 
               const SizedBox(height: 8),
-              _signOutButton(p),
+              _legalSection(c),
+              _signOutButton(c),
               const SizedBox(height: 20),
               Center(
                 child: Text('Made with ♥ by Erydu.com',
-                    style: TextStyle(fontSize: 11, color: p.slate)),
+                    style: TextStyle(fontSize: 11, color: c.textMuted)),
               ),
             ],
           ),
@@ -326,37 +335,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _section(String title, AppPalette p, List<Widget> children) {
+  Widget _section(String title, DbColors c, List<Widget> children) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.only(bottom: DbSpace.x5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+            padding: const EdgeInsets.fromLTRB(DbSpace.x1, 0, DbSpace.x1, DbSpace.x2),
             child: Text(
               title.toUpperCase(),
-              style: TextStyle(
-                fontSize: 11,
-                letterSpacing: 1.6,
-                fontWeight: FontWeight.w700,
-                color: p.slate,
-              ),
+              style: DbType.label.copyWith(color: c.textMuted),
             ),
           ),
-          Container(
-            decoration: BoxDecoration(
-              color: p.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: p.line),
-            ),
+          DbCard(
+            padding: EdgeInsets.zero,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (var i = 0; i < children.length; i++) ...[
                   children[i],
                   if (i < children.length - 1)
-                    Divider(height: 1, color: p.line),
+                    Divider(height: 1, color: c.border),
                 ],
               ],
             ),
@@ -366,167 +366,68 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _row(AppPalette p, IconData icon, String label, String sub) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          _iconBox(p, icon),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label,
-                    style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: p.ink)),
-                if (sub.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(sub,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: p.slate)),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+  Widget _row(DbColors c, IconData icon, String label, String sub) {
+    return DbListRow(title: label, subtitle: sub.isEmpty ? null : sub, leadingIcon: icon);
   }
 
-  Widget _actionRow(AppPalette p, IconData icon, String label, String sub,
+  Widget _actionRow(DbColors c, IconData icon, String label, String sub,
       VoidCallback onTap) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              _iconBox(p, icon),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label,
-                        style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: p.ink)),
-                    if (sub.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(sub,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12, color: p.slate)),
-                    ],
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right, size: 18, color: p.slate),
-            ],
-          ),
-        ),
-      ),
+    return DbListRow(
+      title: label,
+      subtitle: sub.isEmpty ? null : sub,
+      leadingIcon: icon,
+      trailing: Icon(LucideIcons.chevronRight, size: 18, color: c.textFaint),
+      onTap: onTap,
     );
   }
 
-  Widget _rowWithAction(AppPalette p,
+  Widget _rowWithAction(DbColors c,
       {required IconData icon,
       required String label,
       required String sub,
       required Widget trailing}) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          _iconBox(p, icon),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label,
-                    style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: p.ink)),
-                if (sub.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(sub,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: p.slate)),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          trailing,
-        ],
-      ),
+    return DbListRow(
+      title: label,
+      subtitle: sub.isEmpty ? null : sub,
+      leadingIcon: icon,
+      trailing: trailing,
     );
   }
 
-  Widget _toggleRow(AppPalette p,
+  Widget _toggleRow(DbColors c,
       {required IconData icon,
       Color? iconColor,
       required String label,
       required String sub,
       required bool value,
       required ValueChanged<bool> onChanged}) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          _iconBox(p, icon, color: iconColor),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label,
-                    style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: p.ink)),
-                if (sub.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(sub, style: TextStyle(fontSize: 12, color: p.slate)),
-                ],
-              ],
-            ),
-          ),
-          Switch(
-            value: value,
-            onChanged: onChanged,
-            activeThumbColor: Colors.white,
-            activeTrackColor: p.primary,
-          ),
-        ],
+    return DbListRow(
+      title: label,
+      subtitle: sub.isEmpty ? null : sub,
+      leadingIcon: icon,
+      trailing: Switch(
+        value: value,
+        onChanged: onChanged,
+        activeThumbColor: Colors.white,
+        activeTrackColor: c.primary,
       ),
     );
   }
 
-  Widget _iconBox(AppPalette p, IconData icon, {Color? color}) {
+  Widget _iconBox(DbColors c, IconData icon, {Color? color}) {
     return Container(
       width: 36,
       height: 36,
       decoration: BoxDecoration(
-        color: p.paper,
+        color: c.bg,
         borderRadius: BorderRadius.circular(10),
       ),
       alignment: Alignment.center,
-      child: Icon(icon, size: 18, color: color ?? p.slate),
+      child: Icon(icon, size: 18, color: color ?? c.textMuted),
     );
   }
 
-  Widget _dailyGoalRow(AppPalette p) {
+  Widget _dailyGoalRow(DbColors c) {
     const options = [1, 2, 3, 5, 10];
     return Padding(
       padding: const EdgeInsets.all(16),
@@ -535,7 +436,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         children: [
           Row(
             children: [
-              _iconBox(p, Icons.flag_outlined),
+              _iconBox(c, LucideIcons.flag),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -545,10 +446,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
-                            color: p.ink)),
+                            color: c.text)),
                     const SizedBox(height: 2),
                     Text('Lessons to complete each day',
-                        style: TextStyle(fontSize: 12, color: p.slate)),
+                        style: TextStyle(fontSize: 12, color: c.textMuted)),
                   ],
                 ),
               ),
@@ -563,7 +464,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   padding: EdgeInsets.only(right: n == options.last ? 0 : 8),
                   child: Material(
                     color: selected
-                        ? p.primary.withValues(alpha: 0.12)
+                        ? c.primary.withValues(alpha: 0.12)
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(10),
                     child: InkWell(
@@ -575,7 +476,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                            color: selected ? p.primary : p.line,
+                            color: selected ? c.primary : c.border,
                             width: 2,
                           ),
                         ),
@@ -583,7 +484,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w800,
-                              color: selected ? p.primary : p.slate,
+                              color: selected ? c.primary : c.textMuted,
                             )),
                       ),
                     ),
@@ -599,7 +500,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: FilledButton(
                 onPressed: _saving ? null : _saveDailyGoal,
                 style: FilledButton.styleFrom(
-                  backgroundColor: p.primary,
+                  backgroundColor: c.primary,
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10)),
                 ),
@@ -614,11 +515,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _themeGrid(AppPalette p, AppSettingsProvider settings) {
+  Widget _themeGrid(DbColors c, AppSettingsProvider settings) {
     final items = [
-      (id: ThemeMode.light, icon: Icons.wb_sunny_outlined, label: 'Light'),
-      (id: ThemeMode.dark, icon: Icons.dark_mode_outlined, label: 'Dark'),
-      (id: ThemeMode.system, icon: Icons.desktop_windows_outlined, label: 'System'),
+      (id: ThemeMode.light, icon: LucideIcons.sun, label: 'Light'),
+      (id: ThemeMode.dark, icon: LucideIcons.moon, label: 'Dark'),
+      (id: ThemeMode.system, icon: LucideIcons.monitor, label: 'System'),
     ];
     return Padding(
       padding: const EdgeInsets.all(16),
@@ -627,7 +528,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         children: [
           Text('Theme',
               style: TextStyle(
-                  fontSize: 14, fontWeight: FontWeight.w700, color: p.ink)),
+                  fontSize: 14, fontWeight: FontWeight.w700, color: c.text)),
           const SizedBox(height: 12),
           Row(
             children: items.map((it) {
@@ -637,7 +538,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   padding: EdgeInsets.only(right: it == items.last ? 0 : 8),
                   child: Material(
                     color: selected
-                        ? p.primary.withValues(alpha: 0.12)
+                        ? c.primary.withValues(alpha: 0.12)
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(10),
                     child: InkWell(
@@ -648,7 +549,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                            color: selected ? p.primary : p.line,
+                            color: selected ? c.primary : c.border,
                             width: 2,
                           ),
                         ),
@@ -656,13 +557,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           children: [
                             Icon(it.icon,
                                 size: 18,
-                                color: selected ? p.primary : p.slate),
+                                color: selected ? c.primary : c.textMuted),
                             const SizedBox(height: 6),
                             Text(it.label,
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w700,
-                                  color: selected ? p.primary : p.slate,
+                                  color: selected ? c.primary : c.textMuted,
                                 )),
                           ],
                         ),
@@ -678,7 +579,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _studyLevelHeader(AppPalette p, String lang) {
+  Widget _studyLevelHeader(DbColors c, String lang) {
     final gradeName = _currentGrade == null
         ? null
         : (lang == 'ar'
@@ -711,7 +612,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              _iconBox(p, Icons.school_outlined, color: p.primary),
+              _iconBox(c, LucideIcons.graduationCap, color: c.primary),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -721,17 +622,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
-                            color: p.ink)),
+                            color: c.text)),
                     const SizedBox(height: 2),
-                    Text(sub, style: TextStyle(fontSize: 12, color: p.slate)),
+                    Text(sub, style: TextStyle(fontSize: 12, color: c.textMuted)),
                   ],
                 ),
               ),
               AnimatedRotation(
                 turns: _studyOpen ? 0.5 : 0,
                 duration: const Duration(milliseconds: 200),
-                child: Icon(Icons.keyboard_arrow_down,
-                    size: 20, color: p.slate),
+                child: Icon(LucideIcons.chevronDown,
+                    size: 20, color: c.textMuted),
               ),
             ],
           ),
@@ -740,12 +641,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _studyLevelBody(AppPalette p, String lang) {
+  Widget _studyLevelBody(DbColors c, String lang) {
     if (_step == 'branch') {
       final branches = _branchesByGrade[_pendingGrade] ?? [];
       return Container(
         padding: const EdgeInsets.symmetric(vertical: 6),
-        color: p.paper.withValues(alpha: 0.5),
+        color: c.bg.withValues(alpha: 0.5),
         child: Column(
           children: [
             InkWell(
@@ -758,10 +659,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 child: Row(
                   children: [
-                    Icon(Icons.chevron_left, size: 16, color: p.slate),
+                    Icon(LucideIcons.chevronLeft, size: 16, color: c.textMuted),
                     const SizedBox(width: 6),
                     Text(lang == 'ar' ? 'رجوع' : 'Back',
-                        style: TextStyle(fontSize: 12, color: p.slate)),
+                        style: TextStyle(fontSize: 12, color: c.textMuted)),
                   ],
                 ),
               ),
@@ -782,9 +683,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w600,
-                                color: p.ink)),
+                                color: c.text)),
                       ),
-                      Icon(Icons.chevron_right, size: 16, color: p.slate),
+                      Icon(LucideIcons.chevronRight, size: 16, color: c.textMuted),
                     ],
                   ),
                 ),
@@ -796,26 +697,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 6),
-      color: p.paper.withValues(alpha: 0.5),
+      color: c.bg.withValues(alpha: 0.5),
       child: _grades.isEmpty
           ? Padding(
               padding: const EdgeInsets.all(24),
               child: Center(
                 child: Text(
                     lang == 'ar' ? 'لا توجد مراحل متاحة' : 'No levels available',
-                    style: TextStyle(fontSize: 12, color: p.slate)),
+                    style: TextStyle(fontSize: 12, color: c.textMuted)),
               ),
             )
           : Column(
               children: [
                 for (final g in _grades)
-                  _gradeRow(p, lang, g),
+                  _gradeRow(c, lang, g),
               ],
             ),
     );
   }
 
-  Widget _gradeRow(AppPalette p, String lang, Map<String, dynamic> g) {
+  Widget _gradeRow(DbColors c, String lang, Map<String, dynamic> g) {
     final id = g['id'].toString();
     final isCurrent = _currentGrade?['id']?.toString() == id;
     final hasBranch = (_branchesByGrade[id] ?? []).isNotEmpty;
@@ -840,7 +741,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
       child: Container(
         color:
-            isCurrent ? p.primary.withValues(alpha: 0.08) : Colors.transparent,
+            isCurrent ? c.primary.withValues(alpha: 0.08) : Colors.transparent,
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         child: Row(
           children: [
@@ -855,13 +756,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           fontSize: 13.5,
                           fontWeight:
                               isCurrent ? FontWeight.w700 : FontWeight.w600,
-                          color: isCurrent ? p.primary : p.ink)),
+                          color: isCurrent ? c.primary : c.text)),
                   if (hasBranch)
                     Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: p.primary.withValues(alpha: 0.15),
+                        color: c.primary.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
@@ -870,7 +771,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             fontSize: 9,
                             letterSpacing: 0.8,
                             fontWeight: FontWeight.w700,
-                            color: p.primary),
+                            color: c.primary),
                       ),
                     ),
                   if (isCurrent)
@@ -880,53 +781,92 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           fontSize: 9,
                           letterSpacing: 0.8,
                           fontWeight: FontWeight.w700,
-                          color: p.primary),
+                          color: c.primary),
                     ),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right, size: 16, color: p.slate),
+            Icon(LucideIcons.chevronRight, size: 16, color: c.textMuted),
           ],
         ),
       ),
     );
   }
 
-  Widget _signOutButton(AppPalette p) {
-    return Material(
-      color: p.surface,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: _logout,
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: p.line),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.logout, size: 20, color: p.slate),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Sign out',
-                        style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: p.ink)),
-                    Text('You will be returned to the login page',
-                        style: TextStyle(fontSize: 12, color: p.slate)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+  Widget _signOutButton(DbColors c) {
+    return DbCard(
+      padding: EdgeInsets.zero,
+      onTap: _logout,
+      child: DbListRow(
+        title: 'Sign out',
+        subtitle: 'You will be returned to the login page',
+        leadingIcon: LucideIcons.logOut,
       ),
     );
+  }
+
+  Widget _legalSection(DbColors c) {
+    return _section('Legal', c, [
+      _actionRow(
+        c,
+        LucideIcons.shieldCheck,
+        'Privacy Policy',
+        'How we handle your data',
+        () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const LegalScreen(slug: 'privacy')),
+        ),
+      ),
+      _actionRow(
+        c,
+        LucideIcons.fileText,
+        'Terms of Service',
+        'Rules for using Daybook',
+        () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const LegalScreen(slug: 'terms')),
+        ),
+      ),
+      _actionRow(
+        c,
+        LucideIcons.cookie,
+        'Cookie Policy',
+        'How we use cookies',
+        () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const LegalScreen(slug: 'cookies')),
+        ),
+      ),
+    ]);
+  }
+
+  Future<void> _loadGameSettings() async {
+    try {
+      final api = context.read<ApiClient>();
+      final res = await api.get('/settings/game');
+      if (!mounted) return;
+      final data = res.data;
+      setState(() {
+        _gameSettings =
+            data is Map ? Map<String, dynamic>.from(data) : null;
+      });
+    } catch (_) {}
+  }
+
+  Widget _gameSettingsSection(DbColors c) {
+    final entries = _gameSettings!.entries.toList()
+      ..sort((a, b) => a.key.compareTo(b.key));
+    return _section('Game Rules', c, [
+      for (final e in entries)
+        _row(c, LucideIcons.gamepad2, _prettifyKey(e.key),
+            e.value.toString()),
+    ]);
+  }
+
+  String _prettifyKey(String key) {
+    return key
+        .split('_')
+        .map((s) => s.isEmpty ? '' : s[0].toUpperCase() + s.substring(1))
+        .join(' ');
   }
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../db/db_shimmer_loading.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
@@ -126,7 +128,7 @@ class _SocialButtonsState extends State<SocialButtons> {
             border: Colors.black,
             foreground: Colors.white,
             label: 'Sign in with Apple',
-            icon: const Icon(Icons.apple, size: 20, color: Colors.white),
+            icon: const Icon(LucideIcons.apple, size: 20, color: Colors.white),
           ),
         if (_busy)
           const Padding(
@@ -134,7 +136,7 @@ class _SocialButtonsState extends State<SocialButtons> {
             child: SizedBox(
               height: 18,
               width: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: DbInlineShimmer(width: 44, height: 12),
             ),
           ),
       ],

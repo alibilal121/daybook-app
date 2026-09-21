@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
 import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
@@ -50,7 +53,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.receipt_long, size: 64, color: Colors.grey),
+                    Icon(LucideIcons.wallet, size: 64, color: Colors.grey),
                     SizedBox(height: 16),
                     Text('No purchases yet', style: TextStyle(fontSize: 16)),
                     SizedBox(height: 8),
@@ -75,7 +78,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
                   leading: CircleAvatar(
                     backgroundColor:
                         _statusColor(o.status).withValues(alpha: 0.15),
-                    child: Icon(Icons.receipt,
+                    child: Icon(LucideIcons.receipt,
                         color: _statusColor(o.status), size: 20),
                   ),
                   title: Text(o.courseTitle ?? 'Course #${o.courseId}'),

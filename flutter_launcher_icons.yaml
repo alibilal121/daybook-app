@@ -1,0 +1,24 @@
+flutter_launcher_icons:
+  # Source PNG (1024×1024, no transparency — the SVG has a flat paper ground)
+  image_path: "/tmp/icons/app_icon_1024.png"
+
+  # iOS
+  ios: true
+  remove_alpha_ios: true
+  image_path_ios_dark_transparent: "/tmp/icons/app_icon_dark_1024.png"
+
+  # Android legacy icon
+  android: "launcher_icon"
+
+  # Android adaptive icon — foreground must be transparent-PNG
+  # If qlmanage didn't produce a transparent PNG, we skip the foreground
+  # and let the legacy icon stand in.
+  adaptive_icon_background: "#F1F4F0"
+  adaptive_icon_foreground: "/tmp/icons/adaptive_foreground_432.png"
+
+  # Web (only if a web target exists — the generator is a no-op otherwise)
+  web:
+    generate: true
+    image_path: "/tmp/icons/app_icon_1024.png"
+    background_color: "#F1F4F0"
+    theme_color: "#2B6E63"

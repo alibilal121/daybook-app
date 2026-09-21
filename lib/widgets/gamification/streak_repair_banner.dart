@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
@@ -77,7 +78,7 @@ class _StreakRepairBannerState extends State<StreakRepairBanner> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.warning_amber_rounded,
+          const Icon(LucideIcons.alertTriangle,
               color: Color(0xFFE11D48), size: 22),
           const SizedBox(width: 10),
           Expanded(
@@ -100,7 +101,7 @@ class _StreakRepairBannerState extends State<StreakRepairBanner> {
                   children: [
                     FilledButton.icon(
                       onPressed: _repairing ? null : _repair,
-                      icon: const Icon(Icons.diamond, size: 14),
+                      icon: const Icon(LucideIcons.gem, size: 14),
                       label: Text(_repairing
                           ? 'Repairing…'
                           : 'Repair for $kRepairCost'),

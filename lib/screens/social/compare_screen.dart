@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:daybook_app/widgets/db/db_shimmer_loading.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/social.dart';
@@ -87,8 +89,7 @@ class _CompareScreenState extends State<CompareScreen> {
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 40),
                           child: Center(
-                            child: CircularProgressIndicator(
-                                color: AppColors.green),
+                            child: const DbGridShimmer(items: 4, columns: 2, aspect: 1.2),
                           ),
                         )
                       else if (_error != null)
@@ -230,7 +231,7 @@ class _CompareScreenState extends State<CompareScreen> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline, color: Colors.redAccent),
+          const Icon(LucideIcons.alertCircle, color: Colors.redAccent),
           const SizedBox(width: 12),
           Expanded(child: Text(msg)),
         ],
@@ -252,7 +253,7 @@ class _CompareScreenState extends State<CompareScreen> {
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: AppColors.neutral200, width: 2),
           ),
-          child: const Icon(Icons.arrow_back_rounded,
+          child: const Icon(LucideIcons.arrowLeft,
               color: AppColors.neutral700, size: 22),
         ),
       ),

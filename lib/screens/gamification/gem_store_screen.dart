@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
+import 'package:daybook_app/widgets/db/db.dart';
 import '../../providers/gamification_provider.dart';
-import '../../theme/daybook_theme.dart';
 
 class GemStoreScreen extends StatefulWidget {
   const GemStoreScreen({super.key});
@@ -30,13 +32,14 @@ class _GemStoreScreenState extends State<GemStoreScreen> {
 
     if (!mounted) return;
     setState(() => _buying = false);
+    final c = DbColors.of(context);
 
     final messenger = ScaffoldMessenger.of(context);
     if (res['success'] == true) {
       messenger.showSnackBar(
         SnackBar(
           content: Text('$label unlocked!'),
-          backgroundColor: Colors.green.shade700,
+          backgroundColor: c.success,
         ),
       );
     } else {
@@ -45,7 +48,7 @@ class _GemStoreScreenState extends State<GemStoreScreen> {
       messenger.showSnackBar(
         SnackBar(
           content: Text(msg),
-          backgroundColor: Colors.red.shade700,
+          backgroundColor: c.danger,
         ),
       );
     }
@@ -53,10 +56,11 @@ class _GemStoreScreenState extends State<GemStoreScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = DaybookPalette.of(context);
+    final c = DbColors.of(context);
 
     return Scaffold(
-      backgroundColor: p.paper,
+      backgroundColor: c.bg,
+      appBar: AppBar(title: const Text('Gem store')),
       body: SafeArea(
         child: Consumer<GamificationProvider>(
           builder: (context, gp, _) {
@@ -67,8 +71,8 @@ class _GemStoreScreenState extends State<GemStoreScreen> {
                 final wide = constraints.maxWidth >= 900;
                 return SingleChildScrollView(
                   padding: EdgeInsets.symmetric(
-                    horizontal: wide ? 40 : 24,
-                    vertical: wide ? 32 : 24,
+                    horizontal: wide ? DbSpace.x10 : DbSpace.x5,
+                    vertical: wide ? DbSpace.x8 : DbSpace.x5,
                   ),
                   child: Align(
                     alignment: Alignment.topCenter,
@@ -77,88 +81,51 @@ class _GemStoreScreenState extends State<GemStoreScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            children: [
-                              IconButton(
-                                onPressed: () => Navigator.pop(context),
-                                icon: Icon(Icons.arrow_back_rounded,
-                                    color: p.ink),
-                                splashRadius: 22,
+                          if (s != null)
+                            Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: DbPill(
+                                label: '${s.gems}',
+                                icon: LucideIcons.gem,
+                                color: c.info,
+                                filled: true,
                               ),
-                              const SizedBox(width: 4),
-                              Text('GEM STORE',
-                                  style: DaybookText.dateLine(p.slate)),
-                              const Spacer(),
-                              if (s != null)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 14, vertical: 8),
-                                  decoration: BoxDecoration(
-                                    color: DaybookTracks.health
-                                        .withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Text('💎',
-                                          style: TextStyle(fontSize: 16)),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        '${s.gems}',
-                                        style: TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w800,
-                                          color: p.ink,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          Text('SPEND YOUR GEMS',
-                              style: DaybookText.dateLine(p.slate)),
-                          const SizedBox(height: 10),
-                          Text('Rewards',
-                              style: DaybookText.sectionTitle(p.ink)),
-                          const SizedBox(height: 6),
+                            ),
+                          const SizedBox(height: DbSpace.x3),
+                          Text('Rewards', style: DbType.heading.copyWith(color: c.text)),
+                          const SizedBox(height: DbSpace.x1 + 2),
                           Text(
                             'Use gems for power-ups and shortcuts.',
-                            style: DaybookText.body(p.slate),
+                            style: DbType.body.copyWith(color: c.textMuted),
                           ),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: DbSpace.x6),
                           _StoreItem(
                             icon: '❄️',
                             name: 'Streak Freeze',
                             desc: 'Protect your streak for one missed day.',
                             price: 50,
-                            palette: p,
                             canAfford: (s?.gems ?? 0) >= 50,
                             onBuy: () => _buy('streak_freeze', 'Streak Freeze'),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: DbSpace.x3),
                           _StoreItem(
                             icon: '❤️',
                             name: 'Heart Refill',
                             desc: 'Restore all hearts instantly.',
                             price: 30,
-                            palette: p,
                             canAfford: (s?.gems ?? 0) >= 30,
                             onBuy: () => _buy('heart_refill', 'Heart Refill'),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: DbSpace.x3),
                           _StoreItem(
                             icon: '💡',
                             name: 'Hint Pack',
                             desc: 'Get 5 hints to use during exercises.',
                             price: 20,
-                            palette: p,
                             canAfford: (s?.gems ?? 0) >= 20,
                             onBuy: () => _buy('hint_pack', 'Hint Pack'),
                           ),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: DbSpace.x6),
                         ],
                       ),
                     ),
@@ -180,7 +147,6 @@ class _StoreItem extends StatelessWidget {
     required this.desc,
     required this.price,
     required this.canAfford,
-    required this.palette,
     required this.onBuy,
   });
   final String icon;
@@ -188,64 +154,44 @@ class _StoreItem extends StatelessWidget {
   final String desc;
   final int price;
   final bool canAfford;
-  final DaybookPalette palette;
   final VoidCallback onBuy;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: palette.line),
-      ),
+    final c = DbColors.of(context);
+    return DbCard(
+      padding: const EdgeInsets.all(DbSpace.x4),
       child: Row(
         children: [
           Container(
             width: 52,
             height: 52,
             decoration: BoxDecoration(
-              color: DaybookTracks.health.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(14),
+              color: c.info.withValues(alpha: 0.10),
+              borderRadius: DbRadius.rLg,
             ),
             child: Center(
               child: Text(icon, style: const TextStyle(fontSize: 24)),
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: DbSpace.x4),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  name,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.2,
-                    color: palette.ink,
-                  ),
-                ),
+                Text(name, style: DbType.title.copyWith(color: c.text)),
                 const SizedBox(height: 3),
-                Text(
-                  desc,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: palette.slate,
-                  ),
-                ),
-                const SizedBox(height: 6),
+                Text(desc, style: DbType.caption.copyWith(color: c.textMuted)),
+                const SizedBox(height: DbSpace.x2),
                 Row(
                   children: [
-                    const Text('💎', style: TextStyle(fontSize: 13)),
+                    Icon(LucideIcons.gem, size: 14, color: c.info),
                     const SizedBox(width: 4),
                     Text(
                       '$price',
-                      style: TextStyle(
-                        fontSize: 13,
+                      style: DbType.caption.copyWith(
+                        color: c.text,
                         fontWeight: FontWeight.w800,
-                        color: palette.ink,
                       ),
                     ),
                   ],
@@ -253,32 +199,11 @@ class _StoreItem extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: 90,
-            height: 40,
-            child: ElevatedButton(
-              onPressed: canAfford ? onBuy : null,
-              style: ElevatedButton.styleFrom(
-                elevation: 0,
-                backgroundColor: palette.pine,
-                foregroundColor: Colors.white,
-                disabledBackgroundColor: palette.line,
-                disabledForegroundColor: palette.slate,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                padding: EdgeInsets.zero,
-              ),
-              child: const Text(
-                'BUY',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.6,
-                ),
-              ),
-            ),
+          const SizedBox(width: DbSpace.x3),
+          DbButton(
+            label: 'Buy',
+            size: DbButtonSize.sm,
+            onPressed: canAfford ? onBuy : null,
           ),
         ],
       ),

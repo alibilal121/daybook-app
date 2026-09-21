@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/chat.dart';
@@ -43,14 +44,14 @@ class _ChatPickerSheetState extends State<ChatPickerSheet> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  const Icon(Icons.forward, size: 20),
+                  const Icon(LucideIcons.forward, size: 20),
                   const SizedBox(width: 8),
                   const Text('Forward to...',
                       style:
                           TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                   const Spacer(),
                   IconButton(
-                    icon: const Icon(Icons.close),
+                    icon: const Icon(LucideIcons.x),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -63,7 +64,7 @@ class _ChatPickerSheetState extends State<ChatPickerSheet> {
                 decoration: InputDecoration(
                   isDense: true,
                   hintText: 'Search conversations',
-                  prefixIcon: const Icon(Icons.search, size: 18),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),

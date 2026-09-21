@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/extra_api.dart';
@@ -53,7 +54,7 @@ class _StreakRepairCardState extends State<StreakRepairCard> {
           children: [
             Row(
               children: [
-                Icon(Icons.ac_unit, color: Colors.blue.shade400),
+                Icon(LucideIcons.snowflake, color: Colors.blue.shade400),
                 const SizedBox(width: 8),
                 const Text('Streak protection',
                     style:
@@ -70,7 +71,7 @@ class _StreakRepairCardState extends State<StreakRepairCard> {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    icon: const Icon(Icons.ac_unit, size: 16),
+                    icon: const Icon(LucideIcons.snowflake, size: 16),
                     label: const Text('Freeze'),
                     onPressed: _busy ? null : _freeze,
                   ),
@@ -78,7 +79,7 @@ class _StreakRepairCardState extends State<StreakRepairCard> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: FilledButton.icon(
-                    icon: const Icon(Icons.build, size: 16),
+                    icon: const Icon(LucideIcons.wrench, size: 16),
                     label: const Text('Repair'),
                     onPressed: _busy ? null : _repair,
                   ),

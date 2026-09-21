@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../core/api/extra_api.dart';
 import '../../models/story.dart';
 import '../../providers/content_provider.dart';
-import '../../theme/duolingo_theme.dart';
+import '../../widgets/common/duo_button.dart';
 import '../../widgets/media/duo_image.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
@@ -54,13 +57,12 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: c.bg,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.close_rounded, color: DuoPalette.neutral700),
+          icon: const Icon(LucideIcons.x),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -68,8 +70,9 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
         builder: (context, cp, _) {
           final story = cp.storyDetail(widget.storyId);
           if (story == null) {
-            return const Center(
-              child: CircularProgressIndicator(color: DuoPalette.green),
+            return const Padding(
+              padding: EdgeInsets.all(DbSpace.x4),
+              child: DbListSkeleton(rows: 4, showAvatar: true),
             );
           }
 
@@ -77,7 +80,7 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
             children: [
               // Progress dots
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
+                padding: const EdgeInsets.symmetric(horizontal: DbSpace.x6),
                 child: Row(
                   children: List.generate(story.lines.length, (i) {
                     return Expanded(
@@ -85,53 +88,46 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
                         margin: const EdgeInsets.symmetric(horizontal: 2),
                         height: 6,
                         decoration: BoxDecoration(
-                          color: i <= _currentLine
-                              ? DuoPalette.green
-                              : DuoPalette.neutral200,
-                          borderRadius: BorderRadius.circular(3),
+                          color: i <= _currentLine ? c.primary : c.border,
+                          borderRadius: DbRadius.rPill,
                         ),
                       ),
                     );
                   }),
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: DbSpace.x5),
 
               // Story image
               if (story.imageUrl != null)
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  padding: const EdgeInsets.symmetric(horizontal: DbSpace.x6),
                   child: DuoImage(
                     src: story.imageUrl,
                     height: 200,
                     fit: BoxFit.cover,
-                    radius: BorderRadius.circular(16),
+                    radius: DbRadius.rXl,
                   ),
                 ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: DbSpace.x5),
 
               // Title
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
+                padding: const EdgeInsets.symmetric(horizontal: DbSpace.x6),
                 child: Text(
                   story.title,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                    color: DuoPalette.neutral700,
-                  ),
+                  style: DbType.heading.copyWith(color: c.text),
                 ),
               ),
 
-              const SizedBox(height: 24),
+              const SizedBox(height: DbSpace.x6),
 
               // Lines
               Expanded(
                 child: ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: DbSpace.x5),
                   itemCount: story.lines.length,
                   itemBuilder: (context, i) {
                     final line = story.lines[i];
@@ -151,7 +147,9 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
               SafeArea(
                 top: false,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+                  padding: const EdgeInsets.fromLTRB(
+                    DbSpace.x5, DbSpace.x3, DbSpace.x5, DbSpace.x5,
+                  ),
                   child: Row(
                     children: [
                       Expanded(
@@ -203,17 +201,18 @@ class _StoryLineBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(14),
+        duration: DbMotion.fast,
+        margin: const EdgeInsets.only(bottom: DbSpace.x3),
+        padding: const EdgeInsets.all(DbSpace.x3 + 2),
         decoration: BoxDecoration(
-          color: isActive ? DuoPalette.skyLight : Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          color: isActive ? c.primarySubtle : c.surface,
+          borderRadius: DbRadius.rXl,
           border: Border.all(
-            color: isActive ? DuoPalette.skyBorder : DuoPalette.slate200,
+            color: isActive ? c.primary : c.border,
             width: 2,
           ),
         ),
@@ -222,12 +221,12 @@ class _StoryLineBubble extends StatelessWidget {
           children: [
             if (line.speakerImageUrl != null)
               Padding(
-                padding: const EdgeInsets.only(right: 10),
+                padding: const EdgeInsets.only(right: DbSpace.x2 + 2),
                 child: DuoImage(
                   src: line.speakerImageUrl,
                   width: 40,
                   height: 40,
-                  radius: BorderRadius.circular(20),
+                  radius: DbRadius.rPill,
                 ),
               ),
             Expanded(
@@ -235,33 +234,23 @@ class _StoryLineBubble extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (line.speaker != null)
-                    Text(
-                      line.speaker!,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.8,
-                        color: DuoPalette.skyText,
-                      ),
-                    ),
+                    Text(line.speaker!, style: DbType.label.copyWith(color: c.primary)),
                   const SizedBox(height: 4),
                   Text(
                     line.text,
-                    style: const TextStyle(
-                      fontSize: 15,
+                    style: DbType.bodyLg.copyWith(
                       fontWeight: FontWeight.w600,
                       height: 1.35,
-                      color: DuoPalette.neutral700,
+                      color: c.text,
                     ),
                   ),
                   if (line.translation != null && isActive) ...[
-                    const SizedBox(height: 6),
+                    const SizedBox(height: DbSpace.x1 + 2),
                     Text(
                       line.translation!,
-                      style: const TextStyle(
-                        fontSize: 13,
+                      style: DbType.caption.copyWith(
                         fontStyle: FontStyle.italic,
-                        color: DuoPalette.neutral500,
+                        color: c.textMuted,
                       ),
                     ),
                   ],
@@ -270,10 +259,10 @@ class _StoryLineBubble extends StatelessWidget {
             ),
             if (line.audioUrl != null)
               Padding(
-                padding: const EdgeInsets.only(left: 8),
+                padding: const EdgeInsets.only(left: DbSpace.x2),
                 child: Icon(
-                  isActive ? Icons.volume_up_rounded : Icons.volume_up_outlined,
-                  color: isActive ? DuoPalette.skyText : DuoPalette.neutral400,
+                  LucideIcons.volume2,
+                  color: isActive ? c.primary : c.textFaint,
                   size: 20,
                 ),
               ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../../theme/app_theme.dart';
 
 class ImageBlock extends StatelessWidget {
@@ -23,7 +24,7 @@ class ImageBlock extends StatelessWidget {
             errorBuilder: (_, __, ___) => Container(
               height: 180,
               color: p.paper,
-              child: Center(child: Icon(Icons.broken_image, color: p.slate)),
+              child: Center(child: Icon(LucideIcons.imageOff, color: p.slate)),
             ),
           ),
         ),

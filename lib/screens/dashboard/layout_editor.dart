@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/widget.dart';
@@ -97,7 +98,7 @@ class LayoutEditorScreen extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.widgets_outlined, size: 56, color: p.slate),
+              Icon(LucideIcons.layoutGrid, size: 56, color: p.slate),
               const SizedBox(height: 16),
               Text(
                 'No widgets installed',
@@ -127,7 +128,7 @@ class LayoutEditorScreen extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(Icons.touch_app_outlined, color: p.accent, size: 22),
+            Icon(LucideIcons.pointer, color: p.accent, size: 22),
             const SizedBox(width: 12),
             Expanded(
               child: Text(

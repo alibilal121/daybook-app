@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:daybook_app/widgets/db/db_shimmer_loading.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -384,7 +386,7 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
         ),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: const DbFormShimmer(fields: 3))
           : ListView(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
               children: [
@@ -392,7 +394,7 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
                 const SizedBox(height: 20),
                 if (!_enabled) ...[
                   const _InfoCard(
-                    icon: Icons.shield_outlined,
+                    icon: LucideIcons.shield,
                     title: 'Add an extra layer of security',
                     body:
                         'When 2FA is on, you will need a code from your authenticator app '
@@ -401,7 +403,7 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
                   const SizedBox(height: 24),
                   FilledButton.icon(
                     onPressed: _busy ? null : _startSetup,
-                    icon: const Icon(Icons.qr_code_2, size: 18),
+                    icon: const Icon(LucideIcons.qrCode, size: 18),
                     label: const Text('Set up 2FA'),
                     style: FilledButton.styleFrom(
                       backgroundColor: primary,
@@ -419,7 +421,7 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
                   const _HelpText(),
                 ] else ...[
                   const _InfoCard(
-                    icon: Icons.verified_user,
+                    icon: LucideIcons.shieldCheck,
                     title: 'You are protected',
                     body:
                         '2FA is active on your account. You will be asked for a code '
@@ -436,7 +438,7 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
                   const SizedBox(height: 24),
                   OutlinedButton.icon(
                     onPressed: _busy ? null : _showDisableSheet,
-                    icon: const Icon(Icons.lock_open_outlined, size: 18),
+                    icon: const Icon(LucideIcons.unlock, size: 18),
                     label: const Text('Disable 2FA'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.red,
@@ -490,7 +492,7 @@ class _StatusBanner extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            enabled ? Icons.verified_user : Icons.shield_outlined,
+            enabled ? LucideIcons.shieldCheck : LucideIcons.shield,
             size: 20,
             color: color,
           ),
@@ -633,7 +635,7 @@ class _SetupSecretCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 IconButton(
                   tooltip: 'Copy secret',
-                  icon: const Icon(Icons.copy, size: 18),
+                  icon: const Icon(LucideIcons.copy, size: 18),
                   color: _Security2FAScreenState.primary,
                   onPressed: onCopy,
                 ),

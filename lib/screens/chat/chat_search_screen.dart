@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../widgets/db/db.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/chat.dart';
@@ -99,7 +101,7 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
                               context,
                               '/chat/thread',
                               arguments: {
-                                'conversationId': h.conversationId,
+                                'chatId': h.conversationId,
                                 'messageId': h.id,
                               },
                             ),

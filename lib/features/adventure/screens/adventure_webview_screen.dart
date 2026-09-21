@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../services/token_bridge.dart';
 
@@ -98,24 +101,46 @@ class _AdventureWebViewScreenState extends State<AdventureWebViewScreen> {
         title: const Text('🧭 Adventure'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(LucideIcons.refreshCw),
             tooltip: 'Reload',
             onPressed: () => _controller.reload(),
           ),
-          IconButton(
-            icon: const Icon(Icons.palette_outlined),
-            tooltip: 'Customize',
-            onPressed: () => Navigator.pushNamed(context, '/adventure/avatar'),
-          ),
-          IconButton(
-            icon: const Icon(Icons.inventory_2_outlined),
-            tooltip: 'Inventory',
-            onPressed: () => Navigator.pushNamed(context, '/adventure/inventory'),
-          ),
-          IconButton(
-            icon: const Icon(Icons.checklist),
-            tooltip: 'Quests',
-            onPressed: () => Navigator.pushNamed(context, '/adventure/quests'),
+          PopupMenuButton<String>(
+            tooltip: 'More',
+            icon: const Icon(LucideIcons.moreVertical),
+            onSelected: (route) => Navigator.pushNamed(context, route),
+            itemBuilder: (context) => const [
+              PopupMenuItem(
+                value: '/adventure/avatar',
+                child: Row(
+                  children: [
+                    Icon(LucideIcons.palette, size: 18),
+                    SizedBox(width: 12),
+                    Text('Customize'),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: '/adventure/inventory',
+                child: Row(
+                  children: [
+                    Icon(LucideIcons.package, size: 18),
+                    SizedBox(width: 12),
+                    Text('Inventory'),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: '/adventure/quests',
+                child: Row(
+                  children: [
+                    Icon(LucideIcons.listChecks, size: 18),
+                    SizedBox(width: 12),
+                    Text('Quests'),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -129,7 +154,7 @@ class _AdventureWebViewScreenState extends State<AdventureWebViewScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    CircularProgressIndicator(color: Colors.white),
+                    const DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm),
                     SizedBox(height: 16),
                     Text('Loading world…',
                         style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),

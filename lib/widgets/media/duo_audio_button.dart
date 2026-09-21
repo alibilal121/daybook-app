@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// A big speaker button that plays audio.
 /// Uses a simple interface — the actual playback is wired by the parent
@@ -52,7 +53,7 @@ class DuoAudioButton extends StatelessWidget {
           ),
         ),
         child: Icon(
-          playing ? Icons.volume_up_rounded : Icons.volume_up_outlined,
+          playing ? LucideIcons.volume2 : LucideIcons.volume2,
           color: Colors.white,
           size: size * 0.45,
         ),

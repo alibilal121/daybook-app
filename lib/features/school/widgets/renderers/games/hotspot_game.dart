@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../gamekit/game_kit.dart';
 import '../../../../../theme/app_theme.dart';
 
@@ -94,7 +95,7 @@ class _HotspotGameState extends State<HotspotGame> {
                               border: Border.all(color: Colors.white, width: 3),
                             ),
                             alignment: Alignment.center,
-                            child: const Icon(Icons.check, color: Colors.white, size: 20),
+                            child: const Icon(LucideIcons.check, color: Colors.white, size: 20),
                           ),
                         ),
                   ],

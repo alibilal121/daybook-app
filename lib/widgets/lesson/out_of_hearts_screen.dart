@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../db/db.dart';
 
 /// Full-screen out-of-hearts page — matches React Lesson.jsx `outOfHearts` branch.
 ///
@@ -33,16 +36,6 @@ class OutOfHeartsScreen extends StatefulWidget {
   final DateTime? nextRefillAt;
   final Future<void> Function() onRefill;
   final VoidCallback onQuit;
-
-  static const paper = Color(0xFFFAFAFA);
-  static const ink = Color(0xFF18181B);
-  static const slate = Color(0xFF71717A);
-  static const line = Color(0xFFE4E4E7);
-  static const primary = Color(0xFF059669);
-  static const primaryDark = Color(0xFF047857);
-  static const roseBg = Color(0xFFFFE4E6);
-  static const roseBorder = Color(0xFFFECDD3);
-  static const roseFg = Color(0xFFFDA4AF);
 
   @override
   State<OutOfHeartsScreen> createState() => _OutOfHeartsScreenState();
@@ -88,16 +81,18 @@ class _OutOfHeartsScreenState extends State<OutOfHeartsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     final paid = widget.refillCostXp > 0;
     final remaining = _countdown();
     final waiting = remaining != null && remaining != '00:00';
 
     return Scaffold(
-      backgroundColor: OutOfHeartsScreen.paper,
+      backgroundColor: c.bg,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+            padding: const EdgeInsets.symmetric(
+                horizontal: DbSpace.x6, vertical: DbSpace.x8),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
               child: Column(
@@ -109,29 +104,23 @@ class _OutOfHeartsScreenState extends State<OutOfHeartsScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 96, height: 1.0),
                   ),
-                  const SizedBox(height: 20),
-                  const Text(
+                  const SizedBox(height: DbSpace.x5),
+                  Text(
                     'Out of hearts',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.8,
-                      color: OutOfHeartsScreen.ink,
-                    ),
+                    style: DbType.display.copyWith(color: c.text),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: DbSpace.x2),
                   Text(
                     'You made ${widget.correctCount} correct '
                     'answer${widget.correctCount == 1 ? '' : 's'} before running out.',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 15,
+                    style: DbType.bodyLg.copyWith(
+                      color: c.textMuted,
                       fontWeight: FontWeight.w700,
-                      color: OutOfHeartsScreen.slate,
                     ),
                   ),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: DbSpace.x8),
 
                   // Empty heart row
                   Row(
@@ -140,74 +129,45 @@ class _OutOfHeartsScreenState extends State<OutOfHeartsScreen> {
                       return Container(
                         width: 32,
                         height: 32,
-                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        margin: const EdgeInsets.symmetric(horizontal: DbSpace.x1),
                         decoration: BoxDecoration(
-                          color: OutOfHeartsScreen.roseBg,
+                          color: c.danger.withValues(alpha: 0.1),
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: OutOfHeartsScreen.roseBorder,
+                            color: c.danger.withValues(alpha: 0.35),
                             width: 2,
                           ),
                         ),
                         alignment: Alignment.center,
-                        child: const Text(
-                          '♡',
-                          style: TextStyle(
-                            fontSize: 18,
-                            color: OutOfHeartsScreen.roseFg,
-                          ),
-                        ),
+                        child: Icon(LucideIcons.heart, size: 16, color: c.danger.withValues(alpha: 0.6)),
                       );
                     }),
                   ),
 
                   // Countdown card
                   if (waiting) ...[
-                    const SizedBox(height: 32),
-                    Container(
+                    const SizedBox(height: DbSpace.x8),
+                    DbCard(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 16,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: OutOfHeartsScreen.line,
-                          width: 2,
-                        ),
+                        horizontal: DbSpace.x5, vertical: DbSpace.x4,
                       ),
                       child: Column(
                         children: [
-                          const Text(
-                            'NEXT HEART IN',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1.6,
-                              color: OutOfHeartsScreen.slate,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
+                          Text('NEXT HEART IN', style: DbType.label.copyWith(color: c.textMuted)),
+                          const SizedBox(height: DbSpace.x2),
                           Text(
                             remaining,
-                            style: const TextStyle(
-                              fontSize: 40,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -1.0,
-                              color: OutOfHeartsScreen.primary,
-                            ),
+                            style: DbType.display.copyWith(color: c.primary, fontSize: 40),
                           ),
                           if (widget.refillMinutes > 0) ...[
-                            const SizedBox(height: 6),
+                            const SizedBox(height: DbSpace.x2),
                             Text(
                               '+${widget.refillAmount} heart'
                               '${widget.refillAmount == 1 ? '' : 's'} '
                               'every ${widget.refillMinutes} min',
-                              style: const TextStyle(
-                                fontSize: 11.5,
+                              style: DbType.caption.copyWith(
+                                color: c.textMuted,
                                 fontWeight: FontWeight.w700,
-                                color: OutOfHeartsScreen.slate,
                               ),
                             ),
                           ],
@@ -216,68 +176,41 @@ class _OutOfHeartsScreenState extends State<OutOfHeartsScreen> {
                     ),
                   ],
 
-                  const SizedBox(height: 32),
+                  const SizedBox(height: DbSpace.x8),
 
                   // Paid refill
                   if (paid)
-                    SizedBox(
-                      height: 56,
-                      child: FilledButton(
-                        onPressed: _refilling ? null : _doRefill,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: OutOfHeartsScreen.primary,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          textStyle: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.8,
-                          ),
-                        ),
-                        child: Text(
-                          _refilling
-                              ? 'Refilling...'
-                              : '♥ Refill now — ${widget.refillCostXp} XP',
-                        ),
-                      ),
+                    DbButton(
+                      label: _refilling
+                          ? 'Refilling...'
+                          : 'Refill now — ${widget.refillCostXp} XP',
+                      icon: LucideIcons.heart,
+                      variant: DbButtonVariant.primary,
+                      size: DbButtonSize.lg,
+                      expand: true,
+                      loading: _refilling,
+                      onPressed: _refilling ? null : _doRefill,
                     ),
-                  if (paid) const SizedBox(height: 10),
+                  if (paid) const SizedBox(height: DbSpace.x3),
 
                   // Quit
-                  SizedBox(
-                    height: 56,
-                    child: OutlinedButton(
-                      onPressed: widget.onQuit,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: OutOfHeartsScreen.slate,
-                        side: const BorderSide(
-                          color: OutOfHeartsScreen.line,
-                          width: 2,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        textStyle: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                      child: const Text('QUIT LESSON'),
-                    ),
+                  DbButton(
+                    label: 'QUIT LESSON',
+                    variant: DbButtonVariant.secondary,
+                    size: DbButtonSize.lg,
+                    expand: true,
+                    onPressed: widget.onQuit,
                   ),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(height: DbSpace.x5),
                   Text(
                     paid
                         ? 'Or wait ${waiting ? remaining : 'a bit'} for your next free heart.'
                         : 'Hearts refill automatically over time — no XP needed.',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 11.5,
+                    style: DbType.caption.copyWith(
+                      color: c.textFaint,
                       fontWeight: FontWeight.w700,
-                      color: OutOfHeartsScreen.slate,
                     ),
                   ),
                 ],

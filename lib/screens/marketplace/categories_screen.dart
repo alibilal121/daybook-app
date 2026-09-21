@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../core/api/api_client.dart';
 import '../../providers/locale_provider.dart';
-import '../../theme/app_theme.dart';
 import 'marketplace_api.dart';
 
 class CategoriesScreen extends StatefulWidget {
@@ -35,33 +37,39 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   Widget build(BuildContext context) {
     final t = context.watch<LocaleProvider>().strings;
     final lang = context.watch<LocaleProvider>().locale.languageCode;
-    final p = AppPalette.of(context);
+    final c = DbColors.of(context);
 
     return Scaffold(
-      backgroundColor: p.paper,
+      backgroundColor: c.bg,
       appBar: AppBar(title: Text(t.t('marketplace.categories'))),
-      body: _loading
-          ? const Padding(padding: EdgeInsets.all(DbSpace.x5), child: DbListSkeleton(rows: 6))
-          : ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: _cats.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
-              itemBuilder: (_, i) {
-                final c = _cats[i];
-                final name = MarketplaceApi.localized(c, 'name', lang);
-                return ListTile(
-                  tileColor: p.surface,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(color: p.line),
-                  ),
-                  title: Text(name,
-                      style: const TextStyle(fontWeight: FontWeight.w700)),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.pushNamed(context, '/marketplace'),
-                );
-              },
-            ),
+      body: AnimatedSwitcher(
+        duration: DbMotion.base,
+        switchInCurve: DbMotion.easeOut,
+        switchOutCurve: DbMotion.easeIn,
+        child: _loading
+            ? const Padding(
+                key: ValueKey('loading'),
+                padding: EdgeInsets.all(DbSpace.x5),
+                child: DbListSkeleton(rows: 6))
+            : ListView.separated(
+                key: const ValueKey('loaded'),
+                padding: const EdgeInsets.all(DbSpace.x4),
+                itemCount: _cats.length,
+                separatorBuilder: (_, __) => const SizedBox(height: DbSpace.x2),
+                itemBuilder: (_, i) {
+                  final cat = _cats[i];
+                  final name = MarketplaceApi.localized(cat, 'name', lang);
+                  return DbCard(
+                    padding: EdgeInsets.zero,
+                    onTap: () => Navigator.pushNamed(context, '/marketplace'),
+                    child: DbListRow(
+                      title: name,
+                      trailing: Icon(LucideIcons.chevronRight, color: DbColors.of(context).textFaint),
+                    ),
+                  );
+                },
+              ),
+      ),
     );
   }
 }

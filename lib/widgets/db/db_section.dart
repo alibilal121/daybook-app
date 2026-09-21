@@ -24,8 +24,12 @@ class DbSectionHeader extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              title.toUpperCase(),
-              style: DbType.label.copyWith(color: c.textFaint),
+              title,
+              style: DbType.title.copyWith(
+                color: c.text,
+                fontSize: 14,
+                letterSpacing: -0.1,
+              ),
             ),
           ),
           if (actionLabel != null && onAction != null)

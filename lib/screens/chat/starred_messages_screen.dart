@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../models/chat.dart';
@@ -76,14 +79,14 @@ class _StarredMessagesScreenState extends State<StarredMessagesScreen> {
                         ),
                         subtitle: Text('$name · ${m.senderUsername}'),
                         trailing: IconButton(
-                          icon: const Icon(Icons.star, color: Colors.amber),
+                          icon: const Icon(LucideIcons.star, color: Colors.amber),
                           onPressed: () => _unstar(m),
                         ),
                         onTap: () => Navigator.pushNamed(
                           context,
                           '/chat/thread',
                           arguments: {
-                            'conversationId': m.conversationId,
+                            'chatId': m.conversationId,
                             'messageId': m.id,
                           },
                         ),

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
@@ -50,55 +53,67 @@ class _WagerScreenState extends State<WagerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
+    final active = _today != null && _today!['active'] == true;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Daily wager')),
-      body: _loading
-          ? const Padding(padding: EdgeInsets.all(DbSpace.x5), child: DbListSkeleton(rows: 6))
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                if (_today != null && _today!['active'] == true)
-                  Card(
-                    color: Colors.green.shade50,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
+      body: AnimatedSwitcher(
+        duration: DbMotion.base,
+        switchInCurve: DbMotion.easeOut,
+        switchOutCurve: DbMotion.easeIn,
+        child: _loading
+            ? const Padding(
+                key: ValueKey('loading'),
+                padding: EdgeInsets.all(DbSpace.x5),
+                child: DbListSkeleton(rows: 6),
+              )
+            : ListView(
+                key: const ValueKey('loaded'),
+                padding: const EdgeInsets.all(DbSpace.x4),
+                children: [
+                  if (active)
+                    DbCard(
+                      color: c.primary,
+                      borderColor: c.primary,
+                      padding: const EdgeInsets.all(DbSpace.x5),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Wager active',
-                              style: TextStyle(
-                                  fontSize: 16, fontWeight: FontWeight.bold)),
-                          const SizedBox(height: 8),
+                          Text('Wager active',
+                              style: DbType.titleLg.copyWith(color: Colors.white)),
+                          const SizedBox(height: DbSpace.x2),
                           Text(
-                              'Target: ${_today!['lessons_target'] ?? '-'} lessons'),
-                          Text('Stake: ${_today!['xp'] ?? '-'} XP'),
-                          const SizedBox(height: 8),
+                            'Target: ${_today!['lessons_target'] ?? '-'} lessons',
+                            style: DbType.body.copyWith(color: Colors.white),
+                          ),
+                          Text(
+                            'Stake: ${_today!['xp'] ?? '-'} XP',
+                            style: DbType.body.copyWith(color: Colors.white),
+                          ),
+                          const SizedBox(height: DbSpace.x2),
                           Text(
                             'Complete your target today to double your stake.',
-                            style: TextStyle(
-                                fontSize: 12, color: Colors.grey.shade700),
+                            style: DbType.caption
+                                .copyWith(color: Colors.white.withValues(alpha: 0.8)),
                           ),
                         ],
                       ),
-                    ),
-                  )
-                else ...[
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
+                    )
+                  else
+                    DbCard(
+                      padding: const EdgeInsets.all(DbSpace.x5),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Place today\'s wager',
-                              style: TextStyle(
-                                  fontSize: 16, fontWeight: FontWeight.bold)),
-                          const SizedBox(height: 6),
-                          const Text(
+                          Text("Place today's wager", style: DbType.titleLg.copyWith(color: c.text)),
+                          const SizedBox(height: DbSpace.x2),
+                          Text(
                             'Bet XP on yourself. Complete the target, win double. Miss it, lose the stake.',
-                            style: TextStyle(fontSize: 12),
+                            style: DbType.caption.copyWith(color: c.textMuted),
                           ),
-                          const SizedBox(height: 20),
-                          Text('Stake: $_xp XP'),
+                          const SizedBox(height: DbSpace.x5),
+                          Text('Stake: $_xp XP', style: DbType.body.copyWith(color: c.text)),
                           Slider(
                             min: 10,
                             max: 100,
@@ -107,35 +122,30 @@ class _WagerScreenState extends State<WagerScreen> {
                             label: '$_xp',
                             onChanged: (v) => setState(() => _xp = v.round()),
                           ),
-                          const SizedBox(height: 12),
-                          Text('Target: $_lessons lessons'),
+                          const SizedBox(height: DbSpace.x3),
+                          Text('Target: $_lessons lessons', style: DbType.body.copyWith(color: c.text)),
                           Slider(
                             min: 1,
                             max: 10,
                             divisions: 9,
                             value: _lessons.toDouble(),
                             label: '$_lessons',
-                            onChanged: (v) =>
-                                setState(() => _lessons = v.round()),
+                            onChanged: (v) => setState(() => _lessons = v.round()),
                           ),
-                          const SizedBox(height: 16),
-                          SizedBox(
-                            width: double.infinity,
-                            child: FilledButton.icon(
-                              icon: const Icon(Icons.local_fire_department),
-                              label: Text(_placing
-                                  ? 'Placing...'
-                                  : 'Place wager ($_xp XP)'),
-                              onPressed: _placing ? null : _place,
-                            ),
+                          const SizedBox(height: DbSpace.x4),
+                          DbButton(
+                            label: _placing ? 'Placing...' : 'Place wager ($_xp XP)',
+                            icon: LucideIcons.flame,
+                            expand: true,
+                            loading: _placing,
+                            onPressed: _placing ? null : _place,
                           ),
                         ],
                       ),
                     ),
-                  ),
                 ],
-              ],
-            ),
+              ),
+      ),
     );
   }
 }

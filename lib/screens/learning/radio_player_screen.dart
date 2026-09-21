@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:provider/provider.dart';
 import '../../core/api/extra_api.dart';
 import '../../core/audio/sound_service.dart';
 import '../../models/radio.dart';
 import '../../providers/radio_provider.dart';
-import '../../theme/app_theme.dart';
-import '../../widgets/common/duo_button.dart';
-import '../../widgets/common/loading_view.dart';
 import '../../widgets/media/duo_image.dart';
+import 'package:daybook_app/widgets/db/db.dart';
 
 class RadioPlayerScreen extends StatefulWidget {
   final String episodeId;
@@ -122,21 +123,24 @@ class _RadioPlayerScreenState extends State<RadioPlayerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
+    final c = DbColors.of(context);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: c.bg,
       body: SafeArea(
         child: Consumer<RadioProvider>(
           builder: (context, rp, _) {
             final d = rp.detailFor(widget.episodeId);
             if (d == null) {
-              return const LoadingView(message: 'Loading episode…');
+              return const Padding(
+                padding: EdgeInsets.all(DbSpace.x5),
+                child: DbListSkeleton(rows: 4, showAvatar: false),
+              );
             }
             if (d.lines.isEmpty) {
-              return Center(
-                child: Text('No lines in this episode.',
-                    style: AppText.body(p.slate)),
+              return DbEmptyState(
+                icon: LucideIcons.radio,
+                title: 'No lines in this episode.',
               );
             }
 
@@ -150,37 +154,35 @@ class _RadioPlayerScreenState extends State<RadioPlayerScreen> {
                   children: [
                     // Top bar
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                      padding: const EdgeInsets.fromLTRB(
+                          DbSpace.x4, DbSpace.x3, DbSpace.x4, DbSpace.x3),
                       child: Row(
                         children: [
                           IconButton(
                             onPressed: () => Navigator.pop(context),
-                            icon: Icon(Icons.close_rounded, color: p.ink),
+                            icon: Icon(LucideIcons.x, color: c.text),
                             splashRadius: 22,
                           ),
                           Expanded(
                             child: Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 8),
+                              padding: const EdgeInsets.symmetric(horizontal: DbSpace.x2),
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(5),
                                 child: LinearProgressIndicator(
                                   value: progress,
                                   minHeight: 10,
-                                  backgroundColor: AppColors.neutral200,
-                                  valueColor: const AlwaysStoppedAnimation(
-                                      AppColors.violet),
+                                  backgroundColor: c.surfaceAlt,
+                                  valueColor: AlwaysStoppedAnimation(c.primary),
                                 ),
                               ),
                             ),
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: DbSpace.x3),
                           Text(
                             '${_current + 1}/${d.lines.length}',
-                            style: TextStyle(
-                              fontSize: 13,
+                            style: DbType.caption.copyWith(
+                              color: c.textMuted,
                               fontWeight: FontWeight.w700,
-                              color: p.slate,
                             ),
                           ),
                         ],
@@ -189,37 +191,29 @@ class _RadioPlayerScreenState extends State<RadioPlayerScreen> {
 
                     // Episode header
                     Padding(
-                      padding: EdgeInsets.symmetric(horizontal: wide ? 40 : 24),
+                      padding: EdgeInsets.symmetric(horizontal: wide ? DbSpace.x10 : DbSpace.x5),
                       child: Row(
                         children: [
                           DuoImage(
                             src: d.coverImageUrl,
                             width: 56,
                             height: 56,
-                            radius: BorderRadius.circular(12),
+                            radius: DbRadius.rMd,
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: DbSpace.x3),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   d.title,
-                                  style: const TextStyle(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.3,
-                                    color: AppColors.neutral700,
-                                  ),
+                                  style: DbType.titleLg.copyWith(color: c.text),
                                 ),
                                 Text(
                                   d.description,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: AppColors.neutral500,
-                                  ),
+                                  style: DbType.caption.copyWith(color: c.textMuted),
                                 ),
                               ],
                             ),
@@ -228,14 +222,14 @@ class _RadioPlayerScreenState extends State<RadioPlayerScreen> {
                       ),
                     ),
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: DbSpace.x4),
 
                     // Line display
                     Expanded(
                       child: SingleChildScrollView(
                         padding: EdgeInsets.symmetric(
-                          horizontal: wide ? 40 : 24,
-                          vertical: 16,
+                          horizontal: wide ? DbSpace.x10 : DbSpace.x5,
+                          vertical: DbSpace.x4,
                         ),
                         child: Align(
                           alignment: Alignment.topCenter,
@@ -246,58 +240,44 @@ class _RadioPlayerScreenState extends State<RadioPlayerScreen> {
                                 // Big avatar + line
                                 Container(
                                   width: double.infinity,
-                                  padding: const EdgeInsets.all(24),
+                                  padding: const EdgeInsets.all(DbSpace.x6),
                                   decoration: BoxDecoration(
-                                    color: AppColors.violet
-                                        .withValues(alpha: 0.08),
-                                    borderRadius: BorderRadius.circular(24),
+                                    color: c.primary.withValues(alpha: 0.08),
+                                    borderRadius: DbRadius.rXxl,
                                     border: Border.all(
-                                      color: AppColors.violet
-                                          .withValues(alpha: 0.3),
+                                      color: c.primary.withValues(alpha: 0.3),
                                       width: 2,
                                     ),
                                   ),
                                   child: Column(
                                     children: [
                                       if (line.speakerAvatar != null)
-                                        Text(
-                                          line.speakerAvatar!,
-                                          style: const TextStyle(fontSize: 64),
-                                        ),
+                                        Text(line.speakerAvatar!, style: const TextStyle(fontSize: 64)),
                                       if (line.speaker != null) ...[
-                                        const SizedBox(height: 8),
+                                        const SizedBox(height: DbSpace.x2),
                                         Text(
                                           line.speaker!.toUpperCase(),
-                                          style: const TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w800,
-                                            letterSpacing: 1.4,
-                                            color: AppColors.violet,
-                                          ),
+                                          style: DbType.label.copyWith(color: c.primary),
                                         ),
                                       ],
-                                      const SizedBox(height: 12),
+                                      const SizedBox(height: DbSpace.x3),
                                       Text(
                                         line.text,
                                         textAlign: TextAlign.center,
-                                        style: const TextStyle(
+                                        style: DbType.heading.copyWith(
+                                          color: c.text,
                                           fontSize: 26,
-                                          fontWeight: FontWeight.w800,
-                                          letterSpacing: -0.4,
                                           height: 1.35,
-                                          color: AppColors.neutral700,
                                         ),
                                       ),
                                       if (line.translation != null) ...[
-                                        const SizedBox(height: 12),
+                                        const SizedBox(height: DbSpace.x3),
                                         Text(
                                           line.translation!,
                                           textAlign: TextAlign.center,
-                                          style: const TextStyle(
-                                            fontSize: 15,
+                                          style: DbType.bodyLg.copyWith(
+                                            color: c.textMuted,
                                             fontStyle: FontStyle.italic,
-                                            color: AppColors.neutral500,
-                                            height: 1.4,
                                           ),
                                         ),
                                       ],
@@ -305,7 +285,7 @@ class _RadioPlayerScreenState extends State<RadioPlayerScreen> {
                                   ),
                                 ),
 
-                                const SizedBox(height: 20),
+                                const SizedBox(height: DbSpace.x5),
 
                                 // Play button
                                 GestureDetector(
@@ -314,36 +294,30 @@ class _RadioPlayerScreenState extends State<RadioPlayerScreen> {
                                     width: 96,
                                     height: 96,
                                     decoration: BoxDecoration(
-                                      color: AppColors.violet,
+                                      color: c.primary,
                                       shape: BoxShape.circle,
                                       boxShadow: [
                                         BoxShadow(
-                                          color: AppColors.violet
-                                              .withValues(alpha: 0.35),
+                                          color: c.primary.withValues(alpha: 0.35),
                                           blurRadius: 20,
                                           offset: const Offset(0, 8),
                                         ),
                                       ],
                                     ),
                                     child: Icon(
-                                      _playing
-                                          ? Icons.volume_up_rounded
-                                          : Icons.play_arrow_rounded,
+                                      _playing ? LucideIcons.volume2 : LucideIcons.play,
                                       size: 48,
                                       color: Colors.white,
                                     ),
                                   ),
                                 ),
-                                const SizedBox(height: 10),
+                                const SizedBox(height: DbSpace.x2 + 2),
                                 Text(
                                   _playing ? 'Playing…' : 'Tap to play',
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: AppColors.neutral500,
-                                  ),
+                                  style: DbType.caption.copyWith(color: c.textMuted),
                                 ),
 
-                                const SizedBox(height: 32),
+                                const SizedBox(height: DbSpace.x8),
 
                                 // Lines list (transcript)
                                 ...d.lines.asMap().entries.map((e) {
@@ -352,24 +326,19 @@ class _RadioPlayerScreenState extends State<RadioPlayerScreen> {
                                   final active = i == _current;
                                   final past = i < _current;
                                   return Padding(
-                                    padding: const EdgeInsets.only(bottom: 8),
+                                    padding: const EdgeInsets.only(bottom: DbSpace.x2),
                                     child: GestureDetector(
                                       onTap: () => setState(() => _current = i),
                                       child: AnimatedContainer(
-                                        duration:
-                                            const Duration(milliseconds: 150),
-                                        padding: const EdgeInsets.all(14),
+                                        duration: DbMotion.fast,
+                                        padding: const EdgeInsets.all(DbSpace.x3 + 2),
                                         decoration: BoxDecoration(
                                           color: active
-                                              ? AppColors.violet
-                                                  .withValues(alpha: 0.1)
-                                              : Colors.white,
-                                          borderRadius:
-                                              BorderRadius.circular(14),
+                                              ? c.primary.withValues(alpha: 0.1)
+                                              : c.surface,
+                                          borderRadius: DbRadius.rLg,
                                           border: Border.all(
-                                            color: active
-                                                ? AppColors.violet
-                                                : AppColors.neutral200,
+                                            color: active ? c.primary : c.border,
                                             width: 2,
                                           ),
                                         ),
@@ -377,54 +346,34 @@ class _RadioPlayerScreenState extends State<RadioPlayerScreen> {
                                           children: [
                                             if (l.speakerAvatar != null)
                                               Padding(
-                                                padding: const EdgeInsets.only(
-                                                    right: 10),
-                                                child: Text(
-                                                  l.speakerAvatar!,
-                                                  style: const TextStyle(
-                                                      fontSize: 20),
-                                                ),
+                                                padding: const EdgeInsets.only(right: DbSpace.x2 + 2),
+                                                child: Text(l.speakerAvatar!, style: const TextStyle(fontSize: 20)),
                                               ),
                                             Expanded(
                                               child: Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
+                                                crossAxisAlignment: CrossAxisAlignment.start,
                                                 children: [
                                                   if (l.speaker != null)
                                                     Text(
                                                       l.speaker!,
-                                                      style: TextStyle(
+                                                      style: DbType.label.copyWith(
+                                                        color: past ? c.textFaint : c.primary,
                                                         fontSize: 10,
-                                                        fontWeight:
-                                                            FontWeight.w800,
-                                                        letterSpacing: 1,
-                                                        color: past
-                                                            ? AppColors
-                                                                .neutral400
-                                                            : AppColors.violet,
                                                       ),
                                                     ),
                                                   const SizedBox(height: 2),
                                                   Text(
                                                     l.text,
-                                                    style: TextStyle(
-                                                      fontSize: 15,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                      color: past
-                                                          ? AppColors.neutral400
-                                                          : AppColors
-                                                              .neutral700,
+                                                    style: DbType.bodyLg.copyWith(
+                                                      color: past ? c.textFaint : c.text,
+                                                      fontWeight: FontWeight.w700,
                                                     ),
                                                   ),
                                                 ],
                                               ),
                                             ),
                                             if (past)
-                                              const Icon(
-                                                  Icons.check_circle_rounded,
-                                                  color: AppColors.green,
-                                                  size: 18),
+                                              Icon(LucideIcons.checkCircle, color: c.success, size: 18),
                                           ],
                                         ),
                                       ),
@@ -441,36 +390,31 @@ class _RadioPlayerScreenState extends State<RadioPlayerScreen> {
                     // Bottom controls
                     Container(
                       padding: EdgeInsets.fromLTRB(
-                          wide ? 40 : 24, 12, wide ? 40 : 24, 16),
+                          wide ? DbSpace.x10 : DbSpace.x5, DbSpace.x3, wide ? DbSpace.x10 : DbSpace.x5, DbSpace.x4),
                       decoration: BoxDecoration(
-                        color: Colors.white,
-                        border: Border(
-                          top:
-                              BorderSide(color: AppColors.neutral200, width: 2),
-                        ),
+                        color: c.surface,
+                        border: Border(top: BorderSide(color: c.border)),
                       ),
                       child: Row(
                         children: [
                           Expanded(
-                            child: DuoButton(
+                            child: DbButton(
                               label: 'Previous',
                               onPressed: _current > 0 ? _prev : null,
-                              variant: DuoButtonVariant.default_,
-                              size: DuoButtonSize.lg,
-                              fullWidth: true,
+                              variant: DbButtonVariant.secondary,
+                              size: DbButtonSize.lg,
+                              expand: true,
                             ),
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: DbSpace.x3),
                           Expanded(
                             flex: 2,
-                            child: DuoButton(
-                              label: _current < d.lines.length - 1
-                                  ? 'Next'
-                                  : 'Finish',
+                            child: DbButton(
+                              label: _current < d.lines.length - 1 ? 'Next' : 'Finish',
                               onPressed: () => _next(d),
-                              variant: DuoButtonVariant.secondary,
-                              size: DuoButtonSize.lg,
-                              fullWidth: true,
+                              variant: DbButtonVariant.primary,
+                              size: DbButtonSize.lg,
+                              expand: true,
                             ),
                           ),
                         ],

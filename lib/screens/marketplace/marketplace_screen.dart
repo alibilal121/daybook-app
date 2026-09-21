@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../providers/widget_provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
@@ -31,7 +34,8 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
         title: const Text('Marketplace'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(LucideIcons.refreshCw),
+            tooltip: 'Refresh',
             onPressed: () {
               widgetProvider.loadAllWidgets();
               widgetProvider.loadInstalledWidgets();
@@ -39,14 +43,29 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
           ),
         ],
       ),
-      body: widgetProvider.loading
-          ? const Padding(padding: EdgeInsets.all(DbSpace.x5), child: DbListSkeleton(rows: 6))
-          : widgetProvider.allWidgets.isEmpty
-              ? const Center(child: Text('No widgets available'))
-              : GridView.builder(
-                  padding: const EdgeInsets.all(16),
+      body: AnimatedSwitcher(
+        duration: DbMotion.base,
+        switchInCurve: DbMotion.easeOut,
+        switchOutCurve: DbMotion.easeIn,
+        child: widgetProvider.loading
+            ? const Padding(
+                key: ValueKey('loading'),
+                padding: EdgeInsets.all(DbSpace.x5),
+                child: DbListSkeleton(rows: 6),
+              )
+            : widgetProvider.allWidgets.isEmpty
+                ? const DbEmptyState(
+                    key: ValueKey('empty'),
+                    icon: LucideIcons.layoutGrid,
+                    title: 'No widgets available',
+                  )
+                : GridView.builder(
+                  key: const ValueKey('loaded'),
+                  padding: const EdgeInsets.all(DbSpace.x4),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
+                    mainAxisSpacing: DbSpace.x3,
+                    crossAxisSpacing: DbSpace.x3,
                     childAspectRatio: 0.8,
                   ),
                   itemCount: widgetProvider.allWidgets.length,
@@ -81,6 +100,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                     );
                   },
                 ),
+      ),
     );
   }
 }

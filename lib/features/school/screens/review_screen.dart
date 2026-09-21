@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/locale_provider.dart';
+import '../../../widgets/db/db.dart';
 import '../providers/school_provider.dart';
 import '../models/school_models.dart';
 import '../widgets/renderers/renderer_registry.dart';
@@ -88,6 +92,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     final lang = context.watch<LocaleProvider>().locale.languageCode;
     final isRtl = lang == 'ar' || lang == 'ku';
 
@@ -96,28 +101,31 @@ class _ReviewScreenState extends State<ReviewScreen> {
       final item = _items![_index];
       final isLast = _index == _items!.length - 1;
       final pct = ((_index + (_feedback != null ? 1 : 0)) / _items!.length);
+      final isCorrect = _feedback?['isCorrect'] == true;
 
       return Scaffold(
         appBar: AppBar(
-          backgroundColor: Colors.white,
-          elevation: 0,
           leading: IconButton(
-            icon: const Icon(Icons.close),
+            icon: const Icon(LucideIcons.x),
             onPressed: () => setState(() { _items = null; _activeSkill = null; _feedback = null; }),
           ),
           title: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: DbRadius.rPill,
             child: LinearProgressIndicator(
               value: pct, minHeight: 8,
-              backgroundColor: const Color(0xFFE4E4E7),
-              valueColor: const AlwaysStoppedAnimation(Color(0xFF7C3AED)),
+              backgroundColor: c.surfaceAlt,
+              valueColor: AlwaysStoppedAnimation(c.info),
             ),
           ),
           actions: [
             Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: Center(child: Text('${_index + 1} / ${_items!.length}',
-                style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.grey))),
+              padding: const EdgeInsets.only(right: DbSpace.x3),
+              child: Center(
+                child: Text(
+                  '${_index + 1} / ${_items!.length}',
+                  style: DbType.caption.copyWith(color: c.textMuted, fontWeight: FontWeight.w700),
+                ),
+              ),
             ),
           ],
         ),
@@ -125,24 +133,18 @@ class _ReviewScreenState extends State<ReviewScreen> {
           textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
           child: Column(
             children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(DbSpace.x4, DbSpace.x3, DbSpace.x4, DbSpace.x2),
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: Text('📅 REVIEW',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF7C3AED), letterSpacing: 1.5)),
+                  child: Text('REVIEW', style: DbType.label.copyWith(color: c.info)),
                 ),
               ),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
-                  child: Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(color: const Color(0xFFE4E4E7)),
-                      borderRadius: BorderRadius.circular(18),
-                    ),
+                  padding: const EdgeInsets.all(DbSpace.x4),
+                  child: DbCard(
+                    padding: const EdgeInsets.all(DbSpace.x5),
                     child: buildRenderer(
                       templateCode: item.templateCode,
                       payload: item.payload,
@@ -155,15 +157,10 @@ class _ReviewScreenState extends State<ReviewScreen> {
               ),
               if (_feedback != null)
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(DbSpace.x4),
                   decoration: BoxDecoration(
-                    color: _feedback!['isCorrect'] == true ? const Color(0xFFECFDF5) : const Color(0xFFFEF2F2),
-                    border: Border(
-                      top: BorderSide(
-                        color: _feedback!['isCorrect'] == true ? const Color(0xFF10B981) : const Color(0xFFF43F5E),
-                        width: 2,
-                      ),
-                    ),
+                    color: (isCorrect ? c.success : c.danger).withValues(alpha: 0.1),
+                    border: Border(top: BorderSide(color: isCorrect ? c.success : c.danger, width: 2)),
                   ),
                   child: SafeArea(
                     top: false,
@@ -171,24 +168,16 @@ class _ReviewScreenState extends State<ReviewScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            _feedback!['isCorrect'] == true ? '✅ Correct!' : '❌ Not quite',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800, fontSize: 16,
-                              color: _feedback!['isCorrect'] == true ? const Color(0xFF047857) : const Color(0xFFBE123C),
+                            isCorrect ? 'Correct!' : 'Not quite',
+                            style: DbType.titleLg.copyWith(
+                              color: isCorrect ? c.success : c.danger,
                             ),
                           ),
                         ),
-                        SizedBox(
-                          height: 44,
-                          child: ElevatedButton(
-                            onPressed: _next,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: _feedback!['isCorrect'] == true ? const Color(0xFF059669) : const Color(0xFFE11D48),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            ),
-                            child: Text(isLast ? 'Done' : 'Continue',
-                              style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
-                          ),
+                        DbButton(
+                          label: isLast ? 'Done' : 'Continue',
+                          variant: isCorrect ? DbButtonVariant.primary : DbButtonVariant.danger,
+                          onPressed: _next,
                         ),
                       ],
                     ),
@@ -201,40 +190,50 @@ class _ReviewScreenState extends State<ReviewScreen> {
     }
 
     // ── Due list ──
-    return Scaffold(
-      appBar: AppBar(title: const Text('📅 Review queue')),
-      body: _loading
-        ? const Center(child: CircularProgressIndicator())
-        : _rows == null || _rows!.isEmpty
-          ? const Center(child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text('🎉', style: TextStyle(fontSize: 48)), SizedBox(height: 12),
-                Text('Nothing due right now', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                SizedBox(height: 8),
-                Text('Master more skills and they\'ll start appearing here.', style: TextStyle(color: Colors.grey), textAlign: TextAlign.center),
-              ]),
-            ))
-          : ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: _rows!.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
-              itemBuilder: (_, i) {
-                final r = _rows![i];
-                return Card(
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14),
-                    side: BorderSide(color: Colors.grey.shade300)),
-                  child: ListTile(
-                    leading: const Icon(Icons.event_repeat, color: Color(0xFF7C3AED)),
-                    title: Text(r.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: Text('${r.intervalDays}d interval · ${(r.masteryScore * 100).round()}% mastery'),
-                    trailing: const Icon(Icons.play_arrow),
-                    onTap: () => _startSkill(r.skillId),
-                  ),
-                );
-              },
+    Widget body;
+    if (_loading) {
+      body = const Padding(
+        key: ValueKey('loading'),
+        padding: EdgeInsets.all(DbSpace.x4),
+        child: DbListSkeleton(rows: 5, showAvatar: false),
+      );
+    } else if (_rows == null || _rows!.isEmpty) {
+      body = const DbEmptyState(
+        key: ValueKey('empty'),
+        icon: LucideIcons.partyPopper,
+        title: 'Nothing due right now',
+        body: "Master more skills and they'll start appearing here.",
+      );
+    } else {
+      body = ListView.separated(
+        key: const ValueKey('loaded'),
+        padding: const EdgeInsets.all(DbSpace.x4),
+        itemCount: _rows!.length,
+        separatorBuilder: (_, __) => const SizedBox(height: DbSpace.x2),
+        itemBuilder: (_, i) {
+          final r = _rows![i];
+          return DbCard(
+            padding: EdgeInsets.zero,
+            onTap: () => _startSkill(r.skillId),
+            child: DbListRow(
+              title: r.title,
+              subtitle: '${r.intervalDays}d interval · ${(r.masteryScore * 100).round()}% mastery',
+              leadingIcon: LucideIcons.calendarClock,
+              trailing: Icon(LucideIcons.play, color: c.textMuted),
             ),
+          );
+        },
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Review queue')),
+      body: AnimatedSwitcher(
+        duration: DbMotion.base,
+        switchInCurve: DbMotion.easeOut,
+        switchOutCurve: DbMotion.easeIn,
+        child: body,
+      ),
     );
   }
 }

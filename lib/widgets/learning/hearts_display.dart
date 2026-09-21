@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class HeartsDisplay extends StatelessWidget {
   const HeartsDisplay({
@@ -20,7 +21,7 @@ class HeartsDisplay extends StatelessWidget {
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 1),
           child: Icon(
-            filled ? Icons.favorite : Icons.favorite_border,
+            filled ? LucideIcons.heart : LucideIcons.heart,
             color: filled ? Colors.red : Colors.grey[400],
             size: size,
           ),

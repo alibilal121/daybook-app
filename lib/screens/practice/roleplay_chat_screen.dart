@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
 import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
+import 'package:daybook_app/widgets/db/db.dart';
 
 /// Roleplay chat — matches backend at /practice/roleplay/sessions/*
 class RoleplayChatScreen extends StatefulWidget {
@@ -12,16 +16,6 @@ class RoleplayChatScreen extends StatefulWidget {
 }
 
 class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
-  static const paper = Color(0xFFFAFAFA);
-  static const surface = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF18181B);
-  static const slate = Color(0xFF71717A);
-  static const line = Color(0xFFE4E4E7);
-  static const primary = Color(0xFF059669);
-  static const primaryBg = Color(0xFFECFDF5);
-  static const primaryInk = Color(0xFF064E3B);
-  static const aiBubble = Color(0xFFF4F4F5);
-
   final _msgCtrl = TextEditingController();
   final _scrollCtrl = ScrollController();
 
@@ -173,20 +167,13 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
       _snack('Say a few things before finishing.');
       return;
     }
+    final c = DbColors.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
-        title: const Text(
-          'Finish session?',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-        ),
+        title: const Text('Finish session?'),
         content: const Text(
           'You will claim your XP reward now. You can start another session later.',
-          style: TextStyle(fontSize: 13),
         ),
         actions: [
           TextButton(
@@ -194,7 +181,7 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
             child: const Text('Keep chatting'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: primary),
+            style: FilledButton.styleFrom(backgroundColor: c.primary),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Finish'),
           ),
@@ -226,6 +213,7 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
   }
 
   void _showRewardSheet(Map<String, dynamic> data) {
+    final c = DbColors.of(context);
     final xp = (data['xpEarned'] as num?)?.toInt() ?? 0;
     final tier = (data['tierName'] ?? 'Complete').toString();
     final msgs = (data['messageCount'] as num?)?.toInt() ?? _messageCount;
@@ -235,103 +223,71 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
       context: context,
       isDismissible: false,
       enableDrag: false,
-      backgroundColor: surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+          padding: const EdgeInsets.all(DbSpace.x6),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Center(
-                child: Text('🎉', style: TextStyle(fontSize: 56)),
+              const Center(child: Text('🎉', style: TextStyle(fontSize: 56))),
+              const SizedBox(height: DbSpace.x2),
+              Center(
+                child: Text('Session complete!', style: DbType.titleLg.copyWith(color: c.text, fontSize: 20)),
               ),
-              const SizedBox(height: 8),
-              const Center(
-                child: Text(
-                  'Session complete!',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.4,
-                    color: ink,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
+              const SizedBox(height: DbSpace.x5),
               Container(
-                padding: const EdgeInsets.all(18),
+                padding: const EdgeInsets.all(DbSpace.x4 + 2),
                 decoration: BoxDecoration(
-                  color: primaryBg,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: primary.withValues(alpha: 0.3)),
+                  color: c.primarySubtle,
+                  borderRadius: DbRadius.rLg,
+                  border: Border.all(color: c.primary.withValues(alpha: 0.3)),
                 ),
                 child: Column(
                   children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.star, color: Colors.amber, size: 22),
-                        const SizedBox(width: 8),
+                        Icon(LucideIcons.star, color: c.warning, size: 22),
+                        const SizedBox(width: DbSpace.x2),
                         Text(
                           '+$xp XP',
-                          style: const TextStyle(
-                            fontSize: 26,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.6,
-                            color: primaryInk,
-                          ),
+                          style: DbType.display.copyWith(color: c.primary, fontSize: 26),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: DbSpace.x1 + 2),
                     Text(
                       '$tier · $msgs messages',
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        color: primaryInk,
-                      ),
+                      style: DbType.caption.copyWith(color: c.primary),
                     ),
                   ],
                 ),
               ),
               if (next is Map) ...[
-                const SizedBox(height: 14),
+                const SizedBox(height: DbSpace.x3 + 2),
                 Container(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(DbSpace.x3 + 2),
                   decoration: BoxDecoration(
-                    color: paper,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: line),
+                    color: c.bg,
+                    borderRadius: DbRadius.rMd,
+                    border: Border.all(color: c.border),
                   ),
                   child: Row(
                     children: [
-                      Text(
-                        (next['icon'] ?? '⭐').toString(),
-                        style: const TextStyle(fontSize: 20),
-                      ),
-                      const SizedBox(width: 10),
+                      Text((next['icon'] ?? '⭐').toString(), style: const TextStyle(fontSize: 20)),
+                      const SizedBox(width: DbSpace.x2 + 2),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               'Next: ${next['tierName'] ?? ''}',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: ink,
-                              ),
+                              style: DbType.title.copyWith(color: c.text, fontSize: 13),
                             ),
                             Text(
                               '${next['minMessages']} messages · +${next['xpReward']} XP',
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                color: slate,
-                              ),
+                              style: DbType.caption.copyWith(color: c.textMuted, fontSize: 11.5),
                             ),
                           ],
                         ),
@@ -340,8 +296,10 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
                   ),
                 ),
               ],
-              const SizedBox(height: 20),
-              FilledButton(
+              const SizedBox(height: DbSpace.x5),
+              DbButton(
+                label: 'Done',
+                expand: true,
                 onPressed: () {
                   Navigator.pop(ctx);
                   if (_sessionId != null) {
@@ -360,18 +318,6 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
                     Navigator.pop(context);
                   }
                 },
-                style: FilledButton.styleFrom(
-                  backgroundColor: primary,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  textStyle: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                child: const Text('Done'),
               ),
             ],
           ),
@@ -399,6 +345,7 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     final title = (_scenario['title'] ??
             (ModalRoute.of(context)?.settings.arguments is Map
                 ? (ModalRoute.of(context)!.settings.arguments as Map)['title']
@@ -412,27 +359,19 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
     final remaining = (maxMessages - _messageCount).clamp(0, maxMessages);
 
     return Scaffold(
-      backgroundColor: paper,
+      backgroundColor: c.bg,
       appBar: AppBar(
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        backgroundColor: surface,
-        surfaceTintColor: Colors.transparent,
-        foregroundColor: ink,
         titleSpacing: 0,
         title: Row(
           children: [
             Container(
               width: 34,
               height: 34,
-              decoration: BoxDecoration(
-                color: primaryBg,
-                borderRadius: BorderRadius.circular(10),
-              ),
+              decoration: BoxDecoration(color: c.primarySubtle, borderRadius: DbRadius.rMd),
               alignment: Alignment.center,
               child: Text(charAvatar, style: const TextStyle(fontSize: 18)),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: DbSpace.x2 + 2),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -442,22 +381,14 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
                     charName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.2,
-                      color: ink,
-                    ),
+                    style: DbType.title.copyWith(color: c.text),
                   ),
                   if (title.isNotEmpty)
                     Text(
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        color: slate,
-                      ),
+                      style: DbType.label.copyWith(color: c.textMuted, fontSize: 11.5),
                     ),
                 ],
               ),
@@ -469,70 +400,65 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
             TextButton.icon(
               onPressed: _finishing ? null : _finish,
               icon: _finishing
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 14,
                       height: 14,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: const DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm),
                     )
-                  : const Icon(Icons.flag_outlined, size: 16),
+                  : const Icon(LucideIcons.flag, size: 16),
               label: const Text('Finish'),
-              style: TextButton.styleFrom(
-                foregroundColor: primary,
-                textStyle: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              style: TextButton.styleFrom(foregroundColor: c.primary),
             ),
-          const SizedBox(width: 4),
+          const SizedBox(width: DbSpace.x1),
         ],
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: _HairLine(),
-        ),
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? _ErrorView(
-                  message: _error!, onBack: () => Navigator.pop(context))
-              : Column(
-                  children: [
-                    if (setting.isNotEmpty) _SettingBar(text: setting),
-                    Expanded(
-                      child: ListView.builder(
-                        controller: _scrollCtrl,
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                        itemCount: _messages.length + (_busy ? 1 : 0),
-                        itemBuilder: (ctx, i) {
-                          if (i >= _messages.length) {
-                            return const _TypingBubble();
-                          }
-                          return _MessageBubble(msg: _messages[i]);
-                        },
+      body: AnimatedSwitcher(
+        duration: DbMotion.base,
+        switchInCurve: DbMotion.easeOut,
+        switchOutCurve: DbMotion.easeIn,
+        child: _loading
+            ? const Padding(
+                key: ValueKey('loading'),
+                padding: EdgeInsets.all(DbSpace.x5),
+                child: DbListSkeleton(rows: 5, showAvatar: false),
+              )
+            : _error != null
+                ? _ErrorView(
+                    key: const ValueKey('error'),
+                    message: _error!,
+                    onBack: () => Navigator.pop(context))
+                : Column(
+                    key: const ValueKey('loaded'),
+                    children: [
+                      if (setting.isNotEmpty) _SettingBar(text: setting),
+                      Expanded(
+                        child: ListView.builder(
+                          controller: _scrollCtrl,
+                          padding: const EdgeInsets.fromLTRB(
+                              DbSpace.x4, DbSpace.x4, DbSpace.x4, DbSpace.x2),
+                          itemCount: _messages.length + (_busy ? 1 : 0),
+                          itemBuilder: (ctx, i) {
+                            if (i >= _messages.length) {
+                              return const _TypingBubble();
+                            }
+                            return _MessageBubble(msg: _messages[i]);
+                          },
+                        ),
                       ),
-                    ),
-                    _Composer(
-                      controller: _msgCtrl,
-                      enabled:
-                          !_busy && !_completed && _messageCount < maxMessages,
-                      remaining: remaining,
-                      onSend: _send,
-                    ),
-                  ],
-                ),
+                      _Composer(
+                        controller: _msgCtrl,
+                        enabled: !_busy && !_completed && _messageCount < maxMessages,
+                        remaining: remaining,
+                        onSend: _send,
+                      ),
+                    ],
+                  ),
+      ),
     );
   }
 }
 
 // ══════════════════════════════════════════════════════════════════════════
-
-class _HairLine extends StatelessWidget {
-  const _HairLine();
-  @override
-  Widget build(BuildContext context) =>
-      Container(height: 1, color: _RoleplayChatScreenState.line);
-}
 
 class _Msg {
   _Msg({required this.role, required this.content, this.hint});
@@ -547,20 +473,19 @@ class _MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     final isUser = msg.role == 'user';
-    const aiBg = _RoleplayChatScreenState.aiBubble;
-    const userBg = _RoleplayChatScreenState.primary;
 
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        margin: const EdgeInsets.symmetric(vertical: DbSpace.x1),
+        padding: const EdgeInsets.symmetric(horizontal: DbSpace.x3 + 2, vertical: DbSpace.x2 + 2),
         constraints: BoxConstraints(
           maxWidth: MediaQuery.of(context).size.width * 0.78,
         ),
         decoration: BoxDecoration(
-          color: isUser ? userBg : aiBg,
+          color: isUser ? c.primary : c.surfaceAlt,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(16),
             topRight: const Radius.circular(16),
@@ -573,23 +498,16 @@ class _MessageBubble extends StatelessWidget {
           children: [
             Text(
               msg.content,
-              style: TextStyle(
-                fontSize: 14,
-                height: 1.4,
-                color: isUser ? Colors.white : _RoleplayChatScreenState.ink,
-              ),
+              style: DbType.body.copyWith(color: isUser ? Colors.white : c.text),
             ),
             if (msg.hint != null && msg.hint!.isNotEmpty) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: DbSpace.x1 + 2),
               Text(
                 '💡 ${msg.hint}',
-                style: TextStyle(
-                  fontSize: 11,
-                  height: 1.3,
+                style: DbType.label.copyWith(
                   fontStyle: FontStyle.italic,
-                  color: isUser
-                      ? Colors.white.withValues(alpha: 0.85)
-                      : _RoleplayChatScreenState.slate,
+                  fontSize: 11,
+                  color: isUser ? Colors.white.withValues(alpha: 0.85) : c.textMuted,
                 ),
               ),
             ],
@@ -604,13 +522,14 @@ class _TypingBubble extends StatelessWidget {
   const _TypingBubble();
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        margin: const EdgeInsets.symmetric(vertical: DbSpace.x1),
+        padding: const EdgeInsets.symmetric(horizontal: DbSpace.x4, vertical: DbSpace.x3),
         decoration: BoxDecoration(
-          color: _RoleplayChatScreenState.aiBubble,
+          color: c.surfaceAlt,
           borderRadius: const BorderRadius.only(
             topLeft: Radius.circular(16),
             topRight: Radius.circular(16),
@@ -618,15 +537,15 @@ class _TypingBubble extends StatelessWidget {
             bottomRight: Radius.circular(16),
           ),
         ),
-        child: const SizedBox(
+        child: SizedBox(
           width: 32,
           height: 16,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              _Dot(delay: 0),
-              _Dot(delay: 150),
-              _Dot(delay: 300),
+              _Dot(delay: 0, color: c.textMuted),
+              _Dot(delay: 150, color: c.textMuted),
+              _Dot(delay: 300, color: c.textMuted),
             ],
           ),
         ),
@@ -636,8 +555,9 @@ class _TypingBubble extends StatelessWidget {
 }
 
 class _Dot extends StatefulWidget {
-  const _Dot({required this.delay});
+  const _Dot({required this.delay, required this.color});
   final int delay;
+  final Color color;
   @override
   State<_Dot> createState() => _DotState();
 }
@@ -675,10 +595,7 @@ class _DotState extends State<_Dot> with SingleTickerProviderStateMixin {
           child: Container(
             width: 6,
             height: 6,
-            decoration: const BoxDecoration(
-              color: _RoleplayChatScreenState.slate,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: widget.color, shape: BoxShape.circle),
           ),
         );
       },
@@ -692,33 +609,24 @@ class _SettingBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      padding: const EdgeInsets.fromLTRB(DbSpace.x4, DbSpace.x2 + 2, DbSpace.x4, DbSpace.x2 + 2),
       decoration: BoxDecoration(
-        color: _RoleplayChatScreenState.surface,
-        border: Border(
-          bottom: BorderSide(color: _RoleplayChatScreenState.line),
-        ),
+        color: c.surface,
+        border: Border(bottom: BorderSide(color: c.border)),
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.location_on_outlined,
-            size: 14,
-            color: _RoleplayChatScreenState.slate,
-          ),
-          const SizedBox(width: 6),
+          Icon(LucideIcons.mapPin, size: 14, color: c.textMuted),
+          const SizedBox(width: DbSpace.x1 + 2),
           Expanded(
             child: Text(
               text,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 11.5,
-                height: 1.3,
-                color: _RoleplayChatScreenState.slate,
-              ),
+              style: DbType.caption.copyWith(color: c.textMuted, fontSize: 11.5),
             ),
           ),
         ],
@@ -741,18 +649,14 @@ class _Composer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const surface = _RoleplayChatScreenState.surface;
-    const paper = _RoleplayChatScreenState.paper;
-    const line = _RoleplayChatScreenState.line;
-    const slate = _RoleplayChatScreenState.slate;
-    const primary = _RoleplayChatScreenState.primary;
+    final c = DbColors.of(context);
 
     return Container(
-      decoration: const BoxDecoration(
-        color: surface,
-        border: Border(top: BorderSide(color: _RoleplayChatScreenState.line)),
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border(top: BorderSide(color: c.border)),
       ),
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+      padding: const EdgeInsets.fromLTRB(DbSpace.x3, DbSpace.x2, DbSpace.x3, DbSpace.x3),
       child: SafeArea(
         top: false,
         child: Column(
@@ -760,15 +664,14 @@ class _Composer extends StatelessWidget {
           children: [
             if (remaining <= 6)
               Padding(
-                padding: const EdgeInsets.only(bottom: 6),
+                padding: const EdgeInsets.only(bottom: DbSpace.x1 + 2),
                 child: Text(
                   remaining > 0
                       ? '$remaining messages left'
                       : 'Session limit reached — tap Finish',
-                  style: TextStyle(
+                  style: DbType.label.copyWith(
+                    color: remaining > 0 ? c.textMuted : c.warning,
                     fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                    color: remaining > 0 ? slate : Colors.orange.shade700,
                   ),
                 ),
               ),
@@ -786,28 +689,22 @@ class _Composer extends StatelessWidget {
                       LengthLimitingTextInputFormatter(500),
                     ],
                     decoration: InputDecoration(
-                      hintText:
-                          enabled ? 'Type your reply...' : 'Session paused',
-                      filled: true,
-                      fillColor: paper,
+                      hintText: enabled ? 'Type your reply...' : 'Session paused',
                       contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
+                        horizontal: DbSpace.x4,
+                        vertical: DbSpace.x3,
                       ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(22),
-                        borderSide: const BorderSide(color: line),
-                      ),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(22)),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(22),
-                        borderSide: const BorderSide(color: line),
+                        borderSide: BorderSide(color: c.border),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: DbSpace.x2),
                 Material(
-                  color: enabled ? primary : line,
+                  color: enabled ? c.primary : c.borderStrong,
                   shape: const CircleBorder(),
                   child: InkWell(
                     customBorder: const CircleBorder(),
@@ -815,7 +712,7 @@ class _Composer extends StatelessWidget {
                     child: const SizedBox(
                       width: 44,
                       height: 44,
-                      child: Icon(Icons.send, color: Colors.white, size: 20),
+                      child: Icon(LucideIcons.send, color: Colors.white, size: 20),
                     ),
                   ),
                 ),
@@ -829,45 +726,18 @@ class _Composer extends StatelessWidget {
 }
 
 class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.message, required this.onBack});
+  const _ErrorView({super.key, required this.message, required this.onBack});
   final String message;
   final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('🔒', style: TextStyle(fontSize: 48)),
-            const SizedBox(height: 16),
-            const Text(
-              'Cannot start session',
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-                color: _RoleplayChatScreenState.ink,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 13,
-                color: _RoleplayChatScreenState.slate,
-              ),
-            ),
-            const SizedBox(height: 20),
-            OutlinedButton(
-              onPressed: onBack,
-              child: const Text('Back to scenarios'),
-            ),
-          ],
-        ),
-      ),
+    return DbEmptyState(
+      icon: LucideIcons.lock,
+      title: 'Cannot start session',
+      body: message,
+      actionLabel: 'Back to scenarios',
+      onAction: onBack,
     );
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../models/unit.dart';
 import '../../theme/daybook_theme.dart';
 
@@ -104,7 +105,7 @@ class UnitCard extends StatelessWidget {
                   ),
                 ),
                 if (!locked)
-                  Icon(Icons.chevron_right_rounded, color: p.slate, size: 22),
+                  Icon(LucideIcons.chevronRight, color: p.slate, size: 22),
               ],
             ),
           ),

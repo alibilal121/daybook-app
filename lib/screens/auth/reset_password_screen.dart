@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
@@ -93,7 +94,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 suffixIcon: IconButton(
-                  icon: Icon(_show ? Icons.visibility_off : Icons.visibility),
+                  icon: Icon(_show ? LucideIcons.eyeOff : LucideIcons.eye),
                   onPressed: () => setState(() => _show = !_show),
                 ),
               ),

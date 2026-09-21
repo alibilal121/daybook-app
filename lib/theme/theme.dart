@@ -1,9 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'tokens.dart';
 
 /// Single ThemeData builder. Replaces `buildAppTheme()` in app_theme.dart.
-ThemeData buildDbTheme(Brightness brightness) {
+/// Latin screens get Nunito; Arabic and Kurdish get Rubik.
+///
+/// Reads `Localizations.localeOf(context)` at the top of the widget tree
+/// (in `MaterialApp`'s `theme`/`darkTheme` callbacks) so the choice can't
+/// drift per widget.
+TextTheme _textThemeFor(String langCode) {
+  if (langCode == 'ar' || langCode == 'ku') {
+    // Rubik is bundled as an asset; the family is picked up automatically.
+    return const TextTheme(); // inherits 'Rubik' from ThemeData.fontFamily
+  }
+  return GoogleFonts.nunitoTextTheme();
+}
+
+ThemeData buildDbTheme(
+  Brightness brightness, {
+  String langCode = 'en',
+}) {
   final c = brightness == Brightness.dark ? DbColors.dark : DbColors.light;
 
   final scheme = ColorScheme(
@@ -32,7 +49,10 @@ ThemeData buildDbTheme(Brightness brightness) {
     brightness: brightness,
     colorScheme: scheme,
     scaffoldBackgroundColor: c.bg,
+    // Rubik covers Latin + Arabic today. When langCode is Latin we
+    // override with Nunito below.
     fontFamily: 'Rubik',
+    textTheme: _textThemeFor(langCode),
 
     // ── AppBar ──
     appBarTheme: AppBarTheme(

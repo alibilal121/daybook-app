@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:daybook_app/widgets/db/db_shimmer_loading.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -71,7 +75,7 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
     });
     try {
       final api = context.read<ApiClient>();
-      await api.post('/auth/sms/send', data: {'phone': phone});
+      await api.post('/auth/sms/send-otp', data: {'phone': phone});
       if (!mounted) return;
       setState(() {
         _phone = phone;
@@ -87,6 +91,52 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
     }
   }
 
+  Future<void> _unlinkPhone() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Unlink phone number?'),
+        content: const Text(
+          'You will no longer be able to sign in with SMS or receive SMS notifications.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+                backgroundColor: DbColors.of(ctx).danger),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Unlink'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+
+    setState(() => _loading = true);
+    try {
+      final api = context.read<ApiClient>();
+      await api.post('/auth/sms/unlink');
+      if (!mounted) return;
+      setState(() {
+        _phone = null;
+        _verified = false;
+        _loading = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Phone number unlinked')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Unlink failed: $e')),
+      );
+    }
+  }
+
   Future<void> _verify() async {
     final code = _codeCtrl.text.trim();
     if (code.length < 4) {
@@ -96,7 +146,7 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
     setState(() => _busy = true);
     try {
       final api = context.read<ApiClient>();
-      await api.post('/auth/sms/verify', data: {'phone': _phone, 'code': code});
+      await api.post('/auth/sms/verify-otp', data: {'phone': _phone, 'code': code});
       if (!mounted) return;
       setState(() {
         _verified = true;
@@ -143,15 +193,17 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
         ),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: const DbFormShimmer(fields: 2))
           : ListView(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
               children: [
                 _StatusBanner(verified: _verified, phone: _phone),
                 const SizedBox(height: 24),
-                if (_verified)
-                  _VerifiedInfo()
-                else if (_phone == null)
+                if (_verified) ...[
+                  _VerifiedInfo(),
+                  const SizedBox(height: DbSpace.x5),
+                  _UnlinkButton(onPressed: _unlinkPhone),
+                ] else if (_phone == null)
                   _EnterPhoneForm(
                     controller: _phoneCtrl,
                     busy: _busy,
@@ -205,7 +257,7 @@ class _StatusBanner extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            verified ? Icons.verified : Icons.phone_iphone_outlined,
+            verified ? LucideIcons.badgeCheck : LucideIcons.smartphone,
             size: 20,
             color: color,
           ),
@@ -251,7 +303,7 @@ class _VerifiedInfo extends StatelessWidget {
       ),
       child: const Row(
         children: [
-          Icon(Icons.check_circle,
+          Icon(LucideIcons.checkCircle,
               color: _PhoneVerifyScreenState.primary, size: 20),
           SizedBox(width: 10),
           Expanded(
@@ -317,7 +369,7 @@ class _EnterPhoneForm extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(color: _PhoneVerifyScreenState.line),
             ),
-            prefixIcon: const Icon(Icons.phone, size: 18),
+            prefixIcon: const Icon(LucideIcons.phone, size: 18),
           ),
         ),
         const SizedBox(height: 16),
@@ -434,6 +486,55 @@ class _EnterCodeForm extends StatelessWidget {
           child: const Text('Resend code'),
         ),
       ],
+    );
+  }
+}
+
+
+class _UnlinkButton extends StatelessWidget {
+  const _UnlinkButton({required this.onPressed});
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = DbColors.of(context);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onPressed,
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+              horizontal: DbSpace.x5, vertical: DbSpace.x4),
+          decoration: BoxDecoration(
+            color: c.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: c.border),
+          ),
+          child: Row(
+            children: [
+              Icon(LucideIcons.phoneOff, size: 20, color: c.danger),
+              const SizedBox(width: DbSpace.x3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Unlink phone number',
+                        style: DbType.body.copyWith(
+                            color: c.danger,
+                            fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 2),
+                    Text(
+                      'You will no longer sign in with SMS or receive SMS notifications.',
+                      style: DbType.caption.copyWith(color: c.textMuted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

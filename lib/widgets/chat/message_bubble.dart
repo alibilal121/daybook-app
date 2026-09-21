@@ -1,8 +1,11 @@
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
 import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../models/chat.dart';
+import '../db/db.dart';
 
 const _quickReactions = ['❤️', '👍', '😂', '😮', '😢', '🙏'];
 
@@ -79,98 +82,101 @@ class _MessageBubbleState extends State<MessageBubble> {
     return '$h:$m';
   }
 
+  // ═══════════════════════════════════════════════════════════════════
+  //  Long-press actions sheet
+  // ═══════════════════════════════════════════════════════════════════
   void _showActions(BuildContext context) {
+    final c = DbColors.of(context);
     showModalBottomSheet(
       context: context,
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Quick reactions row
-            SizedBox(
-              height: 60,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                children: _quickReactions
-                    .map((e) => Padding(
-                          padding: const EdgeInsets.all(6),
-                          child: InkWell(
-                            onTap: () {
-                              Navigator.pop(ctx);
-                              widget.onReact?.call(e);
-                            },
-                            borderRadius: BorderRadius.circular(30),
-                            child: Container(
-                              width: 46,
-                              height: 46,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .surfaceContainerHighest,
-                                shape: BoxShape.circle,
-                              ),
-                              child:
-                                  Text(e, style: const TextStyle(fontSize: 22)),
-                            ),
-                          ),
-                        ))
-                    .toList(),
+            // Quick reactions
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  DbSpace.x3, DbSpace.x4, DbSpace.x3, DbSpace.x3),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: _quickReactions.map((e) {
+                  return InkWell(
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      widget.onReact?.call(e);
+                    },
+                    borderRadius: DbRadius.rPill,
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: c.surfaceAlt,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(e, style: const TextStyle(fontSize: 22)),
+                    ),
+                  );
+                }).toList(),
               ),
             ),
-            const Divider(height: 1),
-            ListTile(
-              leading: const Icon(Icons.reply),
-              title: const Text('Reply'),
+            Divider(height: 1, color: c.border),
+
+            _ActionRow(
+              icon: LucideIcons.reply,
+              label: 'Reply',
+              palette: c,
               onTap: () {
                 Navigator.pop(ctx);
                 widget.onReply?.call();
               },
             ),
-            ListTile(
-              leading: const Icon(Icons.copy),
-              title: const Text('Copy'),
+            _ActionRow(
+              icon: LucideIcons.copy,
+              label: 'Copy',
+              palette: c,
               onTap: () {
                 Navigator.pop(ctx);
                 Clipboard.setData(ClipboardData(text: message.body));
               },
             ),
             if (widget.onForward != null && !message.deleted)
-              ListTile(
-                leading: const Icon(Icons.forward),
-                title: const Text('Forward'),
+              _ActionRow(
+                icon: LucideIcons.forward,
+                label: 'Forward',
+                palette: c,
                 onTap: () {
                   Navigator.pop(ctx);
                   widget.onForward?.call();
                 },
               ),
             if (widget.onPin != null && !message.deleted)
-              ListTile(
-                leading: const Icon(Icons.push_pin_outlined),
-                title: const Text('Pin'),
+              _ActionRow(
+                icon: LucideIcons.pin,
+                label: 'Pin',
+                palette: c,
                 onTap: () {
                   Navigator.pop(ctx);
                   widget.onPin?.call();
                 },
               ),
             if (widget.onStar != null && !message.deleted)
-              ListTile(
-                leading: Icon(
-                  widget.isStarred ? Icons.star : Icons.star_border,
-                  color: widget.isStarred ? Colors.amber : null,
-                ),
-                title: Text(widget.isStarred ? 'Unstar' : 'Star'),
+              _ActionRow(
+                icon: widget.isStarred ? LucideIcons.star : LucideIcons.star,
+                iconColor: widget.isStarred ? c.accent : null,
+                label: widget.isStarred ? 'Unstar' : 'Star',
+                palette: c,
                 onTap: () {
                   Navigator.pop(ctx);
                   widget.onStar?.call();
                 },
               ),
             if (message.isMe && !message.deleted)
-              ListTile(
-                leading: const Icon(Icons.delete_outline, color: Colors.red),
-                title:
-                    const Text('Delete', style: TextStyle(color: Colors.red)),
+              _ActionRow(
+                icon: LucideIcons.trash2,
+                label: 'Delete',
+                destructive: true,
+                palette: c,
                 onTap: () {
                   Navigator.pop(ctx);
                   widget.onDelete?.call();
@@ -182,28 +188,30 @@ class _MessageBubbleState extends State<MessageBubble> {
     );
   }
 
+  // ═══════════════════════════════════════════════════════════════════
+  //  Build
+  // ═══════════════════════════════════════════════════════════════════
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final c = DbColors.of(context);
 
-    // System messages (senderId == 0) render as centered italic
+    // System message — centered pill
     if (message.senderId == 0) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
+        padding: const EdgeInsets.symmetric(vertical: DbSpace.x2),
         child: Center(
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            padding: const EdgeInsets.symmetric(
+                horizontal: DbSpace.x3, vertical: DbSpace.x1 + 2),
             decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerHighest
-                  .withValues(alpha: 0.5),
-              borderRadius: BorderRadius.circular(12),
+              color: c.surfaceAlt,
+              borderRadius: DbRadius.rPill,
             ),
             child: Text(
               message.body,
-              style: TextStyle(
-                fontSize: 11.5,
+              style: DbType.caption.copyWith(
+                color: c.textMuted,
                 fontStyle: FontStyle.italic,
-                color: theme.disabledColor,
               ),
               textAlign: TextAlign.center,
             ),
@@ -214,42 +222,45 @@ class _MessageBubbleState extends State<MessageBubble> {
 
     final me = message.isMe;
 
-    final bubbleColor = me
-        ? theme.colorScheme.primary
-        : theme.colorScheme.surfaceContainerHighest;
-    final textColor =
-        me ? theme.colorScheme.onPrimary : theme.colorScheme.onSurface;
+    // Colors
+    final bubbleColor = me ? c.primarySubtle : c.surface;
+    final borderColor = me ? c.primarySubtle : c.border;
+    final textColor = c.text;
+    final mutedColor = c.textMuted;
 
+    // Modern shape: rounded with one tapered corner for the "tail"
     final radius = BorderRadius.only(
-      topLeft: const Radius.circular(16),
-      topRight: const Radius.circular(16),
-      bottomLeft: Radius.circular(me ? 16 : 4),
-      bottomRight: Radius.circular(me ? 4 : 16),
+      topLeft: const Radius.circular(18),
+      topRight: const Radius.circular(18),
+      bottomLeft: Radius.circular(me ? 18 : 4),
+      bottomRight: Radius.circular(me ? 4 : 18),
     );
 
-    Widget content = Column(
+    // ── Content ──
+    final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         if (message.deleted)
           Text(
             'Message deleted',
-            style: TextStyle(
-                fontStyle: FontStyle.italic,
-                color: textColor.withValues(alpha: 0.6)),
+            style: DbType.body.copyWith(
+              color: mutedColor,
+              fontStyle: FontStyle.italic,
+            ),
           )
         else ...[
+          // Reply preview
           if (message.replyTo != null)
             Container(
-              margin: const EdgeInsets.only(bottom: 6),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              margin: const EdgeInsets.only(bottom: DbSpace.x2),
+              padding: const EdgeInsets.symmetric(
+                  horizontal: DbSpace.x3, vertical: DbSpace.x2),
               decoration: BoxDecoration(
-                color: textColor.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(8),
+                color: c.surfaceAlt,
+                borderRadius: DbRadius.rMd,
                 border: Border(
-                  left: BorderSide(
-                      color: me ? Colors.white70 : theme.colorScheme.primary,
-                      width: 3),
+                  left: BorderSide(color: c.primary, width: 3),
                 ),
               ),
               child: Column(
@@ -258,94 +269,143 @@ class _MessageBubbleState extends State<MessageBubble> {
                 children: [
                   Text(
                     message.replyTo!.senderUsername,
-                    style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: textColor),
+                    style: DbType.label.copyWith(color: c.primary),
                   ),
+                  const SizedBox(height: 2),
                   Text(
                     message.replyTo!.body,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: 12, color: textColor.withValues(alpha: 0.85)),
+                    style: DbType.caption.copyWith(color: c.textMuted),
                   ),
                 ],
               ),
             ),
+
+          // Attachments
           if (message.isResult && message.metadata != null)
-            _buildResultCard(theme, textColor)
+            _buildResultCard(c, textColor)
           else if (message.hasAttachment && message.attachmentType == 'image')
             ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: DbRadius.rMd,
               child: Image.network(
                 message.attachmentUrl!,
-                width: 220,
+                width: 240,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const Icon(Icons.broken_image),
+                errorBuilder: (_, __, ___) => Container(
+                  width: 240,
+                  height: 160,
+                  alignment: Alignment.center,
+                  color: c.surfaceAlt,
+                  child: Icon(LucideIcons.imageOff,
+                      size: 28, color: c.textFaint),
+                ),
               ),
             )
           else if (message.hasAttachment && message.attachmentType == 'audio')
             InkWell(
               onTap: _toggleAudio,
-              borderRadius: BorderRadius.circular(20),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    _playing
-                        ? Icons.pause_circle_filled
-                        : Icons.play_circle_fill,
-                    color: textColor,
-                    size: 32,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    _playing ? 'Playing…' : 'Voice message',
-                    style: TextStyle(color: textColor, fontSize: 13),
-                  ),
-                ],
+              borderRadius: DbRadius.rPill,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: DbSpace.x3, vertical: DbSpace.x2),
+                decoration: BoxDecoration(
+                  color: me
+                      ? c.primary.withValues(alpha: 0.12)
+                      : c.surfaceAlt,
+                  borderRadius: DbRadius.rPill,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      _playing
+                          ? LucideIcons.circlePause
+                          : LucideIcons.circlePlay,
+                      color: c.primary,
+                      size: 32,
+                    ),
+                    const SizedBox(width: DbSpace.x2),
+                    Text(
+                      _playing ? 'Playing…' : 'Voice message',
+                      style: DbType.body.copyWith(
+                        color: textColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             )
           else if (message.hasAttachment && message.attachmentType == 'file')
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.insert_drive_file, color: textColor, size: 20),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text('File',
-                      style: TextStyle(color: textColor, fontSize: 13)),
-                ),
-              ],
+            Container(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: DbSpace.x3, vertical: DbSpace.x2),
+              decoration: BoxDecoration(
+                color: c.surfaceAlt,
+                borderRadius: DbRadius.rMd,
+                border: Border.all(color: c.border),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(LucideIcons.fileText,
+                      color: c.textMuted, size: 20),
+                  const SizedBox(width: DbSpace.x2),
+                  Flexible(
+                    child: Text('Attached file',
+                        style: DbType.caption.copyWith(color: c.textMuted)),
+                  ),
+                ],
+              ),
             ),
+
+          // Body text
           if (message.body.isNotEmpty)
             Padding(
               padding: EdgeInsets.only(
-                  top: message.hasAttachment || message.isResult ? 6 : 0),
+                top: message.hasAttachment || message.isResult
+                    ? DbSpace.x2
+                    : 0,
+              ),
               child: Text(
                 message.body,
-                style: TextStyle(color: textColor, fontSize: 15),
+                style: DbType.bodyLg.copyWith(
+                  color: textColor,
+                  fontSize: 15,
+                ),
               ),
             ),
         ],
-        const SizedBox(height: 4),
+
+        // ── Footer: time + read receipt ──
+        const SizedBox(height: DbSpace.x1 + 2),
         Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
+            if (widget.isStarred) ...[
+              Icon(LucideIcons.star,
+                  size: 12, color: c.accent),
+              const SizedBox(width: 4),
+            ],
             Text(
               _fmtTime(message.createdAt),
-              style: TextStyle(
-                  color: textColor.withValues(alpha: 0.65), fontSize: 10),
+              style: DbType.label.copyWith(
+                color: mutedColor,
+                fontSize: 10,
+                letterSpacing: 0.3,
+              ),
             ),
             if (me) ...[
               const SizedBox(width: 4),
               Icon(
-                message.readByUserIds.length > 1 ? Icons.done_all : Icons.done,
+                message.readByUserIds.length > 1
+                    ? LucideIcons.checkCheck
+                    : LucideIcons.check,
                 size: 14,
                 color: message.readByUserIds.length > 1
-                    ? Colors.lightBlueAccent
-                    : textColor.withValues(alpha: 0.65),
+                    ? c.info
+                    : mutedColor,
               ),
             ],
           ],
@@ -353,14 +413,15 @@ class _MessageBubbleState extends State<MessageBubble> {
       ],
     );
 
+    // ── Wrapped bubble ──
     return GestureDetector(
       onLongPress: () => _showActions(context),
       child: Padding(
         padding: EdgeInsets.only(
-          top: 4,
-          bottom: 4,
-          left: me ? 60 : 8,
-          right: me ? 8 : 60,
+          top: DbSpace.x1,
+          bottom: DbSpace.x1,
+          left: me ? 60 : 0,
+          right: me ? 0 : 60,
         ),
         child: Column(
           crossAxisAlignment:
@@ -368,13 +429,13 @@ class _MessageBubbleState extends State<MessageBubble> {
           children: [
             if (showSender)
               Padding(
-                padding: const EdgeInsets.only(left: 4, bottom: 4),
+                padding: const EdgeInsets.only(
+                    left: DbSpace.x1, bottom: DbSpace.x1),
                 child: Text(
                   message.senderUsername,
-                  style: TextStyle(
+                  style: DbType.label.copyWith(
+                    color: c.primary,
                     fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: theme.colorScheme.primary,
                   ),
                 ),
               ),
@@ -384,34 +445,51 @@ class _MessageBubbleState extends State<MessageBubble> {
               children: [
                 Flexible(
                   child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: DbSpace.x3 + 2,
+                      vertical: DbSpace.x2 + 2,
+                    ),
                     decoration: BoxDecoration(
                       color: bubbleColor,
                       borderRadius: radius,
+                      border: me ? null : Border.all(color: borderColor),
                     ),
                     child: content,
                   ),
                 ),
               ],
             ),
+
+            // Reactions row
             if (message.reactions.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.only(top: 4),
+                padding: const EdgeInsets.only(top: DbSpace.x1),
                 child: Wrap(
                   spacing: 4,
                   children: message.reactions.entries.map((e) {
                     final count = e.value.length;
                     return Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 2),
+                          horizontal: DbSpace.x2, vertical: 3),
                       decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: theme.dividerColor),
+                        color: c.surfaceAlt,
+                        borderRadius: DbRadius.rPill,
+                        border: Border.all(color: c.border),
                       ),
-                      child: Text('${e.key} $count',
-                          style: const TextStyle(fontSize: 12)),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(e.key, style: const TextStyle(fontSize: 13)),
+                          if (count > 1) ...[
+                            const SizedBox(width: 3),
+                            Text('$count',
+                                style: DbType.label.copyWith(
+                                  color: c.textMuted,
+                                  fontSize: 11,
+                                )),
+                          ],
+                        ],
+                      ),
                     );
                   }).toList(),
                 ),
@@ -422,20 +500,36 @@ class _MessageBubbleState extends State<MessageBubble> {
     );
   }
 
-  Widget _buildResultCard(ThemeData theme, Color textColor) {
+  // ═══════════════════════════════════════════════════════════════════
+  //  Result card (shared quiz / lesson / streak)
+  // ═══════════════════════════════════════════════════════════════════
+  Widget _buildResultCard(DbColors c, Color textColor) {
     final meta = message.metadata!;
     final kind = (meta['kind'] ?? 'result').toString();
     final title = (meta['title'] ?? 'Result').toString();
     final score = meta['score'];
     final total = meta['total'];
 
+    final icon = switch (kind) {
+      'quiz'   => LucideIcons.trophy,
+      'lesson' => LucideIcons.bookOpen,
+      'streak' => LucideIcons.flame,
+      _        => LucideIcons.award,
+    };
+    final accent = switch (kind) {
+      'quiz'   => c.accent,
+      'lesson' => c.primary,
+      'streak' => const Color(0xFFF97316),
+      _        => c.info,
+    };
+
     return Container(
-      width: 220,
-      padding: const EdgeInsets.all(12),
+      width: 240,
+      padding: const EdgeInsets.all(DbSpace.x4),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: textColor.withValues(alpha: 0.3)),
+        color: c.surface,
+        borderRadius: DbRadius.rMd,
+        border: Border.all(color: c.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -443,44 +537,93 @@ class _MessageBubbleState extends State<MessageBubble> {
         children: [
           Row(
             children: [
-              Icon(
-                kind == 'quiz'
-                    ? Icons.emoji_events
-                    : kind == 'lesson'
-                        ? Icons.menu_book
-                        : kind == 'streak'
-                            ? Icons.local_fire_department
-                            : Icons.workspace_premium,
-                size: 20,
-                color: textColor,
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.14),
+                  borderRadius: DbRadius.rSm,
+                ),
+                alignment: Alignment.center,
+                child: Icon(icon, size: 16, color: accent),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: DbSpace.x2),
               Expanded(
                 child: Text(
                   kind.toUpperCase(),
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: textColor.withValues(alpha: 0.8),
-                  ),
+                  style: DbType.label.copyWith(color: c.textMuted),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: DbSpace.x3),
           Text(
             title,
-            style: TextStyle(
-                fontWeight: FontWeight.bold, color: textColor, fontSize: 14),
+            style: DbType.title.copyWith(color: textColor),
           ),
           if (score != null && total != null) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: DbSpace.x2),
             Text(
               '$score / $total',
-              style: TextStyle(color: textColor, fontSize: 18),
+              style: DbType.display.copyWith(
+                color: accent,
+                fontSize: 22,
+              ),
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Action row for the long-press sheet
+// ═══════════════════════════════════════════════════════════════════
+class _ActionRow extends StatelessWidget {
+  const _ActionRow({
+    required this.icon,
+    required this.label,
+    required this.palette,
+    required this.onTap,
+    this.iconColor,
+    this.destructive = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final DbColors palette;
+  final VoidCallback onTap;
+  final Color? iconColor;
+  final bool destructive;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = palette;
+    final fg = destructive ? c.danger : c.text;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: DbSpace.x5,
+            vertical: DbSpace.x3 + 2,
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: iconColor ?? c.textMuted),
+              const SizedBox(width: DbSpace.x4),
+              Text(
+                label,
+                style: DbType.bodyLg.copyWith(
+                  color: fg,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

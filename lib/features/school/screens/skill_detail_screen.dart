@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/locale_provider.dart';
+import '../../../widgets/db/db.dart';
 import '../providers/school_provider.dart';
 
 class SkillDetailScreen extends StatefulWidget {
@@ -30,74 +33,90 @@ class _SkillDetailScreenState extends State<SkillDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_data == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    final c = DbColors.of(context);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Skill detail')),
+      body: AnimatedSwitcher(
+        duration: DbMotion.base,
+        switchInCurve: DbMotion.easeOut,
+        switchOutCurve: DbMotion.easeIn,
+        child: _data == null
+            ? const Padding(
+                key: ValueKey('loading'),
+                padding: EdgeInsets.all(DbSpace.x4),
+                child: Column(
+                  children: [
+                    DbCourseCardSkeleton(),
+                    SizedBox(height: DbSpace.x4),
+                    DbListSkeleton(rows: 3, showAvatar: false),
+                  ],
+                ),
+              )
+            : _buildBody(context, c),
+      ),
+    );
+  }
+
+  Widget _buildBody(BuildContext context, DbColors c) {
     final skill = _data!['skill'] as Map;
     final mastery = _data!['mastery'] as Map?;
     final stats = (_data!['stats'] as Map?) ?? {};
     final lessons = (_data!['lessons'] as List?) ?? [];
-    final score = mastery != null ? ((mastery['mastery_score'] as num?)?.toDouble() ?? 0) * 100 : 0.0;
+    final score = mastery != null
+        ? ((mastery['mastery_score'] as num?)?.toDouble() ?? 0) * 100
+        : 0.0;
+    final scoreColor =
+        score >= 80 ? c.success : score >= 60 ? c.info : c.warning;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Skill detail')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(skill['code'] ?? '', style: const TextStyle(fontFamily: 'monospace', fontSize: 11, color: Colors.grey)),
-          const SizedBox(height: 4),
-          Text(skill['title'] ?? '', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 20),
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.grey.shade300),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('MASTERY',
-                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.grey, letterSpacing: 1.5)),
-                const SizedBox(height: 8),
-                Text('${score.round()}%',
-                    style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w900)),
-                Text('${stats['correct']} / ${stats['attempts']} correct',
-                    style: const TextStyle(color: Colors.grey, fontSize: 13)),
-                const SizedBox(height: 12),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: LinearProgressIndicator(
-                    value: (score / 100).clamp(0.0, 1.0),
-                    minHeight: 8,
-                    backgroundColor: Colors.grey.shade200,
-                    valueColor: AlwaysStoppedAnimation(
-                      score >= 80 ? Colors.green : score >= 60 ? Colors.blue : Colors.orange,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (lessons.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            const Text('LESSONS THAT TEACH THIS',
-                style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.grey, letterSpacing: 1.5)),
-            const SizedBox(height: 8),
-            ...lessons.map<Widget>((l) => Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.grey.shade300),
-                ),
-                child: Text(l['title'] ?? '', style: const TextStyle(fontWeight: FontWeight.w600)),
+    return ListView(
+      key: const ValueKey('loaded'),
+      padding: const EdgeInsets.all(DbSpace.x4),
+      children: [
+        Text(
+          skill['code'] ?? '',
+          style: DbType.label.copyWith(color: c.textFaint, fontFamily: 'monospace'),
+        ),
+        const SizedBox(height: DbSpace.x1),
+        Text(skill['title'] ?? '', style: DbType.heading.copyWith(color: c.text)),
+        const SizedBox(height: DbSpace.x5),
+        DbCard(
+          padding: const EdgeInsets.all(DbSpace.x5),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('MASTERY', style: DbType.label.copyWith(color: c.textFaint)),
+              const SizedBox(height: DbSpace.x2),
+              Text('${score.round()}%', style: DbType.display.copyWith(color: c.text)),
+              Text(
+                '${stats['correct']} / ${stats['attempts']} correct',
+                style: DbType.caption.copyWith(color: c.textMuted),
               ),
-            )),
-          ],
+              const SizedBox(height: DbSpace.x3),
+              ClipRRect(
+                borderRadius: DbRadius.rPill,
+                child: LinearProgressIndicator(
+                  value: (score / 100).clamp(0.0, 1.0),
+                  minHeight: 8,
+                  backgroundColor: c.surfaceAlt,
+                  valueColor: AlwaysStoppedAnimation(scoreColor),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (lessons.isNotEmpty) ...[
+          const SizedBox(height: DbSpace.x5),
+          Text('LESSONS THAT TEACH THIS', style: DbType.label.copyWith(color: c.textFaint)),
+          const SizedBox(height: DbSpace.x2),
+          ...lessons.map<Widget>((l) => Padding(
+                padding: const EdgeInsets.only(bottom: DbSpace.x2),
+                child: DbCard(
+                  child: Text(l['title'] ?? '', style: DbType.title.copyWith(color: c.text)),
+                ),
+              )),
         ],
-      ),
+      ],
     );
   }
 }

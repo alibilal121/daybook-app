@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../providers/gamification_provider.dart';
 import '../../providers/learn_path_provider.dart';
-import '../../theme/app_theme.dart';
 import '../../widgets/learning/unit_section.dart';
-import '../../widgets/common/duo_button.dart';
 
 class LearnPathScreen extends StatefulWidget {
   const LearnPathScreen({super.key});
@@ -37,16 +38,15 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: c.bg,
       body: SafeArea(
         child: Consumer<LearnPathProvider>(
           builder: (context, lp, _) {
-            // If still loading, show spinner
+            // If still loading, show a path-shaped skeleton.
             if (lp.loading && lp.enrolled.isEmpty) {
-              return const Center(
-                child: CircularProgressIndicator(color: DuoPalette.green),
-              );
+              return const _LearnPathSkeleton();
             }
 
             // First-time: no enrollment at all → auto-route to picker.
@@ -72,7 +72,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
             final active = path.active!;
 
             return RefreshIndicator(
-              color: DuoPalette.green,
+              color: c.primary,
               onRefresh: lp.loadAll,
               child: CustomScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -136,31 +136,32 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('📚', style: TextStyle(fontSize: 64)),
-            const SizedBox(height: 16),
-            const Text(
-              'Pick a course to start',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: DuoPalette.neutral700,
-              ),
-            ),
-            const SizedBox(height: 20),
-            DuoButton(
-              label: 'Browse courses',
-              onPressed: onPick,
-              variant: DuoButtonVariant.secondary,
-              size: DuoButtonSize.lg,
-            ),
-          ],
-        ),
+    return DbEmptyState(
+      icon: LucideIcons.bookOpen,
+      title: 'Pick a course to start',
+      actionLabel: 'Browse courses',
+      onAction: onPick,
+    );
+  }
+}
+
+// ── Loading skeleton — sticky bar + a couple of path units ──
+class _LearnPathSkeleton extends StatelessWidget {
+  const _LearnPathSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.all(DbSpace.x4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DbGamificationBarSkeleton(),
+          SizedBox(height: DbSpace.x6),
+          DbCourseCardSkeleton(),
+          SizedBox(height: DbSpace.x6),
+          DbCourseCardSkeleton(),
+        ],
       ),
     );
   }
@@ -191,56 +192,47 @@ class _LearnTopBarDelegate extends SliverPersistentHeaderDelegate {
   @override
   Widget build(
       BuildContext context, double shrinkOffset, bool overlapsContent) {
+    final c = DbColors.of(context);
     return SizedBox(
       height: _height,
       child: Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(
-            bottom: BorderSide(color: DuoPalette.neutral200, width: 2),
-          ),
+        decoration: BoxDecoration(
+          color: c.surface,
+          border: Border(bottom: BorderSide(color: c.border)),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        padding: const EdgeInsets.symmetric(horizontal: DbSpace.x3),
         child: Row(
           children: [
             // Back button — exits Learn screen
-            GestureDetector(
-              onTap: () => Navigator.of(context).maybePop(),
-              child: const Padding(
-                padding: EdgeInsets.all(6),
-                child: Icon(
-                  Icons.arrow_back_rounded,
-                  size: 24,
-                  color: AppColors.neutral700,
-                ),
-              ),
+            IconButton(
+              onPressed: () => Navigator.of(context).maybePop(),
+              icon: const Icon(LucideIcons.arrowLeft, size: 22),
             ),
-            const SizedBox(width: 2),
             // Course icon — tap to switch course
             GestureDetector(
               onTap: onCourseTap,
               child: Container(
-                padding: const EdgeInsets.all(6),
+                padding: const EdgeInsets.all(DbSpace.x1 + 2),
                 child: Text(courseIcon, style: const TextStyle(fontSize: 28)),
               ),
             ),
             const Spacer(),
             _TopStat(
-              icon: '🔥',
+              icon: LucideIcons.flame,
               value: '$streak',
-              color: const Color(0xFFF97316),
+              color: c.accent,
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: DbSpace.x3),
             _TopStat(
-              icon: '💎',
+              icon: LucideIcons.zap,
               value: '$xp',
-              color: DuoPalette.sky,
+              color: c.warning,
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: DbSpace.x3),
             _TopStat(
-              icon: '❤️',
+              icon: LucideIcons.heart,
               value: '$hearts',
-              color: DuoPalette.rose,
+              color: c.danger,
             ),
           ],
         ),
@@ -262,7 +254,7 @@ class _TopStat extends StatelessWidget {
     required this.value,
     required this.color,
   });
-  final String icon;
+  final IconData icon;
   final String value;
   final Color color;
 
@@ -271,16 +263,9 @@ class _TopStat extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(icon, style: const TextStyle(fontSize: 20)),
+        Icon(icon, size: 18, color: color),
         const SizedBox(width: 4),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-            color: color,
-          ),
-        ),
+        Text(value, style: DbType.title.copyWith(color: color)),
       ],
     );
   }

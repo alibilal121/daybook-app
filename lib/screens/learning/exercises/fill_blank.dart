@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
 import '../../../models/exercise.dart';
-import '../../../theme/app_theme.dart';
+import '../../../widgets/db/db.dart';
 
 class FillBlankExercise extends StatefulWidget {
   final Exercise exercise;
@@ -35,6 +36,7 @@ class _FillBlankExerciseState extends State<FillBlankExercise> {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     final question = widget.exercise.question;
     final parts = question.split('___');
 
@@ -42,45 +44,35 @@ class _FillBlankExerciseState extends State<FillBlankExercise> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Sentence with blank
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.neutral200, width: 2),
-          ),
+        DbCard(
+          padding: const EdgeInsets.all(DbSpace.x5),
           child: RichText(
             textAlign: TextAlign.center,
             text: TextSpan(
-              style: const TextStyle(
+              style: DbType.titleLg.copyWith(
+                color: c.text,
                 fontSize: 22,
-                fontWeight: FontWeight.w700,
                 height: 1.5,
-                color: AppColors.neutral700,
               ),
               children: [
-                if (parts.length > 0) TextSpan(text: parts[0]),
+                if (parts.isNotEmpty) TextSpan(text: parts[0]),
                 if (parts.length > 1)
                   WidgetSpan(
                     alignment: PlaceholderAlignment.middle,
                     child: Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 8),
+                      margin: const EdgeInsets.symmetric(horizontal: DbSpace.x2),
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 8,
+                        horizontal: DbSpace.x6,
+                        vertical: DbSpace.x2,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.skyLight,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppColors.sky, width: 2),
+                        color: c.info.withValues(alpha: 0.12),
+                        borderRadius: DbRadius.rMd,
+                        border: Border.all(color: c.info, width: 2),
                       ),
                       child: Text(
                         _controller.text.isEmpty ? '___' : _controller.text,
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.skyDark,
-                        ),
+                        style: DbType.titleLg.copyWith(color: c.info, fontSize: 22),
                       ),
                     ),
                   ),
@@ -89,37 +81,20 @@ class _FillBlankExerciseState extends State<FillBlankExercise> {
             ),
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: DbSpace.x6),
 
         // Input
         TextField(
           controller: _controller,
           focusNode: _focus,
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: AppColors.neutral700,
-          ),
+          style: DbType.titleLg.copyWith(color: c.text, fontSize: 18),
           decoration: InputDecoration(
             hintText: 'Type your answer',
-            hintStyle: TextStyle(color: AppColors.neutral400),
-            filled: true,
-            fillColor: Colors.white,
-            contentPadding: const EdgeInsets.symmetric(vertical: 18),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide:
-                  const BorderSide(color: AppColors.neutral200, width: 2),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide:
-                  const BorderSide(color: AppColors.neutral200, width: 2),
-            ),
+            contentPadding: const EdgeInsets.symmetric(vertical: DbSpace.x5),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppColors.sky, width: 2),
+              borderRadius: DbRadius.rLg,
+              borderSide: BorderSide(color: c.info, width: 2),
             ),
           ),
           onChanged: widget.onSelect,

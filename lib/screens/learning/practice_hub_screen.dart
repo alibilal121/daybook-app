@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../providers/practice_provider.dart';
-import '../../theme/app_theme.dart';
+import 'package:daybook_app/widgets/db/db.dart';
 
 class PracticeHubScreen extends StatefulWidget {
   const PracticeHubScreen({super.key});
@@ -21,161 +23,129 @@ class _PracticeHubScreenState extends State<PracticeHubScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
+    final c = DbColors.of(context);
 
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Consumer<PracticeProvider>(
-          builder: (context, pp, _) {
-            final s = pp.summary;
+      backgroundColor: c.bg,
+      appBar: AppBar(title: const Text('Practice Hub')),
+      body: Consumer<PracticeProvider>(
+        builder: (context, pp, _) {
+          final s = pp.summary;
 
-            return LayoutBuilder(
-              builder: (context, constraints) {
-                final wide = constraints.maxWidth >= 900;
-                return SingleChildScrollView(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: wide ? 40 : 24,
-                    vertical: wide ? 32 : 24,
-                  ),
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 900),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Back row
-                          Row(
-                            children: [
-                              _backButton(() => Navigator.pop(context)),
-                              const SizedBox(width: 8),
-                              Text('PRACTICE',
-                                  style: AppText.dateLine(p.slate)),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              final wide = constraints.maxWidth >= 900;
+              return SingleChildScrollView(
+                padding: EdgeInsets.symmetric(
+                  horizontal: wide ? DbSpace.x10 : DbSpace.x5,
+                  vertical: wide ? DbSpace.x8 : DbSpace.x5,
+                ),
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 900),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Sharpen your skills with focused drills.',
+                          style: DbType.body.copyWith(color: c.textMuted),
+                        ),
+                        const SizedBox(height: DbSpace.x6),
 
-                          Text(daybookDateLine(),
-                              style: AppText.dateLine(p.slate)),
-                          const SizedBox(height: 10),
-                          Text('Practice Hub',
-                              style: AppText.sectionTitle(p.ink)),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Sharpen your skills with focused drills.',
-                            style: AppText.body(p.slate),
-                          ),
+                        _PracticeCard(
+                          icon: LucideIcons.target,
+                          title: 'Mistakes',
+                          subtitle:
+                              '${s.mistakesToReview} exercise${s.mistakesToReview == 1 ? "" : "s"} to review',
+                          color: c.danger,
+                          enabled: s.mistakesToReview > 0,
+                          onTap: () => Navigator.pushNamed(context, '/practice/mistakes'),
+                        ),
+                        const SizedBox(height: DbSpace.x3),
+                        _PracticeCard(
+                          icon: LucideIcons.zap,
+                          title: 'Match Madness',
+                          subtitle: 'Timed word-matching challenge',
+                          color: c.warning,
+                          enabled: true,
+                          onTap: () => Navigator.pushNamed(context, '/match-madness'),
+                        ),
+                        const SizedBox(height: DbSpace.x3),
+                        _PracticeCard(
+                          icon: LucideIcons.zap,
+                          title: 'Side Quests',
+                          subtitle: 'Timed challenges for bonus XP',
+                          color: c.danger,
+                          enabled: true,
+                          onTap: () => Navigator.pushNamed(context, '/side-quests'),
+                        ),
+                        const SizedBox(height: DbSpace.x3),
+                        _PracticeCard(
+                          icon: LucideIcons.radio,
+                          title: 'Radio',
+                          subtitle: 'Short audio stories to train your ear',
+                          color: c.primary,
+                          enabled: true,
+                          onTap: () => Navigator.pushNamed(context, '/radio'),
+                        ),
+                        const SizedBox(height: DbSpace.x3),
+                        _PracticeCard(
+                          icon: LucideIcons.headphones,
+                          title: 'Listening',
+                          subtitle: 'Practice understanding spoken Chinese',
+                          color: c.info,
+                          enabled: true,
+                          onTap: () {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Listening practice coming soon')),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: DbSpace.x3),
+                        _PracticeCard(
+                          icon: LucideIcons.mic,
+                          title: 'Speaking',
+                          subtitle: 'Practice pronunciation',
+                          color: c.primary,
+                          enabled: true,
+                          onTap: () {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Speaking practice coming soon')),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: DbSpace.x3),
+                        _PracticeCard(
+                          icon: LucideIcons.trophy,
+                          title: 'Legendary',
+                          subtitle: '${s.legendaryCompleted} lessons mastered',
+                          color: c.warning,
+                          enabled: true,
+                          onTap: () {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                  content: Text('Tap a lesson in the path to try Legendary mode')),
+                            );
+                          },
+                        ),
 
-                          const SizedBox(height: 28),
-
-                          // Practice cards
-                          _PracticeCard(
-                            icon: '🎯',
-                            title: 'Mistakes',
-                            subtitle:
-                                '${s.mistakesToReview} exercise${s.mistakesToReview == 1 ? "" : "s"} to review',
-                            color: AppColors.rose,
-                            enabled: s.mistakesToReview > 0,
-                            onTap: () => Navigator.pushNamed(
-                                context, '/practice/mistakes'),
-                          ),
-                          const SizedBox(height: 12),
-                          _PracticeCard(
-                            icon: '⚡',
-                            title: 'Match Madness',
-                            subtitle: 'Timed word-matching challenge',
-                            color: AppColors.amber,
-                            enabled: true,
-                            onTap: () =>
-                                Navigator.pushNamed(context, '/match-madness'),
-                          ),
-                          const SizedBox(height: 12),
-                          _PracticeCard(
-                            icon: '⚡',
-                            title: 'Side Quests',
-                            subtitle: 'Timed challenges for bonus XP',
-                            color: AppColors.rose,
-                            enabled: true,
-                            onTap: () =>
-                                Navigator.pushNamed(context, '/side-quests'),
-                          ),
-                          const SizedBox(height: 12),
-                          _PracticeCard(
-                            icon: '📻',
-                            title: 'DuoRadio',
-                            subtitle: 'Short audio stories to train your ear',
-                            color: AppColors.violet,
-                            enabled: true,
-                            onTap: () => Navigator.pushNamed(context, '/radio'),
-                          ),
-                          const SizedBox(height: 12),
-                          _PracticeCard(
-                            icon: '📖',
-                            title: 'Listening',
-                            subtitle: 'Practice understanding spoken Chinese',
-                            color: AppColors.sky,
-                            enabled: true,
-                            onTap: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content:
-                                      Text('Listening practice coming soon'),
-                                ),
-                              );
-                            },
-                          ),
-                          const SizedBox(height: 12),
-                          _PracticeCard(
-                            icon: '🗣️',
-                            title: 'Speaking',
-                            subtitle: 'Practice pronunciation',
-                            color: AppColors.violet,
-                            enabled: true,
-                            onTap: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content:
-                                      Text('Speaking practice coming soon'),
-                                ),
-                              );
-                            },
-                          ),
-                          const SizedBox(height: 12),
-                          _PracticeCard(
-                            icon: '🏆',
-                            title: 'Legendary',
-                            subtitle:
-                                '${s.legendaryCompleted} lessons mastered',
-                            color: AppColors.amber,
-                            enabled: true,
-                            onTap: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                      'Tap a lesson in the path to try Legendary mode'),
-                                ),
-                              );
-                            },
-                          ),
-
-                          const SizedBox(height: 32),
-                        ],
-                      ),
+                        const SizedBox(height: DbSpace.x8),
+                      ],
                     ),
                   ),
-                );
-              },
-            );
-          },
-        ),
+                ),
+              );
+            },
+          );
+        },
       ),
     );
   }
 }
 
 class _PracticeCard extends StatelessWidget {
-  final String icon;
+  final IconData icon;
   final String title;
   final String subtitle;
   final Color color;
@@ -193,91 +163,39 @@ class _PracticeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: enabled ? onTap : null,
-      child: Opacity(
-        opacity: enabled ? 1.0 : 0.5,
-        child: Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border(
-              top: BorderSide(color: color, width: 2),
-              left: BorderSide(color: color, width: 2),
-              right: BorderSide(color: color, width: 2),
-              bottom: BorderSide(color: color, width: 4),
+    final c = DbColors.of(context);
+    return Opacity(
+      opacity: enabled ? 1.0 : 0.5,
+      child: DbCard(
+        onTap: enabled ? onTap : null,
+        borderColor: color,
+        padding: const EdgeInsets.all(DbSpace.x4 + 2),
+        child: Row(
+          children: [
+            Container(
+              width: 60,
+              height: 60,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                borderRadius: DbRadius.rLg,
+              ),
+              child: Center(child: Icon(icon, size: 28, color: color)),
             ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 60,
-                height: 60,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Center(
-                  child: Text(icon, style: const TextStyle(fontSize: 28)),
-                ),
+            const SizedBox(width: DbSpace.x4),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: DbType.titleLg.copyWith(color: c.text)),
+                  const SizedBox(height: 3),
+                  Text(subtitle, style: DbType.caption.copyWith(color: c.textMuted)),
+                ],
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.3,
-                        color: AppColors.neutral700,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: AppColors.neutral500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right_rounded, color: color, size: 28),
-            ],
-          ),
+            ),
+            Icon(LucideIcons.chevronRight, color: color, size: 28),
+          ],
         ),
       ),
     );
   }
-}
-
-Widget _backButton(VoidCallback onTap) {
-  return Material(
-    color: Colors.transparent,
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border(
-            top: BorderSide(color: AppColors.neutral200, width: 2),
-            left: BorderSide(color: AppColors.neutral200, width: 2),
-            right: BorderSide(color: AppColors.neutral200, width: 2),
-            bottom: BorderSide(color: AppColors.neutral200, width: 4),
-          ),
-        ),
-        child: const Icon(Icons.arrow_back_rounded,
-            color: AppColors.neutral700, size: 22),
-      ),
-    ),
-  );
 }

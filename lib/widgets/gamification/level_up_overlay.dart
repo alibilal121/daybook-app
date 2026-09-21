@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../theme/daybook_theme.dart';
 import 'confetti.dart';
 
@@ -114,7 +115,7 @@ class _LevelUpOverlayState extends State<LevelUpOverlay>
                             ),
                           ),
                           const SizedBox(width: 12),
-                          Icon(Icons.arrow_forward_rounded,
+                          Icon(LucideIcons.arrowRight,
                               color: DaybookTracks.amber, size: 22),
                           const SizedBox(width: 12),
                           Text(

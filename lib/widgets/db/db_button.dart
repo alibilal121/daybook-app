@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'db_shimmer_loading.dart';
 import '../../theme/tokens.dart';
 
 enum DbButtonVariant { primary, secondary, ghost, danger }
@@ -69,7 +70,7 @@ class DbButton extends StatelessWidget {
     final content = loading
         ? SizedBox(
             width: iconSize, height: iconSize,
-            child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+            child: const DbInlineShimmer(width: 48, height: 14),
           )
         : Row(
             mainAxisSize: MainAxisSize.min,
@@ -93,13 +94,10 @@ class DbButton extends StatelessWidget {
       height: h,
       child: Material(
         color: disabled ? c.borderStrong : bg,
-        borderRadius: DbRadius.rLg,
-        shape: side != null
-            ? RoundedRectangleBorder(
-                borderRadius: DbRadius.rLg,
-                side: side,
-              )
-            : null,
+        shape: RoundedRectangleBorder(
+          borderRadius: DbRadius.rLg,
+          side: side ?? BorderSide.none,
+        ),
         child: InkWell(
           borderRadius: DbRadius.rLg,
           onTap: disabled ? null : onPressed,

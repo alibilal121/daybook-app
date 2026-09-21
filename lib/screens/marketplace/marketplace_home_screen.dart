@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../core/api/api_client.dart';
 import '../../providers/locale_provider.dart';
-import '../../theme/app_theme.dart';
 import 'marketplace_api.dart';
 import 'widgets/book_card.dart';
 
@@ -62,19 +64,21 @@ class _MarketplaceHomeScreenState extends State<MarketplaceHomeScreen> {
   Widget build(BuildContext context) {
     final t = context.watch<LocaleProvider>().strings;
     final lang = context.watch<LocaleProvider>().locale.languageCode;
-    final p = AppPalette.of(context);
+    final c = DbColors.of(context);
 
     return Scaffold(
-      backgroundColor: p.paper,
+      backgroundColor: c.bg,
       appBar: AppBar(
         title: Text(t.t('nav.marketplace')),
         actions: [
           IconButton(
-            icon: const Icon(Icons.favorite_border),
+            icon: const Icon(LucideIcons.heart),
+            tooltip: 'Wishlist',
             onPressed: () => Navigator.pushNamed(context, '/marketplace/wishlist'),
           ),
           IconButton(
-            icon: const Icon(Icons.library_books_outlined),
+            icon: const Icon(LucideIcons.libraryBig),
+            tooltip: 'My library',
             onPressed: () => Navigator.pushNamed(context, '/marketplace/library'),
           ),
         ],
@@ -82,18 +86,20 @@ class _MarketplaceHomeScreenState extends State<MarketplaceHomeScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            padding: const EdgeInsets.fromLTRB(
+              DbSpace.x4, DbSpace.x3, DbSpace.x4, DbSpace.x2,
+            ),
             child: TextField(
               controller: _searchCtl,
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => _load(),
               decoration: InputDecoration(
                 hintText: t.t('marketplace.searchHint'),
-                prefixIcon: const Icon(Icons.search),
+                prefixIcon: const Icon(LucideIcons.search),
                 suffixIcon: _searchCtl.text.isEmpty
                     ? null
                     : IconButton(
-                        icon: const Icon(Icons.close),
+                        icon: const Icon(LucideIcons.x),
                         onPressed: () {
                           _searchCtl.clear();
                           _load();
@@ -106,28 +112,28 @@ class _MarketplaceHomeScreenState extends State<MarketplaceHomeScreen> {
             SizedBox(
               height: 38,
               child: ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: DbSpace.x4),
                 scrollDirection: Axis.horizontal,
                 itemCount: _categories.length + 1,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                separatorBuilder: (_, __) => const SizedBox(width: DbSpace.x2),
                 itemBuilder: (_, i) {
                   if (i == 0) {
-                    return FilterChip(
-                      label: Text(t.t('marketplace.all')),
+                    return DbPill(
+                      label: t.t('marketplace.all'),
                       selected: _gradeFilter == null,
-                      onSelected: (_) {
+                      onTap: () {
                         setState(() => _gradeFilter = null);
                         _load();
                       },
                     );
                   }
-                  final c = _categories[i - 1];
-                  final id = c['id']?.toString() ?? '';
-                  final name = MarketplaceApi.localized(c, 'name', lang);
-                  return FilterChip(
-                    label: Text(name),
+                  final cat = _categories[i - 1];
+                  final id = cat['id']?.toString() ?? '';
+                  final name = MarketplaceApi.localized(cat, 'name', lang);
+                  return DbPill(
+                    label: name,
                     selected: _gradeFilter == id,
-                    onSelected: (_) {
+                    onTap: () {
                       setState(() => _gradeFilter = id);
                       _load();
                     },
@@ -136,49 +142,51 @@ class _MarketplaceHomeScreenState extends State<MarketplaceHomeScreen> {
               ),
             ),
           Expanded(
-            child: _loading
-                ? const Padding(padding: EdgeInsets.all(DbSpace.x5), child: DbListSkeleton(rows: 6))
-                : _books.isEmpty
-                    ? _empty(t, p)
-                    : RefreshIndicator(
-                        onRefresh: _load,
-                        child: GridView.builder(
-                          padding: const EdgeInsets.all(16),
-                          gridDelegate:
-                              const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            mainAxisSpacing: 14,
-                            crossAxisSpacing: 14,
-                            childAspectRatio: 0.62,
-                          ),
-                          itemCount: _books.length,
-                          itemBuilder: (_, i) => BookCard(
-                            book: _books[i],
-                            lang: lang,
-                            freeLabel: t.t('marketplace.free'),
-                            onTap: () => Navigator.pushNamed(
-                              context,
-                              '/marketplace/book',
-                              arguments: {'bookId': _books[i]['id'].toString()},
+            child: AnimatedSwitcher(
+              duration: DbMotion.base,
+              switchInCurve: DbMotion.easeOut,
+              switchOutCurve: DbMotion.easeIn,
+              child: _loading
+                  ? const Padding(
+                      key: ValueKey('loading'),
+                      padding: EdgeInsets.all(DbSpace.x5),
+                      child: DbListSkeleton(rows: 6),
+                    )
+                  : _books.isEmpty
+                      ? DbEmptyState(
+                          key: const ValueKey('empty'),
+                          icon: LucideIcons.bookOpen,
+                          title: t.t('marketplace.empty'),
+                        )
+                      : RefreshIndicator(
+                          key: const ValueKey('loaded'),
+                          onRefresh: _load,
+                          child: GridView.builder(
+                            padding: const EdgeInsets.all(DbSpace.x4),
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              mainAxisSpacing: DbSpace.x3 + 2,
+                              crossAxisSpacing: DbSpace.x3 + 2,
+                              childAspectRatio: 0.62,
+                            ),
+                            itemCount: _books.length,
+                            itemBuilder: (_, i) => BookCard(
+                              book: _books[i],
+                              lang: lang,
+                              freeLabel: t.t('marketplace.free'),
+                              onTap: () => Navigator.pushNamed(
+                                context,
+                                '/marketplace/book',
+                                arguments: {'bookId': _books[i]['id'].toString()},
+                              ),
                             ),
                           ),
                         ),
-                      ),
+            ),
           ),
         ],
       ),
     );
   }
-
-  Widget _empty(dynamic t, AppPalette p) => Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text('📚', style: TextStyle(fontSize: 52)),
-            const SizedBox(height: 12),
-            Text(t.t('marketplace.empty'),
-                style: TextStyle(color: p.slate)),
-          ],
-        ),
-      );
 }

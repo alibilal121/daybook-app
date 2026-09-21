@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import '../db/db.dart';
 
 /// Option list for multiple-choice / select exercises.
 /// Matches React components/lesson/Challenge.jsx.
@@ -24,17 +26,6 @@ class Challenge extends StatelessWidget {
   final ValueChanged<String> onSelect;
   final bool disabled;
 
-  static const _ink = Color(0xFF18181B);
-  static const _slate = Color(0xFF71717A);
-  static const _line = Color(0xFFE4E4E7);
-  static const _green = Color(0xFF10B981);
-  static const _greenBg = Color(0xFFD1FAE5);
-  static const _greenFg = Color(0xFF047857);
-  static const _rose = Color(0xFFF43F5E);
-  static const _roseBg = Color(0xFFFEE2E2);
-  static const _roseFg = Color(0xFFBE123C);
-  static const _paper = Color(0xFFFAFAFA);
-
   @override
   Widget build(BuildContext context) {
     final isWide = options.any((o) => o.text.length > 22);
@@ -45,8 +36,8 @@ class Challenge extends StatelessWidget {
       itemCount: options.length,
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: isWide ? 1 : 2,
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
+        mainAxisSpacing: DbSpace.x2 + 2,
+        crossAxisSpacing: DbSpace.x2 + 2,
         mainAxisExtent: 68,
       ),
       itemBuilder: (ctx, i) {
@@ -83,95 +74,76 @@ class _OptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     final isCorrect = status == true && selected;
     final isWrong = status == false && selected;
     final isPicked = selected && status == null;
 
     final bg = isCorrect
-        ? Challenge._greenBg
+        ? c.success.withValues(alpha: 0.12)
         : isWrong
-            ? Challenge._roseBg
+            ? c.danger.withValues(alpha: 0.12)
             : isPicked
-                ? Challenge._greenBg
-                : Colors.white;
+                ? c.primarySubtle
+                : c.surface;
     final border = isCorrect || isPicked
-        ? Challenge._green
+        ? c.success
         : isWrong
-            ? Challenge._rose
-            : Challenge._line;
-    final fg = isCorrect || isPicked
-        ? Challenge._greenFg
+            ? c.danger
+            : c.border;
+    final fg = isCorrect
+        ? c.success
         : isWrong
-            ? Challenge._roseFg
-            : Challenge._ink;
+            ? c.danger
+            : isPicked
+                ? c.primary
+                : c.text;
 
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: disabled ? null : onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: border, width: 2),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x14000000),
-                offset: Offset(0, 3),
-                blurRadius: 0,
-              ),
-            ],
+    return DbCard(
+      onTap: disabled ? null : onTap,
+      borderColor: border,
+      padding: const EdgeInsets.symmetric(horizontal: DbSpace.x4, vertical: DbSpace.x3),
+      color: bg,
+      radius: DbRadius.xl,
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              text,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: DbType.titleLg.copyWith(color: fg, fontSize: 16),
+            ),
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  text,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: fg,
-                  ),
-                ),
+          Container(
+            width: 26,
+            height: 26,
+            decoration: BoxDecoration(
+              color: isCorrect
+                  ? c.success
+                  : isWrong
+                      ? c.danger
+                      : c.surface,
+              borderRadius: DbRadius.rSm,
+              border: Border.all(
+                color: isCorrect
+                    ? c.success
+                    : isWrong
+                        ? c.danger
+                        : c.border,
+                width: 2,
               ),
-              Container(
-                width: 26,
-                height: 26,
-                decoration: BoxDecoration(
-                  color: isCorrect
-                      ? Challenge._green
-                      : isWrong
-                          ? Challenge._rose
-                          : Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: isCorrect
-                        ? Challenge._green
-                        : isWrong
-                            ? Challenge._rose
-                            : Challenge._line,
-                    width: 2,
-                  ),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  shortcut,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    color:
-                        isCorrect || isWrong ? Colors.white : Challenge._slate,
-                  ),
-                ),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              shortcut,
+              style: DbType.label.copyWith(
+                color: isCorrect || isWrong ? Colors.white : c.textMuted,
+                fontSize: 12,
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

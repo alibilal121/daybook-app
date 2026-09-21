@@ -1,45 +1,40 @@
 import 'package:flutter/material.dart';
-import '../../theme/app_theme.dart';
-import '../../widgets/common/duo_button.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db.dart';
 
 class SpeakingSubmittedScreen extends StatelessWidget {
   const SpeakingSubmittedScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
+    final c = DbColors.of(context);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: c.bg,
       body: SafeArea(
         child: Center(
           child: Padding(
-            padding: const EdgeInsets.all(32),
+            padding: const EdgeInsets.all(DbSpace.x8),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const Text('🎤', style: TextStyle(fontSize: 80)),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: DbSpace.x5),
                   Text(
                     'Submitted!',
-                    style: TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -1,
-                      color: p.ink,
-                    ),
+                    style: DbType.display.copyWith(color: c.text, fontSize: 32),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: DbSpace.x3),
                   Text(
                     'Your recording is in the review queue. '
                     'You\'ll get XP once it\'s scored.',
                     textAlign: TextAlign.center,
-                    style: AppText.body(p.slate),
+                    style: DbType.body.copyWith(color: c.textMuted),
                   ),
-                  const SizedBox(height: 40),
-                  DuoButton(
+                  const SizedBox(height: DbSpace.x10),
+                  DbButton(
                     label: 'Back to speaking',
                     onPressed: () {
                       Navigator.pushNamedAndRemoveUntil(
@@ -48,9 +43,9 @@ class SpeakingSubmittedScreen extends StatelessWidget {
                         (route) => route.isFirst,
                       );
                     },
-                    variant: DuoButtonVariant.super_,
-                    size: DuoButtonSize.lg,
-                    fullWidth: true,
+                    variant: DbButtonVariant.primary,
+                    size: DbButtonSize.lg,
+                    expand: true,
                   ),
                 ],
               ),

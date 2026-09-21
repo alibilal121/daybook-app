@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:daybook_app/widgets/db/db_shimmer_loading.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../providers/learn_path_provider.dart';
 import '../../providers/learning_provider.dart';
-import '../../theme/duolingo_theme.dart';
 
 class LanguagePickerScreen extends StatefulWidget {
   const LanguagePickerScreen({super.key, this.fromOnboarding = false});
@@ -45,11 +48,12 @@ class _LanguagePickerScreenState extends State<LanguagePickerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     final lp = context.watch<LearningProvider>();
     final courses = lp.courses;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: c.bg,
       body: SafeArea(
         child: LayoutBuilder(builder: (context, constraints) {
           final wide = constraints.maxWidth >= 700;
@@ -60,10 +64,10 @@ class _LanguagePickerScreenState extends State<LanguagePickerScreen> {
               // Header
               Padding(
                 padding: EdgeInsets.fromLTRB(
-                  wide ? 40 : 24,
-                  wide ? 32 : 24,
-                  wide ? 40 : 24,
-                  16,
+                  wide ? DbSpace.x10 : DbSpace.x5,
+                  wide ? DbSpace.x8 : DbSpace.x5,
+                  wide ? DbSpace.x10 : DbSpace.x5,
+                  DbSpace.x4,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -73,28 +77,16 @@ class _LanguagePickerScreenState extends State<LanguagePickerScreen> {
                         children: [
                           IconButton(
                             onPressed: () => Navigator.pop(context),
-                            icon: const Icon(Icons.arrow_back_rounded,
-                                color: DuoPalette.neutral500),
+                            icon: Icon(LucideIcons.arrowLeft, color: c.textMuted),
                             splashRadius: 22,
                           ),
                         ],
                       ),
-                    const Text(
-                      'Choose a course',
-                      style: TextStyle(
-                        fontSize: 30,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.8,
-                        color: DuoPalette.neutral700,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
+                    Text('Choose a course', style: DbType.heading.copyWith(color: c.text, fontSize: 30)),
+                    const SizedBox(height: DbSpace.x2),
+                    Text(
                       'What would you like to learn?',
-                      style: TextStyle(
-                        fontSize: 15,
-                        color: DuoPalette.neutral500,
-                      ),
+                      style: DbType.bodyLg.copyWith(color: c.textMuted),
                     ),
                   ],
                 ),
@@ -102,44 +94,52 @@ class _LanguagePickerScreenState extends State<LanguagePickerScreen> {
 
               // Grid
               Expanded(
-                child: _loading
-                    ? const Center(
-                        child:
-                            CircularProgressIndicator(color: DuoPalette.green),
-                      )
-                    : courses.isEmpty
-                        ? const Center(
-                            child: Text('No courses available.'),
-                          )
-                        : SingleChildScrollView(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: wide ? 40 : 24,
-                              vertical: 12,
-                            ),
-                            child: GridView.builder(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              gridDelegate:
-                                  SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: crossCount,
-                                mainAxisSpacing: 14,
-                                crossAxisSpacing: 14,
-                                childAspectRatio: 0.85,
+                child: AnimatedSwitcher(
+                  duration: DbMotion.base,
+                  switchInCurve: DbMotion.easeOut,
+                  switchOutCurve: DbMotion.easeIn,
+                  child: _loading
+                      ? const Padding(
+                          key: ValueKey('loading'),
+                          padding: EdgeInsets.all(DbSpace.x5),
+                          child: DbStatGridSkeleton(count: 4, height: 140),
+                        )
+                      : courses.isEmpty
+                          ? const DbEmptyState(
+                              key: ValueKey('empty'),
+                              icon: LucideIcons.graduationCap,
+                              title: 'No courses available',
+                            )
+                          : SingleChildScrollView(
+                              key: const ValueKey('loaded'),
+                              padding: EdgeInsets.symmetric(
+                                horizontal: wide ? DbSpace.x10 : DbSpace.x5,
+                                vertical: DbSpace.x3,
                               ),
-                              itemCount: courses.length,
-                              itemBuilder: (context, i) {
-                                final c = courses[i];
-                                final busy = _busyIndex == i;
-                                return _CourseTile(
-                                  icon: c.icon,
-                                  title: c.name,
-                                  language: c.language,
-                                  busy: busy,
-                                  onTap: busy ? null : () => _pick(c.id, i),
-                                );
-                              },
+                              child: GridView.builder(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: crossCount,
+                                  mainAxisSpacing: DbSpace.x3 + 2,
+                                  crossAxisSpacing: DbSpace.x3 + 2,
+                                  childAspectRatio: 0.85,
+                                ),
+                                itemCount: courses.length,
+                                itemBuilder: (context, i) {
+                                  final course = courses[i];
+                                  final busy = _busyIndex == i;
+                                  return _CourseTile(
+                                    icon: course.icon,
+                                    title: course.name,
+                                    language: course.language,
+                                    busy: busy,
+                                    onTap: busy ? null : () => _pick(course.id, i),
+                                  );
+                                },
+                              ),
                             ),
-                          ),
+                ),
               ),
             ],
           );
@@ -165,56 +165,30 @@ class _CourseTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    final c = DbColors.of(context);
+    return DbCard(
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 120),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border(
-            top: BorderSide(color: DuoPalette.slate200, width: 2),
-            left: BorderSide(color: DuoPalette.slate200, width: 2),
-            right: BorderSide(color: DuoPalette.slate200, width: 2),
-            bottom: BorderSide(color: DuoPalette.slate200, width: 4),
-          ),
-        ),
-        child: busy
-            ? const Center(
-                child: CircularProgressIndicator(color: DuoPalette.green),
-              )
-            : Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(icon, style: const TextStyle(fontSize: 56)),
-                  const SizedBox(height: 12),
-                  Text(
-                    language.toUpperCase(),
-                    style: const TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.4,
-                      color: DuoPalette.neutral500,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.3,
-                      color: DuoPalette.neutral700,
-                      height: 1.2,
-                    ),
-                  ),
-                ],
-              ),
-      ),
+      child: busy
+          ? Center(child: const DbGridShimmer(items: 6, columns: 2, aspect: 1.4))
+          : Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(icon, style: const TextStyle(fontSize: 56)),
+                const SizedBox(height: DbSpace.x3),
+                Text(
+                  language.toUpperCase(),
+                  style: DbType.label.copyWith(color: c.textMuted),
+                ),
+                const SizedBox(height: DbSpace.x1),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: DbType.titleLg.copyWith(color: c.text, fontSize: 15),
+                ),
+              ],
+            ),
     );
   }
 }

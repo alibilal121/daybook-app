@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../core/api/api_client.dart';
 import '../../providers/locale_provider.dart';
-import '../../theme/app_theme.dart';
 
 class CourseDetailScreen extends StatefulWidget {
   const CourseDetailScreen({super.key, required this.courseId});
@@ -57,31 +59,25 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final t = context.watch<LocaleProvider>().strings;
-    final p = AppPalette.of(context);
+    final c = DbColors.of(context);
 
     if (_loading) {
       return Scaffold(
         appBar: AppBar(title: Text(t.t('common.loading'))),
-        body: const Padding(padding: EdgeInsets.all(DbSpace.x5), child: DbListSkeleton(rows: 6)),
+        body: const Padding(
+          padding: EdgeInsets.all(DbSpace.x5),
+          child: DbListSkeleton(rows: 6),
+        ),
       );
     }
     if (_error != null || _course == null) {
       return Scaffold(
         appBar: AppBar(title: Text(t.t('page.course'))),
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Text('⚠️', style: TextStyle(fontSize: 48)),
-              const SizedBox(height: 12),
-              Text(t.t('common.error')),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: _load,
-                child: Text(t.t('common.retry')),
-              ),
-            ],
-          ),
+        body: DbEmptyState(
+          icon: LucideIcons.alertCircle,
+          title: t.t('common.error'),
+          actionLabel: t.t('common.retry'),
+          onAction: _load,
         ),
       );
     }
@@ -91,63 +87,69 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     final description = _str(course, ['description', 'summary', 'description_ar']);
 
     return Scaffold(
-      backgroundColor: p.paper,
+      backgroundColor: c.bg,
       appBar: AppBar(title: Text(title)),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (description.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: Text(description,
-                  style: TextStyle(color: p.slate, height: 1.5)),
+      body: _units.isEmpty
+          ? DbEmptyState(
+              icon: LucideIcons.bookOpen,
+              title: 'No units yet',
+              body: description.isNotEmpty ? description : null,
+            )
+          : ListView(
+              padding: const EdgeInsets.all(DbSpace.x4),
+              children: [
+                if (description.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: DbSpace.x4),
+                    child: Text(
+                      description,
+                      style: DbType.body.copyWith(color: c.textMuted, height: 1.5),
+                    ),
+                  ),
+                ..._units.map((u) => _unitCard(u, t, c)),
+                const SizedBox(height: DbSpace.x6),
+              ],
             ),
-          ..._units.map((u) => _unitCard(u, t, p)),
-          const SizedBox(height: 24),
-        ],
-      ),
     );
   }
 
-  Widget _unitCard(Map<String, dynamic> u, dynamic t, AppPalette p) {
+  Widget _unitCard(Map<String, dynamic> u, dynamic t, DbColors c) {
     final lessons = ((u['lessons'] as List?) ?? []).cast<Map>();
     final title = _str(Map<String, dynamic>.from(u), ['title', 'name', 'title_ar']);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: p.line),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              title,
-              style: const TextStyle(
-                  fontWeight: FontWeight.w800, fontSize: 17),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: DbSpace.x4),
+      child: DbCard(
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(DbSpace.x4),
+              child: Text(title, style: DbType.titleLg.copyWith(color: c.text)),
             ),
-          ),
-          const Divider(height: 1),
-          ...lessons.map((l) {
-            final m = Map<String, dynamic>.from(l);
-            final lt = _str(m, ['title', 'name', 'title_ar']);
-            final id = _str(m, ['id']);
-            return ListTile(
-              title: Text(lt),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                Navigator.pushNamed(context, '/exercise', arguments: {
-                  'lessonId': id,
-                  'lessonTitle': lt,
-                  'unitTitle': title,
-                });
-              },
-            );
-          }).toList(),
-        ],
+            Divider(height: 1, color: c.border),
+            for (var i = 0; i < lessons.length; i++) ...[
+              Builder(builder: (context) {
+                final m = Map<String, dynamic>.from(lessons[i]);
+                final lt = _str(m, ['title', 'name', 'title_ar']);
+                final id = _str(m, ['id']);
+                return DbListRow(
+                  title: lt,
+                  trailing: Icon(LucideIcons.chevronRight, size: 18, color: c.textFaint),
+                  onTap: () {
+                    Navigator.pushNamed(context, '/exercise', arguments: {
+                      'lessonId': id,
+                      'lessonTitle': lt,
+                      'unitTitle': title,
+                    });
+                  },
+                );
+              }),
+              if (i < lessons.length - 1)
+                Divider(height: 1, color: c.border, indent: DbSpace.x4, endIndent: DbSpace.x4),
+            ],
+          ],
+        ),
       ),
     );
   }

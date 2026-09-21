@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons/lucide_icons.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/gamification_provider.dart';
 import '../../providers/learning_provider.dart';
 import '../../providers/payment_provider.dart';
 import '../../core/payments/checkout.dart';
-import '../../theme/tokens.dart';
 import '../../widgets/db/db.dart';
 import '../../widgets/gamification/gamification_bar.dart';
 import '../../widgets/learning/daily_goal_widget.dart';
@@ -109,18 +110,38 @@ class _CoursesScreenState extends State<CoursesScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // ── Gamification strip ──
-                        if (gp.loadingSummary && gp.summary == null)
-                          const DbGamificationBarSkeleton()
-                        else
-                        GamificationBar(
-                          onHeartsTap: () => Navigator.pushNamed(
-                              context, '/gem-store'),
-                          onGemsTap: () =>
-                              Navigator.pushNamed(context, '/gem-store'),
-                          onStreakTap: () =>
-                              Navigator.pushNamed(context, '/quests'),
-                          onLevelTap: () => Navigator.pushNamed(
-                              context, '/learn/achievements'),
+                        AnimatedSwitcher(
+                          duration: DbMotion.base,
+                          switchInCurve: DbMotion.easeOut,
+                          switchOutCurve: DbMotion.easeIn,
+                          child: gp.loadingSummary && gp.summary == null
+                              ? const DbGamificationBarSkeleton(
+                                  key: ValueKey('loading'))
+                              : GamificationBar(
+                                  key: const ValueKey('loaded'),
+                                  onHeartsTap: () => Navigator.pushNamed(
+                                      context, '/gem-store'),
+                                  onGemsTap: () => Navigator.pushNamed(
+                                      context, '/gem-store'),
+                                  onStreakTap: () => Navigator.pushNamed(
+                                      context, '/quests'),
+                                  onLevelTap: () => Navigator.pushNamed(
+                                      context, '/learn/achievements'),
+                                ),
+                        ),
+                        // Hearts/gems/streak/level already deep-link from
+                        // the bar above — leaderboard is the one gamification
+                        // shortcut that doesn't, so it gets its own row.
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: DbButton(
+                            label: 'Leaderboard',
+                            icon: LucideIcons.barChart3,
+                            variant: DbButtonVariant.ghost,
+                            size: DbButtonSize.sm,
+                            onPressed: () => Navigator.pushNamed(
+                                context, '/gamification/leaderboard'),
+                          ),
                         ),
 
                         // ── Daily goal ──
@@ -139,40 +160,58 @@ class _CoursesScreenState extends State<CoursesScreen> {
                         ),
 
                         // ── Courses list ──
-                        if (lp.loadingCourses && lp.courses.isEmpty)
-                          for (var i = 0; i < 4; i++)
-                            const Padding(
-                              padding: EdgeInsets.only(bottom: DbSpace.x3),
-                              child: DbCourseCardSkeleton(),
-                            )
-                        else if (lp.courses.isEmpty)
-                          DbEmptyState(
-                            icon: LucideIcons.graduationCap,
-                            title: 'No courses yet',
-                            body: 'Courses you enrol in will appear here.',
-                            actionLabel: 'Refresh',
-                            onAction: () =>
-                                lp.loadCourses(force: true),
-                          )
-                        else
-                          for (final course in lp.courses)
-                            Padding(
-                              padding: const EdgeInsets.only(
-                                  bottom: DbSpace.x3),
-                              child: _CourseCard(
-                                course: course,
-                                onTap: () => _onCourseTap(course),
-                                onProgressTap: () =>
-                                    Navigator.pushNamed(
-                                  context,
-                                  '/progress',
-                                  arguments: {
-                                    'courseId': course.id,
-                                    'courseName': course.name,
-                                  },
-                                ),
-                              ),
-                            ),
+                        AnimatedSwitcher(
+                          duration: DbMotion.base,
+                          switchInCurve: DbMotion.easeOut,
+                          switchOutCurve: DbMotion.easeIn,
+                          child: lp.loadingCourses && lp.courses.isEmpty
+                              ? Column(
+                                  key: const ValueKey('loading'),
+                                  children: [
+                                    for (var i = 0; i < 4; i++)
+                                      const Padding(
+                                        padding: EdgeInsets.only(
+                                            bottom: DbSpace.x3),
+                                        child: DbCourseCardSkeleton(),
+                                      ),
+                                  ],
+                                )
+                              : lp.courses.isEmpty
+                                  ? DbEmptyState(
+                                      key: const ValueKey('empty'),
+                                      icon: LucideIcons.graduationCap,
+                                      title: 'No courses yet',
+                                      body:
+                                          'Courses you enrol in will appear here.',
+                                      actionLabel: 'Refresh',
+                                      onAction: () =>
+                                          lp.loadCourses(force: true),
+                                    )
+                                  : Column(
+                                      key: const ValueKey('loaded'),
+                                      children: [
+                                        for (final course in lp.courses)
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                                bottom: DbSpace.x3),
+                                            child: _CourseCard(
+                                              course: course,
+                                              onTap: () =>
+                                                  _onCourseTap(course),
+                                              onProgressTap: () =>
+                                                  Navigator.pushNamed(
+                                                context,
+                                                '/progress',
+                                                arguments: {
+                                                  'courseId': course.id,
+                                                  'courseName': course.name,
+                                                },
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                        ),
 
                         const SizedBox(height: DbSpace.x6),
                       ],
@@ -253,22 +292,7 @@ class _CourseCard extends StatelessWidget {
                       const SizedBox(width: DbSpace.x2),
                     ],
                     if (course.level != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: c.surfaceAlt,
-                          borderRadius: DbRadius.rSm,
-                          border: Border.all(color: c.border),
-                        ),
-                        child: Text(
-                          course.level,
-                          style: DbType.label.copyWith(
-                            color: c.textMuted,
-                            fontSize: 10,
-                          ),
-                        ),
-                      ),
+                      DbPill(label: course.level, color: c.textMuted),
                   ],
                 ),
                 if (course.description != null &&
@@ -294,7 +318,7 @@ class _CourseCard extends StatelessWidget {
               if (onProgressTap != null)
                 IconButton(
                   onPressed: onProgressTap,
-                  icon: Icon(LucideIcons.barChart3,
+                  icon: Icon(LucideIcons.barChart,
                       size: 18, color: c.textMuted),
                   tooltip: 'Progress',
                   visualDensity: VisualDensity.compact,

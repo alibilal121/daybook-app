@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../db/db_shimmer_loading.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
@@ -123,14 +125,10 @@ class _AvatarUploaderState extends State<AvatarUploader> {
                         child: SizedBox(
                           width: 24,
                           height: 24,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            value: _progress > 0 ? _progress : null,
-                            color: Colors.white,
-                          ),
+                          child: DbInlineShimmer(width: 24, height: 24),
                         ),
                       )
-                    : const Icon(Icons.camera_alt,
+                    : const Icon(LucideIcons.camera,
                         color: Colors.white, size: 24),
               ),
             ],

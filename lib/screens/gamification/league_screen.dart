@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
 import 'package:provider/provider.dart';
+import 'package:daybook_app/widgets/db/db.dart';
 import '../../models/league.dart';
 import '../../providers/league_provider.dart';
-import '../../theme/app_theme.dart';
-import '../../widgets/common/loading_view.dart';
 
+// League tiers keep their own identity colors — these aren't decoration,
+// they're the thing the screen is about (bronze/silver/gold/...).
 const _leagueColors = {
   'Bronze': Color(0xFFCD7F32),
   'Silver': Color(0xFFB0BEC5),
@@ -43,122 +46,95 @@ class _LeagueScreenState extends State<LeagueScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
+    final c = DbColors.of(context);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: c.bg,
+      appBar: AppBar(title: const Text('League')),
       body: SafeArea(
         child: Consumer<LeagueProvider>(
           builder: (context, lp, _) {
-            if (lp.loading && lp.data.standings.isEmpty) {
-              return const LoadingView(message: 'Loading league…');
-            }
-
+            final loading = lp.loading && lp.data.standings.isEmpty;
             final d = lp.data;
 
             return LayoutBuilder(
               builder: (context, constraints) {
                 final wide = constraints.maxWidth >= 900;
-                return SingleChildScrollView(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: wide ? 40 : 24,
-                    vertical: wide ? 32 : 24,
-                  ),
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 800),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              _backButton(() => Navigator.pop(context)),
-                              const SizedBox(width: 8),
-                              Text('LEAGUE', style: AppText.dateLine(p.slate)),
-                            ],
+                return AnimatedSwitcher(
+                  duration: DbMotion.base,
+                  switchInCurve: DbMotion.easeOut,
+                  switchOutCurve: DbMotion.easeIn,
+                  child: loading
+                      ? const _LeagueSkeleton(key: ValueKey('loading'))
+                      : SingleChildScrollView(
+                          key: const ValueKey('loaded'),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: wide ? DbSpace.x10 : DbSpace.x5,
+                            vertical: wide ? DbSpace.x8 : DbSpace.x5,
                           ),
-                          const SizedBox(height: 12),
-
-                          // Big league badge
-                          Center(
-                            child: _LeagueBadge(
-                              league: d.league,
-                              weeklyXp: d.weeklyXp,
-                              myRank: d.myRank,
-                            ),
-                          ),
-
-                          const SizedBox(height: 24),
-
-                          // Trophy road
-                          _TrophyRoad(
-                            current: d.league,
-                            leagues: d.leagues,
-                          ),
-
-                          const SizedBox(height: 32),
-
-                          // Standings
-                          Row(
-                            children: [
-                              Text('STANDINGS',
-                                  style: AppText.dateLine(p.slate)),
-                              const Spacer(),
-                              Text(
-                                'Resets Monday',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: p.slate,
-                                ),
+                          child: Align(
+                            alignment: Alignment.topCenter,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 800),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Center(
+                                    child: _LeagueBadge(
+                                      league: d.league,
+                                      weeklyXp: d.weeklyXp,
+                                      myRank: d.myRank,
+                                    ),
+                                  ),
+                                  const SizedBox(height: DbSpace.x6),
+                                  _TrophyRoad(current: d.league, leagues: d.leagues),
+                                  const SizedBox(height: DbSpace.x8),
+                                  Row(
+                                    children: [
+                                      Text('STANDINGS', style: DbType.label.copyWith(color: c.textMuted)),
+                                      const Spacer(),
+                                      Text(
+                                        'Resets Monday',
+                                        style: DbType.caption.copyWith(color: c.textMuted),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: DbSpace.x3),
+                                  ...d.standings.map((s) => Padding(
+                                        padding: const EdgeInsets.only(bottom: DbSpace.x2),
+                                        child: _StandingRow(
+                                          standing: s,
+                                          promotionCutoff: d.promotionCutoff,
+                                          demotionCutoff: d.demotionCutoff,
+                                        ),
+                                      )),
+                                  const SizedBox(height: DbSpace.x6),
+                                  DbCard(
+                                    padding: const EdgeInsets.all(DbSpace.x4),
+                                    color: c.surfaceAlt,
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        _legendRow(
+                                          c: c,
+                                          color: c.success,
+                                          text: 'Top ${d.promotionCutoff} promote to the next league',
+                                        ),
+                                        const SizedBox(height: DbSpace.x2),
+                                        _legendRow(
+                                          c: c,
+                                          color: c.danger,
+                                          text: 'Bottom 5 get demoted to the previous league',
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: DbSpace.x6),
+                                ],
                               ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-
-                          ...d.standings.map((s) => Padding(
-                                padding: const EdgeInsets.only(bottom: 8),
-                                child: _StandingRow(
-                                  standing: s,
-                                  promotionCutoff: d.promotionCutoff,
-                                  demotionCutoff: d.demotionCutoff,
-                                  palette: p,
-                                ),
-                              )),
-
-                          const SizedBox(height: 24),
-
-                          // Legend
-                          Container(
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color:
-                                  AppColors.neutral200.withValues(alpha: 0.3),
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _legendRow(
-                                  color: AppColors.green,
-                                  text:
-                                      'Top ${d.promotionCutoff} promote to the next league',
-                                ),
-                                const SizedBox(height: 8),
-                                _legendRow(
-                                  color: AppColors.rose,
-                                  text:
-                                      'Bottom 5 get demoted to the previous league',
-                                ),
-                              ],
                             ),
                           ),
-
-                          const SizedBox(height: 24),
-                        ],
-                      ),
-                    ),
-                  ),
+                        ),
                 );
               },
             );
@@ -168,7 +144,7 @@ class _LeagueScreenState extends State<LeagueScreen> {
     );
   }
 
-  Widget _legendRow({required Color color, required String text}) {
+  Widget _legendRow({required DbColors c, required Color color, required String text}) {
     return Row(
       children: [
         Container(
@@ -176,16 +152,26 @@ class _LeagueScreenState extends State<LeagueScreen> {
           height: 10,
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: DbSpace.x3),
         Expanded(
-          child: Text(
-            text,
-            style: const TextStyle(
-              fontSize: 13,
-              color: AppColors.neutral600,
-            ),
-          ),
+          child: Text(text, style: DbType.caption.copyWith(color: c.textMuted)),
         ),
+      ],
+    );
+  }
+}
+
+class _LeagueSkeleton extends StatelessWidget {
+  const _LeagueSkeleton({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(DbSpace.x5),
+      physics: const NeverScrollableScrollPhysics(),
+      children: [
+        Center(child: DbShimmer(child: DbSkeletonBox(width: 220, height: 220, radius: DbRadius.xxl))),
+        const SizedBox(height: DbSpace.x6),
+        const DbListSkeleton(rows: 5, showAvatar: false),
       ],
     );
   }
@@ -204,39 +190,31 @@ class _LeagueBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = _leagueColors[league] ?? AppColors.green;
+    final c = DbColors.of(context);
+    final color = _leagueColors[league] ?? c.success;
     final emoji = _leagueEmojis[league] ?? '🏆';
 
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(DbSpace.x6),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: DbRadius.rXxl,
         border: Border.all(color: color, width: 3),
       ),
       child: Column(
         children: [
           Text(emoji, style: const TextStyle(fontSize: 72)),
-          const SizedBox(height: 8),
+          const SizedBox(height: DbSpace.x2),
           Text(
             '$league League',
-            style: TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.6,
-              color: color,
-            ),
+            style: DbType.display.copyWith(color: color, fontSize: 26),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: DbSpace.x3),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
               _badgeStat('THIS WEEK', '$weeklyXp XP', color),
-              Container(
-                width: 1,
-                height: 32,
-                color: color.withValues(alpha: 0.3),
-              ),
+              Container(width: 1, height: 32, color: color.withValues(alpha: 0.3)),
               _badgeStat('YOUR RANK', '#$myRank', color),
             ],
           ),
@@ -248,14 +226,7 @@ class _LeagueBadge extends StatelessWidget {
   Widget _badgeStat(String label, String value, Color color) {
     return Column(
       children: [
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: color,
-          ),
-        ),
+        Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: color)),
         const SizedBox(height: 2),
         Text(
           label,
@@ -279,12 +250,13 @@ class _TrophyRoad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+      padding: const EdgeInsets.symmetric(vertical: DbSpace.x4, horizontal: DbSpace.x2),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: leagues.map((l) {
-          final color = _leagueColors[l] ?? AppColors.neutral400;
+          final color = _leagueColors[l] ?? c.textFaint;
           final emoji = _leagueEmojis[l] ?? '🏆';
           final isCurrent = l == current;
           final currentIndex = leagues.indexOf(current);
@@ -297,26 +269,21 @@ class _TrophyRoad extends StatelessWidget {
                 width: isCurrent ? 52 : 40,
                 height: isCurrent ? 52 : 40,
                 decoration: BoxDecoration(
-                  color: isCurrent || isPast
-                      ? color.withValues(alpha: 0.15)
-                      : AppColors.neutral200,
+                  color: isCurrent || isPast ? color.withValues(alpha: 0.15) : c.surfaceAlt,
                   shape: BoxShape.circle,
                   border: isCurrent ? Border.all(color: color, width: 3) : null,
                 ),
                 child: Center(
-                  child: Text(
-                    emoji,
-                    style: TextStyle(fontSize: isCurrent ? 26 : 20),
-                  ),
+                  child: Text(emoji, style: TextStyle(fontSize: isCurrent ? 26 : 20)),
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: DbSpace.x1),
               Text(
                 l,
                 style: TextStyle(
                   fontSize: 9,
                   fontWeight: isCurrent ? FontWeight.w800 : FontWeight.w600,
-                  color: isCurrent || isPast ? color : AppColors.neutral400,
+                  color: isCurrent || isPast ? color : c.textFaint,
                 ),
               ),
             ],
@@ -331,43 +298,40 @@ class _StandingRow extends StatelessWidget {
   final LeagueStanding standing;
   final int promotionCutoff;
   final int demotionCutoff;
-  final AppPalette palette;
 
   const _StandingRow({
     required this.standing,
     required this.promotionCutoff,
     required this.demotionCutoff,
-    required this.palette,
   });
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     final isPromotion = standing.rank <= promotionCutoff;
     final isDemotion = standing.rank > demotionCutoff;
 
-    Color bg = Colors.white;
-    Color border = AppColors.neutral200;
-    Color? indicator;
+    Color bg = c.surface;
+    Color border = c.border;
 
     if (standing.isMe) {
-      bg = AppColors.sky.withValues(alpha: 0.1);
-      border = AppColors.sky;
+      bg = c.primarySubtle;
+      border = c.primary;
     } else if (isPromotion) {
-      border = AppColors.green.withValues(alpha: 0.4);
+      border = c.success.withValues(alpha: 0.4);
     } else if (isDemotion) {
-      border = AppColors.rose.withValues(alpha: 0.4);
+      border = c.danger.withValues(alpha: 0.4);
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: DbSpace.x3 + 2, vertical: DbSpace.x3),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: DbRadius.rMd,
         border: Border.all(color: border, width: standing.isMe ? 2 : 1),
       ),
       child: Row(
         children: [
-          // Rank
           SizedBox(
             width: 32,
             child: Text(
@@ -375,92 +339,46 @@ class _StandingRow extends StatelessWidget {
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w800,
-                color: standing.isMe ? AppColors.sky : AppColors.neutral600,
+                color: standing.isMe ? c.primary : c.textMuted,
               ),
             ),
           ),
-          // Promotion / demotion indicator
           Container(
             width: 6,
             height: 6,
             decoration: BoxDecoration(
               color: isPromotion
-                  ? AppColors.green
+                  ? c.success
                   : isDemotion
-                      ? AppColors.rose
-                      : AppColors.neutral200,
+                      ? c.danger
+                      : c.border,
               shape: BoxShape.circle,
             ),
           ),
-          const SizedBox(width: 12),
-          // Username
+          const SizedBox(width: DbSpace.x3),
           Expanded(
             child: Row(
               children: [
                 Text(
                   standing.username,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight:
-                        standing.isMe ? FontWeight.w800 : FontWeight.w600,
-                    color: AppColors.neutral700,
+                  style: DbType.body.copyWith(
+                    color: c.text,
+                    fontWeight: standing.isMe ? FontWeight.w800 : FontWeight.w600,
                   ),
                 ),
                 if (standing.isMe) ...[
-                  const SizedBox(width: 8),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: AppColors.sky,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Text(
-                      'YOU',
-                      style: TextStyle(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.8,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
+                  const SizedBox(width: DbSpace.x2),
+                  DbPill(label: 'YOU', color: c.primary, filled: true),
                 ],
               ],
             ),
           ),
-          // XP
           Text(
             '${standing.weeklyXp} XP',
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-              color: AppColors.amber,
-            ),
+            style: DbType.caption.copyWith(color: c.warning, fontWeight: FontWeight.w800),
           ),
         ],
       ),
     );
   }
-}
-
-Widget _backButton(VoidCallback onTap) {
-  return Material(
-    color: Colors.transparent,
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.neutral200, width: 2),
-        ),
-        child: const Icon(Icons.arrow_back_rounded,
-            color: AppColors.neutral700, size: 22),
-      ),
-    ),
-  );
 }

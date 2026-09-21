@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../theme/daybook_theme.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../widgets/db/db.dart';
 
 class FlashcardScreen extends StatefulWidget {
   const FlashcardScreen({
@@ -30,19 +32,19 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = DaybookPalette.of(context);
+    final c = DbColors.of(context);
     final card = _cards[_index];
 
     return Scaffold(
-      backgroundColor: p.paper,
+      backgroundColor: c.bg,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
             final wide = constraints.maxWidth >= 900;
             return Padding(
               padding: EdgeInsets.symmetric(
-                horizontal: wide ? 40 : 24,
-                vertical: wide ? 32 : 24,
+                horizontal: wide ? DbSpace.x10 : DbSpace.x6,
+                vertical: wide ? DbSpace.x8 : DbSpace.x6,
               ),
               child: Center(
                 child: ConstrainedBox(
@@ -53,46 +55,47 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
                         children: [
                           IconButton(
                             onPressed: () => Navigator.pop(context),
-                            icon: Icon(Icons.close_rounded, color: p.ink),
+                            icon: const Icon(LucideIcons.x),
                             splashRadius: 22,
                           ),
                           Expanded(
-                            child: DaybookProgressBar(
-                              value: (_index + 1) / _cards.length,
-                              color: DaybookTracks.learn,
+                            child: ClipRRect(
+                              borderRadius: DbRadius.rPill,
+                              child: LinearProgressIndicator(
+                                value: (_index + 1) / _cards.length,
+                                minHeight: 8,
+                                backgroundColor: c.border,
+                                valueColor: AlwaysStoppedAnimation(c.primary),
+                              ),
                             ),
                           ),
-                          const SizedBox(width: 16),
+                          const SizedBox(width: DbSpace.x4),
                           Text(
                             '${_index + 1}/${_cards.length}',
-                            style: TextStyle(
-                              fontSize: 13,
+                            style: DbType.caption.copyWith(
                               fontWeight: FontWeight.w700,
-                              color: p.slate,
+                              color: c.textMuted,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      Text('FLASHCARDS', style: DaybookText.dateLine(p.slate)),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: DbSpace.x3),
+                      Text('FLASHCARDS', style: DbType.label.copyWith(color: c.textMuted)),
+                      const SizedBox(height: DbSpace.x6),
                       Expanded(
                         child: GestureDetector(
                           onTap: () => setState(() => _flipped = !_flipped),
                           child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 220),
+                            duration: DbMotion.base,
                             child: Container(
                               key: ValueKey(_flipped),
                               width: double.infinity,
-                              padding: const EdgeInsets.all(24),
+                              padding: const EdgeInsets.all(DbSpace.x6),
                               decoration: BoxDecoration(
-                                color: p.surface,
-                                borderRadius: BorderRadius.circular(20),
+                                color: c.surface,
+                                borderRadius: DbRadius.rXxl,
                                 border: Border.all(
-                                  color: _flipped
-                                      ? DaybookTracks.learn
-                                          .withValues(alpha: 0.4)
-                                      : p.line,
+                                  color: _flipped ? c.primary : c.border,
                                   width: _flipped ? 1.5 : 1,
                                 ),
                               ),
@@ -102,28 +105,21 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
                                   children: [
                                     Text(
                                       _flipped ? 'BACK' : 'FRONT',
-                                      style: DaybookText.dateLine(p.slate),
+                                      style: DbType.label.copyWith(color: c.textMuted),
                                     ),
-                                    const SizedBox(height: 20),
+                                    const SizedBox(height: DbSpace.x5),
                                     Text(
                                       _flipped ? card['back'] : card['front'],
                                       textAlign: TextAlign.center,
-                                      style: TextStyle(
+                                      style: DbType.display.copyWith(
                                         fontSize: _flipped ? 28 : 36,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: -0.8,
-                                        color: p.ink,
+                                        color: c.text,
                                       ),
                                     ),
-                                    const SizedBox(height: 20),
+                                    const SizedBox(height: DbSpace.x5),
                                     Text(
-                                      _flipped
-                                          ? 'Tap to flip back'
-                                          : 'Tap to reveal',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: p.slate,
-                                      ),
+                                      _flipped ? 'Tap to flip back' : 'Tap to reveal',
+                                      style: DbType.caption.copyWith(color: c.textMuted),
                                     ),
                                   ],
                                 ),
@@ -132,36 +128,25 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: DbSpace.x5),
                       Row(
                         children: [
                           Expanded(
-                            child: OutlinedButton(
+                            child: DbButton(
+                              label: 'Previous',
+                              variant: DbButtonVariant.secondary,
                               onPressed: _index > 0
                                   ? () => setState(() {
                                         _index--;
                                         _flipped = false;
                                       })
                                   : null,
-                              style: OutlinedButton.styleFrom(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 16),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                side: BorderSide(color: p.line),
-                                foregroundColor: p.ink,
-                              ),
-                              child: const Text('Previous',
-                                  style:
-                                      TextStyle(fontWeight: FontWeight.w600)),
                             ),
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: DbSpace.x3),
                           Expanded(
-                            child: DaybookPrimaryButton(
-                              label:
-                                  _index < _cards.length - 1 ? 'Next' : 'Done',
+                            child: DbButton(
+                              label: _index < _cards.length - 1 ? 'Next' : 'Done',
                               onPressed: () {
                                 if (_index < _cards.length - 1) {
                                   setState(() {
@@ -172,7 +157,6 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
                                   Navigator.pop(context);
                                 }
                               },
-                              color: DaybookTracks.learn,
                             ),
                           ),
                         ],

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
 import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
@@ -34,8 +36,14 @@ class _WidgetDetailScreenState extends State<WidgetDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     if (_loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return Scaffold(
+        body: const Padding(
+          padding: EdgeInsets.all(DbSpace.x5),
+          child: DbCourseCardSkeleton(),
+        ),
+      );
     }
     final widget = _widget!;
     final provider = Provider.of<WidgetProvider>(context);
@@ -45,75 +53,66 @@ class _WidgetDetailScreenState extends State<WidgetDetailScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(widget.name)),
       body: Padding(
-        padding: const EdgeInsets.all(24.0),
+        padding: const EdgeInsets.all(DbSpace.x6),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 Text(widget.icon ?? '📦', style: const TextStyle(fontSize: 48)),
-                const SizedBox(width: 16),
+                const SizedBox(width: DbSpace.x4),
                 Expanded(
-                  child: Text(
-                    widget.name,
-                    style: const TextStyle(
-                        fontSize: 24, fontWeight: FontWeight.bold),
-                  ),
+                  child: Text(widget.name, style: DbType.heading.copyWith(color: c.text)),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: DbSpace.x4),
             Text('By ${widget.author ?? 'Unknown'}',
-                style: const TextStyle(color: Colors.grey)),
-            const SizedBox(height: 8),
-            Text(widget.description ?? 'No description available'),
-            const SizedBox(height: 16),
-            Row(
+                style: DbType.caption.copyWith(color: c.textMuted)),
+            const SizedBox(height: DbSpace.x2),
+            Text(widget.description ?? 'No description available',
+                style: DbType.body.copyWith(color: c.text)),
+            const SizedBox(height: DbSpace.x4),
+            Wrap(
+              spacing: DbSpace.x2,
+              runSpacing: DbSpace.x2,
               children: [
-                Chip(label: Text(widget.category ?? 'General')),
-                const SizedBox(width: 8),
-                Chip(label: Text('Version ${widget.version ?? '1.0.0'}')),
-                const SizedBox(width: 8),
-                Chip(label: Text('${widget.installedCount} installs')),
+                DbPill(label: widget.category ?? 'General', color: c.textMuted),
+                DbPill(label: 'Version ${widget.version ?? '1.0.0'}', color: c.textMuted),
+                DbPill(label: '${widget.installedCount} installs', color: c.textMuted),
               ],
             ),
             const Spacer(),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () async {
-                  if (isInstalled) {
-                    await provider.uninstallWidget(widget.widgetId);
-                    if (mounted) {
+            DbButton(
+              label: isInstalled ? 'Uninstall' : 'Install Widget',
+              expand: true,
+              size: DbButtonSize.lg,
+              variant: isInstalled ? DbButtonVariant.danger : DbButtonVariant.primary,
+              onPressed: () async {
+                if (isInstalled) {
+                  await provider.uninstallWidget(widget.widgetId);
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('${widget.name} uninstalled')),
+                    );
+                  }
+                } else {
+                  final success =
+                      await provider.installWidget(widget.widgetId);
+                  if (mounted) {
+                    if (success) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('${widget.name} uninstalled')),
+                        SnackBar(content: Text('${widget.name} installed!')),
+                      );
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Install failed')),
                       );
                     }
-                  } else {
-                    final success =
-                        await provider.installWidget(widget.widgetId);
-                    if (mounted) {
-                      if (success) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('${widget.name} installed!')),
-                        );
-                      } else {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Install failed')),
-                        );
-                      }
-                    }
                   }
-                  setState(() {});
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor:
-                      isInstalled ? Colors.red : const Color(0xFF2B6E63),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                ),
-                child: Text(isInstalled ? 'Uninstall' : 'Install Widget'),
-              ),
+                }
+                setState(() {});
+              },
             ),
           ],
         ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../models/course.dart';
 import '../../theme/duolingo_theme.dart';
 
@@ -36,7 +37,7 @@ class DuoCourseCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: const Icon(
-                        Icons.check_rounded,
+                        LucideIcons.check,
                         color: Colors.white,
                         size: 16,
                       ),

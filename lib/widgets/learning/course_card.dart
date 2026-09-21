@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../models/course.dart';
 import '../../theme/daybook_theme.dart';
 
@@ -77,7 +78,7 @@ class CourseCard extends StatelessWidget {
                         DaybookPill(
                           label: course.level,
                           color: accent,
-                          icon: Icons.signal_cellular_alt_rounded,
+                          icon: LucideIcons.signalHigh,
                         ),
                         const SizedBox(width: 8),
                         if (onProgressTap != null)
@@ -86,7 +87,7 @@ class CourseCard extends StatelessWidget {
                             child: DaybookPill(
                               label: 'Progress',
                               color: p.pine,
-                              icon: Icons.insights_rounded,
+                              icon: LucideIcons.lineChart,
                             ),
                           ),
                       ],
@@ -94,7 +95,7 @@ class CourseCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, color: p.slate, size: 24),
+              Icon(LucideIcons.chevronRight, color: p.slate, size: 24),
             ],
           ),
         ),

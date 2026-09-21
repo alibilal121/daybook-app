@@ -16,21 +16,21 @@ class GamificationSummary {
 
   factory GamificationSummary.fromJson(Map<String, dynamic> j) {
     return GamificationSummary(
-      gems: (j['gems'] as num?)?.toInt() ?? 0,
-      streakFreezes: (j['streakFreezes'] as num?)?.toInt() ?? 0,
-      hearts: (j['hearts'] as num?)?.toInt() ?? 5,
+      gems: (j['gems'] is num ? (j['gems'] as num).toInt() : int.tryParse(j['gems']?.toString() ?? '') ?? 0),
+      streakFreezes: (j['streakFreezes'] is num ? (j['streakFreezes'] as num).toInt() : int.tryParse(j['streakFreezes']?.toString() ?? '') ?? 0),
+      hearts: (j['hearts'] is num ? (j['hearts'] as num).toInt() : int.tryParse(j['hearts']?.toString() ?? '') ?? 5) ?? 5,
       // Backend sends `hearts_max` (snake_case, from game_settings).
       // Fall back to `maxHearts` for older endpoints, then a sane default.
-      maxHearts: (j['hearts_max'] as num?)?.toInt() ??
-          (j['maxHearts'] as num?)?.toInt() ??
+      maxHearts: (j['hearts_max'] is num ? (j['hearts_max'] as num).toInt() : int.tryParse(j['hearts_max']?.toString() ?? '') ?? 5) ??
+          (j['maxHearts'] is num ? (j['maxHearts'] as num).toInt() : int.tryParse(j['maxHearts']?.toString() ?? '') ?? 0) ??
           5,
-      streak: (j['streak'] as num?)?.toInt() ?? 0,
-      longestStreak: (j['longestStreak'] as num?)?.toInt() ?? 0,
-      totalXp: (j['totalXp'] as num?)?.toInt() ?? 0,
-      level: (j['level'] as num?)?.toInt() ?? 1,
-      xpInLevel: (j['xpInLevel'] as num?)?.toInt() ?? 0,
-      xpForLevel: (j['xpForLevel'] as num?)?.toInt() ?? 100,
-      xpToNext: (j['xpToNext'] as num?)?.toInt() ?? 100,
+      streak: (j['streak'] is num ? (j['streak'] as num).toInt() : int.tryParse(j['streak']?.toString() ?? '') ?? 0),
+      longestStreak: (j['longestStreak'] is num ? (j['longestStreak'] as num).toInt() : int.tryParse(j['longestStreak']?.toString() ?? '') ?? 0),
+      totalXp: (j['totalXp'] is num ? (j['totalXp'] as num).toInt() : int.tryParse(j['totalXp']?.toString() ?? '') ?? 0),
+      level: (j['level'] is num ? (j['level'] as num).toInt() : int.tryParse(j['level']?.toString() ?? '') ?? 1) ?? 1,
+      xpInLevel: (j['xpInLevel'] is num ? (j['xpInLevel'] as num).toInt() : int.tryParse(j['xpInLevel']?.toString() ?? '') ?? 0),
+      xpForLevel: (j['xpForLevel'] is num ? (j['xpForLevel'] as num).toInt() : int.tryParse(j['xpForLevel']?.toString() ?? '') ?? 0) ?? 100,
+      xpToNext: (j['xpToNext'] is num ? (j['xpToNext'] as num).toInt() : int.tryParse(j['xpToNext']?.toString() ?? '') ?? 0) ?? 100,
     );
   }
   final int gems;
@@ -85,9 +85,9 @@ class Quest {
       description: j['description'] as String?,
       icon: (j['icon'] as String?) ?? '🎯',
       questType: j['questType'] as String? ?? 'unknown',
-      targetValue: (j['targetValue'] as num?)?.toInt() ?? 1,
-      xpReward: (j['xpReward'] as num?)?.toInt() ?? 0,
-      currentValue: (j['currentValue'] as num?)?.toInt() ?? 0,
+      targetValue: (j['targetValue'] is num ? (j['targetValue'] as num).toInt() : int.tryParse(j['targetValue']?.toString() ?? '') ?? 0) ?? 1,
+      xpReward: (j['xpReward'] is num ? (j['xpReward'] as num).toInt() : int.tryParse(j['xpReward']?.toString() ?? '') ?? 0),
+      currentValue: (j['currentValue'] is num ? (j['currentValue'] as num).toInt() : int.tryParse(j['currentValue']?.toString() ?? '') ?? 0),
       completed: j['completed'] == true,
       rewardClaimed: j['rewardClaimed'] == true,
     );

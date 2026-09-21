@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../db/db.dart';
 
 /// Fixed bottom bar — matches React components/lesson/LessonFooter.jsx.
 ///
@@ -23,32 +26,22 @@ class LessonFooter extends StatelessWidget {
   final bool completed;
   final bool isLast;
 
-  static const _ink = Color(0xFF18181B);
-  static const _line = Color(0xFFE4E4E7);
-  static const _green = Color(0xFF059669);
-  static const _greenDark = Color(0xFF047857);
-  static const _rose = Color(0xFFE11D48);
-  static const _roseDark = Color(0xFF9F1239);
-  static const _greenBg = Color(0xFFECFDF5);
-  static const _greenBorder = Color(0xFFA7F3D0);
-  static const _roseBg = Color(0xFFFEF2F2);
-  static const _roseBorder = Color(0xFFFECDD3);
-
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     final isCorrect = status == true;
     final isWrong = status == false;
 
     final bgColor = isCorrect
-        ? _greenBg
+        ? c.success.withValues(alpha: 0.08)
         : isWrong
-            ? _roseBg
-            : Colors.white;
+            ? c.danger.withValues(alpha: 0.08)
+            : c.surface;
     final borderColor = isCorrect
-        ? _greenBorder
+        ? c.success.withValues(alpha: 0.4)
         : isWrong
-            ? _roseBorder
-            : _line;
+            ? c.danger.withValues(alpha: 0.4)
+            : c.border;
 
     final label = completed
         ? (isLast ? 'Finish' : 'Continue')
@@ -58,32 +51,29 @@ class LessonFooter extends StatelessWidget {
                 ? 'Got it'
                 : 'Check';
 
-    final btnColor = isWrong ? _rose : _green;
-    final btnShadow = isWrong ? _roseDark : _greenDark;
-
     return Container(
       decoration: BoxDecoration(
         color: bgColor,
         border: Border(top: BorderSide(color: borderColor, width: 2)),
       ),
       padding: EdgeInsets.only(
-        top: 14,
-        bottom: 14 + MediaQuery.of(context).padding.bottom,
-        left: 16,
-        right: 16,
+        top: DbSpace.x3 + 2,
+        bottom: DbSpace.x3 + 2 + MediaQuery.of(context).padding.bottom,
+        left: DbSpace.x4,
+        right: DbSpace.x4,
       ),
       child: SafeArea(
         top: false,
-        child: LayoutBuilder(builder: (context, c) {
-          final wide = c.maxWidth >= 640;
-          final feedback = _feedback(isCorrect, isWrong);
-          final button = _button(label, btnColor, btnShadow);
+        child: LayoutBuilder(builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 640;
+          final feedback = _feedback(c, isCorrect, isWrong);
+          final button = _button(c, label, isWrong);
 
           if (wide) {
             return Row(
               children: [
                 Expanded(child: feedback),
-                const SizedBox(width: 20),
+                const SizedBox(width: DbSpace.x5),
                 button,
               ],
             );
@@ -94,7 +84,7 @@ class LessonFooter extends StatelessWidget {
             children: [
               if (feedback != const SizedBox.shrink()) ...[
                 feedback,
-                const SizedBox(height: 12),
+                const SizedBox(height: DbSpace.x3),
               ],
               button,
             ],
@@ -104,66 +94,34 @@ class LessonFooter extends StatelessWidget {
     );
   }
 
-  Widget _feedback(bool isCorrect, bool isWrong) {
+  Widget _feedback(DbColors c, bool isCorrect, bool isWrong) {
     if (!isCorrect && !isWrong) return const SizedBox.shrink();
+    final tint = isCorrect ? c.success : c.danger;
     return SizedBox(
       height: 32,
       child: Row(
         children: [
-          Icon(
-            isCorrect ? Icons.check_circle : Icons.cancel,
-            size: 26,
-            color: isCorrect ? _green : _rose,
-          ),
-          const SizedBox(width: 8),
+          Icon(isCorrect ? LucideIcons.checkCircle : LucideIcons.x,
+              size: 26, color: tint),
+          const SizedBox(width: DbSpace.x2),
           Text(
             isCorrect ? 'Nicely done!' : 'Not quite — try again',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-              color: isCorrect ? _greenDark : _roseDark,
-            ),
+            style: DbType.title.copyWith(color: tint, fontSize: 15),
           ),
         ],
       ),
     );
   }
 
-  Widget _button(String label, Color color, Color shadow) {
+  Widget _button(DbColors c, String label, bool isWrong) {
     return SizedBox(
       width: 200,
-      height: 52,
-      child: Material(
-        color: disabled ? color.withValues(alpha: 0.4) : color,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: disabled ? null : onCheck,
-          child: Container(
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: disabled
-                  ? null
-                  : [
-                      BoxShadow(
-                        color: shadow,
-                        offset: const Offset(0, 4),
-                        blurRadius: 0,
-                      ),
-                    ],
-            ),
-            child: Text(
-              label.toUpperCase(),
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.8,
-                color: Colors.white,
-              ),
-            ),
-          ),
-        ),
+      child: DbButton(
+        label: label.toUpperCase(),
+        variant: isWrong ? DbButtonVariant.danger : DbButtonVariant.primary,
+        size: DbButtonSize.lg,
+        expand: true,
+        onPressed: disabled ? null : onCheck,
       ),
     );
   }

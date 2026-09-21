@@ -1,11 +1,13 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../core/api/api_client.dart';
 import '../../providers/locale_provider.dart';
-import '../../theme/app_theme.dart';
 import 'marketplace_api.dart';
 
 class BookReaderScreen extends StatefulWidget {
@@ -82,7 +84,7 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
   Widget build(BuildContext context) {
     final t = context.watch<LocaleProvider>().strings;
     final lang = context.watch<LocaleProvider>().locale.languageCode;
-    final p = AppPalette.of(context);
+    final c = DbColors.of(context);
 
     if (_loading) {
       return Scaffold(
@@ -96,71 +98,61 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
         : MarketplaceApi.localized(_book!, 'title', lang);
 
     return Scaffold(
-      backgroundColor: p.paper,
+      backgroundColor: c.bg,
       appBar: AppBar(title: Text(title, overflow: TextOverflow.ellipsis)),
       body: _units.isEmpty
-          ? Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Text('📖', style: TextStyle(fontSize: 52)),
-                  const SizedBox(height: 12),
-                  Text(t.t('marketplace.noContent'),
-                      style: TextStyle(color: p.slate)),
-                ],
-              ),
+          ? DbEmptyState(
+              icon: LucideIcons.bookOpen,
+              title: t.t('marketplace.noContent'),
             )
           : ListView(
-              padding: const EdgeInsets.all(16),
-              children: _units.map((u) => _unitCard(u, t, lang, p)).toList(),
+              padding: const EdgeInsets.all(DbSpace.x4),
+              children: _units.map((u) => _unitCard(u, t, lang, c)).toList(),
             ),
     );
   }
 
-  Widget _unitCard(Map<String, dynamic> u, dynamic t, String lang, AppPalette p) {
+  Widget _unitCard(Map<String, dynamic> u, dynamic t, String lang, DbColors c) {
     final lessons = ((u['lessons'] as List?) ?? []).cast<Map>();
     final title = _str(u, ['title_$lang', 'title', 'name', 'title_ar']);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: p.line),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              title,
-              style: const TextStyle(
-                  fontWeight: FontWeight.w800, fontSize: 17),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: DbSpace.x4),
+      child: DbCard(
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(DbSpace.x4),
+              child: Text(title, style: DbType.titleLg.copyWith(color: c.text, fontSize: 17)),
             ),
-          ),
-          Divider(height: 1, color: p.line),
-          ...lessons.map((l) {
-            final m = Map<String, dynamic>.from(l);
-            final lt = _str(m, ['title_$lang', 'title', 'name', 'title_ar']);
-            final id = _str(m, ['id']);
-            return ListTile(
-              title: Text(lt),
-              trailing: const Icon(Icons.play_arrow),
-              onTap: () {
-                final raw = l['has_custom_layout'];
-                final hasLayout = raw == true || raw == 1 || raw == '1';
-                final useWebView = hasLayout && !kIsWeb;
-                Navigator.pushNamed(
-                  context,
-                  useWebView
-                      ? '/school/lessons/webview'
-                      : '/school/lessons',
-                  arguments: {'lessonId': id},
+            Divider(height: 1, color: c.border),
+            for (var i = 0; i < lessons.length; i++) ...[
+              Builder(builder: (context) {
+                final m = Map<String, dynamic>.from(lessons[i]);
+                final lt = _str(m, ['title_$lang', 'title', 'name', 'title_ar']);
+                final id = _str(m, ['id']);
+                return DbListRow(
+                  title: lt,
+                  trailing: Icon(LucideIcons.play, color: c.primary),
+                  onTap: () {
+                    final raw = lessons[i]['has_custom_layout'];
+                    final hasLayout = raw == true || raw == 1 || raw == '1';
+                    final useWebView = hasLayout && !kIsWeb;
+                    Navigator.pushNamed(
+                      context,
+                      useWebView
+                          ? '/school/lessons/webview'
+                          : '/school/lessons',
+                      arguments: {'lessonId': id},
+                    );
+                  },
                 );
-              },
-            );
-          }).toList(),
-        ],
+              }),
+              if (i < lessons.length - 1) Divider(height: 1, color: c.border, indent: DbSpace.x4, endIndent: DbSpace.x4),
+            ],
+          ],
+        ),
       ),
     );
   }

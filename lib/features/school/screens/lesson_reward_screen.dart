@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../../widgets/db/db.dart';
 
 /// Reward screen after finishing a lesson.
 /// Mirrors React's `RewardScreen` in `src/pages/school/Lesson.jsx`.
@@ -43,37 +47,33 @@ class LessonRewardScreen extends StatelessWidget {
   final VoidCallback? onSeeMap;
   final VoidCallback? onBackToSubjects;
 
-  // ── Accent colors (Tailwind equivalents) ────────────────────────────
-  static const _emerald600 = Color(0xFF059669);
-  static const _emerald700 = Color(0xFF047857);
-  static const _emerald900 = Color(0xFF064E3B);
-  static const _emerald50  = Color(0xFFECFDF5);
-  static const _emerald100 = Color(0xFFD1FAE5);
-  static const _emerald200 = Color(0xFFA7F3D0);
-  static const _sky900     = Color(0xFF0C4A6E);
-  static const _sky800     = Color(0xFF075985);
-  static const _sky200     = Color(0xFFBAE6FD);
-  static const _sky50      = Color(0xFFF0F9FF);
-  static const _violet900  = Color(0xFF4C1D95);
-  static const _violet200  = Color(0xFFDDD6FE);
-  static const _violet50   = Color(0xFFF5F3FF);
-  static const _amber900   = Color(0xFF78350F);
-  static const _amber800   = Color(0xFF92400E);
-  static const _amber200   = Color(0xFFFDE68A);
-  static const _amber50    = Color(0xFFFFFBEB);
-  static const _amber500   = Color(0xFFF59E0B);
-  static const _rose700    = Color(0xFFBE123C);
-  static const _rose200    = Color(0xFFFECDD3);
-  static const _rose50     = Color(0xFFFFF1F2);
-  static const _zinc200    = Color(0xFFE4E4E7);
-  static const _zinc300    = Color(0xFFD4D4D8);
-  static const _zinc500    = Color(0xFF71717A);
-  static const _zinc600    = Color(0xFF52525B);
-  static const _zinc700    = Color(0xFF3F3F46);
-  static const _zinc900    = Color(0xFF18181B);
-
   @override
   Widget build(BuildContext context) {
+    // ── Reward-card accents, mapped onto the shared token set ──
+    final c = DbColors.of(context);
+    final emerald900 = c.primary;
+    final emerald700 = c.primary;
+    final emerald600 = c.primary;
+    final emerald200 = c.primary.withValues(alpha: 0.30);
+    final emerald50 = c.primarySubtle;
+    final sky900 = c.info;
+    final sky800 = c.info;
+    final sky200 = c.info.withValues(alpha: 0.30);
+    final sky50 = c.info.withValues(alpha: 0.08);
+    final violet900 = c.accent;
+    final violet200 = c.accent.withValues(alpha: 0.30);
+    final violet50 = c.accent.withValues(alpha: 0.08);
+    final amber900 = c.warning;
+    final amber800 = c.warning;
+    final amber200 = c.warning.withValues(alpha: 0.30);
+    final amber50 = c.warning.withValues(alpha: 0.08);
+    final rose700 = c.danger;
+    final zinc200 = c.border;
+    final zinc300 = c.borderStrong;
+    final zinc500 = c.textFaint;
+    final zinc600 = c.textMuted;
+    final zinc900 = c.text;
+
     final adv = (result['adventure'] as Map?)?.cast<String, dynamic>() ?? {};
     final quests = ((adv['quests_claimed'] as List?) ?? []).cast<Map>();
     final steps = (adv['steps_within_segment'] as num?)?.toInt();
@@ -98,7 +98,7 @@ class LessonRewardScreen extends StatelessWidget {
         : (nextLesson?['title_en'] ?? nextLesson?['title_ar'] ?? nextLesson?['id']);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: c.surface,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -107,13 +107,8 @@ class LessonRewardScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 40),
               children: [
                 // ═══ Main card ═══
-                Container(
+                DbCard(
                   padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    border: Border.all(color: _zinc200),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
                   child: Column(
                     children: [
                       // Trophy circle
@@ -121,13 +116,13 @@ class LessonRewardScreen extends StatelessWidget {
                         width: 64,
                         height: 64,
                         decoration: BoxDecoration(
-                          color: _emerald50,
+                          color: emerald50,
                           shape: BoxShape.circle,
-                          border: Border.all(color: _emerald200, width: 6),
+                          border: Border.all(color: emerald200, width: 6),
                         ),
                         alignment: Alignment.center,
-                        child: const Icon(Icons.emoji_events,
-                            size: 30, color: _emerald600),
+                        child: Icon(LucideIcons.trophy,
+                            size: 30, color: emerald600),
                       ),
 
                       const SizedBox(height: 16),
@@ -138,11 +133,11 @@ class LessonRewardScreen extends StatelessWidget {
                             ? (isArabic ? '🎉 اكتملت الوحدة!' : '🎉 Unit complete!')
                             : (isArabic ? 'أحسنت! اكتمل الدرس' : 'Lesson complete'),
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.w600,
                           letterSpacing: -0.5,
-                          color: _zinc900,
+                          color: zinc900,
                         ),
                       ),
 
@@ -152,17 +147,17 @@ class LessonRewardScreen extends StatelessWidget {
                         Text.rich(
                           TextSpan(
                             text: isArabic ? 'النتيجة: ' : 'Score: ',
-                            style: const TextStyle(fontSize: 14, color: _zinc600),
+                            style: TextStyle(fontSize: 14, color: zinc600),
                             children: [
                               TextSpan(
                                 text: '$correct/$total ($scorePct%)',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w600,
                                   color: isPerfect
-                                      ? _emerald700
+                                      ? emerald700
                                       : scorePct >= 70
-                                          ? const Color(0xFFB45309)
-                                          : _rose700,
+                                          ? amber800
+                                          : rose700,
                                 ),
                               ),
                               if (isPerfect)
@@ -180,10 +175,10 @@ class LessonRewardScreen extends StatelessWidget {
                           isArabic
                               ? 'أكملت ${unitSummary['done']} من ${unitSummary['total']} دروس'
                               : 'You finished ${unitSummary['done']} of ${unitSummary['total']} lessons',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
-                            color: _emerald700,
+                            color: emerald700,
                           ),
                           textAlign: TextAlign.center,
                         ),
@@ -198,8 +193,8 @@ class LessonRewardScreen extends StatelessWidget {
                             child: Container(
                               padding: const EdgeInsets.all(16),
                               decoration: BoxDecoration(
-                                color: _emerald50,
-                                border: Border.all(color: _emerald200),
+                                color: emerald50,
+                                border: Border.all(color: emerald200),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Column(
@@ -207,25 +202,25 @@ class LessonRewardScreen extends StatelessWidget {
                                   Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      const Icon(Icons.bolt,
-                                          size: 14, color: _emerald700),
+                                      Icon(LucideIcons.zap,
+                                          size: 14, color: emerald700),
                                       const SizedBox(width: 4),
                                       Text(
                                         isArabic ? 'نقاط الخبرة' : 'XP earned',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w500,
-                                          color: _emerald700,
+                                          color: emerald700,
                                         ),
                                       ),
                                     ],
                                   ),
                                   const SizedBox(height: 4),
                                   Text('+$xpEarned',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 30,
                                         fontWeight: FontWeight.w600,
-                                        color: _emerald900,
+                                        color: emerald900,
                                         fontFeatures: [FontFeature.tabularFigures()],
                                       )),
                                 ],
@@ -237,8 +232,8 @@ class LessonRewardScreen extends StatelessWidget {
                             child: Container(
                               padding: const EdgeInsets.all(16),
                               decoration: BoxDecoration(
-                                color: _sky50,
-                                border: Border.all(color: _sky200),
+                                color: sky50,
+                                border: Border.all(color: sky200),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Column(
@@ -246,25 +241,25 @@ class LessonRewardScreen extends StatelessWidget {
                                   Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      const Icon(Icons.diamond,
-                                          size: 14, color: _sky800),
+                                      Icon(LucideIcons.gem,
+                                          size: 14, color: sky800),
                                       const SizedBox(width: 4),
                                       Text(
                                         isArabic ? 'الجواهر' : 'Gems',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w500,
-                                          color: _sky800,
+                                          color: sky800,
                                         ),
                                       ),
                                     ],
                                   ),
                                   const SizedBox(height: 4),
                                   Text('+$gemsEarned',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 30,
                                         fontWeight: FontWeight.w600,
-                                        color: _sky900,
+                                        color: sky900,
                                         fontFeatures: [FontFeature.tabularFigures()],
                                       )),
                                 ],
@@ -280,8 +275,8 @@ class LessonRewardScreen extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
-                            color: _violet50,
-                            border: Border.all(color: _violet200),
+                            color: violet50,
+                            border: Border.all(color: violet200),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Column(
@@ -289,8 +284,8 @@ class LessonRewardScreen extends StatelessWidget {
                             children: [
                               Row(
                                 children: [
-                                  const Icon(Icons.receipt_long,
-                                      size: 16, color: _violet900),
+                                  Icon(LucideIcons.wallet,
+                                      size: 16, color: violet900),
                                   const SizedBox(width: 8),
                                   Text(
                                     isArabic
@@ -298,10 +293,10 @@ class LessonRewardScreen extends StatelessWidget {
                                             ? 'مهام مكتملة'
                                             : 'مهمة مكتملة')
                                         : 'Quest${quests.length > 1 ? 's' : ''} complete',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w500,
-                                      color: _violet900,
+                                      color: violet900,
                                     ),
                                   ),
                                 ],
@@ -317,16 +312,16 @@ class LessonRewardScreen extends StatelessWidget {
                                           (q['title_en'] ?? q['title_ar'] ?? '').toString(),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w500,
-                                            color: _violet900,
+                                            color: violet900,
                                           ),
                                         ),
                                       ),
                                       Text(
                                         '+${q['reward_xp'] ?? 0} XP · +${q['reward_gems'] ?? 0} 💎',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 12,
                                           color: Color(0xFF6D28D9),
                                           fontFeatures: [FontFeature.tabularFigures()],
@@ -349,8 +344,8 @@ class LessonRewardScreen extends StatelessWidget {
                           return Container(
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              color: _amber50,
-                              border: Border.all(color: _amber200),
+                              color: amber50,
+                              border: Border.all(color: amber200),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Column(
@@ -358,17 +353,17 @@ class LessonRewardScreen extends StatelessWidget {
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    const Icon(Icons.location_on,
-                                        size: 16, color: _amber900),
+                                    Icon(LucideIcons.mapPin,
+                                        size: 16, color: amber900),
                                     const SizedBox(width: 6),
                                     Text(
                                       isArabic
                                           ? 'تم فتح موقع جديد!'
                                           : 'New location unlocked',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w500,
-                                        color: _amber900,
+                                        color: amber900,
                                       ),
                                     ),
                                   ],
@@ -376,9 +371,9 @@ class LessonRewardScreen extends StatelessWidget {
                                 const SizedBox(height: 6),
                                 Text(
                                   '+${lr['xp'] ?? 0} XP · +${lr['gems'] ?? 0} ${isArabic ? "جوهرة" : "gems"}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
-                                    color: _amber800,
+                                    color: amber800,
                                     fontFeatures: [FontFeature.tabularFigures()],
                                   ),
                                 ),
@@ -401,7 +396,7 @@ class LessonRewardScreen extends StatelessWidget {
                                 decoration: BoxDecoration(
                                   color: i < steps
                                       ? const Color(0xFF10B981)
-                                      : _zinc200,
+                                      : zinc200,
                                   borderRadius: BorderRadius.circular(3),
                                 ),
                               ),
@@ -412,9 +407,9 @@ class LessonRewardScreen extends StatelessWidget {
                               isArabic
                                   ? '$steps/3 خطوات حتى الموقع التالي'
                                   : '$steps/3 steps to the next location',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
-                                color: _zinc500,
+                                color: zinc500,
                               ),
                             ),
                           ],
@@ -429,7 +424,7 @@ class LessonRewardScreen extends StatelessWidget {
                 // ═══ Actions ═══
                 if (nextLesson != null && nextTitle != null) ...[
                   _PrimaryAction(
-                    icon: Icons.chevron_right,
+                    icon: LucideIcons.chevronRight,
                     label: isArabic
                         ? 'الدرس التالي: $nextTitle'
                         : 'Next lesson: $nextTitle',
@@ -440,7 +435,7 @@ class LessonRewardScreen extends StatelessWidget {
 
                 if (isUnitComplete && nextLesson == null) ...[
                   _PrimaryAction(
-                    icon: Icons.emoji_events,
+                    icon: LucideIcons.trophy,
                     label: isArabic
                         ? 'أنهيت الوحدة — عد إلى المواد'
                         : 'Unit done — back to subjects',
@@ -451,12 +446,12 @@ class LessonRewardScreen extends StatelessWidget {
 
                 if (missedCount > 0 && onReview != null) ...[
                   _OutlineAction(
-                    icon: Icons.cancel_outlined,
-                    iconColor: _rose700,
+                    icon: LucideIcons.x,
+                    iconColor: rose700,
                     label: isArabic
                         ? 'راجع إجاباتك ($missedCount)'
                         : 'Review your answers ($missedCount)',
-                    borderColor: _zinc300,
+                    borderColor: zinc300,
                     onTap: onReview,
                   ),
                   const SizedBox(height: 8),
@@ -464,14 +459,14 @@ class LessonRewardScreen extends StatelessWidget {
 
                 if (missedCount > 0 && onRetryWrong != null) ...[
                   _OutlineAction(
-                    icon: Icons.refresh,
-                    iconColor: _amber800,
+                    icon: LucideIcons.refreshCw,
+                    iconColor: amber800,
                     label: isArabic
                         ? 'أعد المحاولة على $missedCount سؤال'
                         : 'Try $missedCount missed question${missedCount > 1 ? 's' : ''}',
-                    borderColor: _amber200,
-                    background: _amber50,
-                    textColor: _amber900,
+                    borderColor: amber200,
+                    background: amber50,
+                    textColor: amber900,
                     onTap: onRetryWrong,
                   ),
                   const SizedBox(height: 8),
@@ -483,9 +478,9 @@ class LessonRewardScreen extends StatelessWidget {
                     if (onSeeMap != null)
                       Expanded(
                         child: _OutlineAction(
-                          icon: Icons.explore_outlined,
+                          icon: LucideIcons.compass,
                           label: isArabic ? 'الخريطة' : 'Map',
-                          borderColor: _zinc300,
+                          borderColor: zinc300,
                           onTap: onSeeMap,
                         ),
                       ),
@@ -495,7 +490,7 @@ class LessonRewardScreen extends StatelessWidget {
                       Expanded(
                         child: _OutlineAction(
                           label: isArabic ? 'المواد' : 'Subjects',
-                          borderColor: _zinc300,
+                          borderColor: zinc300,
                           onTap: onBackToSubjects,
                         ),
                       ),
@@ -506,7 +501,7 @@ class LessonRewardScreen extends StatelessWidget {
                 Center(
                   child: Text(
                     lessonTitle,
-                    style: const TextStyle(fontSize: 12, color: _zinc500),
+                    style: TextStyle(fontSize: 12, color: zinc500),
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -531,24 +526,12 @@ class _PrimaryAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 56,
-      child: FilledButton.icon(
-        onPressed: onTap,
-        style: FilledButton.styleFrom(
-          backgroundColor: const Color(0xFF059669),
-          foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-        icon: Icon(icon, size: 20),
-        label: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
-        ),
-      ),
+    return DbButton(
+      label: label,
+      icon: icon,
+      size: DbButtonSize.lg,
+      expand: true,
+      onPressed: onTap,
     );
   }
 }
@@ -574,22 +557,22 @@ class _OutlineAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     final child = Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (icon != null) ...[
-          Icon(icon, size: 16, color: iconColor ?? const Color(0xFF3F3F46)),
-          const SizedBox(width: 8),
+          Icon(icon, size: 16, color: iconColor ?? c.textMuted),
+          const SizedBox(width: DbSpace.x2),
         ],
         Flexible(
           child: Text(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
+            style: DbType.button.copyWith(
               fontSize: 14,
-              color: textColor ?? const Color(0xFF27272A),
+              color: textColor ?? c.text,
             ),
           ),
         ),
@@ -602,9 +585,9 @@ class _OutlineAction extends StatelessWidget {
       child: OutlinedButton(
         onPressed: onTap,
         style: OutlinedButton.styleFrom(
-          backgroundColor: background ?? Colors.white,
+          backgroundColor: background ?? c.surface,
           side: BorderSide(color: borderColor, width: 1.5),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(borderRadius: DbRadius.rLg),
         ),
         child: child,
       ),

@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../theme/app_theme.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -401,7 +402,7 @@ class _ResultBar extends StatelessWidget {
         children: [
           Row(
             children: List.generate(3, (i) => Icon(
-              i < result.stars ? Icons.star : Icons.star_border,
+              i < result.stars ? LucideIcons.star : LucideIcons.star,
               color: i < result.stars ? const Color(0xFFF59E0B) : p.line,
               size: 26,
             )),

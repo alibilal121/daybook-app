@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
@@ -100,7 +101,7 @@ class _BlockUserButtonState extends State<BlockUserButton> {
     if (widget.compact) {
       return IconButton(
         icon: Icon(
-          _blocked ? Icons.shield : Icons.block,
+          _blocked ? LucideIcons.shield : LucideIcons.ban,
           color: _blocked ? Colors.red : Colors.grey,
         ),
         onPressed: _busy ? null : _toggle,
@@ -109,7 +110,7 @@ class _BlockUserButtonState extends State<BlockUserButton> {
     }
 
     return OutlinedButton.icon(
-      icon: Icon(_blocked ? Icons.shield : Icons.block, size: 16),
+      icon: Icon(_blocked ? LucideIcons.shield : LucideIcons.ban, size: 16),
       label: Text(_blocked ? 'Unblock' : 'Block'),
       style: OutlinedButton.styleFrom(
         foregroundColor: _blocked ? Colors.red : Colors.grey.shade700,

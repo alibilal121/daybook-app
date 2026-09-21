@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/theme/tokens.dart';
+import 'package:daybook_app/widgets/db/db_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
+import '../../models/lesson.dart';
 import '../../providers/learning_provider.dart';
-import '../../theme/app_theme.dart';
-import '../../widgets/common/duo_button.dart';
-import '../../widgets/common/loading_view.dart';
-import '../../widgets/learning/lesson_card.dart';
+import '../../widgets/db/db.dart';
 
 class LessonsScreen extends StatefulWidget {
   final String unitId;
@@ -33,16 +34,18 @@ class _LessonsScreenState extends State<LessonsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
+    final c = DbColors.of(context);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: c.bg,
+      appBar: AppBar(title: Text(widget.unitTitle ?? 'Lessons')),
       body: SafeArea(
         child: Consumer<LearningProvider>(
           builder: (context, lp, _) {
             final lessons = lp.lessonsFor(widget.unitId);
             final completedCount =
                 lessons.where((l) => lp.isLessonCompleted(l.id)).length;
+            final loading = lessons.isEmpty && lp.loadingProgress;
 
             return LayoutBuilder(
               builder: (context, constraints) {
@@ -50,8 +53,8 @@ class _LessonsScreenState extends State<LessonsScreen> {
 
                 return SingleChildScrollView(
                   padding: EdgeInsets.symmetric(
-                    horizontal: wide ? 40 : 24,
-                    vertical: wide ? 32 : 24,
+                    horizontal: wide ? DbSpace.x10 : DbSpace.x5,
+                    vertical: wide ? DbSpace.x8 : DbSpace.x5,
                   ),
                   child: Align(
                     alignment: Alignment.topCenter,
@@ -60,98 +63,95 @@ class _LessonsScreenState extends State<LessonsScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // ── Top bar with BACK button ──
-                          Row(
-                            children: [
-                              _BackButton(
-                                onTap: () => Navigator.of(context).maybePop(),
-                              ),
-                              const SizedBox(width: 8),
-                              Text('UNIT', style: AppText.dateLine(p.slate)),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-
-                          // Masthead
-                          Text(daybookDateLine(),
-                              style: AppText.dateLine(p.slate)),
-                          const SizedBox(height: 10),
-                          Text(
-                            widget.unitTitle ?? 'Lessons',
-                            style: AppText.sectionTitle(p.ink),
-                          ),
-                          const SizedBox(height: 6),
                           Text(
                             lessons.isEmpty
                                 ? 'Loading…'
                                 : '$completedCount of ${lessons.length} lessons complete',
-                            style: AppText.body(p.slate),
+                            style: DbType.body.copyWith(color: c.textMuted),
                           ),
+                          const SizedBox(height: DbSpace.x4),
 
-                          const SizedBox(height: 16),
-
-                          // Progress bar
                           if (lessons.isNotEmpty)
                             ClipRRect(
-                              borderRadius: BorderRadius.circular(5),
+                              borderRadius: DbRadius.rPill,
                               child: LinearProgressIndicator(
-                                value: lessons.isEmpty
-                                    ? 0
-                                    : completedCount / lessons.length,
+                                value: completedCount / lessons.length,
                                 minHeight: 10,
-                                backgroundColor: AppColors.neutral200,
-                                valueColor: const AlwaysStoppedAnimation(
-                                    AppColors.green),
+                                backgroundColor: c.surfaceAlt,
+                                valueColor: AlwaysStoppedAnimation(c.primary),
                               ),
                             ),
 
-                          const SizedBox(height: 28),
+                          const SizedBox(height: DbSpace.x6),
 
-                          Text('LESSONS', style: AppText.dateLine(p.slate)),
-                          const SizedBox(height: 14),
+                          const DbSectionHeader(title: 'Lessons'),
 
-                          if (lessons.isEmpty)
-                            const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 60),
-                              child: LoadingView(message: 'Loading lessons…'),
-                            )
-                          else
-                            ...lessons.map((lesson) {
-                              final isDone = lp.isLessonCompleted(lesson.id);
-                              return Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: LessonCard(
-                                  lesson: lesson,
-                                  completed: isDone,
-                                  onTap: () => Navigator.pushNamed(
-                                    context,
-                                    '/exercise',
-                                    arguments: {
-                                      'lessonId': lesson.id,
-                                      'lessonTitle': lesson.title,
-                                      'unitTitle': widget.unitTitle,
-                                    },
-                                  ),
-                                ),
-                              );
-                            }),
+                          AnimatedSwitcher(
+                            duration: DbMotion.base,
+                            switchInCurve: DbMotion.easeOut,
+                            switchOutCurve: DbMotion.easeIn,
+                            child: loading
+                                ? Column(
+                                    key: const ValueKey('loading'),
+                                    children: const [
+                                      DbCourseCardSkeleton(),
+                                      SizedBox(height: DbSpace.x3),
+                                      DbCourseCardSkeleton(),
+                                      SizedBox(height: DbSpace.x3),
+                                      DbCourseCardSkeleton(),
+                                    ],
+                                  )
+                                : lessons.isEmpty
+                                    ? DbEmptyState(
+                                        key: const ValueKey('empty'),
+                                        icon: LucideIcons.bookOpen,
+                                        title: 'No lessons yet',
+                                        body: 'This unit has no lessons yet.',
+                                      )
+                                    : Column(
+                                        key: const ValueKey('loaded'),
+                                        children: [
+                                          for (final lesson in lessons)
+                                            Padding(
+                                              padding: const EdgeInsets.only(
+                                                  bottom: DbSpace.x3),
+                                              child: _LessonRow(
+                                                lesson: lesson,
+                                                completed: lp
+                                                    .isLessonCompleted(
+                                                        lesson.id),
+                                                onTap: () => Navigator.pushNamed(
+                                                  context,
+                                                  '/exercise',
+                                                  arguments: {
+                                                    'lessonId': lesson.id,
+                                                    'lessonTitle':
+                                                        lesson.title,
+                                                    'unitTitle':
+                                                        widget.unitTitle,
+                                                  },
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                          ),
 
-                          const SizedBox(height: 24),
+                          const SizedBox(height: DbSpace.x6),
 
-                          // Back to learn button
                           if (lessons.isNotEmpty)
-                            DuoButton(
+                            DbButton(
                               label: 'Back to learn',
+                              variant: DbButtonVariant.secondary,
+                              size: DbButtonSize.lg,
+                              expand: true,
                               onPressed: () => Navigator.pushReplacementNamed(
                                 context,
                                 '/learn',
                               ),
-                              variant: DuoButtonVariant.secondary,
-                              size: DuoButtonSize.lg,
-                              fullWidth: true,
                             ),
 
-                          const SizedBox(height: 24),
+                          const SizedBox(height: DbSpace.x6),
                         ],
                       ),
                     ),
@@ -166,36 +166,98 @@ class _LessonsScreenState extends State<LessonsScreen> {
   }
 }
 
-// ── Duolingo-style back button ────────────────────
-class _BackButton extends StatelessWidget {
+class _LessonRow extends StatelessWidget {
+  const _LessonRow({
+    required this.lesson,
+    required this.onTap,
+    this.completed = false,
+    this.locked = false,
+  });
+
+  final Lesson lesson;
+  final bool completed;
+  final bool locked;
   final VoidCallback onTap;
-  const _BackButton({required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border(
-              top: BorderSide(color: AppColors.neutral200, width: 2),
-              left: BorderSide(color: AppColors.neutral200, width: 2),
-              right: BorderSide(color: AppColors.neutral200, width: 2),
-              bottom: BorderSide(color: AppColors.neutral200, width: 4),
+    final c = DbColors.of(context);
+    final accent = completed
+        ? c.success
+        : lesson.isCheckpoint
+            ? c.warning
+            : lesson.isStory
+                ? c.info
+                : c.primary;
+    final icon = lesson.isCheckpoint
+        ? LucideIcons.target
+        : lesson.isStory
+            ? LucideIcons.bookOpen
+            : completed
+                ? LucideIcons.check
+                : LucideIcons.graduationCap;
+
+    return Opacity(
+      opacity: locked ? 0.55 : 1.0,
+      child: DbCard(
+        onTap: locked ? null : onTap,
+        borderColor: completed ? c.success.withValues(alpha: 0.4) : null,
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.12),
+                borderRadius: DbRadius.rMd,
+              ),
+              alignment: Alignment.center,
+              child: Icon(icon, color: accent, size: 18),
             ),
-          ),
-          child: const Icon(
-            Icons.arrow_back_rounded,
-            color: AppColors.neutral700,
-            size: 22,
-          ),
+            const SizedBox(width: DbSpace.x3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(lesson.title, style: DbType.title.copyWith(color: c.text)),
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      Text(
+                        '${lesson.xpReward} XP',
+                        style: DbType.caption.copyWith(
+                          color: c.warning,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(width: DbSpace.x2),
+                      Text('·', style: DbType.caption.copyWith(color: c.textFaint)),
+                      const SizedBox(width: DbSpace.x2),
+                      Text(
+                        '~${lesson.estimatedTime} min',
+                        style: DbType.caption.copyWith(color: c.textMuted),
+                      ),
+                      if (lesson.isCheckpoint) ...[
+                        const SizedBox(width: DbSpace.x2),
+                        Text(
+                          '· Checkpoint',
+                          style: DbType.caption.copyWith(
+                            color: c.warning,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            if (completed)
+              Icon(LucideIcons.checkCircle, color: c.success, size: 22)
+            else if (!locked)
+              Icon(LucideIcons.chevronRight, color: c.textFaint, size: 22),
+          ],
         ),
       ),
     );
