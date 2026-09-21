@@ -120,13 +120,17 @@ class _AvatarCustomizeScreenState extends State<AvatarCustomizeScreen> {
       final api = AdventureApi(context.read<ApiClient>());
       await api.buyCosmetic(cosmetic['id']);
       await _load();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Purchased! -$price 💎')),
       );
+      }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Buy failed: $e')),
       );
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -135,7 +139,7 @@ class _AvatarCustomizeScreenState extends State<AvatarCustomizeScreen> {
   @override
   Widget build(BuildContext context) {
     if (_avatar == null) {
-      return const Scaffold(body: Center(child: const DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm)));
+      return const Scaffold(body: Center(child: DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm)));
     }
 
     final owned = _ownedIds();

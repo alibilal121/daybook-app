@@ -62,6 +62,20 @@ class _OddOneOutGameState extends State<OddOneOutGame> {
       stats: [GameStat(label: 'Round', value: '${_idx + 1} / ${rounds.length}')],
       result: _result,
       onRetry: widget.locked ? null : _retry,
+      footer: _picked != null && _result == null
+          ? Row(children: [
+              Expanded(child: FilledButton(
+                onPressed: _next,
+                style: FilledButton.styleFrom(
+                  backgroundColor: theme.band,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: Text(_idx + 1 < rounds.length ? 'Next' : 'Finish',
+                    style: const TextStyle(fontWeight: FontWeight.w800)),
+              )),
+            ])
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -99,20 +113,6 @@ class _OddOneOutGameState extends State<OddOneOutGame> {
           ],
         ],
       ),
-      footer: _picked != null && _result == null
-          ? Row(children: [
-              Expanded(child: FilledButton(
-                onPressed: _next,
-                style: FilledButton.styleFrom(
-                  backgroundColor: theme.band,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-                child: Text(_idx + 1 < rounds.length ? 'Next' : 'Finish',
-                    style: const TextStyle(fontWeight: FontWeight.w800)),
-              )),
-            ])
-          : null,
     );
   }
 }

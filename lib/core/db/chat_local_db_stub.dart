@@ -1,5 +1,6 @@
 /// Web / unsupported platforms — in-memory only.
 /// Keeps the same API so the provider compiles everywhere.
+library;
 
 import '../../models/chat.dart';
 

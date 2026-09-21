@@ -39,7 +39,7 @@ class _UnscrambleGameState extends State<UnscrambleGame> {
     final words = _words;
     if (_idx >= words.length) return;
     final letters = (words[_idx]['word'] ?? '').toString().split('');
-    final seed = hashStr('${_idx}:${words[_idx]['word']}');
+    final seed = hashStr('$_idx:${words[_idx]['word']}');
     _order = List.generate(letters.length, (i) => i);
     _order = shuffleWithSeed(_order, seed);
     _wordSolved = false;
@@ -67,7 +67,7 @@ class _UnscrambleGameState extends State<UnscrambleGame> {
       setState(() => _wordSolved = true);
     } else {
       setState(() {
-        final seed = hashStr('${_idx}:${_currentWord}:${_order.join()}');
+        final seed = hashStr('$_idx:$_currentWord:${_order.join()}');
         _order = shuffleWithSeed(_order, seed);
       });
     }
@@ -126,6 +126,38 @@ class _UnscrambleGameState extends State<UnscrambleGame> {
       title: (widget.payload['title'] ?? '').toString(),
       theme: theme,
       stats: [GameStat(label: 'Word', value: '${_idx + 1} / ${words.length}')],
+      footer: Row(
+        children: [
+          if (!_wordSolved) ...[
+            Expanded(
+              child: FilledButton(
+                onPressed: _checkWord,
+                style: FilledButton.styleFrom(
+                  backgroundColor: theme.band,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: const Text('Check', style: TextStyle(fontWeight: FontWeight.w800)),
+              ),
+            ),
+            const SizedBox(width: 8),
+            TextButton(onPressed: _skip, child: const Text('Skip')),
+          ] else ...[
+            Expanded(
+              child: FilledButton(
+                onPressed: _next,
+                style: FilledButton.styleFrom(
+                  backgroundColor: theme.band,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: Text(_idx + 1 < words.length ? 'Next' : 'Finish',
+                    style: const TextStyle(fontWeight: FontWeight.w800)),
+              ),
+            ),
+          ],
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -158,38 +190,6 @@ class _UnscrambleGameState extends State<UnscrambleGame> {
               );
             }),
           ),
-        ],
-      ),
-      footer: Row(
-        children: [
-          if (!_wordSolved) ...[
-            Expanded(
-              child: FilledButton(
-                onPressed: _checkWord,
-                style: FilledButton.styleFrom(
-                  backgroundColor: theme.band,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-                child: const Text('Check', style: TextStyle(fontWeight: FontWeight.w800)),
-              ),
-            ),
-            const SizedBox(width: 8),
-            TextButton(onPressed: _skip, child: const Text('Skip')),
-          ] else ...[
-            Expanded(
-              child: FilledButton(
-                onPressed: _next,
-                style: FilledButton.styleFrom(
-                  backgroundColor: theme.band,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-                child: Text(_idx + 1 < words.length ? 'Next' : 'Finish',
-                    style: const TextStyle(fontWeight: FontWeight.w800)),
-              ),
-            ),
-          ],
         ],
       ),
     );

@@ -1,4 +1,5 @@
 /// Chat models — mirror backend JSON.
+library;
 
 class ChatParticipant {
   ChatParticipant({
@@ -120,7 +121,7 @@ class ChatMessage {
   });
 
   factory ChatMessage.fromJson(Map<String, dynamic> json) {
-    Map<String, List<int>> reactions = {};
+    final Map<String, List<int>> reactions = {};
     final rawReactions = json['reactions'];
     if (rawReactions is Map) {
       rawReactions.forEach((k, v) {

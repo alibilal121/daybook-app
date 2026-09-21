@@ -2,7 +2,6 @@ import 'screens/splash/splash_screen.dart';
 import 'theme/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:daybook_app/theme/tokens.dart';
-import 'widgets/db/db_shimmer_loading.dart';
 import 'package:daybook_app/widgets/db/db_skeleton.dart';
 import 'features/school/screens/assessment_history_screen.dart';
 import 'features/school/screens/mock_exam_list_screen.dart';
@@ -153,7 +152,7 @@ class DaybookApp extends StatelessWidget {
             builder: (context, auth, _) {
               if (auth.isLoading) {
                 return const Scaffold(
-                  body: Center(child: const DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm)),
+                  body: Center(child: DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm)),
                 );
               }
               if (auth.isAuthenticated) {
@@ -164,7 +163,7 @@ class DaybookApp extends StatelessWidget {
                         if (!prefs.loaded) prefs.load();
                       });
                       return const Scaffold(
-                        body: Center(child: const DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm)),
+                        body: Center(child: DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm)),
                       );
                     }
                     if (prefs.needsOnboarding) {
@@ -195,7 +194,7 @@ class DaybookApp extends StatelessWidget {
           )),
           onGenerateRoute: (settings) {
             // ── React-parity path aliases ──────────────────────────
-            const _reactPathAliases = <String, String>{
+            const reactPathAliases = <String, String>{
               '/': '/dashboard',
               '/gamification/leaderboard': '/league',
               '/gamification/quests': '/quests',
@@ -211,10 +210,10 @@ class DaybookApp extends StatelessWidget {
               '/change-language': '/settings/language',
             };
 
-            final _translatedName = _reactPathAliases[settings.name];
-            final _effectiveSettings = _translatedName != null
+            final translatedName = reactPathAliases[settings.name];
+            final effectiveSettings = translatedName != null
                 ? RouteSettings(
-                    name: _translatedName,
+                    name: translatedName,
                     arguments: settings.arguments,
                   )
                 : settings;
@@ -223,17 +222,17 @@ class DaybookApp extends StatelessWidget {
             // today_tab.dart pushes URL-style paths with the lesson id
             // in the path. The switch below matches exact names only, so
             // we intercept that shape here and route to LessonScreen.
-            final _nameStr = _effectiveSettings.name ?? '';
-            if (_nameStr.startsWith('/school/lessons/') &&
-                _nameStr != '/school/lessons/' &&
-                !_nameStr.startsWith('/school/lessons/webview')) {
-              final lessonId = _nameStr.substring('/school/lessons/'.length);
+            final nameStr = effectiveSettings.name ?? '';
+            if (nameStr.startsWith('/school/lessons/') &&
+                nameStr != '/school/lessons/' &&
+                !nameStr.startsWith('/school/lessons/webview')) {
+              final lessonId = nameStr.substring('/school/lessons/'.length);
               return MaterialPageRoute(
                 builder: (_) => school_lesson.LessonScreen(lessonId: lessonId),
               );
             }
 
-            switch (_effectiveSettings.name) {
+            switch (effectiveSettings.name) {
               case '/forgot-password':
                 return MaterialPageRoute(
                     builder: (_) => const ForgotPasswordScreen());

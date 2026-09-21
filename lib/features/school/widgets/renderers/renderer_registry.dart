@@ -17,7 +17,6 @@ import 'games/mark_words_game.dart';
 import 'games/unscramble_game.dart';
 import 'games/sentence_builder_game.dart';
 import 'games/odd_one_out_game.dart';
-import 'games/sort_order_game.dart';
 import 'games/categorize_game.dart';
 import 'games/memory_game.dart';
 import 'games/word_search_game.dart';

@@ -94,6 +94,24 @@ class _SpinWheelGameState extends State<SpinWheelGame>
       icon: '🎡', label: 'Spin the Wheel',
       title: (widget.payload['title'] ?? '').toString(),
       theme: theme,
+      footer: Row(
+        children: [
+          Expanded(
+            child: FilledButton(
+              onPressed: (_spinning || widget.locked) ? null : _spin,
+              style: FilledButton.styleFrom(
+                backgroundColor: theme.band,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
+              ),
+              child: Text(_spinning ? 'Spinning…' : 'SPIN',
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w900, fontSize: 15)),
+            ),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -142,24 +160,6 @@ class _SpinWheelGameState extends State<SpinWheelGame>
                 ],
               ),
             ),
-        ],
-      ),
-      footer: Row(
-        children: [
-          Expanded(
-            child: FilledButton(
-              onPressed: (_spinning || widget.locked) ? null : _spin,
-              style: FilledButton.styleFrom(
-                backgroundColor: theme.band,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12)),
-              ),
-              child: Text(_spinning ? 'Spinning…' : 'SPIN',
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w900, fontSize: 15)),
-            ),
-          ),
         ],
       ),
     );

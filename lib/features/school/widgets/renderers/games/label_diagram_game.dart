@@ -71,6 +71,19 @@ class _LabelDiagramGameState extends State<LabelDiagramGame> {
       title: (widget.payload['title'] ?? '').toString(),
       theme: theme,
       result: _result,
+      footer: _placed.length == _pins.length && _result == null
+          ? Row(children: [
+              Expanded(child: FilledButton(
+                onPressed: _check,
+                style: FilledButton.styleFrom(
+                  backgroundColor: theme.band,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: const Text('Check', style: TextStyle(fontWeight: FontWeight.w800)),
+              )),
+            ])
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -139,19 +152,6 @@ class _LabelDiagramGameState extends State<LabelDiagramGame> {
           ),
         ],
       ),
-      footer: _placed.length == _pins.length && _result == null
-          ? Row(children: [
-              Expanded(child: FilledButton(
-                onPressed: _check,
-                style: FilledButton.styleFrom(
-                  backgroundColor: theme.band,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-                child: const Text('Check', style: TextStyle(fontWeight: FontWeight.w800)),
-              )),
-            ])
-          : null,
     );
   }
 }

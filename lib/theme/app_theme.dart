@@ -382,7 +382,7 @@ class DaybookPrimaryButton extends StatelessWidget {
             ? const SizedBox(
                 height: 20,
                 width: 20,
-                child: const DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm),
+                child: DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm),
               )
             : Text(
                 label.toUpperCase(),

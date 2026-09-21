@@ -167,7 +167,7 @@ class LanguageScreen extends StatelessWidget {
                             const Padding(
                               padding: EdgeInsets.symmetric(vertical: 20),
                               child: Center(
-                                child: const DbPageShimmer(rows: 8),
+                                child: DbPageShimmer(rows: 8),
                               ),
                             ),
                         ],

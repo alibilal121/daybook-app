@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:daybook_app/theme/tokens.dart';
 import '../../../models/exercise.dart';
 import '../../../widgets/db/db.dart';
 

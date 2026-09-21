@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'dart:ui' show FontFeature;
 
 /// ─────────────────────────────────────────────────────────────────
 ///  Daybook design tokens. Every screen pulls from here.

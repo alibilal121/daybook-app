@@ -102,7 +102,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ? const SizedBox(
                         height: 24,
                         width: 24,
-                        child: const DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm),
+                        child: DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm),
                       )
                     : Text(strings.t('auth.register'),
                         style: TextStyle(fontSize: 16)),

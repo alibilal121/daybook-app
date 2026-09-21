@@ -386,7 +386,7 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
         ),
       ),
       body: _loading
-          ? const Center(child: const DbFormShimmer(fields: 3))
+          ? const Center(child: DbFormShimmer(fields: 3))
           : ListView(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
               children: [

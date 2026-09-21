@@ -39,7 +39,7 @@ class _SentenceBuilderGameState extends State<SentenceBuilderGame> {
     if (_idx >= s.length) return;
     final target = (s[_idx]['text'] ?? '').toString();
     final words = target.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
-    final seed = hashStr('${_idx}:$target');
+    final seed = hashStr('$_idx:$target');
     _bank = shuffleWithSeed(words, seed);
     _built = [];
   }
@@ -108,6 +108,21 @@ class _SentenceBuilderGameState extends State<SentenceBuilderGame> {
       stats: [GameStat(label: 'Sentence', value: '${_idx + 1} / ${sentences.length}')],
       result: _result,
       onRetry: widget.locked ? null : () => setState(() { _result = null; _shuffleCurrent(); }),
+      footer: Row(
+        children: [
+          Expanded(
+            child: FilledButton(
+              onPressed: _built.isEmpty || _result != null ? null : _check,
+              style: FilledButton.styleFrom(
+                backgroundColor: theme.band,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              child: const Text('Check', style: TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -138,21 +153,6 @@ class _SentenceBuilderGameState extends State<SentenceBuilderGame> {
               onTap: () => _pick(w),
               child: Text(w),
             )).toList(),
-          ),
-        ],
-      ),
-      footer: Row(
-        children: [
-          Expanded(
-            child: FilledButton(
-              onPressed: _built.isEmpty || _result != null ? null : _check,
-              style: FilledButton.styleFrom(
-                backgroundColor: theme.band,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              child: const Text('Check', style: TextStyle(fontWeight: FontWeight.w800)),
-            ),
           ),
         ],
       ),

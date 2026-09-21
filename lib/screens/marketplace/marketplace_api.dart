@@ -132,7 +132,7 @@ class MarketplaceApi {
   /// Picks the right display field for a book given the current lang.
   static String localized(Map<String, dynamic> m, String key, String lang) {
     final suffix = (lang == 'ar' || lang == 'ku') ? '_ar' : '_en';
-    return (m['$key$suffix'] ?? m['${key}_en'] ?? m['$key'] ?? '').toString();
+    return (m['$key$suffix'] ?? m['${key}_en'] ?? m[key] ?? '').toString();
   }
 
   static bool isFree(Map<String, dynamic> b) {

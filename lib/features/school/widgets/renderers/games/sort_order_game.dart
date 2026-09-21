@@ -70,6 +70,19 @@ class _SortOrderGameState extends State<SortOrderGame> {
       icon: '🔢', label: 'Put in Order', title: title, theme: theme,
       result: _result,
       onRetry: widget.locked ? null : _retry,
+      footer: _result == null
+          ? Row(children: [
+              Expanded(child: FilledButton(
+                onPressed: _check,
+                style: FilledButton.styleFrom(
+                  backgroundColor: theme.band,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: const Text('Check', style: TextStyle(fontWeight: FontWeight.w800)),
+              )),
+            ])
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -127,19 +140,6 @@ class _SortOrderGameState extends State<SortOrderGame> {
           }),
         ],
       ),
-      footer: _result == null
-          ? Row(children: [
-              Expanded(child: FilledButton(
-                onPressed: _check,
-                style: FilledButton.styleFrom(
-                  backgroundColor: theme.band,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-                child: const Text('Check', style: TextStyle(fontWeight: FontWeight.w800)),
-              )),
-            ])
-          : null,
     );
   }
 }

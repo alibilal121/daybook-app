@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:daybook_app/theme/tokens.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../models/learn_path.dart';
 import '../db/db.dart';

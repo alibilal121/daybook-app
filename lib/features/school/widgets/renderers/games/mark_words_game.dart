@@ -71,6 +71,21 @@ class _MarkWordsGameState extends State<MarkWordsGame> {
       onReveal: _result != null && _result!.ratio < 1 && !_reveal
           ? () => setState(() => _reveal = true)
           : null,
+      footer: Row(
+        children: [
+          Expanded(
+            child: FilledButton(
+              onPressed: _picked.isEmpty || frozen ? null : _check,
+              style: FilledButton.styleFrom(
+                backgroundColor: theme.band,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              child: const Text('Check', style: TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -91,11 +106,13 @@ class _MarkWordsGameState extends State<MarkWordsGame> {
               final isTarget = tk.isTarget;
               TileState state = isPicked ? TileState.sel : TileState.idle;
               if (_reveal) {
-                if (isTarget) state = TileState.ok;
-                else if (isPicked) state = TileState.bad;
+                if (isTarget) {
+                  state = TileState.ok;
+                } else if (isPicked) state = TileState.bad;
               } else if (_result != null) {
-                if (isTarget && isPicked) state = TileState.ok;
-                else if (isPicked) state = TileState.bad;
+                if (isTarget && isPicked) {
+                  state = TileState.ok;
+                } else if (isPicked) state = TileState.bad;
                 else if (isTarget) state = TileState.miss;
               }
               return GameTile(
@@ -106,21 +123,6 @@ class _MarkWordsGameState extends State<MarkWordsGame> {
                 child: Text(tk.word, style: const TextStyle(fontSize: 17)),
               );
             }),
-          ),
-        ],
-      ),
-      footer: Row(
-        children: [
-          Expanded(
-            child: FilledButton(
-              onPressed: _picked.isEmpty || frozen ? null : _check,
-              style: FilledButton.styleFrom(
-                backgroundColor: theme.band,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              child: const Text('Check', style: TextStyle(fontWeight: FontWeight.w800)),
-            ),
           ),
         ],
       ),

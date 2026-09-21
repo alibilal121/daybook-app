@@ -59,8 +59,9 @@ class _ImageChoiceGameState extends State<ImageChoiceGame> {
           final isCorrect = i == 0;
           Color border = theme.accent.withValues(alpha: 0.3);
           if (_picked != null) {
-            if (isCorrect) border = Colors.green;
-            else if (isPicked) border = AppColors.rose;
+            if (isCorrect) {
+              border = Colors.green;
+            } else if (isPicked) border = AppColors.rose;
           } else if (isPicked) {
             border = theme.accent;
           }

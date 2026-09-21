@@ -72,6 +72,21 @@ class _TypeAnswerGameState extends State<TypeAnswerGame> {
       onReveal: _result != null && _result!.ratio < 1 && !_reveal
           ? () => setState(() => _reveal = true)
           : null,
+      footer: Row(
+        children: [
+          Expanded(
+            child: FilledButton(
+              onPressed: _ctl.text.trim().isEmpty || frozen ? null : _check,
+              style: FilledButton.styleFrom(
+                backgroundColor: theme.band,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              child: const Text('Check', style: TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -110,21 +125,6 @@ class _TypeAnswerGameState extends State<TypeAnswerGame> {
               style: TextStyle(fontSize: 14, color: p.slate, fontStyle: FontStyle.italic),
             ),
           ],
-        ],
-      ),
-      footer: Row(
-        children: [
-          Expanded(
-            child: FilledButton(
-              onPressed: _ctl.text.trim().isEmpty || frozen ? null : _check,
-              style: FilledButton.styleFrom(
-                backgroundColor: theme.band,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              child: const Text('Check', style: TextStyle(fontWeight: FontWeight.w800)),
-            ),
-          ),
         ],
       ),
     );

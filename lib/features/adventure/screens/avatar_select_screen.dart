@@ -49,7 +49,7 @@ class _AvatarSelectScreenState extends State<AvatarSelectScreen> {
   @override
   Widget build(BuildContext context) {
     if (_bases == null) {
-      return const Scaffold(body: Center(child: const DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm)));
+      return const Scaffold(body: Center(child: DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm)));
     }
 
     return Scaffold(

@@ -101,6 +101,19 @@ class _CategorizeGameState extends State<CategorizeGame> {
       icon: '🗂️', label: 'Group Sort', title: title, theme: theme,
       result: _result,
       onRetry: widget.locked ? null : _retry,
+      footer: _placed.values.any((l) => l.isNotEmpty) && _result == null
+          ? Row(children: [
+              Expanded(child: FilledButton(
+                onPressed: _check,
+                style: FilledButton.styleFrom(
+                  backgroundColor: theme.band,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: const Text('Check', style: TextStyle(fontWeight: FontWeight.w800)),
+              )),
+            ])
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -169,19 +182,6 @@ class _CategorizeGameState extends State<CategorizeGame> {
           }),
         ],
       ),
-      footer: _placed.values.any((l) => l.isNotEmpty) && _result == null
-          ? Row(children: [
-              Expanded(child: FilledButton(
-                onPressed: _check,
-                style: FilledButton.styleFrom(
-                  backgroundColor: theme.band,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-                child: const Text('Check', style: TextStyle(fontWeight: FontWeight.w800)),
-              )),
-            ])
-          : null,
     );
   }
 }

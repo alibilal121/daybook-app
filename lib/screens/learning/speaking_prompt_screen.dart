@@ -3,8 +3,6 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:daybook_app/theme/tokens.dart';
-import 'package:daybook_app/widgets/db/db_skeleton.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
@@ -36,7 +34,7 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
   bool _recording = false;
   bool _hasRecording = false;
   bool _playingBack = false;
-  bool _uploading = false;
+  final bool _uploading = false;
   bool _submitting = false;
   String? _recordedPath;
   int _recordedMs = 0;
@@ -203,7 +201,7 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
     try {
       final formData = FormData.fromMap({
         'file': kIsWeb
-            ? await MultipartFile.fromBytes(
+            ? MultipartFile.fromBytes(
                 await _blobToBytes(_recordedPath!),
                 filename: 'recording.webm',
               )
@@ -230,7 +228,7 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
       return <int>[];
     }
     final file = File(blobUrl);
-    if (await file.exists()) return await file.readAsBytes();
+    if (await file.exists()) return file.readAsBytes();
     return <int>[];
   }
 

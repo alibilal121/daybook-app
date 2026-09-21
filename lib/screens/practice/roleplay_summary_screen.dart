@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:daybook_app/theme/tokens.dart';
-import 'package:daybook_app/widgets/db/db_skeleton.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 

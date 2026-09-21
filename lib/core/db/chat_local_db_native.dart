@@ -1,5 +1,6 @@
 /// Native (iOS / Android) local DB using sqflite.
 /// Fully offline-capable — reads go here first, network syncs into it.
+library;
 
 import 'dart:convert';
 import 'package:path/path.dart' as p;
@@ -336,7 +337,7 @@ class ChatLocalDb {
       };
 
   ChatMessage _rowToMsg(Map<String, dynamic> r) {
-    Map<String, List<int>> reactions = {};
+    final Map<String, List<int>> reactions = {};
     try {
       final raw = r['reactions_json'] as String?;
       if (raw != null && raw.isNotEmpty) {

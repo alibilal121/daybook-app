@@ -37,7 +37,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
   @override
   Widget build(BuildContext context) {
     if (_items == null) {
-      return const Scaffold(body: Center(child: const DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm)));
+      return const Scaffold(body: Center(child: DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm)));
     }
     if (_items!.isEmpty) {
       return Scaffold(

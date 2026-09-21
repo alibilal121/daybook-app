@@ -65,8 +65,9 @@ class _AvatarUploaderState extends State<AvatarUploader> {
           if (total > 0 && mounted) setState(() => _progress = sent / total);
         },
       );
-      if (!res.ok || res.url == null)
+      if (!res.ok || res.url == null) {
         throw Exception(res.error ?? 'Upload failed');
+      }
 
       final api = context.read<ApiClient>();
       await api.put('/users/me', data: {'avatar': res.url});

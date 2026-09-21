@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 
 import '../../providers/legal_provider.dart';
 import '../../providers/locale_provider.dart';
-import '../../theme/tokens.dart';
 import '../../widgets/db/db.dart';
 
 /// Renders a single legal / content page from /legal/pages/:slug.

@@ -79,7 +79,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       body: Consumer<NotificationProvider>(
         builder: (context, n, _) {
           if (n.loading && n.items.isEmpty) {
-            return const Center(child: const DbPageShimmer(rows: 6, showAvatar: true));
+            return const Center(child: DbPageShimmer(rows: 6, showAvatar: true));
           }
           if (n.items.isEmpty) {
             return const Center(
@@ -179,7 +179,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   void _routeByUrl(BuildContext context, String url) {
     // Strip "/app/" prefix if present
-    var path = url.startsWith('/app') ? url.substring(4) : url;
+    final path = url.startsWith('/app') ? url.substring(4) : url;
     // Chat thread
     final chatMatch = RegExp(r'^/chat/(\d+)').firstMatch(path);
     if (chatMatch != null) {

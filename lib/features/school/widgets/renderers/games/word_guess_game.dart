@@ -93,6 +93,20 @@ class _WordGuessGameState extends State<WordGuessGame> {
         GameStat(label: 'Lives', value: '❤ $_livesLeft'),
       ],
       result: _result,
+      footer: (_solved || _wordFailed) && _result == null
+          ? Row(children: [
+              Expanded(child: FilledButton(
+                onPressed: _next,
+                style: FilledButton.styleFrom(
+                  backgroundColor: theme.band,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: Text(_idx + 1 < words.length ? 'Next' : 'Finish',
+                    style: const TextStyle(fontWeight: FontWeight.w800)),
+              )),
+            ])
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -150,20 +164,6 @@ class _WordGuessGameState extends State<WordGuessGame> {
           ),
         ],
       ),
-      footer: (_solved || _wordFailed) && _result == null
-          ? Row(children: [
-              Expanded(child: FilledButton(
-                onPressed: _next,
-                style: FilledButton.styleFrom(
-                  backgroundColor: theme.band,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-                child: Text(_idx + 1 < words.length ? 'Next' : 'Finish',
-                    style: const TextStyle(fontWeight: FontWeight.w800)),
-              )),
-            ])
-          : null,
     );
   }
 }

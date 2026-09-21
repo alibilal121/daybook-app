@@ -36,7 +36,7 @@ class RadioEpisode {
   String get durationLabel {
     final m = durationSeconds ~/ 60;
     final s = durationSeconds % 60;
-    return '${m}:${s.toString().padLeft(2, "0")}';
+    return '$m:${s.toString().padLeft(2, "0")}';
   }
 }
 

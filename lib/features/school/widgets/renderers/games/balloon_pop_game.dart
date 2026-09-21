@@ -18,7 +18,7 @@ class BalloonPopGame extends StatefulWidget {
 }
 
 class _BalloonPopGameState extends State<BalloonPopGame> {
-  List<_Balloon> _balloons = [];
+  final List<_Balloon> _balloons = [];
   int _secondsLeft = 30;
   int _popped = 0;
   int _missed = 0;

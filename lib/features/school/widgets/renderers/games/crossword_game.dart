@@ -55,6 +55,19 @@ class _CrosswordGameState extends State<CrosswordGame> {
     return GameShell(
       icon: '✖️', label: 'Crossword', title: title, theme: theme,
       result: _result,
+      footer: _result == null
+          ? Row(children: [
+              Expanded(child: FilledButton(
+                onPressed: _answers.values.every((v) => v.trim().isNotEmpty) ? _check : null,
+                style: FilledButton.styleFrom(
+                  backgroundColor: theme.band,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: const Text('Check', style: TextStyle(fontWeight: FontWeight.w800)),
+              )),
+            ])
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -94,19 +107,6 @@ class _CrosswordGameState extends State<CrosswordGame> {
           }),
         ],
       ),
-      footer: _result == null
-          ? Row(children: [
-              Expanded(child: FilledButton(
-                onPressed: _answers.values.every((v) => v.trim().isNotEmpty) ? _check : null,
-                style: FilledButton.styleFrom(
-                  backgroundColor: theme.band,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-                child: const Text('Check', style: TextStyle(fontWeight: FontWeight.w800)),
-              )),
-            ])
-          : null,
     );
   }
 }

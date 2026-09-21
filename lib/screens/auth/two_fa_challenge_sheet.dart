@@ -4,7 +4,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/auth/auth_provider.dart';
-import '../../theme/tokens.dart';
 import '../../widgets/db/db.dart';
 
 /// Modal that collects a TOTP or backup code after the server says 2FA

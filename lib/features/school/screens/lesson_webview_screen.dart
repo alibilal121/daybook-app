@@ -1,7 +1,5 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:daybook_app/theme/tokens.dart';
-import 'package:daybook_app/widgets/db/db_skeleton.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -138,7 +136,7 @@ class _LessonWebViewScreenState extends State<LessonWebViewScreen> {
     if (controller == null) {
       return Scaffold(
         backgroundColor: c.surface,
-        body: const Center(child: const DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm)),
+        body: const Center(child: DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm)),
       );
     }
 

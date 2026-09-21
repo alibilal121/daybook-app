@@ -1,8 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:daybook_app/theme/tokens.dart';
-import 'package:daybook_app/widgets/db/db_skeleton.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../widgets/db/db.dart';
 import 'package:provider/provider.dart';
@@ -95,7 +93,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                 ? const SizedBox(
                     width: 16,
                     height: 16,
-                    child: const DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm),
+                    child: DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm),
                   )
                 : const Text('Create'),
           ),

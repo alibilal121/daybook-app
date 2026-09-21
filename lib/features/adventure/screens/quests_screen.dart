@@ -46,7 +46,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
   @override
   Widget build(BuildContext context) {
     if (_quests == null) {
-      return const Scaffold(body: Center(child: const DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm)));
+      return const Scaffold(body: Center(child: DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm)));
     }
     final active = _quests!.where((q) => q['claimed'] != true).toList();
     final done = _quests!.where((q) => q['claimed'] == true).toList();

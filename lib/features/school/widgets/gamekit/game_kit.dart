@@ -447,7 +447,7 @@ class GameStat extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
-        '$value',
+        value,
         style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13),
       ),
     );

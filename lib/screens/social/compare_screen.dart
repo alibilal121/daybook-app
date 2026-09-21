@@ -89,7 +89,7 @@ class _CompareScreenState extends State<CompareScreen> {
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 40),
                           child: Center(
-                            child: const DbGridShimmer(items: 4, columns: 2, aspect: 1.2),
+                            child: DbGridShimmer(items: 4, columns: 2, aspect: 1.2),
                           ),
                         )
                       else if (_error != null)

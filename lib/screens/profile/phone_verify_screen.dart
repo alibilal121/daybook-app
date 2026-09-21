@@ -193,7 +193,7 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
         ),
       ),
       body: _loading
-          ? const Center(child: const DbFormShimmer(fields: 2))
+          ? const Center(child: DbFormShimmer(fields: 2))
           : ListView(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
               children: [

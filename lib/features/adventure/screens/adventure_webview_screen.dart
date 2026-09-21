@@ -154,7 +154,7 @@ class _AdventureWebViewScreenState extends State<AdventureWebViewScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm),
+                    DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm),
                     SizedBox(height: 16),
                     Text('Loading world…',
                         style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),

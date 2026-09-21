@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:daybook_app/theme/tokens.dart';
-import 'package:daybook_app/widgets/db/db_skeleton.dart';
 import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
@@ -589,8 +587,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
 
                             // Wrong answer reveal
                             if (_lastCorrect == false &&
-                                ex.correctAnswer != null &&
-                                ex.correctAnswer!.isNotEmpty) ...[
+                                ex.correctAnswer.isNotEmpty) ...[
                               const SizedBox(height: DbSpace.x5),
                               Container(
                                 padding: const EdgeInsets.all(DbSpace.x3 + 2),
@@ -608,7 +605,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                                     ),
                                     const SizedBox(height: DbSpace.x1),
                                     Text(
-                                      ex.correctAnswer!,
+                                      ex.correctAnswer,
                                       style: DbType.titleLg.copyWith(color: c.danger, fontSize: 16),
                                     ),
                                   ],

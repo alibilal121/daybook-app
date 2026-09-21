@@ -337,7 +337,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
     if (!_loaded) {
       return const Scaffold(
         backgroundColor: Color(0xFF8FB8D8),
-        body: Center(child: const DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm)),
+        body: Center(child: DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm)),
       );
     }
     if (_loadError != null) {

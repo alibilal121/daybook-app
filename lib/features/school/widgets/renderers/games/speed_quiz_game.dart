@@ -68,8 +68,11 @@ class _SpeedQuizGameState extends State<SpeedQuizGame> {
     final ok = pickedIndex == correctIdx;
     setState(() {
       _picked = pickedIndex;
-      if (ok) _correct++;
-      else _lives--;
+      if (ok) {
+        _correct++;
+      } else {
+        _lives--;
+      }
     });
 
     Future.delayed(const Duration(milliseconds: 700), () {
@@ -111,7 +114,7 @@ class _SpeedQuizGameState extends State<SpeedQuizGame> {
         title: (widget.payload['title'] ?? '').toString(),
         theme: theme, result: _result,
         child: Center(
-          child: Text('${_correct} / ${_questions.length} correct',
+          child: Text('$_correct / ${_questions.length} correct',
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
         ),
       );

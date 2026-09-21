@@ -180,7 +180,7 @@ class SchoolLessonDetail {
                      required this.blocks});
   bool get hasBlocks => blocks.isNotEmpty;
   factory SchoolLessonDetail.fromJson(Map<String, dynamic> j) {
-    dynamic raw = j['content_json_published'];
+    final dynamic raw = j['content_json_published'];
     Map<String, dynamic>? content;
     if (raw is String && raw.isNotEmpty) {
       try {

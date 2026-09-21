@@ -59,6 +59,21 @@ class _EstimateGameState extends State<EstimateGame> {
       onReveal: _result != null && _result!.ratio < 1 && !_reveal
           ? () => setState(() => _reveal = true)
           : null,
+      footer: Row(
+        children: [
+          Expanded(
+            child: FilledButton(
+              onPressed: _result != null ? null : _check,
+              style: FilledButton.styleFrom(
+                backgroundColor: theme.band,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              child: const Text('Submit guess', style: TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -99,21 +114,6 @@ class _EstimateGameState extends State<EstimateGame> {
             Text('Answer: $_answer',
                 style: TextStyle(fontSize: 13, color: p.slate, fontStyle: FontStyle.italic)),
           ],
-        ],
-      ),
-      footer: Row(
-        children: [
-          Expanded(
-            child: FilledButton(
-              onPressed: _result != null ? null : _check,
-              style: FilledButton.styleFrom(
-                backgroundColor: theme.band,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              child: const Text('Submit guess', style: TextStyle(fontWeight: FontWeight.w800)),
-            ),
-          ),
         ],
       ),
     );
