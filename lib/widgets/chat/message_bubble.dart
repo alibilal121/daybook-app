@@ -2,6 +2,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../models/chat.dart';
@@ -29,6 +30,11 @@ class MessageBubble extends StatefulWidget {
     this.onStar,
     this.onRetry,
     this.isStarred = false,
+    this.selectMode = false,
+    this.selected = false,
+    this.onToggleSelect,
+    this.highlightQuery,
+    this.otherParticipantIds = const [],
   });
 
   final ChatMessage message;
@@ -67,6 +73,20 @@ class MessageBubble extends StatefulWidget {
   /// you tap a red "!" to resend.
   final VoidCallback? onRetry;
   final bool isStarred;
+  final bool selectMode;
+  final bool selected;
+  final VoidCallback? onToggleSelect;
+
+  /// Active in-chat search query — when this message's body matches, the
+  /// matching substring is highlighted instead of hiding non-matches.
+  final String? highlightQuery;
+
+  /// Every OTHER participant's user id (never including the sender). The
+  /// blue double-check only shows once each of these ids appears in
+  /// [ChatMessage.readByUserIds] — a plain length check can't express
+  /// "read by everyone else" once the sender's own id may or may not be
+  /// in that list.
+  final List<int> otherParticipantIds;
 
   @override
   State<MessageBubble> createState() => _MessageBubbleState();
@@ -138,10 +158,82 @@ class _MessageBubbleState extends State<MessageBubble> {
     );
   }
 
+  String _fileName(String url) {
+    final segments = Uri.tryParse(url)?.pathSegments ?? const <String>[];
+    final name = segments.isNotEmpty ? segments.last : url.split('/').last;
+    return Uri.decodeComponent(name.isEmpty ? url : name);
+  }
+
+  Future<void> _openFile(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null) return;
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Could not open file: $e')));
+      }
+    }
+  }
+
   String _fmtTime(DateTime d) {
     final h = d.hour.toString().padLeft(2, '0');
     final m = d.minute.toString().padLeft(2, '0');
     return '$h:$m';
+  }
+
+  // Strong-directional RTL scripts (Arabic, Hebrew, and their extended
+  // blocks). Mirrors the React design's `dir="auto"` on each bubble: the
+  // ROW that positions the bubble (sent right / received left) is forced
+  // LTR below regardless of app locale, but the text content within it
+  // should still align to match its own script.
+  static final RegExp _rtlChar = RegExp(
+    r'[֑-߿‏יִ-﷽ﹰ-ﻼ]',
+  );
+
+  TextDirection _bodyDirection(String text) =>
+      _rtlChar.hasMatch(text) ? TextDirection.rtl : TextDirection.ltr;
+
+  // In-chat search: highlight the matching substring instead of hiding
+  // non-matching messages, so results read like every other messenger's.
+  Widget _buildBodyText(Color textColor) {
+    final style = DbType.bodyLg
+        .copyWith(color: textColor, fontSize: 14.5, height: 1.45);
+    final query = widget.highlightQuery?.trim() ?? '';
+    final direction = _bodyDirection(message.body);
+    if (query.isEmpty) {
+      return Text(message.body, textDirection: direction, style: style);
+    }
+    final lowerBody = message.body.toLowerCase();
+    final lowerQuery = query.toLowerCase();
+    if (!lowerBody.contains(lowerQuery)) {
+      return Text(message.body, textDirection: direction, style: style);
+    }
+    final spans = <InlineSpan>[];
+    var start = 0;
+    while (true) {
+      final idx = lowerBody.indexOf(lowerQuery, start);
+      if (idx < 0) {
+        spans.add(TextSpan(text: message.body.substring(start)));
+        break;
+      }
+      if (idx > start) {
+        spans.add(TextSpan(text: message.body.substring(start, idx)));
+      }
+      spans.add(TextSpan(
+        text: message.body.substring(idx, idx + query.length),
+        style: const TextStyle(
+          backgroundColor: Color(0xFFFDE68A),
+          color: Color(0xFF10201C),
+        ),
+      ));
+      start = idx + query.length;
+    }
+    return Text.rich(
+      TextSpan(style: style, children: spans),
+      textDirection: direction,
+    );
   }
 
   // ═══════════════════════════════════════════════════════════════════
@@ -201,7 +293,7 @@ class _MessageBubbleState extends State<MessageBubble> {
             ),
             _ActionRow(
               icon: LucideIcons.copy,
-              label: context.t('auto.copy'),
+              label: 'Copy',
               palette: c,
               onTap: () {
                 Navigator.pop(ctx);
@@ -221,7 +313,7 @@ class _MessageBubbleState extends State<MessageBubble> {
             if (widget.onPin != null && !message.deleted)
               _ActionRow(
                 icon: LucideIcons.pin,
-                label: context.t('auto.pin'),
+                label: 'Pin',
                 palette: c,
                 onTap: () {
                   Navigator.pop(ctx);
@@ -233,7 +325,7 @@ class _MessageBubbleState extends State<MessageBubble> {
                 icon: LucideIcons.star,
                 iconFill: widget.isStarred ? 1 : 0,
                 iconColor: widget.isStarred ? c.primary : null,
-                label: widget.isStarred ? context.t('chat.unstar') : context.t('auto.star'),
+                label: widget.isStarred ? context.t('chat.unstar') : 'Star',
                 palette: c,
                 onTap: () {
                   Navigator.pop(ctx);
@@ -293,10 +385,33 @@ class _MessageBubbleState extends State<MessageBubble> {
     final me = message.isMe;
     final failed = message.isFailed;
     final pending = message.isPending;
+    final readByAll = widget.otherParticipantIds.isNotEmpty &&
+        widget.otherParticipantIds.every(message.readByUserIds.contains);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final bubbleColor = failed
         ? c.danger.withValues(alpha: 0.08)
-        : (me ? c.primarySubtle : c.surface);
-    final borderColor = failed ? c.danger.withValues(alpha: 0.4) : (me ? c.primarySubtle : c.border);
+        : (me ? Colors.transparent : c.surface);
+    final bubbleGradient = (me && !failed)
+        ? LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? const [Color(0xFF005C4B), Color(0xFF004A3D)]
+                : const [Color(0xFFD9FDD3), Color(0xFFC8F5C0)],
+          )
+        : null;
+    final bubbleShadow = (me && !failed && !isDark)
+        ? <BoxShadow>[
+            const BoxShadow(
+              color: Color(0x0F10201C),
+              blurRadius: 1,
+              offset: Offset(0, 1),
+            ),
+          ]
+        : null;
+    final borderColor = failed
+        ? c.danger.withValues(alpha: 0.4)
+        : (me ? Colors.transparent : c.border);
     final textColor = c.text;
     final mutedColor = c.textMuted;
 
@@ -305,15 +420,18 @@ class _MessageBubbleState extends State<MessageBubble> {
     // group of messages reads as one shape, not a stack of separate
     // ones. BorderRadiusDirectional so the tail lands on the correct
     // physical corner in RTL instead of staying pinned to the left.
+    // Matches React: sameSender → rounded-2xl; first-of-run gets the tail.
+    //   me  → sharp topEnd   (right corner)
+    //   you → sharp topStart (left corner)
     final radius = BorderRadiusDirectional.only(
-      topStart: const Radius.circular(18),
-      topEnd: const Radius.circular(18),
-      bottomStart: Radius.circular(
-        me ? 18 : (widget.isLastInGroup ? 4 : 18),
+      topStart: Radius.circular(
+        me ? 16 : (widget.isFirstInGroup ? 4 : 16),
       ),
-      bottomEnd: Radius.circular(
-        me ? (widget.isLastInGroup ? 4 : 18) : 18,
+      topEnd: Radius.circular(
+        me ? (widget.isFirstInGroup ? 4 : 16) : 16,
       ),
+      bottomStart: const Radius.circular(16),
+      bottomEnd: const Radius.circular(16),
     );
 
     final content = Column(
@@ -359,7 +477,6 @@ class _MessageBubbleState extends State<MessageBubble> {
                 ],
               ),
             ),
-
           if (message.isResult && message.metadata != null)
             _buildResultCard(c, textColor)
           else if (message.hasAttachment && message.attachmentType == 'image')
@@ -367,115 +484,145 @@ class _MessageBubbleState extends State<MessageBubble> {
               onTap: () => _openImage(message.attachmentUrl!),
               child: ClipRRect(
                 borderRadius: DbRadius.rMd,
-                child: Image.network(
-                  message.attachmentUrl!,
-                  width: 240.0,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    width: 240.0,
-                    height: 160.0,
-                    alignment: Alignment.center,
-                    color: c.surfaceAlt,
-                    child: Icon(LucideIcons.imageOff,
-                        size: 28.0, color: c.textFaint),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: 240,
+                    maxHeight: 280,
+                    minWidth: 120,
+                  ),
+                  child: Image.network(
+                    message.attachmentUrl!,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      width: 200.0,
+                      height: 130.0,
+                      alignment: Alignment.center,
+                      color: c.surfaceAlt,
+                      child: Icon(LucideIcons.imageOff,
+                          size: 24.0, color: c.textFaint),
+                    ),
                   ),
                 ),
               ),
             )
           else if (message.hasAttachment && message.attachmentType == 'video')
-              GestureDetector(
-                onTap: () => _openVideo(message.attachmentUrl!),
-                child: ClipRRect(
-                  borderRadius: DbRadius.rMd,
+            GestureDetector(
+              onTap: () => _openVideo(message.attachmentUrl!),
+              child: ClipRRect(
+                borderRadius: DbRadius.rMd,
+                child: Container(
+                  width: 240.0,
+                  height: 160.0,
+                  color: Colors.black87,
+                  alignment: Alignment.center,
                   child: Container(
-                    width: 240.0,
-                    height: 160.0,
-                    color: Colors.black87,
+                    width: 48.0,
+                    height: 48.0,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.45),
+                      shape: BoxShape.circle,
+                    ),
                     alignment: Alignment.center,
-                    child: Container(
-                      width: 48.0,
-                      height: 48.0,
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.45),
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: const Icon(
-                        LucideIcons.play,
-                        color: Colors.white,
-                        size: 22.0,
-                      ),
+                    child: const Icon(
+                      LucideIcons.play,
+                      color: Colors.white,
+                      size: 22.0,
                     ),
                   ),
                 ),
-              )
+              ),
+            )
           else if (message.hasAttachment && message.attachmentType == 'audio')
-              InkWell(
-                onTap: _toggleAudio,
-                borderRadius: DbRadius.rPill,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: DbSpace.x3, vertical: DbSpace.x2),
-                  decoration: BoxDecoration(
-                    color: me ? c.primary.withValues(alpha: 0.12) : c.surfaceAlt,
-                    borderRadius: DbRadius.rPill,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        _playing ? LucideIcons.circlePause : LucideIcons.circlePlay,
-                        color: c.primary,
-                        size: 32.0,
-                      ),
-                      const SizedBox(width: DbSpace.x2),
-                      Text(
-                        _playing ? context.t('auto.playing') : context.t('auto.voice_message'),
-                        style: DbType.body.copyWith(
-                          color: textColor,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
+            InkWell(
+              onTap: _toggleAudio,
+              borderRadius: DbRadius.rPill,
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 180, maxWidth: 220),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: me ? c.primary.withValues(alpha: 0.10) : c.surfaceAlt,
+                  borderRadius: DbRadius.rPill,
                 ),
-              )
-            else if (message.hasAttachment && message.attachmentType == 'file')
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: DbSpace.x3, vertical: DbSpace.x2),
-                  decoration: BoxDecoration(
-                    color: c.surfaceAlt,
-                    borderRadius: DbRadius.rMd,
-                    border: Border.all(color: c.border),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(LucideIcons.fileText, color: c.textMuted, size: 20.0),
-                      const SizedBox(width: DbSpace.x2),
-                      Flexible(
-                        child: Text(context.t('auto.attached_file'),
-                            style: DbType.caption.copyWith(color: c.textMuted)),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      _playing
+                          ? LucideIcons.circlePause
+                          : LucideIcons.circlePlay,
+                      color: c.primary,
+                      size: 24.0,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: List.generate(12, (i) {
+                          final h = 4.0 + ((i * 3) % 10);
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 1),
+                            child: Container(
+                              width: 2,
+                              height: h,
+                              decoration: BoxDecoration(
+                                color: c.primary.withValues(alpha: 0.65),
+                                borderRadius: BorderRadius.circular(1),
+                              ),
+                            ),
+                          );
+                        }),
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: 6),
+                    Icon(
+                      LucideIcons.mic,
+                      color: c.primary.withValues(alpha: 0.7),
+                      size: 14.0,
+                    ),
+                  ],
                 ),
-
+              ),
+            )
+          else if (message.hasAttachment && message.attachmentType == 'file')
+            InkWell(
+              onTap: () => _openFile(message.attachmentUrl!),
+              borderRadius: DbRadius.rMd,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: DbSpace.x3, vertical: DbSpace.x2),
+                decoration: BoxDecoration(
+                  color: c.surfaceAlt,
+                  borderRadius: DbRadius.rMd,
+                  border: Border.all(color: c.border),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(LucideIcons.fileText, color: c.textMuted, size: 20.0),
+                    const SizedBox(width: DbSpace.x2),
+                    Flexible(
+                      child: Text(
+                        _fileName(message.attachmentUrl!),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: DbType.caption.copyWith(color: c.textMuted),
+                      ),
+                    ),
+                    const SizedBox(width: DbSpace.x2),
+                    Icon(LucideIcons.download, color: c.textFaint, size: 15.0),
+                  ],
+                ),
+              ),
+            ),
           if (message.body.isNotEmpty)
             Padding(
               padding: EdgeInsets.only(
-                top: message.hasAttachment || message.isResult
-                    ? DbSpace.x2
-                    : 0,
+                top: message.hasAttachment || message.isResult ? DbSpace.x2 : 0,
               ),
-              child: Text(
-                message.body,
-                style: DbType.bodyLg.copyWith(color: textColor, fontSize: 15),
-              ),
+              child: _buildBodyText(textColor),
             ),
         ],
-
         const SizedBox(height: DbSpace.x1 + 2),
         Row(
           mainAxisAlignment: MainAxisAlignment.end,
@@ -488,7 +635,7 @@ class _MessageBubbleState extends State<MessageBubble> {
               _fmtTime(message.createdAt),
               style: DbType.label.copyWith(
                 color: mutedColor,
-                fontSize: 10,
+                fontSize: 11,
                 letterSpacing: 0.3,
               ),
             ),
@@ -500,7 +647,7 @@ class _MessageBubbleState extends State<MessageBubble> {
               Icon(LucideIcons.alertCircle, size: 12.0, color: c.danger),
               const SizedBox(width: 3.0),
               Text(
-                context.t('auto.tap_to_retry'),
+                'Tap to retry',
                 style: DbType.label.copyWith(
                   color: c.danger,
                   fontSize: 10,
@@ -510,13 +657,9 @@ class _MessageBubbleState extends State<MessageBubble> {
             ] else if (me) ...[
               const SizedBox(width: 4.0),
               Icon(
-                message.readByUserIds.length > 1
-                    ? LucideIcons.checkCheck
-                    : LucideIcons.check,
+                readByAll ? LucideIcons.checkCheck : LucideIcons.check,
                 size: 14.0,
-                color: message.readByUserIds.length > 1
-                    ? c.info
-                    : mutedColor,
+                color: readByAll ? c.info : mutedColor,
               ),
             ],
           ],
@@ -524,15 +667,22 @@ class _MessageBubbleState extends State<MessageBubble> {
       ],
     );
 
+    // Match React: max-w-[min(78%,560px)]
+    final maxW = (MediaQuery.of(context).size.width * 0.78).clamp(0.0, 560.0);
     final bubbleContainer = Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: DbSpace.x3 + 2,
-        vertical: DbSpace.x2 + 2,
+      constraints: BoxConstraints(maxWidth: maxW),
+      padding: EdgeInsets.fromLTRB(
+        DbSpace.x3,
+        DbSpace.x2,
+        DbSpace.x3,
+        message.reactions.isNotEmpty ? DbSpace.x3 + 2 : 6,
       ),
       decoration: BoxDecoration(
-        color: bubbleColor,
+        color: bubbleGradient == null ? bubbleColor : null,
+        gradient: bubbleGradient,
         borderRadius: radius,
         border: (me && !failed) ? null : Border.all(color: borderColor),
+        boxShadow: bubbleShadow,
       ),
       child: content,
     );
@@ -551,10 +701,10 @@ class _MessageBubbleState extends State<MessageBubble> {
             width: _avatarGutter,
             child: widget.showAvatar
                 ? ChatAvatar(
-              name: message.senderUsername,
-              avatarUrl: widget.avatarUrl,
-              size: _avatarGutter,
-            )
+                    name: message.senderUsername,
+                    avatarUrl: widget.avatarUrl,
+                    size: _avatarGutter,
+                  )
                 : null,
           ),
           const SizedBox(width: DbSpace.x2),
@@ -574,69 +724,118 @@ class _MessageBubbleState extends State<MessageBubble> {
       bubbleRow = Opacity(opacity: 0.6, child: bubbleRow);
     }
 
-    return GestureDetector(
-      onLongPress: () => _showActions(context),
-      onTap: (failed && widget.onRetry != null) ? widget.onRetry : null,
-      child: Padding(
-        padding: EdgeInsetsDirectional.only(
-          top: widget.isFirstInGroup ? DbSpace.x1 : 2,
-          bottom: DbSpace.x1,
-          start: me ? 60 : 0,
-          end: me ? 0 : 60,
-        ),
-        child: Column(
-          crossAxisAlignment:
-          me ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-          children: [
-            if (showSender)
-              Padding(
-                padding: EdgeInsetsDirectional.only(
-                  start: widget.isGroupChat ? _avatarGutter + DbSpace.x2 : DbSpace.x1,
-                  bottom: DbSpace.x1,
+    // Forced LTR, independent of the app's locale/RTL setting: sent
+    // bubbles always sit on the physical right and received on the left,
+    // matching every mainstream messenger (WhatsApp/Telegram keep this
+    // fixed even in Arabic). Only the text *inside* each bubble follows
+    // its own script direction, via `_bodyDirection` above.
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: GestureDetector(
+        onLongPress: widget.selectMode ? null : () => _showActions(context),
+        onTap: widget.selectMode
+            ? () => widget.onToggleSelect?.call()
+            : ((failed && widget.onRetry != null) ? widget.onRetry : null),
+        child: Padding(
+          padding: EdgeInsetsDirectional.only(
+            top: widget.isFirstInGroup ? DbSpace.x1 : 2,
+            bottom: DbSpace.x1,
+            start: me ? 60 : 0,
+            end: me ? 0 : 60,
+          ),
+          child: Column(
+            crossAxisAlignment:
+                me ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+            children: [
+              if (showSender)
+                Padding(
+                  padding: EdgeInsetsDirectional.only(
+                    start: widget.isGroupChat
+                        ? _avatarGutter + DbSpace.x2
+                        : DbSpace.x1,
+                    bottom: DbSpace.x1,
+                  ),
+                  child: Text(
+                    message.senderUsername,
+                    style:
+                        DbType.label.copyWith(color: c.primary, fontSize: 11),
+                  ),
                 ),
-                child: Text(
-                  message.senderUsername,
-                  style: DbType.label.copyWith(color: c.primary, fontSize: 11),
-                ),
-              ),
-            bubbleRow,
-            if (message.reactions.isNotEmpty)
-              Padding(
-                padding: EdgeInsetsDirectional.only(
-                  top: DbSpace.x1,
-                  start: !me && widget.isGroupChat ? _avatarGutter + DbSpace.x2 : 0,
-                ),
-                child: Wrap(
-                  spacing: 4,
-                  children: message.reactions.entries.map((e) {
-                    final count = e.value.length;
-                    return Container(
+              widget.selectMode
+                  ? Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: DbSpace.x2, vertical: 3),
+                          horizontal: 4, vertical: 4),
                       decoration: BoxDecoration(
-                        color: c.surfaceAlt,
-                        borderRadius: DbRadius.rPill,
-                        border: Border.all(color: c.border),
+                        color: widget.selected
+                            ? c.primary.withValues(alpha: 0.10)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(16),
                       ),
                       child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(e.key, style: const TextStyle(fontSize: 13)),
-                          if (count > 1) ...[
-                            const SizedBox(width: 3.0),
-                            Text('$count',
-                                style: DbType.label.copyWith(
-                                  color: c.textMuted,
-                                  fontSize: 11,
-                                )),
-                          ],
-                        ],
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        mainAxisAlignment: me
+                            ? MainAxisAlignment.end
+                            : MainAxisAlignment.start,
+                        children: me
+                            ? [
+                                Flexible(child: bubbleRow),
+                                const SizedBox(width: 8),
+                                _SelectCircle(
+                                  selected: widget.selected,
+                                  palette: c,
+                                ),
+                              ]
+                            : [
+                                _SelectCircle(
+                                  selected: widget.selected,
+                                  palette: c,
+                                ),
+                                const SizedBox(width: 8),
+                                Flexible(child: bubbleRow),
+                              ],
                       ),
-                    );
-                  }).toList(),
+                    )
+                  : bubbleRow,
+              if (message.reactions.isNotEmpty)
+                Padding(
+                  padding: EdgeInsetsDirectional.only(
+                    top: DbSpace.x1,
+                    start: !me && widget.isGroupChat
+                        ? _avatarGutter + DbSpace.x2
+                        : 0,
+                  ),
+                  child: Wrap(
+                    spacing: 4,
+                    children: message.reactions.entries.map((e) {
+                      final count = e.value.length;
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: DbSpace.x2, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: c.surfaceAlt,
+                          borderRadius: DbRadius.rPill,
+                          border: Border.all(color: c.border),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(e.key, style: const TextStyle(fontSize: 13)),
+                            if (count > 1) ...[
+                              const SizedBox(width: 3.0),
+                              Text('$count',
+                                  style: DbType.label.copyWith(
+                                    color: c.textMuted,
+                                    fontSize: 11,
+                                  )),
+                            ],
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -652,7 +851,7 @@ class _MessageBubbleState extends State<MessageBubble> {
   Widget _buildResultCard(DbColors c, Color textColor) {
     final meta = message.metadata!;
     final kind = (meta['kind'] ?? 'result').toString();
-    final title = (meta['title'] ?? context.t('auto.result')).toString();
+    final title = (meta['title'] ?? 'Result').toString();
     final score = meta['score'];
     final total = meta['total'];
 
@@ -762,7 +961,8 @@ class _ActionRow extends StatelessWidget {
               const SizedBox(width: DbSpace.x4),
               Text(
                 label,
-                style: DbType.bodyLg.copyWith(color: fg, fontWeight: FontWeight.w500),
+                style: DbType.bodyLg
+                    .copyWith(color: fg, fontWeight: FontWeight.w500),
               ),
             ],
           ),
@@ -827,7 +1027,9 @@ class _VideoPlayerDialogState extends State<_VideoPlayerDialog> {
             else
               GestureDetector(
                 onTap: () => setState(() {
-                  controller.value.isPlaying ? controller.pause() : controller.play();
+                  controller.value.isPlaying
+                      ? controller.pause()
+                      : controller.play();
                 }),
                 child: AspectRatio(
                   aspectRatio: controller.value.aspectRatio,
@@ -851,6 +1053,33 @@ class _VideoPlayerDialogState extends State<_VideoPlayerDialog> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _SelectCircle extends StatelessWidget {
+  const _SelectCircle({required this.selected, required this.palette});
+  final bool selected;
+  final DbColors palette;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = palette;
+    return Container(
+      width: 20,
+      height: 20,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: selected ? c.primary : Colors.transparent,
+        border: Border.all(
+          color: selected ? c.primary : c.borderStrong,
+          width: 2,
+        ),
+      ),
+      alignment: Alignment.center,
+      child: selected
+          ? const Icon(Icons.check, size: 12, color: Colors.white)
+          : null,
     );
   }
 }

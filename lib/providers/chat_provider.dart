@@ -20,6 +20,9 @@ class ChatProvider extends ChangeNotifier {
   }
 
   final ApiClient _api;
+
+  /// Public accessor so screens can hit chat endpoints directly.
+  ApiClient get api => _api;
   final SharedPreferences _prefs;
   final ConnectivityService _connectivity;
   late bool _wasOnline;
@@ -32,6 +35,7 @@ class ChatProvider extends ChangeNotifier {
   final List<Conversation> _conversations = [];
   final Map<int, List<ChatMessage>> _messagesByConv = {};
   final Map<int, Set<int>> _typingByConv = {};
+  final Set<int> _onlineUserIds = {};
   int _unreadCount = 0;
 
   bool _loadingList = false;
@@ -67,6 +71,11 @@ class ChatProvider extends ChangeNotifier {
       _messagesByConv[convId] ?? const [];
 
   Set<int> typingFor(int convId) => _typingByConv[convId] ?? const {};
+
+  /// User ids the server has told us are currently online (via
+  /// `chat:presence` socket events). Only reflects users we share a
+  /// conversation with — the server only broadcasts presence for those.
+  bool isUserOnline(int userId) => _onlineUserIds.contains(userId);
 
   Conversation? conversationById(int id) {
     for (final c in _conversations) {
@@ -185,6 +194,21 @@ class ChatProvider extends ChangeNotifier {
       unawaited(loadConversations());
     });
 
+    _socket!.on('chat:presence', (data) {
+      try {
+        final map = Map<String, dynamic>.from(data as Map);
+        final userId = map['userId'] as int?;
+        final online = map['online'] == true;
+        if (userId == null) return;
+        if (online) {
+          _onlineUserIds.add(userId);
+        } else {
+          _onlineUserIds.remove(userId);
+        }
+        notifyListeners();
+      } catch (_) {}
+    });
+
     _socket!.on('chat:typing', (data) {
       try {
         final map = Map<String, dynamic>.from(data as Map);
@@ -300,18 +324,7 @@ class ChatProvider extends ChangeNotifier {
         final c = list[i];
         final local = conversationById(c.id);
         if (local != null && c.unreadCount == 0 && local.unreadCount > 0) {
-          list[i] = Conversation(
-            id: c.id,
-            type: c.type,
-            title: c.title,
-            avatar: c.avatar,
-            lastMessageAt: c.lastMessageAt,
-            lastMessagePreview: c.lastMessagePreview,
-            unreadCount: local.unreadCount,
-            muted: c.muted,
-            myRole: c.myRole,
-            participants: c.participants,
-          );
+          list[i] = c.copyWith(unreadCount: local.unreadCount);
         }
       }
 
@@ -411,18 +424,16 @@ class ChatProvider extends ChangeNotifier {
       return;
     }
     final c = _conversations[idx];
-    final updated = Conversation(
-      id: c.id,
-      type: c.type,
-      title: c.title,
-      avatar: c.avatar,
+    final updated = c.copyWith(
       lastMessageAt: msg.createdAt,
       lastMessagePreview:
           msg.body.isNotEmpty ? msg.body : _previewFor(msg.attachmentType),
       unreadCount: msg.isMe ? c.unreadCount : c.unreadCount + 1,
-      muted: c.muted,
-      myRole: c.myRole,
-      participants: c.participants,
+      lastMessageIsMe: msg.isMe,
+      lastMessageId: msg.id,
+      // A freshly-arrived message means the row is no longer in the
+      // "manually marked unread" state; it's unread for the normal reason.
+      markedUnread: msg.isMe ? c.markedUnread : false,
     );
     _conversations[idx] = updated;
     _conversations.sort((a, b) => (b.lastMessageAt ?? DateTime(0))
@@ -537,7 +548,7 @@ class ChatProvider extends ChangeNotifier {
       final list = _messagesByConv[pending.conversationId];
       if (list != null) {
         final idx = list.indexWhere((m) => m.localId == pending.localId);
-        if (idx >= 0) list[idx] = list[idx].copyWith();
+        if (idx >= 0) list[idx] = list[idx].copyWith(status: 'failed');
       }
       notifyListeners();
       return null;
@@ -580,20 +591,11 @@ class ChatProvider extends ChangeNotifier {
         data: {'messageId': messageId},
       );
       final idx = _conversations.indexWhere((c) => c.id == convId);
-      if (idx >= 0 && _conversations[idx].unreadCount > 0) {
+      if (idx >= 0 &&
+          (_conversations[idx].unreadCount > 0 ||
+              _conversations[idx].markedUnread)) {
         final c = _conversations[idx];
-        _conversations[idx] = Conversation(
-          id: c.id,
-          type: c.type,
-          title: c.title,
-          avatar: c.avatar,
-          lastMessageAt: c.lastMessageAt,
-          lastMessagePreview: c.lastMessagePreview,
-          unreadCount: 0,
-          muted: c.muted,
-          myRole: c.myRole,
-          participants: c.participants,
-        );
+        _conversations[idx] = c.copyWith(unreadCount: 0, markedUnread: false);
         await _db?.upsertConversation(_conversations[idx]);
         _recalcUnread();
         notifyListeners();
@@ -604,11 +606,17 @@ class ChatProvider extends ChangeNotifier {
   Future<void> deleteMessage(int convId, int messageId) async {
     try {
       await _api.delete('/chat/messages/$messageId');
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('deleteMessage: $e');
+      return;
+    }
+    // The server only ever deletes messages the caller sent — mirror that
+    // locally so a failed/rejected delete of someone else's message never
+    // shows as deleted on screen.
     final list = _messagesByConv[convId];
     if (list != null) {
       for (var i = 0; i < list.length; i++) {
-        if (list[i].id == messageId) {
+        if (list[i].id == messageId && list[i].isMe) {
           list[i] = list[i].copyWith(deleted: true, body: '');
           await _db?.upsertMessage(list[i]);
         }
@@ -634,7 +642,8 @@ class ChatProvider extends ChangeNotifier {
 
   /// Like [createDirect] but returns the server's reason when blocked.
   /// (conversation, null) on success; (null, errorMessage) on failure.
-  Future<(Conversation?, String?)> createDirectWithReason(int otherUserId) async {
+  Future<(Conversation?, String?)> createDirectWithReason(
+      int otherUserId) async {
     debugPrint('[CDWR-1] called with otherUserId=$otherUserId');
     try {
       debugPrint('[CDWR-2] about to POST /chat/conversations');
@@ -642,7 +651,8 @@ class ChatProvider extends ChangeNotifier {
         'type': 'direct',
         'participantIds': [otherUserId],
       });
-      debugPrint('[CDWR-3] POST returned: status=${res.statusCode} data=${res.data}');
+      debugPrint(
+          '[CDWR-3] POST returned: status=${res.statusCode} data=${res.data}');
       final conv = Conversation.fromJson(res.data as Map<String, dynamic>);
       await _db?.upsertConversation(conv);
       await loadConversations();
@@ -676,27 +686,17 @@ class ChatProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> muteConversation(int convId, bool muted) async {
+  Future<bool> muteConversation(int convId, bool muted,
+      {String? duration}) async {
     try {
       await _api.post(
         '/chat/conversations/$convId/mute',
-        data: {'muted': muted},
+        data: {'muted': muted, 'duration': duration},
       );
       final idx = _conversations.indexWhere((c) => c.id == convId);
       if (idx >= 0) {
         final c = _conversations[idx];
-        _conversations[idx] = Conversation(
-          id: c.id,
-          type: c.type,
-          title: c.title,
-          avatar: c.avatar,
-          lastMessageAt: c.lastMessageAt,
-          lastMessagePreview: c.lastMessagePreview,
-          unreadCount: c.unreadCount,
-          muted: muted,
-          myRole: c.myRole,
-          participants: c.participants,
-        );
+        _conversations[idx] = c.copyWith(muted: muted);
         await _db?.upsertConversation(_conversations[idx]);
         _recalcUnread();
         notifyListeners();
@@ -853,6 +853,110 @@ class ChatProvider extends ChangeNotifier {
           .toList();
     } catch (_) {
       return [];
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════════
+  //  Conversation actions (pin / favorite / archive / unread / clear)
+  // ═══════════════════════════════════════════════════════════════════
+  Future<bool> pinConversation(int convId, bool pinned) async {
+    try {
+      await _api
+          .post('/chat/conversations/$convId/pin', data: {'pinned': pinned});
+      await loadConversations();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> favoriteConversation(int convId, bool favorite) async {
+    try {
+      await _api.post('/chat/conversations/$convId/favorite',
+          data: {'favorite': favorite});
+      await loadConversations();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> archiveConversation(int convId, bool archived) async {
+    try {
+      await _api.post('/chat/conversations/$convId/archive',
+          data: {'archived': archived});
+      await loadConversations();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> markConversationUnread(int convId) async {
+    try {
+      await _api.post('/chat/conversations/$convId/unread');
+      await loadConversations();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> markConversationRead(int convId) async {
+    try {
+      await _api.post('/chat/conversations/$convId/read');
+      await loadConversations();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> clearConversation(int convId) async {
+    try {
+      await _api.post('/chat/conversations/$convId/clear');
+      await loadConversations();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> blockUser(int userId) async {
+    try {
+      await _api.post('/chat/users/$userId/block');
+      await loadConversations();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> unblockUser(int userId) async {
+    try {
+      await _api.delete('/chat/users/$userId/block');
+      await loadConversations();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<Map<String, dynamic>?> blockStatus(int userId) async {
+    try {
+      final res = await _api.get('/chat/users/$userId/block-status');
+      return res.data as Map<String, dynamic>?;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<bool> reportConversation(int convId) async {
+    try {
+      await _api.post('/chat/conversations/$convId/report');
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 }

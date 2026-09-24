@@ -75,6 +75,7 @@ import 'screens/notifications/notifications_screen.dart';
 import 'screens/search/search_palette_screen.dart';
 import 'screens/chat/chat_list_screen.dart';
 import 'screens/chat/chat_thread_screen.dart';
+import 'screens/chat/contact_info_screen.dart';
 import 'screens/chat/new_chat_screen.dart';
 import 'screens/chat/create_group_screen.dart';
 import 'screens/chat/chat_search_screen.dart';
@@ -114,7 +115,6 @@ import 'screens/marketplace/bundle_detail_screen.dart';
 import 'features/adventure/screens/gate_challenge_screen.dart';
 import 'features/adventure/world/broomrider/br_variants.dart';
 
-
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
 class DaybookApp extends StatelessWidget {
@@ -134,16 +134,17 @@ class DaybookApp extends StatelessWidget {
           navigatorKey: appNavigatorKey,
           title: 'Daybook',
           theme: buildDbTheme(
-              Brightness.light,
-              langCode: context.select<LocaleProvider, String>(
-                  (p) => p.locale.languageCode),
-            ),
+            Brightness.light,
+            langCode: context
+                .select<LocaleProvider, String>((p) => p.locale.languageCode),
+          ),
           darkTheme: buildDbTheme(
-              Brightness.dark,
-              langCode: context.select<LocaleProvider, String>(
-                  (p) => p.locale.languageCode),
-            ),
-          themeMode: context.select<AppSettingsProvider, ThemeMode>((s) => s.themeMode),
+            Brightness.dark,
+            langCode: context
+                .select<LocaleProvider, String>((p) => p.locale.languageCode),
+          ),
+          themeMode: context
+              .select<AppSettingsProvider, ThemeMode>((s) => s.themeMode),
 
           // ── i18n ──
           locale: localeProv.locale,
@@ -274,7 +275,8 @@ class DaybookApp extends StatelessWidget {
                 return MaterialPageRoute(
                     builder: (_) => const ForgotPasswordScreen());
               case '/reset-password':
-                final args = Map<String, dynamic>.from(settings.arguments as Map? ?? {});
+                final args =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
                   builder: (_) => ResetPasswordScreen(
                     token: args['token'] as String,
@@ -286,23 +288,30 @@ class DaybookApp extends StatelessWidget {
                 return MaterialPageRoute(
                     builder: (_) => const RegisterScreen());
               case '/school':
-                return MaterialPageRoute(builder: (_) => const SchoolHomeScreen());
+                return MaterialPageRoute(
+                    builder: (_) => const SchoolHomeScreen());
               case '/school/mock-exams':
-                return MaterialPageRoute(builder: (_) => const MockExamListScreen());
+                return MaterialPageRoute(
+                    builder: (_) => const MockExamListScreen());
               case '/school/exam-history':
-                return MaterialPageRoute(builder: (_) => const AssessmentHistoryScreen());
+                return MaterialPageRoute(
+                    builder: (_) => const AssessmentHistoryScreen());
               case '/school/mastery':
                 return MaterialPageRoute(builder: (_) => const MasteryScreen());
               case '/school/review':
                 return MaterialPageRoute(builder: (_) => const ReviewScreen());
               case '/school/downloads':
-                return MaterialPageRoute(builder: (_) => const DownloadsScreen());
-                            case '/adventure/choose':
-                final args = Map<String, dynamic>.from(settings.arguments as Map? ?? {});
+                return MaterialPageRoute(
+                    builder: (_) => const DownloadsScreen());
+              case '/adventure/choose':
+                final args =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
                   builder: (_) => ChooseStageScreen(
                     baseCode: (args['baseCode'] ?? 'boy').toString(),
-                    locations: (args['locations'] as List?)?.cast<ChooseBook>() ?? const [],
+                    locations:
+                        (args['locations'] as List?)?.cast<ChooseBook>() ??
+                            const [],
                     initialSelectedId: args['selectedId']?.toString(),
                     rider: args['rider'] as RiderVariant?,
                     onComplete: args['onComplete'] as void Function(String)?,
@@ -310,31 +319,36 @@ class DaybookApp extends StatelessWidget {
                   ),
                 );
               case '/adventure':
-                return MaterialPageRoute(builder: (_) => const AdventureWorldScreen());
+                return MaterialPageRoute(
+                    builder: (_) => const AdventureWorldScreen());
               case '/adventure/world':
-                return MaterialPageRoute(builder: (_) => const AdventureWorldScreen());
+                return MaterialPageRoute(
+                    builder: (_) => const AdventureWorldScreen());
               case '/adventure/select':
-                return MaterialPageRoute(builder: (_) => const AvatarSelectScreen());
+                return MaterialPageRoute(
+                    builder: (_) => const AvatarSelectScreen());
               case '/adventure/avatar':
-                return MaterialPageRoute(builder: (_) => const AvatarCustomizeScreen());
+                return MaterialPageRoute(
+                    builder: (_) => const AvatarCustomizeScreen());
               case '/adventure/inventory':
-                return MaterialPageRoute(builder: (_) => const InventoryScreen());
+                return MaterialPageRoute(
+                    builder: (_) => const InventoryScreen());
               case '/adventure/quests':
                 return MaterialPageRoute(builder: (_) => const QuestsScreen());
               case '/adventure/shelf':
                 return MaterialPageRoute(
                     builder: (_) => const AdventureShelfScreen());
               case '/adventure/book':
-                final bookArgs = Map<String, dynamic>.from(
-                    settings.arguments as Map? ?? {});
+                final bookArgs =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
                   builder: (_) => BookMapScreen(
                     bookId: bookArgs['bookId'].toString(),
                   ),
                 );
               case '/adventure/gate':
-                final gateArgs = Map<String, dynamic>.from(
-                    settings.arguments as Map? ?? {});
+                final gateArgs =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
                   builder: (_) => GateChallengeScreen(
                     lessonId: gateArgs['lessonId'].toString(),
@@ -342,7 +356,8 @@ class DaybookApp extends StatelessWidget {
                   ),
                 );
               case '/adventure/passport':
-                return MaterialPageRoute(builder: (_) => const PassportScreen());
+                return MaterialPageRoute(
+                    builder: (_) => const PassportScreen());
               case '/dashboard':
                 return MaterialPageRoute(
                     builder: (_) => const DashboardScreen());
@@ -352,17 +367,20 @@ class DaybookApp extends StatelessWidget {
                 return MaterialPageRoute(
                     builder: (_) => const LearningDownloadsScreen());
               case '/units':
-                final args = Map<String, dynamic>.from(settings.arguments as Map? ?? {});
+                final args =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
                   builder: (_) => UnitsScreen(courseId: args['courseId']),
                 );
               case '/lessons':
-                final args = Map<String, dynamic>.from(settings.arguments as Map? ?? {});
+                final args =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
                   builder: (_) => LessonsScreen(unitId: args['unitId']),
                 );
               case '/exercise':
-                final args = Map<String, dynamic>.from(settings.arguments as Map? ?? {});
+                final args =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
                   builder: (_) => ExerciseScreen(
                     lessonId: args['lessonId'],
@@ -372,7 +390,8 @@ class DaybookApp extends StatelessWidget {
                   ),
                 );
               case '/result':
-                final args = Map<String, dynamic>.from(settings.arguments as Map? ?? {});
+                final args =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
                   builder: (_) => ResultScreen(
                     lessonId: args['lessonId'],
@@ -391,7 +410,8 @@ class DaybookApp extends StatelessWidget {
                   ),
                 );
               case '/progress':
-                final args = Map<String, dynamic>.from(settings.arguments as Map? ?? {});
+                final args =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
                   builder: (_) => ProgressScreen(
                     courseId: args['courseId'],
@@ -424,7 +444,8 @@ class DaybookApp extends StatelessWidget {
               case '/stories':
                 return MaterialPageRoute(builder: (_) => const StoriesScreen());
               case '/story':
-                final args = Map<String, dynamic>.from(settings.arguments as Map? ?? {});
+                final args =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
                   builder: (_) => StoryReaderScreen(storyId: args['storyId']),
                 );
@@ -451,7 +472,8 @@ class DaybookApp extends StatelessWidget {
                 return MaterialPageRoute(
                     builder: (_) => const MistakesReviewScreen());
               case '/guidebook':
-                final args = Map<String, dynamic>.from(settings.arguments as Map? ?? {});
+                final args =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
                   builder: (_) => GuidebookScreen(
                     unitId: args['unitId'],
@@ -467,7 +489,8 @@ class DaybookApp extends StatelessWidget {
                 return MaterialPageRoute(
                     builder: (_) => const RadioListScreen());
               case '/radio/episode':
-                final args = Map<String, dynamic>.from(settings.arguments as Map? ?? {});
+                final args =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
                   builder: (_) =>
                       RadioPlayerScreen(episodeId: args['episodeId']),
@@ -476,25 +499,32 @@ class DaybookApp extends StatelessWidget {
                 return MaterialPageRoute(
                     builder: (_) => const SideQuestListScreen());
               case '/side-quest':
-                final args = Map<String, dynamic>.from(settings.arguments as Map? ?? {});
+                final args =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
                   builder: (_) => SideQuestScreen(questId: args['questId']),
                 );
               case '/side-quest/result':
-                final args = Map<String, dynamic>.from(settings.arguments as Map? ?? {});
+                final args =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
                   builder: (_) => SideQuestResultScreen(
                     result: args['result'] as dynamic,
                     quest: args['quest'] as dynamic,
-                    correct: (args['correct'] is num ? (args['correct'] as num).toInt() : int.tryParse(args['correct']?.toString() ?? '') ?? 0),
-                    total: (args['total'] is num ? (args['total'] as num).toInt() : int.tryParse(args['total']?.toString() ?? '') ?? 0),
+                    correct: (args['correct'] is num
+                        ? (args['correct'] as num).toInt()
+                        : int.tryParse(args['correct']?.toString() ?? '') ?? 0),
+                    total: (args['total'] is num
+                        ? (args['total'] as num).toInt()
+                        : int.tryParse(args['total']?.toString() ?? '') ?? 0),
                   ),
                 );
               case '/speaking':
                 return MaterialPageRoute(
                     builder: (_) => const SpeakingListScreen());
               case '/speaking/prompt':
-                final args = Map<String, dynamic>.from(settings.arguments as Map? ?? {});
+                final args =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
                   builder: (_) =>
                       SpeakingPromptScreen(promptId: args['promptId']),
@@ -537,7 +567,8 @@ class DaybookApp extends StatelessWidget {
                 return MaterialPageRoute(
                     builder: (_) => const ChatListScreen());
               case '/chat/thread':
-                final args = Map<String, dynamic>.from(settings.arguments as Map? ?? {});
+                final args =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 final convRaw = args['conversationId'] ?? args['chatId'];
                 final convId = convRaw is num
                     ? convRaw.toInt()
@@ -552,11 +583,28 @@ class DaybookApp extends StatelessWidget {
                     messageId: msgId,
                   ),
                 );
+              case '/chat/info':
+                final args = settings.arguments;
+                final chatIdRaw = args is Map
+                    ? args['chatId'] ?? args['conversationId']
+                    : null;
+                final convId = chatIdRaw is num
+                    ? chatIdRaw.toInt()
+                    : int.tryParse(chatIdRaw?.toString() ?? '');
+                if (convId == null) return null;
+                return MaterialPageRoute(
+                  builder: (_) => ContactInfoScreen(conversationId: convId),
+                );
               case '/chat/manage':
-                final args = Map<String, dynamic>.from(settings.arguments as Map? ?? {});
+                final args =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
                   builder: (_) => ManageMembersScreen(
-                    conversationId: (args['conversationId'] is num ? (args['conversationId'] as num).toInt() : int.tryParse(args['conversationId']?.toString() ?? '') ?? 0),
+                    conversationId: (args['conversationId'] is num
+                        ? (args['conversationId'] as num).toInt()
+                        : int.tryParse(
+                                args['conversationId']?.toString() ?? '') ??
+                            0),
                   ),
                 );
               case '/chat/new':
@@ -597,16 +645,20 @@ class DaybookApp extends StatelessWidget {
                 return MaterialPageRoute(
                     builder: (_) => const Security2FAScreen());
               case '/profile/view':
-                final args = Map<String, dynamic>.from(settings.arguments as Map? ?? {});
+                final args =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 final uidRaw = args['userId'];
-                final uid = uidRaw is num ? uidRaw.toInt() : int.tryParse(uidRaw?.toString() ?? '') ?? 0;
+                final uid = uidRaw is num
+                    ? uidRaw.toInt()
+                    : int.tryParse(uidRaw?.toString() ?? '') ?? 0;
                 return MaterialPageRoute(
                   builder: (_) => UserProfileScreen(userId: uid),
                 );
               case '/profile':
                 return MaterialPageRoute(builder: (_) => const ProfileScreen());
               case '/learn/course':
-                final args = Map<String, dynamic>.from(settings.arguments as Map? ?? {});
+                final args =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
                   builder: (_) => CourseDetailScreen(
                     courseId: args['courseId'].toString(),
@@ -620,14 +672,16 @@ class DaybookApp extends StatelessWidget {
                 return MaterialPageRoute(
                     builder: (_) => const MarketplaceHomeScreen());
               case '/school/lessons/webview':
-                final args = Map<String, dynamic>.from(settings.arguments as Map? ?? {});
+                final args =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
                   builder: (_) => LessonWebViewScreen(
                     lessonId: args['lessonId'].toString(),
                   ),
                 );
               case '/school/lessons':
-                final args = Map<String, dynamic>.from(settings.arguments as Map? ?? {});
+                final args =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
                   builder: (_) => school_lesson.LessonScreen(
                     lessonId: args['lessonId'].toString(),
@@ -635,22 +689,23 @@ class DaybookApp extends StatelessWidget {
                   ),
                 );
               case '/school/books':
-                final args = Map<String, dynamic>.from(settings.arguments as Map? ?? {});
+                final args =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
                   builder: (_) => BookReaderScreen(
                     bookId: args['bookId'].toString(),
                   ),
                 );
               case '/marketplace/book':
-                final args = Map<String, dynamic>.from(settings.arguments as Map? ?? {});
+                final args =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
                   builder: (_) => BookDetailScreen(
                     bookId: args['bookId'].toString(),
                   ),
                 );
               case '/marketplace/library':
-                return MaterialPageRoute(
-                    builder: (_) => const LibraryScreen());
+                return MaterialPageRoute(builder: (_) => const LibraryScreen());
               case '/marketplace/wishlist':
                 return MaterialPageRoute(
                     builder: (_) => const WishlistScreen());
@@ -661,17 +716,18 @@ class DaybookApp extends StatelessWidget {
                 return MaterialPageRoute(
                     builder: (_) => const TeachersScreen());
               case '/marketplace/teacher':
-                final args = Map<String, dynamic>.from(settings.arguments as Map? ?? {});
+                final args =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
                   builder: (_) => TeacherProfileScreen(
                     teacherId: args['teacherId'].toString(),
                   ),
                 );
               case '/marketplace/bundles':
-                return MaterialPageRoute(
-                    builder: (_) => const BundlesScreen());
+                return MaterialPageRoute(builder: (_) => const BundlesScreen());
               case '/marketplace/bundle':
-                final args = Map<String, dynamic>.from(settings.arguments as Map? ?? {});
+                final args =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
                   builder: (_) => BundleDetailScreen(
                     bundleId: args['bundleId'].toString(),

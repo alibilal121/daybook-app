@@ -42,6 +42,14 @@ class Conversation {
     this.lastMessagePreview,
     this.unreadCount = 0,
     this.muted = false,
+    this.isPinned = false,
+    this.isFavorite = false,
+    this.isArchived = false,
+    this.lastMessageIsMe = false,
+    this.lastMessageId,
+    this.markedUnread = false,
+    this.lastMessageRead = false,
+    this.lastReadMessageId,
     this.myRole,
     this.participants = const [],
   });
@@ -58,6 +66,14 @@ class Conversation {
       lastMessagePreview: json['lastMessagePreview'] as String?,
       unreadCount: json['unreadCount'] as int? ?? 0,
       muted: json['muted'] == true,
+      isPinned: json['isPinned'] == true,
+      isFavorite: json['isFavorite'] == true,
+      isArchived: json['isArchived'] == true,
+      lastMessageIsMe: json['lastMessageIsMe'] == true,
+      lastMessageId: json['lastMessageId'] as int?,
+      markedUnread: json['markedUnread'] == true,
+      lastMessageRead: json['lastMessageRead'] == true,
+      lastReadMessageId: json['lastReadMessageId'] as int?,
       myRole: json['myRole'] as String? ?? json['role'] as String?,
       participants: (json['participants'] as List?)
               ?.map((p) => ChatParticipant.fromJson(p as Map<String, dynamic>))
@@ -74,10 +90,67 @@ class Conversation {
   final String? lastMessagePreview;
   final int unreadCount;
   final bool muted;
+  final bool isPinned;
+  final bool isFavorite;
+  final bool isArchived;
+  final bool lastMessageIsMe;
+  final int? lastMessageId;
+
+  /// Server-side "mark as unread" flag — true even when [unreadCount] is 0
+  /// because the newest messages happen to be the user's own.
+  final bool markedUnread;
+
+  /// Whether every other participant has read the user's own last message
+  /// (drives the blue double-check in the list preview).
+  final bool lastMessageRead;
+
+  /// Last message id the user had read as of the last conversation fetch —
+  /// used to place the "unread messages" divider in the thread.
+  final int? lastReadMessageId;
   final String? myRole;
   final List<ChatParticipant> participants;
 
   bool get isGroup => type == 'group';
+
+  Conversation copyWith({
+    String? title,
+    String? avatar,
+    DateTime? lastMessageAt,
+    String? lastMessagePreview,
+    int? unreadCount,
+    bool? muted,
+    bool? isPinned,
+    bool? isFavorite,
+    bool? isArchived,
+    bool? lastMessageIsMe,
+    int? lastMessageId,
+    bool? markedUnread,
+    bool? lastMessageRead,
+    int? lastReadMessageId,
+    String? myRole,
+    List<ChatParticipant>? participants,
+  }) {
+    return Conversation(
+      id: id,
+      type: type,
+      title: title ?? this.title,
+      avatar: avatar ?? this.avatar,
+      lastMessageAt: lastMessageAt ?? this.lastMessageAt,
+      lastMessagePreview: lastMessagePreview ?? this.lastMessagePreview,
+      unreadCount: unreadCount ?? this.unreadCount,
+      muted: muted ?? this.muted,
+      isPinned: isPinned ?? this.isPinned,
+      isFavorite: isFavorite ?? this.isFavorite,
+      isArchived: isArchived ?? this.isArchived,
+      lastMessageIsMe: lastMessageIsMe ?? this.lastMessageIsMe,
+      lastMessageId: lastMessageId ?? this.lastMessageId,
+      markedUnread: markedUnread ?? this.markedUnread,
+      lastMessageRead: lastMessageRead ?? this.lastMessageRead,
+      lastReadMessageId: lastReadMessageId ?? this.lastReadMessageId,
+      myRole: myRole ?? this.myRole,
+      participants: participants ?? this.participants,
+    );
+  }
 
   String displayName({int? myId}) {
     if (isGroup && title != null && title!.isNotEmpty) return title!;
@@ -200,6 +273,7 @@ class ChatMessage {
     List<int>? readByUserIds,
     DateTime? pinnedAt,
     DateTime? starredAt,
+    String? status,
   }) {
     return ChatMessage(
       id: id,
@@ -220,7 +294,7 @@ class ChatMessage {
       pinnedAt: pinnedAt ?? this.pinnedAt,
       starredAt: starredAt ?? this.starredAt,
       localId: localId,
-      status: status,
+      status: status ?? this.status,
     );
   }
 }

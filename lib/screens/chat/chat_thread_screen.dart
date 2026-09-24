@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -19,6 +22,7 @@ import '../../widgets/chat/chat_avatar.dart';
 import '../../widgets/chat/chat_picker_sheet.dart';
 import '../../widgets/chat/emoji_picker.dart';
 import '../../widgets/chat/message_bubble.dart';
+import '../../widgets/chat/journal_wallpaper.dart';
 import '../../widgets/chat/typing_indicator.dart';
 import '../../widgets/db/db.dart';
 import 'manage_members_screen.dart';
@@ -52,6 +56,95 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
   final Set<int> _starredIds = {};
   bool _showJump = false;
 
+  // In-chat search
+  bool _searchOpen = false;
+  String _searchQuery = '';
+  final _searchController = TextEditingController();
+
+  // Unread divider — captured before the messages were marked read.
+  int? _lastReadMessageId;
+
+  // Select mode
+  bool _selectMode = false;
+  final Set<int> _selectedIds = {};
+
+  void _enterSelectMode() {
+    setState(() {
+      _selectMode = true;
+      _selectedIds.clear();
+    });
+  }
+
+  void _exitSelectMode() {
+    setState(() {
+      _selectMode = false;
+      _selectedIds.clear();
+    });
+  }
+
+  void _toggleSelect(int id) {
+    setState(() {
+      if (_selectedIds.contains(id)) {
+        _selectedIds.remove(id);
+      } else {
+        _selectedIds.add(id);
+      }
+    });
+  }
+
+  void _selectAllMessages() {
+    final msgs = context
+        .read<ChatProvider>()
+        .messagesFor(widget.conversationId)
+        .where((m) => !m.deleted)
+        .map((m) => m.id)
+        .toSet();
+    setState(() => _selectedIds
+      ..clear()
+      ..addAll(msgs));
+  }
+
+  Future<void> _bulkDelete() async {
+    if (_selectedIds.isEmpty) return;
+    final confirmed = await _confirm(
+      context.t('chat.select.delete'),
+      context.t('chat.select.confirmDelete'),
+      context.t('chat.select.delete'),
+    );
+    if (confirmed != true || !mounted) return;
+    final chat = context.read<ChatProvider>();
+    for (final id in _selectedIds) {
+      await chat.deleteMessage(widget.conversationId, id);
+    }
+    if (!mounted) return;
+    _exitSelectMode();
+  }
+
+  void _bulkCopy() {
+    if (_selectedIds.isEmpty) return;
+    final msgs = context
+        .read<ChatProvider>()
+        .messagesFor(widget.conversationId)
+        .where((m) => _selectedIds.contains(m.id) && !m.deleted);
+    final txt = msgs.map((m) => '${m.senderUsername}: ${m.body}').join('\n');
+    Clipboard.setData(ClipboardData(text: txt));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(context.t('chat.select.copied')),
+      ));
+    }
+  }
+
+  Future<void> _bulkStar() async {
+    if (_selectedIds.isEmpty) return;
+    final chat = context.read<ChatProvider>();
+    for (final id in _selectedIds) {
+      await chat.starMessage(id, true);
+    }
+    if (!mounted) return;
+    _exitSelectMode();
+  }
+
   static const Duration _groupGap = Duration(minutes: 5);
 
   @override
@@ -60,10 +153,39 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     _scroll.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final chat = context.read<ChatProvider>();
+      // Restore draft
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final draft = prefs.getString('chat_draft_${widget.conversationId}');
+        if (draft != null && draft.isNotEmpty && mounted) {
+          _controller.text = draft;
+          _controller.selection = TextSelection.collapsed(offset: draft.length);
+        }
+      } catch (_) {}
+      // Capture the read marker BEFORE markRead (below) advances it, so
+      // the unread-messages divider knows where to land.
+      try {
+        final res =
+            await chat.api.get('/chat/conversations/${widget.conversationId}');
+        if (mounted) {
+          setState(
+              () => _lastReadMessageId = res.data['lastReadMessageId'] as int?);
+        }
+      } catch (_) {}
       await chat.loadMessages(widget.conversationId);
       _refreshPinned();
       _scrollToBottom();
       final msgs = chat.messagesFor(widget.conversationId);
+      // Seed starred state from the server — without this, stars only
+      // reflect whatever was toggled during the current session and
+      // vanish the moment you leave and reopen the thread.
+      if (mounted) {
+        setState(() {
+          _starredIds
+            ..clear()
+            ..addAll(msgs.where((m) => m.starredAt != null).map((m) => m.id));
+        });
+      }
       if (msgs.isNotEmpty) {
         chat.markRead(widget.conversationId, msgs.last.id);
       }
@@ -76,6 +198,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     VoiceService.dispose();
     _typingTimer?.cancel();
     _controller.dispose();
+    _searchController.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -99,6 +222,15 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
   }
 
   void _onTextChanged(String _) {
+    // Persist draft
+    SharedPreferences.getInstance().then((prefs) {
+      final txt = _controller.text;
+      if (txt.trim().isEmpty) {
+        prefs.remove('chat_draft_${widget.conversationId}');
+      } else {
+        prefs.setString('chat_draft_${widget.conversationId}', txt);
+      }
+    }).catchError((_) {});
     final chat = context.read<ChatProvider>();
     chat.emitTyping(widget.conversationId, true);
     _typingTimer?.cancel();
@@ -117,6 +249,10 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     final replyId = _replyingTo?.id;
     setState(() => _replyingTo = null);
     await chat.sendMessage(widget.conversationId, text, replyToId: replyId);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('chat_draft_${widget.conversationId}');
+    } catch (_) {}
     _scrollToBottom();
   }
 
@@ -223,7 +359,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
   // a raw SocketException a few seconds later.
   Future<void> _uploadAndSend(String path, {required String kind}) async {
     if (!context.read<ConnectivityService>().isOnline) {
-      _snack("You're offline — ${_kindLabel(kind)} can't be sent until you're back online.");
+      _snack(
+          "You're offline — ${_kindLabel(kind)} can't be sent until you're back online.");
       return;
     }
     setState(() {
@@ -316,8 +453,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     return showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14.0)),
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.0)),
         title: Text(title),
         content: Text(body),
         actions: [
@@ -402,8 +539,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14.0)),
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.0)),
         title: const Text('Delete message?'),
         actions: [
           TextButton(
@@ -440,14 +577,165 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // ── Contact info ──
+            _MenuRow(
+              icon: LucideIcons.info,
+              label: context.t('chat.menu.contactInfo'),
+              palette: c,
+              onTap: () {
+                Navigator.pop(ctx);
+                Navigator.pushNamed(
+                  context,
+                  '/chat/info',
+                  arguments: {'chatId': conv.id},
+                );
+              },
+            ),
+            // ── Search in chat ── (opens the same search bar as the
+            // AppBar's search icon; this is just a second way to reach it)
+            _MenuRow(
+              icon: LucideIcons.search,
+              label: context.t('chat.menu.search'),
+              palette: c,
+              onTap: () {
+                Navigator.pop(ctx);
+                setState(() => _searchOpen = true);
+              },
+            ),
+            // ── Select messages ──
+            _MenuRow(
+              icon: LucideIcons.checkSquare,
+              label: context.t('chat.menu.selectMessages'),
+              palette: c,
+              onTap: () {
+                Navigator.pop(ctx);
+                _enterSelectMode();
+              },
+            ),
+            // ── Mute / unmute ──
             _MenuRow(
               icon: conv.muted ? LucideIcons.bellRing : LucideIcons.bellOff,
-              label: conv.muted ? 'Unmute' : 'Mute',
+              label: conv.muted
+                  ? context.t('chat.menu.unmute')
+                  : context.t('chat.menu.muteNotifications'),
+              palette: c,
+              onTap: () async {
+                final chat = context.read<ChatProvider>();
+                if (conv.muted) {
+                  Navigator.pop(ctx);
+                  await chat.muteConversation(conv.id, false);
+                  if (mounted) _snack(context.t('chat.conversationUnmuted'));
+                } else {
+                  // Show duration submenu
+                  Navigator.pop(ctx);
+                  await showModalBottomSheet<void>(
+                    context: context,
+                    backgroundColor: c.surface,
+                    showDragHandle: true,
+                    shape: const RoundedRectangleBorder(
+                      borderRadius:
+                          BorderRadius.vertical(top: Radius.circular(18.0)),
+                    ),
+                    builder: (subCtx) => SafeArea(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _MenuRow(
+                            icon: LucideIcons.clock,
+                            label: context.t('chat.menu.mute8h'),
+                            palette: c,
+                            onTap: () async {
+                              Navigator.pop(subCtx);
+                              await chat.muteConversation(conv.id, true,
+                                  duration: '8h');
+                              if (mounted) {
+                                _snack(context.t('chat.conversationMuted'));
+                              }
+                            },
+                          ),
+                          _MenuRow(
+                            icon: LucideIcons.calendar,
+                            label: context.t('chat.menu.mute1w'),
+                            palette: c,
+                            onTap: () async {
+                              Navigator.pop(subCtx);
+                              await chat.muteConversation(conv.id, true,
+                                  duration: '1w');
+                              if (mounted) {
+                                _snack(context.t('chat.conversationMuted'));
+                              }
+                            },
+                          ),
+                          _MenuRow(
+                            icon: LucideIcons.bellOff,
+                            label: context.t('chat.menu.muteAlways'),
+                            palette: c,
+                            onTap: () async {
+                              Navigator.pop(subCtx);
+                              await chat.muteConversation(conv.id, true,
+                                  duration: 'always');
+                              if (mounted) {
+                                _snack(context.t('chat.conversationMuted'));
+                              }
+                            },
+                          ),
+                          const SizedBox(height: DbSpace.x2),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+              },
+            ),
+            // ── Favorite ──
+            _MenuRow(
+              icon: LucideIcons.star,
+              label: conv.isFavorite
+                  ? context.t('chat.menu.removeFavorite')
+                  : context.t('chat.menu.addFavorite'),
               palette: c,
               onTap: () async {
                 Navigator.pop(ctx);
                 final chat = context.read<ChatProvider>();
-                await chat.muteConversation(conv.id, !conv.muted);
+                final wasFavorite = conv.isFavorite;
+                final ok =
+                    await chat.favoriteConversation(conv.id, !wasFavorite);
+                if (ok && mounted) {
+                  _snack(wasFavorite
+                      ? context.t('chat.menu.removedFavorite')
+                      : context.t('chat.menu.addedFavorite'));
+                }
+              },
+            ),
+            // ── Export chat ──
+            _MenuRow(
+              icon: LucideIcons.download,
+              label: context.t('chat.menu.exportChat'),
+              palette: c,
+              onTap: () async {
+                Navigator.pop(ctx);
+                final chat = context.read<ChatProvider>();
+                try {
+                  final res = await chat.api.get(
+                      '/chat/conversations/${conv.id}/export',
+                      queryParams: {
+                        '_': DateTime.now().millisecondsSinceEpoch
+                      });
+                  // Save to file
+                  final dir = await getApplicationDocumentsDirectory();
+                  final fname =
+                      'chat-${conv.id}-${DateTime.now().toIso8601String().substring(0, 10)}.txt';
+                  final file = File('${dir.path}/$fname');
+                  final body = res.data is String
+                      ? res.data as String
+                      : res.data.toString();
+                  await file.writeAsString(body);
+                  if (mounted) {
+                    _snack('${context.t('chat.menu.exportDone')}: $fname');
+                  }
+                } catch (e) {
+                  if (mounted) _snack(context.t('chat.failed'));
+                }
               },
             ),
             if (isGroup && isAdmin)
@@ -470,7 +758,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => ManageMembersScreen(conversationId: conv.id),
+                      builder: (_) =>
+                          ManageMembersScreen(conversationId: conv.id),
                     ),
                   ).then((_) => _refreshPinned());
                 },
@@ -485,7 +774,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                   Navigator.pop(ctx);
                   final confirmed = await _confirm(
                     context.t('auto.leave_group_2'),
-                    context.t('auto.you_will_stop_receiving_messages_from_this_group'),
+                    context.t(
+                        'auto.you_will_stop_receiving_messages_from_this_group'),
                     context.t('auto.leave'),
                   );
                   if (confirmed != true || !mounted) return;
@@ -504,7 +794,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                   Navigator.pop(ctx);
                   final confirmed = await _confirm(
                     context.t('auto.delete_group_2'),
-                    context.t('auto.this_deletes_the_group_for_everyone_this_cannot_be_undone'),
+                    context.t(
+                        'auto.this_deletes_the_group_for_everyone_this_cannot_be_undone'),
                     context.t('auto.delete'),
                   );
                   if (confirmed != true || !mounted) return;
@@ -513,6 +804,66 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                   if (ok && mounted) Navigator.pop(context);
                 },
               ),
+            // ── Block (direct only) ──
+            if (!isGroup)
+              _MenuRow(
+                icon: LucideIcons.ban,
+                label: context.t('chat.menu.block'),
+                destructive: true,
+                palette: c,
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  final me = context.read<ChatProvider>().myUserId;
+                  final other = conv.otherParticipant(myId: me);
+                  if (other == null) return;
+                  final confirmed = await _confirm(
+                    context.t('chat.menu.block'),
+                    context.t('chat.menu.blockConfirm'),
+                    context.t('chat.menu.block'),
+                  );
+                  if (confirmed != true || !mounted) return;
+                  final chat = context.read<ChatProvider>();
+                  final ok = await chat.blockUser(other.id);
+                  if (ok && mounted) _snack(context.t('chat.menu.blockedUser'));
+                },
+              ),
+            // ── Report ──
+            _MenuRow(
+              icon: LucideIcons.flag,
+              label: context.t('chat.menu.report'),
+              palette: c,
+              onTap: () async {
+                Navigator.pop(ctx);
+                final confirmed = await _confirm(
+                  context.t('chat.menu.report'),
+                  context.t('chat.menu.reportConfirm'),
+                  context.t('chat.menu.report'),
+                );
+                if (confirmed != true || !mounted) return;
+                final chat = context.read<ChatProvider>();
+                final ok = await chat.reportConversation(conv.id);
+                if (ok && mounted) _snack(context.t('chat.menu.reported'));
+              },
+            ),
+            // ── Clear chat ──
+            _MenuRow(
+              icon: LucideIcons.eraser,
+              label: context.t('chat.menu.clearChat'),
+              destructive: true,
+              palette: c,
+              onTap: () async {
+                Navigator.pop(ctx);
+                final confirmed = await _confirm(
+                  context.t('chat.menu.clearChat'),
+                  context.t('chat.menu.clearedConfirm'),
+                  context.t('chat.menu.clearChat'),
+                );
+                if (confirmed != true || !mounted) return;
+                final chat = context.read<ChatProvider>();
+                final ok = await chat.clearConversation(conv.id);
+                if (ok && mounted) _snack(context.t('chat.menu.clearedChat'));
+              },
+            ),
             if (!isGroup)
               _MenuRow(
                 icon: LucideIcons.trash2,
@@ -538,8 +889,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     final newTitle = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14.0)),
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.0)),
         title: const Text('Rename group'),
         content: TextField(
           controller: ctrl,
@@ -549,7 +900,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx), child: Text(context.t('common.cancel'))),
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(context.t('common.cancel'))),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
               child: Text(context.t('common.save'))),
@@ -595,6 +947,10 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
         final name = conv?.displayName(myId: chat.myUserId) ?? 'Chat';
         final isGroup = conv?.isGroup ?? false;
         final isTyping = typing.isNotEmpty;
+        final otherParticipantIds = (conv?.participants ?? const [])
+            .where((p) => p.id != chat.myUserId)
+            .map((p) => p.id)
+            .toList();
 
         final grouped = <String, List<ChatMessage>>{};
         for (final m in messages) {
@@ -605,163 +961,382 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
 
         return Scaffold(
           backgroundColor: c.bg,
-          appBar: AppBar(
-            titleSpacing: 0,
-            title: Row(
-              children: [
-                ChatAvatar(
-                  name: name,
-                  isGroup: isGroup,
-                  avatarUrl: conv?.avatar,
-                  size: 36,
-                ),
-                const SizedBox(width: DbSpace.x3),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
+          appBar: _selectMode
+              ? AppBar(
+                  backgroundColor: c.surface,
+                  elevation: 0,
+                  leading: IconButton(
+                    icon: Icon(LucideIcons.x, color: c.text),
+                    onPressed: _exitSelectMode,
+                  ),
+                  title: Text(
+                    _selectedIds.isEmpty
+                        ? context.t('chat.select.none')
+                        : '${_selectedIds.length} ${context.t('chat.select.selected')}',
+                    style: DbType.titleLg.copyWith(color: c.text),
+                  ),
+                  actions: [
+                    IconButton(
+                      icon: Icon(LucideIcons.checkSquare, color: c.text),
+                      tooltip: context.t('chat.select.all'),
+                      onPressed: _selectAllMessages,
+                    ),
+                    IconButton(
+                      icon: Icon(LucideIcons.copy, color: c.text),
+                      tooltip: context.t('chat.select.copy'),
+                      onPressed: _selectedIds.isEmpty ? null : _bulkCopy,
+                    ),
+                    IconButton(
+                      icon: Icon(LucideIcons.star, color: c.text),
+                      tooltip: context.t('chat.select.star'),
+                      onPressed: _selectedIds.isEmpty ? null : _bulkStar,
+                    ),
+                    IconButton(
+                      icon: Icon(LucideIcons.trash2, color: c.danger),
+                      tooltip: context.t('chat.select.delete'),
+                      onPressed: _selectedIds.isEmpty ? null : _bulkDelete,
+                    ),
+                  ],
+                )
+              : AppBar(
+                  titleSpacing: 0,
+                  bottom: _searchOpen
+                      ? PreferredSize(
+                          preferredSize: const Size.fromHeight(56),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: DbSpace.x3, vertical: DbSpace.x2),
+                            decoration: BoxDecoration(
+                              color: c.surface,
+                              border:
+                                  Border(bottom: BorderSide(color: c.border)),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: c.surfaceAlt,
+                                      borderRadius: DbRadius.rPill,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: DbSpace.x4),
+                                    child: TextField(
+                                      controller: _searchController,
+                                      autofocus: true,
+                                      onChanged: (v) =>
+                                          setState(() => _searchQuery = v),
+                                      style:
+                                          DbType.body.copyWith(color: c.text),
+                                      decoration: InputDecoration(
+                                        hintText: context
+                                            .t('chat.inChatSearchPlaceholder'),
+                                        hintStyle: DbType.body
+                                            .copyWith(color: c.textFaint),
+                                        border: InputBorder.none,
+                                        isDense: true,
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                                vertical: DbSpace.x3),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                if (_searchQuery.trim().isNotEmpty) ...[
+                                  const SizedBox(width: DbSpace.x2),
+                                  Text(
+                                    '${messages.where((m) => !m.deleted && m.body.toLowerCase().contains(_searchQuery.trim().toLowerCase())).length}',
+                                    style: DbType.label
+                                        .copyWith(color: c.textMuted),
+                                  ),
+                                ],
+                                const SizedBox(width: DbSpace.x2),
+                                TextButton(
+                                  onPressed: () => setState(() {
+                                    _searchOpen = false;
+                                    _searchQuery = '';
+                                    _searchController.clear();
+                                  }),
+                                  child: Text(
+                                    context.t('common.cancel'),
+                                    style:
+                                        DbType.label.copyWith(color: c.primary),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      : null,
+                  title: Row(
                     children: [
-                      Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: DbType.titleLg.copyWith(color: c.text),
+                      ChatAvatar(
+                        name: name,
+                        isGroup: isGroup,
+                        avatarUrl: conv?.avatar,
+                        size: 36,
                       ),
-                      Text(
-                        isGroup
-                            ? '${conv?.participants.length ?? 0} members'
-                            : (chat.connected ? 'online' : 'offline'),
-                        style: DbType.label.copyWith(color: c.textMuted, fontSize: 11),
+                      const SizedBox(width: DbSpace.x3),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: DbType.titleLg.copyWith(color: c.text),
+                            ),
+                            Text(
+                              isGroup
+                                  ? '${conv?.participants.length ?? 0} ${context.t('chat.members')}'
+                                  : ((() {
+                                      final other = conv?.otherParticipant(
+                                          myId: chat.myUserId);
+                                      if (other != null &&
+                                          chat.isUserOnline(other.id)) {
+                                        return context.t('chat.online');
+                                      }
+                                      final ls = other?.lastSeen;
+                                      if (ls == null) {
+                                        return context.t('chat.offline');
+                                      }
+                                      final d = DateTime.now().difference(ls);
+                                      if (d.inMinutes < 1) {
+                                        return context
+                                            .t('chat.lastSeenJustNow');
+                                      }
+                                      if (d.inMinutes < 60) {
+                                        return context.t('chat.lastSeenMin',
+                                            {'n': '${d.inMinutes}'});
+                                      }
+                                      if (d.inHours < 24) {
+                                        return context.t('chat.lastSeenHour',
+                                            {'n': '${d.inHours}'});
+                                      }
+                                      return '${context.t('chat.lastSeenPrefix')}${ls.day}/${ls.month}';
+                                    })()),
+                              style: DbType.label
+                                  .copyWith(color: c.textMuted, fontSize: 11),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
+                  actions: [
+                    IconButton(
+                      icon: const Icon(LucideIcons.search, size: 22),
+                      onPressed: () =>
+                          setState(() => _searchOpen = !_searchOpen),
+                    ),
+                    IconButton(
+                      icon: const Icon(LucideIcons.moreVertical),
+                      onPressed: () => _showConversationMenu(conv),
+                    ),
+                  ],
                 ),
+          body: JournalWallpaper(
+            child: Stack(
+              children: [
+                Column(
+                  children: [
+                    if (_pinned.isNotEmpty) _buildPinnedCard(c),
+                    Expanded(
+                      child: chat.loadingThread && messages.isEmpty
+                          ? const Padding(
+                              padding: EdgeInsets.all(DbSpace.x5),
+                              child: DbListSkeleton(rows: 6, showAvatar: true),
+                            )
+                          : messages.isEmpty
+                              ? DbEmptyState(
+                                  icon: LucideIcons.hand,
+                                  title: context.t('chat.sayHello'),
+                                  body:
+                                      'Send the first message to start the chat.',
+                                )
+                              : ListView.builder(
+                                  controller: _scroll,
+                                  padding: const EdgeInsets.fromLTRB(
+                                    DbSpace.x3, // 12  horizontal
+                                    DbSpace.x2, //  8  top
+                                    DbSpace.x3, // 12  horizontal
+                                    DbSpace.x4, // 16  bottom
+                                  ),
+                                  itemCount:
+                                      dayKeys.length + (isTyping ? 1 : 0),
+                                  itemBuilder: (context, idx) {
+                                    if (idx == dayKeys.length) {
+                                      // Trailing typing bubble, outside any day group.
+                                      return const TypingIndicatorBubble();
+                                    }
+                                    final dayKey = dayKeys[idx];
+                                    final dayMsgs = grouped[dayKey]!;
+                                    return Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        _buildDayDivider(c, dayKey),
+                                        ...dayMsgs.asMap().entries.map((entry) {
+                                          final i = entry.key;
+                                          final m = entry.value;
+                                          final prev =
+                                              i > 0 ? dayMsgs[i - 1] : null;
+                                          final next = i < dayMsgs.length - 1
+                                              ? dayMsgs[i + 1]
+                                              : null;
+                                          final isFirst = prev == null ||
+                                              !_sameRun(prev, m) ||
+                                              prev.deleted != m.deleted;
+                                          final isLast = next == null ||
+                                              !_sameRun(m, next) ||
+                                              next.deleted != m.deleted;
+                                          final showSenderLabel =
+                                              isGroup && !m.isMe && isFirst;
+                                          final showGroupAvatar =
+                                              isGroup && !m.isMe && isLast;
+
+                                          String? senderAvatar;
+                                          if (showGroupAvatar) {
+                                            for (final p
+                                                in conv?.participants ??
+                                                    const []) {
+                                              if (p.id == m.senderId) {
+                                                senderAvatar = p.avatar;
+                                                break;
+                                              }
+                                            }
+                                          }
+
+                                          final isFirstAfterRead =
+                                              _lastReadMessageId != null &&
+                                                  m.id > _lastReadMessageId! &&
+                                                  (i == 0 ||
+                                                      dayMsgs[i - 1].id <=
+                                                          _lastReadMessageId!);
+
+                                          return Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.stretch,
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              if (isFirstAfterRead)
+                                                Padding(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                      vertical: DbSpace.x4),
+                                                  child: Row(
+                                                    children: [
+                                                      const Expanded(
+                                                          child: Divider(
+                                                              thickness: 1)),
+                                                      Padding(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .symmetric(
+                                                                horizontal:
+                                                                    DbSpace.x3),
+                                                        child: Text(
+                                                          context.t(
+                                                              'chat.unreadMessages'),
+                                                          style: DbType.label
+                                                              .copyWith(
+                                                            color: c.primary,
+                                                            fontSize: 11,
+                                                            letterSpacing: 0,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                      const Expanded(
+                                                          child: Divider(
+                                                              thickness: 1)),
+                                                    ],
+                                                  ),
+                                                ),
+                                              MessageBubble(
+                                                message: m,
+                                                selectMode: _selectMode,
+                                                selected:
+                                                    _selectedIds.contains(m.id),
+                                                onToggleSelect: () =>
+                                                    _toggleSelect(m.id),
+                                                showSender: showSenderLabel,
+                                                isGroupChat: isGroup,
+                                                showAvatar: showGroupAvatar,
+                                                avatarUrl: senderAvatar,
+                                                isFirstInGroup: isFirst,
+                                                isLastInGroup: isLast,
+                                                onReply: () => setState(
+                                                    () => _replyingTo = m),
+                                                onDelete: () =>
+                                                    _deleteMessage(m),
+                                                onReact: (emoji) {
+                                                  // The server enforces one reaction per
+                                                  // user (tap-to-toggle/replace) and
+                                                  // broadcasts the authoritative map back
+                                                  // over `chat:reaction`, which the
+                                                  // provider already applies live — no
+                                                  // need to re-fetch the whole thread.
+                                                  context
+                                                      .read<ChatProvider>()
+                                                      .sendReaction(
+                                                          m.id, emoji);
+                                                },
+                                                onForward: () =>
+                                                    _forwardMessage(m),
+                                                onPin: () => _pinMessage(m),
+                                                onStar: () => _starMessage(m),
+                                                onRetry: m.isFailed
+                                                    ? () => context
+                                                        .read<ChatProvider>()
+                                                        .retryPending(widget
+                                                            .conversationId)
+                                                    : null,
+                                                isStarred:
+                                                    _starredIds.contains(m.id),
+                                                highlightQuery: _searchQuery
+                                                        .trim()
+                                                        .isEmpty
+                                                    ? null
+                                                    : _searchQuery.trim(),
+                                                otherParticipantIds:
+                                                    otherParticipantIds,
+                                              ),
+                                            ],
+                                          );
+                                        }),
+                                      ],
+                                    );
+                                  },
+                                ),
+                    ),
+                    if (_replyingTo != null) _buildReplyPreview(c),
+                    if (_uploading)
+                      LinearProgressIndicator(
+                        value: _uploadProgress,
+                        minHeight: 3,
+                        backgroundColor: c.surfaceAlt,
+                        valueColor: AlwaysStoppedAnimation(c.primary),
+                      ),
+                    if (!_selectMode)
+                      SafeArea(
+                        top: false,
+                        child: _recording
+                            ? _buildRecordingRow(c)
+                            : _buildInputRow(c),
+                      ),
+                  ],
+                ),
+                if (_showJump)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 90,
+                    child: _buildJumpToBottom(c),
+                  ),
               ],
             ),
-            actions: [
-              IconButton(
-                icon: const Icon(LucideIcons.moreVertical),
-                onPressed: () => _showConversationMenu(conv),
-              ),
-            ],
-          ),
-          body: Stack(
-            children: [
-              Column(
-                children: [
-                  if (_pinned.isNotEmpty) _buildPinnedCard(c),
-                  Expanded(
-                    child: chat.loadingThread && messages.isEmpty
-                        ? const Padding(
-                      padding: EdgeInsets.all(DbSpace.x5),
-                      child: DbListSkeleton(rows: 6, showAvatar: true),
-                    )
-                        : messages.isEmpty
-                        ? DbEmptyState(
-                      icon: LucideIcons.hand,
-                      title: context.t('chat.sayHello'),
-                      body: 'Send the first message to start the chat.',
-                    )
-                        : ListView.builder(
-                      controller: _scroll,
-                      padding: const EdgeInsets.symmetric(
-                        vertical: DbSpace.x3,
-                        horizontal: DbSpace.x4,
-                      ),
-                      itemCount: dayKeys.length + (isTyping ? 1 : 0),
-                      itemBuilder: (context, idx) {
-                        if (idx == dayKeys.length) {
-                          // Trailing typing bubble, outside any day group.
-                          return const TypingIndicatorBubble();
-                        }
-                        final dayKey = dayKeys[idx];
-                        final dayMsgs = grouped[dayKey]!;
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _buildDayDivider(c, dayKey),
-                            ...dayMsgs.asMap().entries.map((entry) {
-                              final i = entry.key;
-                              final m = entry.value;
-                              final prev = i > 0 ? dayMsgs[i - 1] : null;
-                              final next = i < dayMsgs.length - 1
-                                  ? dayMsgs[i + 1]
-                                  : null;
-                              final isFirst = prev == null ||
-                                  !_sameRun(prev, m) ||
-                                  prev.deleted != m.deleted;
-                              final isLast = next == null ||
-                                  !_sameRun(m, next) ||
-                                  next.deleted != m.deleted;
-                              final showSenderLabel =
-                                  isGroup && !m.isMe && isFirst;
-                              final showGroupAvatar =
-                                  isGroup && !m.isMe && isLast;
-
-                              String? senderAvatar;
-                              if (showGroupAvatar) {
-                                for (final p
-                                in conv?.participants ?? const []) {
-                                  if (p.id == m.senderId) {
-                                    senderAvatar = p.avatar;
-                                    break;
-                                  }
-                                }
-                              }
-
-                              return MessageBubble(
-                                message: m,
-                                showSender: showSenderLabel,
-                                isGroupChat: isGroup,
-                                showAvatar: showGroupAvatar,
-                                avatarUrl: senderAvatar,
-                                isFirstInGroup: isFirst,
-                                isLastInGroup: isLast,
-                                onReply: () => setState(() => _replyingTo = m),
-                                onDelete: () => _deleteMessage(m),
-                                onReact: (emoji) {
-                                  context
-                                      .read<ChatProvider>()
-                                      .sendReaction(m.id, emoji);
-                                },
-                                onForward: () => _forwardMessage(m),
-                                onPin: () => _pinMessage(m),
-                                onStar: () => _starMessage(m),
-                                onRetry: m.isFailed
-                                    ? () => context
-                                        .read<ChatProvider>()
-                                        .retryPending(widget.conversationId)
-                                    : null,
-                                isStarred: _starredIds.contains(m.id),
-                              );
-                            }),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                  if (_replyingTo != null) _buildReplyPreview(c),
-                  if (_uploading)
-                    LinearProgressIndicator(
-                      value: _uploadProgress,
-                      minHeight: 3,
-                      backgroundColor: c.surfaceAlt,
-                      valueColor: AlwaysStoppedAnimation(c.primary),
-                    ),
-                  SafeArea(
-                    top: false,
-                    child: _recording ? _buildRecordingRow(c) : _buildInputRow(c),
-                  ),
-                ],
-              ),
-              if (_showJump)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 90,
-                  child: _buildJumpToBottom(c),
-                ),
-            ],
           ),
         );
       },
@@ -804,7 +1379,9 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                     ),
                   ),
                   Icon(
-                    _pinnedOpen ? LucideIcons.chevronUp : LucideIcons.chevronDown,
+                    _pinnedOpen
+                        ? LucideIcons.chevronUp
+                        : LucideIcons.chevronDown,
                     size: 20,
                     color: c.textMuted,
                   ),
@@ -849,7 +1426,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                           ),
                         ),
                         IconButton(
-                          icon: Icon(LucideIcons.pin, size: 17, color: c.textMuted),
+                          icon: Icon(LucideIcons.pin,
+                              size: 17, color: c.textMuted),
                           onPressed: () async {
                             await context
                                 .read<ChatProvider>()
@@ -876,8 +1454,10 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
       padding: const EdgeInsets.symmetric(vertical: DbSpace.x4),
       child: Center(
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: DbSpace.x3, vertical: 5),
-          decoration: BoxDecoration(color: c.surfaceAlt, borderRadius: DbRadius.rPill),
+          padding:
+              const EdgeInsets.symmetric(horizontal: DbSpace.x3, vertical: 5),
+          decoration:
+              BoxDecoration(color: c.surfaceAlt, borderRadius: DbRadius.rPill),
           child: Text(
             label,
             style: DbType.label.copyWith(color: c.textMuted, fontSize: 10.5),
@@ -892,7 +1472,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
   // ═══════════════════════════════════════════════════════════════════
   Widget _buildReplyPreview(DbColors c) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: DbSpace.x4, vertical: DbSpace.x3),
+      padding: const EdgeInsets.symmetric(
+          horizontal: DbSpace.x4, vertical: DbSpace.x3),
       decoration: BoxDecoration(
         color: c.primarySubtle,
         border: Border(top: BorderSide(color: c.border)),
@@ -934,7 +1515,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
   // ═══════════════════════════════════════════════════════════════════
   Widget _buildRecordingRow(DbColors c) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: DbSpace.x4, vertical: DbSpace.x3),
+      padding: const EdgeInsets.symmetric(
+          horizontal: DbSpace.x4, vertical: DbSpace.x3),
       decoration: BoxDecoration(
         color: c.surface,
         border: Border(top: BorderSide(color: c.border)),
@@ -961,7 +1543,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
           ),
           const SizedBox(width: DbSpace.x3),
           Expanded(
-            child: Text(context.t('auto.recording'), style: DbType.caption.copyWith(color: c.textMuted)),
+            child: Text(context.t('auto.recording'),
+                style: DbType.caption.copyWith(color: c.textMuted)),
           ),
           Material(
             color: c.primary,
@@ -971,7 +1554,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
               onTap: _stopAndSendVoice,
               child: const Padding(
                 padding: EdgeInsets.all(DbSpace.x3),
-                child: Icon(LucideIcons.send, size: 20, color: Colors.white, fill: 1),
+                child: Icon(LucideIcons.send,
+                    size: 20, color: Colors.white, fill: 1),
               ),
             ),
           ),
@@ -994,16 +1578,16 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
           borderRadius: BorderRadius.circular(20),
           onTap: _scrollToBottom,
           child: Padding(
-            padding:
-            const EdgeInsets.symmetric(horizontal: DbSpace.x4, vertical: DbSpace.x2),
+            padding: const EdgeInsets.symmetric(
+                horizontal: DbSpace.x4, vertical: DbSpace.x2),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(LucideIcons.arrowDown, size: 16, color: c.primary),
                 const SizedBox(width: DbSpace.x2),
                 Text(context.t('auto.jump_to_latest'),
-                    style:
-                    DbType.caption.copyWith(color: c.text, fontWeight: FontWeight.w600)),
+                    style: DbType.caption
+                        .copyWith(color: c.text, fontWeight: FontWeight.w600)),
               ],
             ),
           ),
@@ -1018,7 +1602,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
   Widget _buildInputRow(DbColors c) {
     final hasText = _controller.text.trim().isNotEmpty;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: DbSpace.x2, vertical: DbSpace.x2),
+      padding: const EdgeInsets.symmetric(
+          horizontal: DbSpace.x2, vertical: DbSpace.x2),
       decoration: BoxDecoration(
         color: c.surface,
         border: Border(top: BorderSide(color: c.border)),
@@ -1034,13 +1619,15 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                 backgroundColor: c.surface,
                 showDragHandle: true,
                 shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(18.0)),
+                  borderRadius:
+                      BorderRadius.vertical(top: Radius.circular(18.0)),
                 ),
                 builder: (ctx) => EmojiPickerSheet(
                   onPick: (emoji) {
                     final t = _controller.text + emoji;
                     _controller.text = t;
-                    _controller.selection = TextSelection.collapsed(offset: t.length);
+                    _controller.selection =
+                        TextSelection.collapsed(offset: t.length);
                     setState(() {});
                   },
                 ),
@@ -1056,10 +1643,10 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
               constraints: const BoxConstraints(maxHeight: 120),
               decoration: BoxDecoration(
                 color: c.surfaceAlt,
-                borderRadius: DbRadius.rXl,
-                border: Border.all(color: c.border),
+                borderRadius: DbRadius.rPill,
               ),
-              padding: const EdgeInsets.symmetric(horizontal: DbSpace.x4, vertical: DbSpace.x1),
+              padding: const EdgeInsets.symmetric(
+                  horizontal: DbSpace.x4, vertical: DbSpace.x1),
               child: TextField(
                 controller: _controller,
                 onChanged: _onTextChanged,
@@ -1074,7 +1661,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,
                   isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(vertical: DbSpace.x3),
+                  contentPadding:
+                      const EdgeInsets.symmetric(vertical: DbSpace.x3),
                 ),
               ),
             ),
@@ -1143,7 +1731,9 @@ class _AttachOption extends StatelessWidget {
             child: Icon(icon, size: 22, color: c.primary),
           ),
           const SizedBox(height: DbSpace.x2),
-          Text(label, style: DbType.body.copyWith(color: c.text, fontWeight: FontWeight.w600)),
+          Text(label,
+              style: DbType.body
+                  .copyWith(color: c.text, fontWeight: FontWeight.w600)),
         ],
       ),
     );
@@ -1177,13 +1767,15 @@ class _MenuRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding:
-          const EdgeInsets.symmetric(horizontal: DbSpace.x5, vertical: DbSpace.x3 + 2),
+          padding: const EdgeInsets.symmetric(
+              horizontal: DbSpace.x5, vertical: DbSpace.x3 + 2),
           child: Row(
             children: [
               Icon(icon, size: 20, color: destructive ? c.danger : c.textMuted),
               const SizedBox(width: DbSpace.x4),
-              Text(label, style: DbType.bodyLg.copyWith(color: fg, fontWeight: FontWeight.w500)),
+              Text(label,
+                  style: DbType.bodyLg
+                      .copyWith(color: fg, fontWeight: FontWeight.w500)),
             ],
           ),
         ),
