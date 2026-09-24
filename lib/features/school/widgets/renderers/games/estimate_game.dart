@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../gamekit/game_kit.dart';
 import '../../../../../theme/app_theme.dart';
 
+import '../../../../../core/i18n/l10n.dart';
 class EstimateGame extends StatefulWidget {
   const EstimateGame({super.key, required this.payload, required this.rtl,
     required this.onAnswer, this.locked = false});
@@ -19,8 +20,14 @@ class _EstimateGameState extends State<EstimateGame> {
   bool _reveal = false;
 
   double get _min => (widget.payload['min'] as num?)?.toDouble() ?? 0;
-  double get _max => (widget.payload['max'] as num?)?.toDouble() ?? 100;
-  double get _step => (widget.payload['step'] as num?)?.toDouble() ?? 1;
+  double get _max {
+    final raw = (widget.payload['max'] as num?)?.toDouble() ?? 100;
+    return raw > _min ? raw : _min + 1;
+  }
+  double get _step {
+    final raw = (widget.payload['step'] as num?)?.toDouble() ?? 1;
+    return raw > 0 ? raw : 1;
+  }
   double get _answer => (widget.payload['answer'] as num?)?.toDouble() ?? 50;
   double get _tolerance => (widget.payload['tolerance'] as num?)?.toDouble() ?? 5;
 
@@ -31,6 +38,7 @@ class _EstimateGameState extends State<EstimateGame> {
   }
 
   void _check() {
+    if (widget.locked || _result != null) return;
     final diff = (_value - _answer).abs();
     final ok = diff <= _tolerance;
     final r = GameResult(
@@ -52,7 +60,7 @@ class _EstimateGameState extends State<EstimateGame> {
     final unit = (widget.payload['unit'] ?? '').toString();
 
     return GameShell(
-      icon: '🎚️', label: 'Guess the Number',
+      icon: '🎚️', label: context.t('auto.guess_the_number'),
       title: (widget.payload['title'] ?? '').toString(),
       theme: theme,
       result: _result,
@@ -63,13 +71,13 @@ class _EstimateGameState extends State<EstimateGame> {
         children: [
           Expanded(
             child: FilledButton(
-              onPressed: _result != null ? null : _check,
+              onPressed: (_result != null || widget.locked) ? null : _check,
               style: FilledButton.styleFrom(
                 backgroundColor: theme.band,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
-              child: const Text('Submit guess', style: TextStyle(fontWeight: FontWeight.w800)),
+              child: Text(context.t('auto.submit_guess'), style: TextStyle(fontWeight: FontWeight.w800)),
             ),
           ),
         ],
@@ -98,7 +106,7 @@ class _EstimateGameState extends State<EstimateGame> {
             max: _max,
             divisions: ((_max - _min) / _step).round().clamp(1, 100),
             activeColor: theme.band,
-            onChanged: _result == null
+            onChanged: (_result == null && !widget.locked)
                 ? (v) => setState(() => _value = v)
                 : null,
           ),

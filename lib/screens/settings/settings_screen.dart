@@ -4,11 +4,14 @@ import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/audio/sound_service.dart';
 import '../../core/auth/auth_provider.dart';
 import '../../providers/app_settings_provider.dart';
 import '../../providers/locale_provider.dart';
+import '../../core/i18n/l10n.dart';
 import '../legal/legal_screen.dart';
 import '../../providers/push_provider.dart';
+import '../../widgets/account/delete_account_modal.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -30,6 +33,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final Map<String, List<Map<String, dynamic>>> _branchesByGrade = {};
   bool _studyOpen = false;
   Map<String, dynamic>? _gameSettings;
+  String _whoCanMessage = 'everyone';
+  String _whoCanSearch = 'everyone';
+  bool _showInSearch = true;
+  String _showStats = 'everyone';
   String _step = 'grade';
   String? _pendingGrade;
   bool _changingGrade = false;
@@ -50,6 +57,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _soundEnabled = s['sound'] != false;
       _dailyGoal = ((s['daily_goal'] as num?)?.toInt() ?? 3);
       _dailyGoalInput = _dailyGoal;
+      _whoCanMessage = (s['privacy_who_can_message'] as String?) ?? 'everyone';
+      _whoCanSearch  = (s['privacy_who_can_search']  as String?) ?? 'everyone';
+      _showInSearch  = (s['privacy_show_in_search'] as bool?) ?? true;
+      _showStats     = (s['privacy_who_can_see_stats'] as String?) ?? 'everyone';
+      // SoundService is the actual gate every sfx() call in the app checks
+      // before playing. It has its own local-only persisted flag, separate
+      // from this server-backed setting, so without this sync a user could
+      // see "Sound effects disabled" here while the app keeps playing sound
+      // effects everywhere else (or vice versa after a fresh install/login
+      // on a new device where the two flags start out of step).
+      SoundService.instance.setEnabled(_soundEnabled);
     } catch (_) {}
 
     try {
@@ -87,11 +105,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _toggleSound() async {
     final next = !_soundEnabled;
     setState(() => _soundEnabled = next);
+    // Apply immediately so the switch's effect is actually audible right
+    // away, instead of only updating a server value nothing else reads.
+    SoundService.instance.setEnabled(next);
     try {
       final api = context.read<ApiClient>();
       await api.post('/settings', data: {'key': 'sound', 'value': next});
     } catch (_) {
       if (mounted) setState(() => _soundEnabled = !next);
+      SoundService.instance.setEnabled(!next);
     }
   }
 
@@ -106,9 +128,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _dailyGoal = goal;
         _dailyGoalInput = goal;
       });
-      _snack('Daily goal saved');
+      _snack(context.t('auto.daily_goal_saved'));
     } catch (_) {
-      if (mounted) _snack('Failed to save');
+      if (mounted) _snack(context.t('auto.failed_to_save'));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -119,9 +141,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       final push = context.read<PushProvider>();
       await push.registerDevice();
-      if (mounted) _snack('Notifications enabled');
+      if (mounted) _snack(context.t('auto.notifications_enabled'));
     } catch (_) {
-      if (mounted) _snack('Failed to enable notifications');
+      if (mounted) _snack(context.t('auto.failed_to_enable_notifications'));
     } finally {
       if (mounted) setState(() => _enablingPush = false);
     }
@@ -153,7 +175,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       });
       _snack(lang == 'ar' ? 'تم تحديث المرحلة الدراسية' : 'Study level updated');
     } catch (_) {
-      if (mounted) _snack('Failed to change level');
+      if (mounted) _snack(context.t('auto.failed_to_change_level'));
     } finally {
       if (mounted) setState(() => _changingGrade = false);
     }
@@ -163,17 +185,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Sign out of Daybook?'),
-        content: const Text('You will be returned to the login page.'),
+        title: Text(context.t('profile.signOutConfirm')),
+        content: Text(context.t('auto.you_will_be_returned_to_the_login_page_2')),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel')),
+              child: Text(context.t('common.cancel'))),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
               style: FilledButton.styleFrom(
                   backgroundColor: DbColors.of(ctx).danger),
-              child: const Text('Sign out')),
+              child: Text(context.t('nav.signout'))),
         ],
       ),
     );
@@ -198,6 +220,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final lang = context.watch<LocaleProvider>().locale.languageCode;
     final settings = context.watch<AppSettingsProvider>();
     final user = context.watch<AuthProvider>().user;
+    final push = context.watch<PushProvider>();
 
     if (_loading) {
       return Scaffold(
@@ -232,18 +255,48 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   c,
                   icon: LucideIcons.bellRing,
                   label: t.t('settings.pushNotifications'),
-                  sub: 'Get notified about friend requests, achievements, streak reminders',
-                  trailing: FilledButton(
-                    onPressed: _enablingPush ? null : _enablePush,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: c.primary,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      minimumSize: const Size(0, 36),
-                      textStyle: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w700),
-                    ),
-                    child: Text(_enablingPush ? 'Enabling…' : 'Enable'),
-                  ),
+                  sub: context.t('auto.get_notified_about_friend_requests_achievements_streak_remin'),
+                  trailing: push.registered
+                      // Registration already happens automatically on
+                      // launch (see app.dart), so by the time someone
+                      // opens Settings this is usually already on. The
+                      // button used to always say "Enable" regardless,
+                      // which looked like nothing had happened yet.
+                      ? Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: c.primary.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(LucideIcons.check,
+                                  size: 14, color: c.primary),
+                              const SizedBox(width: 4),
+                              Text(context.t('auto.enabled'),
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: c.primary)),
+                            ],
+                          ),
+                        )
+                      : FilledButton(
+                          onPressed:
+                              (_enablingPush || push.loading) ? null : _enablePush,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: c.primary,
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            minimumSize: const Size(0, 36),
+                            textStyle: const TextStyle(
+                                fontSize: 12, fontWeight: FontWeight.w700),
+                          ),
+                          child: Text((_enablingPush || push.loading)
+                              ? context.t('settings.enabling')
+                              : context.t('settings.enable')),
+                        ),
                 ),
               ]),
 
@@ -253,7 +306,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _row(c, LucideIcons.mail, t.t('settings.email'),
                     user?.email ?? '—'),
                 _actionRow(c, LucideIcons.lock, t.t('settings.changePassword'),
-                    'Change your account password',
+                    context.t('auto.change_your_account_password'),
                     () => Navigator.pushNamed(context, '/forgot-password')),
               ]),
 
@@ -298,13 +351,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     c,
                     LucideIcons.sparkles,
                     t.t('settings.learningLanguage'),
-                    'Not set',
-                    () => Navigator.pushNamed(context, '/settings/language')),
+                    context.t('settings.notSet'),
+                    // Was wrongly pointed at '/settings/language' (the
+                    // interface-language screen, same destination as the
+                    // "Interface language" row above). The language you're
+                    // *learning* is chosen on the course picker.
+                    () => Navigator.pushNamed(context, '/courses-picker')),
               ]),
 
               _section(t.t('settings.appearance'), c, [
                 _themeGrid(c, settings),
               ]),
+
+              _privacySection(c),
 
               _section(lang == 'ar' ? 'المرحلة الدراسية' : 'Study Level', c, [
                 _studyLevelHeader(c, lang),
@@ -320,6 +379,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
               const SizedBox(height: 8),
               _legalSection(c),
+              _dangerZone(c),
               _signOutButton(c),
               const SizedBox(height: 20),
               Center(
@@ -330,6 +390,90 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Future<void> _savePrivacy(String key, dynamic value) async {
+    final api = context.read<ApiClient>();
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await api.post('/settings', data: {'key': key, 'value': value});
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  Widget _privacySection(DbColors c) {
+    return _section(context.t('settings.privacy'), c, [
+      _rowWithAction(
+        c,
+        icon: LucideIcons.messageCircle,
+        label: context.t('settings.whoCanMessage'),
+        sub: context.t('settings.whoCanMessageSub'),
+        trailing: _privacyDropdown(
+          c,
+          value: _whoCanMessage,
+          onChange: (v) {
+            setState(() => _whoCanMessage = v);
+            _savePrivacy('privacy_who_can_message', v);
+          },
+        ),
+      ),
+      _rowWithAction(
+        c,
+        icon: LucideIcons.search,
+        label: context.t('settings.whoCanSearch'),
+        sub: context.t('settings.whoCanSearchSub'),
+        trailing: _privacyDropdown(
+          c,
+          value: _whoCanSearch,
+          onChange: (v) {
+            setState(() => _whoCanSearch = v);
+            _savePrivacy('privacy_who_can_search', v);
+          },
+        ),
+      ),
+      _toggleRow(
+        c,
+        icon: LucideIcons.eye,
+        label: context.t('settings.showInSearch'),
+        sub: context.t('settings.showInSearchSub'),
+        value: _showInSearch,
+        onChanged: (v) {
+          setState(() => _showInSearch = v);
+          _savePrivacy('privacy_show_in_search', v);
+        },
+      ),
+      _rowWithAction(
+        c,
+        icon: LucideIcons.barChart2,
+        label: context.t('settings.whoCanSeeStats'),
+        sub: context.t('settings.whoCanSeeStatsSub'),
+        trailing: _privacyDropdown(
+          c,
+          value: _showStats,
+          onChange: (v) {
+            setState(() => _showStats = v);
+            _savePrivacy('privacy_who_can_see_stats', v);
+          },
+        ),
+      ),
+    ]);
+  }
+
+  Widget _privacyDropdown(DbColors c,
+      {required String value, required ValueChanged<String> onChange}) {
+    return DropdownButton<String>(
+      value: value,
+      underline: const SizedBox.shrink(),
+      style: TextStyle(
+          fontSize: 13, fontWeight: FontWeight.w600, color: c.text),
+      items: [
+        DropdownMenuItem(value: 'everyone', child: Text(context.t('settings.everyone'))),
+        DropdownMenuItem(value: 'friends',  child: Text(context.t('auto.friends'))),
+        DropdownMenuItem(value: 'nobody',   child: Text(context.t('settings.nobody'))),
+      ],
+      onChanged: (v) { if (v != null) onChange(v); },
     );
   }
 
@@ -440,13 +584,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Daily goal',
+                    Text(context.t('settings.dailyGoal'),
                         style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: c.text)),
                     const SizedBox(height: 2),
-                    Text('Lessons to complete each day',
+                    Text(context.t('auto.lessons_to_complete_each_day'),
                         style: TextStyle(fontSize: 12, color: c.textMuted)),
                   ],
                 ),
@@ -502,7 +646,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10)),
                 ),
-                child: Text(_saving ? 'Saving…' : 'Save goal',
+                child: Text(_saving ? context.t('settings.saving') : context.t('settings.saveGoal'),
                     style: const TextStyle(
                         fontSize: 13, fontWeight: FontWeight.w700)),
               ),
@@ -515,16 +659,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _themeGrid(DbColors c, AppSettingsProvider settings) {
     final items = [
-      (id: ThemeMode.light, icon: LucideIcons.sun, label: 'Light'),
-      (id: ThemeMode.dark, icon: LucideIcons.moon, label: 'Dark'),
-      (id: ThemeMode.system, icon: LucideIcons.monitor, label: 'System'),
+      (id: ThemeMode.light, icon: LucideIcons.sun, label: context.t('settings.themeLight')),
+      (id: ThemeMode.dark, icon: LucideIcons.moon, label: context.t('settings.themeDark')),
+      (id: ThemeMode.system, icon: LucideIcons.monitor, label: context.t('settings.themeSystem')),
     ];
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Theme',
+          Text(context.t('auto.theme'),
               style: TextStyle(
                   fontSize: 14, fontWeight: FontWeight.w700, color: c.text)),
           const SizedBox(height: 12),
@@ -659,7 +803,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   children: [
                     Icon(LucideIcons.chevronLeft, size: 16, color: c.textMuted),
                     const SizedBox(width: 6),
-                    Text(lang == 'ar' ? 'رجوع' : 'Back',
+                    Text(context.t('common.back'),
                         style: TextStyle(fontSize: 12, color: c.textMuted)),
                   ],
                 ),
@@ -791,24 +935,109 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Widget _dangerZone(DbColors c) {
+    final isAr = context.watch<LocaleProvider>().locale.languageCode == 'ar';
+    final user = context.watch<AuthProvider>().user;
+    final scheduledAt = user?.deletionScheduledAt;
+
+    return DbCard(
+      padding: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(LucideIcons.alertTriangle, size: 18, color: c.primary),
+                const SizedBox(width: 8),
+                Text(
+                  isAr ? 'منطقة الخطر' : 'Danger zone',
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              scheduledAt == null
+                  ? (isAr
+                      ? 'حذف حسابك وجميع بياناتك نهائيًا. لديك 30 يومًا للتراجع.'
+                      : 'Permanently delete your account and all your data. You have 30 days to change your mind.')
+                  : (isAr
+                      ? 'سيتم حذف حسابك في ${scheduledAt.day}/${scheduledAt.month}/${scheduledAt.year}.'
+                      : 'Your account is scheduled for deletion on ${scheduledAt.day}/${scheduledAt.month}/${scheduledAt.year}.'),
+              style: TextStyle(fontSize: 12, color: c.textMuted, height: 1.4),
+            ),
+            const SizedBox(height: 12),
+            if (scheduledAt == null)
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () {
+                    showDialog(
+                      context: context,
+                      builder: (_) => DeleteAccountModal(
+                        onSuccess: () {
+                          context.read<AuthProvider>().logout();
+                          Navigator.of(context).popUntil((r) => r.isFirst);
+                        },
+                      ),
+                    );
+                  },
+                  style: FilledButton.styleFrom(
+                    backgroundColor: c.danger,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  icon: const Icon(LucideIcons.trash2, size: 16),
+                  label: Text(
+                    isAr ? 'حذف حسابي' : 'Delete my account',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              )
+            else
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    final api = context.read<ApiClient>();
+                    final auth = context.read<AuthProvider>();
+                    try {
+                      await api.post('/users/me/cancel-delete');
+                      final u = auth.user;
+                      if (u != null) {
+                        await auth.updateUser(u.copyWith(clearDeletion: true));
+                      }
+                    } catch (_) {}
+                  },
+                  icon: const Icon(LucideIcons.check, size: 16),
+                  label: Text(isAr ? 'إلغاء الحذف' : 'Cancel deletion'),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _signOutButton(DbColors c) {
     return DbCard(
       padding: EdgeInsets.zero,
       onTap: _logout,
       child: DbListRow(
-        title: 'Sign out',
-        subtitle: 'You will be returned to the login page',
+        title: context.t('nav.signout'),
+        subtitle: context.t('auto.you_will_be_returned_to_the_login_page'),
         leadingIcon: LucideIcons.logOut,
       ),
     );
   }
 
   Widget _legalSection(DbColors c) {
-    return _section('Legal', c, [
+    return _section(context.t('sidebar.legal'), c, [
       _actionRow(
         c,
         LucideIcons.shieldCheck,
-        'Privacy Policy',
+        context.t('legal.privacy'),
         'How we handle your data',
         () => Navigator.push(
           context,
@@ -818,7 +1047,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _actionRow(
         c,
         LucideIcons.fileText,
-        'Terms of Service',
+        context.t('legal.terms'),
         'Rules for using Daybook',
         () => Navigator.push(
           context,
@@ -828,7 +1057,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _actionRow(
         c,
         LucideIcons.cookie,
-        'Cookie Policy',
+        context.t('legal.cookies'),
         'How we use cookies',
         () => Navigator.push(
           context,
@@ -854,7 +1083,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _gameSettingsSection(DbColors c) {
     final entries = _gameSettings!.entries.toList()
       ..sort((a, b) => a.key.compareTo(b.key));
-    return _section('Game Rules', c, [
+    return _section(context.t('auto.game_rules'), c, [
       for (final e in entries)
         _row(c, LucideIcons.gamepad2, _prettifyKey(e.key),
             e.value.toString()),

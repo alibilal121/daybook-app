@@ -96,9 +96,9 @@ void drawBroomrider(
     case 'reach':
       return (x: 25 + sp * 1.5, y: kBroomY - 2 + drift * 0.4);
     case 'grip':
-      return (x: 22 - sp * 1.2, y: kBroomY - 1 + drift * 0.3);
-    default: // wand
-      return (x: 24, y: kBroomY - 2 + drift * 0.35);
+      return (x: 19, y: kBroomY - 2 + drift * 0.4);
+    default: // wand — raised hand, hip-local Y
+      return (x: 20, y: -15 + drift);
   }
 }
 

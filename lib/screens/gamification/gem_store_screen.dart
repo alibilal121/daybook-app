@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 import '../../providers/gamification_provider.dart';
+import '../../core/i18n/l10n.dart';
 
 class GemStoreScreen extends StatefulWidget {
   const GemStoreScreen({super.key});
@@ -42,8 +43,8 @@ class _GemStoreScreenState extends State<GemStoreScreen> {
         ),
       );
     } else {
-      final err = res['error'] ?? 'Failed';
-      final msg = err == 'not_enough_gems' ? 'Not enough gems' : err.toString();
+      final err = res['error'] ?? context.t('auto.failed');
+      final msg = err == 'not_enough_gems' ? context.t('shop.notEnough') : err.toString();
       messenger.showSnackBar(
         SnackBar(
           content: Text(msg),
@@ -59,11 +60,28 @@ class _GemStoreScreenState extends State<GemStoreScreen> {
 
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: const Text('Gem store')),
+      appBar: AppBar(title: Text(context.t('auto.gem_store'))),
       body: SafeArea(
         child: Consumer<GamificationProvider>(
           builder: (context, gp, _) {
             final s = gp.summary;
+
+            if (gp.loadingSummary && s == null) {
+              return const Padding(
+                padding: EdgeInsets.all(DbSpace.x5),
+                child: DbListSkeleton(rows: 3, showAvatar: true),
+              );
+            }
+
+            if (gp.error != null && s == null) {
+              return DbEmptyState(
+                icon: LucideIcons.wifiOff,
+                title: context.t('auto.couldnt_load_the_gem_store'),
+                body: gp.error,
+                actionLabel: context.t('common.retry'),
+                onAction: () => gp.loadSummary(force: true),
+              );
+            }
 
             return LayoutBuilder(
               builder: (context, constraints) {
@@ -91,38 +109,41 @@ class _GemStoreScreenState extends State<GemStoreScreen> {
                               ),
                             ),
                           const SizedBox(height: DbSpace.x3),
-                          Text('Rewards', style: DbType.heading.copyWith(color: c.text)),
+                          Text(context.t('nav.gamification'), style: DbType.heading.copyWith(color: c.text)),
                           const SizedBox(height: DbSpace.x1 + 2),
                           Text(
-                            'Use gems for power-ups and shortcuts.',
+                            context.t('auto.use_gems_for_power_ups_and_shortcuts'),
                             style: DbType.body.copyWith(color: c.textMuted),
                           ),
                           const SizedBox(height: DbSpace.x6),
                           _StoreItem(
                             icon: '❄️',
-                            name: 'Streak Freeze',
-                            desc: 'Protect your streak for one missed day.',
+                            name: context.t('shop.streakFreeze'),
+                            desc: context.t('auto.protect_your_streak_for_one_missed_day'),
                             price: 50,
                             canAfford: (s?.gems ?? 0) >= 50,
+                            buying: _buying,
                             onBuy: () => _buy('streak_freeze', 'Streak Freeze'),
                           ),
                           const SizedBox(height: DbSpace.x3),
                           _StoreItem(
                             icon: '❤️',
-                            name: 'Heart Refill',
-                            desc: 'Restore all hearts instantly.',
+                            name: context.t('auto.heart_refill'),
+                            desc: context.t('auto.restore_all_hearts_instantly'),
                             price: 30,
                             canAfford: (s?.gems ?? 0) >= 30,
-                            onBuy: () => _buy('heart_refill', 'Heart Refill'),
+                            buying: _buying,
+                            onBuy: () => _buy('heart_refill', context.t('auto.heart_refill')),
                           ),
                           const SizedBox(height: DbSpace.x3),
                           _StoreItem(
                             icon: '💡',
-                            name: 'Hint Pack',
-                            desc: 'Get 5 hints to use during exercises.',
+                            name: context.t('auto.hint_pack'),
+                            desc: context.t('auto.get_5_hints_to_use_during_exercises'),
                             price: 20,
                             canAfford: (s?.gems ?? 0) >= 20,
-                            onBuy: () => _buy('hint_pack', 'Hint Pack'),
+                            buying: _buying,
+                            onBuy: () => _buy('hint_pack', context.t('auto.hint_pack')),
                           ),
                           const SizedBox(height: DbSpace.x6),
                         ],
@@ -147,6 +168,7 @@ class _StoreItem extends StatelessWidget {
     required this.price,
     required this.canAfford,
     required this.onBuy,
+    this.buying = false,
   });
   final String icon;
   final String name;
@@ -154,6 +176,7 @@ class _StoreItem extends StatelessWidget {
   final int price;
   final bool canAfford;
   final VoidCallback onBuy;
+  final bool buying;
 
   @override
   Widget build(BuildContext context) {
@@ -200,9 +223,10 @@ class _StoreItem extends StatelessWidget {
           ),
           const SizedBox(width: DbSpace.x3),
           DbButton(
-            label: 'Buy',
+            label: context.t('shop.buy'),
             size: DbButtonSize.sm,
-            onPressed: canAfford ? onBuy : null,
+            loading: buying,
+            onPressed: (canAfford && !buying) ? onBuy : null,
           ),
         ],
       ),

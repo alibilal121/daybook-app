@@ -41,6 +41,17 @@ class AdventureWorldApi {
     }
   }
 
+  /// Equipped cosmetics lookup — needed so the world rider matches
+  /// the one shown on Avatar Customize. Same endpoint React uses.
+  Future<List<Map<String, dynamic>>> listCosmetics() async {
+    try {
+      final r = await api.get('/adventure/avatars/cosmetics');
+      return List<Map<String, dynamic>>.from(r.data as List);
+    } catch (_) {
+      return const [];
+    }
+  }
+
   Future<Map<String, dynamic>> hearts() async {
     try {
       final r = await api.get('/adventure/hearts');

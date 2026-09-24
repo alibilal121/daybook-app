@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/widgets/db/db.dart';
+import 'package:daybook_app/core/i18n/l10n.dart';
 import 'renderer_registry.dart';
 
 class StepSolverRenderer extends StatefulWidget {
@@ -35,6 +37,7 @@ class _StepSolverRendererState extends State<StepSolverRenderer> {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     final p = widget.payload;
     final prompt = p['prompt'] as String? ?? '';
     final steps = (p['steps'] as List?) ?? [];
@@ -57,11 +60,11 @@ class _StepSolverRendererState extends State<StepSolverRenderer> {
             final canEdit = !locked && (i == 0 || _states[i - 1] == 'correct');
             final state = _states[i];
 
-            Color bg = Colors.white, border = const Color(0xFFE4E4E7);
-            if (state == 'correct') { bg = const Color(0xFFECFDF5); border = const Color(0xFF10B981); }
-            else if (state == 'wrong') { bg = const Color(0xFFFEF2F2); border = const Color(0xFFF43F5E); }
-            else if (canEdit) { bg = Colors.white; border = const Color(0xFFBAE6FD); }
-            else { bg = const Color(0xFFF9FAFB); border = const Color(0xFFE4E4E7); }
+            Color bg = c.surface, border = c.border;
+            if (state == 'correct') { bg = c.success.withValues(alpha: 0.12); border = c.success; }
+            else if (state == 'wrong') { bg = c.danger.withValues(alpha: 0.12); border = c.danger; }
+            else if (canEdit) { bg = c.surface; border = c.primary.withValues(alpha: 0.5); }
+            else { bg = c.surfaceAlt; border = c.border; }
 
             return Padding(
               padding: const EdgeInsets.only(bottom: 12),
@@ -77,9 +80,9 @@ class _StepSolverRendererState extends State<StepSolverRenderer> {
                     Row(children: [
                       Container(
                         width: 26, height: 26,
-                        decoration: const BoxDecoration(color: Color(0xFFE4E4E7), shape: BoxShape.circle),
+                        decoration: BoxDecoration(color: c.surfaceAlt, shape: BoxShape.circle),
                         alignment: Alignment.center,
-                        child: Text('${i + 1}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        child: Text('${i + 1}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: c.text)),
                       ),
                       const SizedBox(width: 8),
                       Expanded(child: Text(s['step_label']?.toString() ?? 'Step ${i + 1}',
@@ -95,7 +98,7 @@ class _StepSolverRendererState extends State<StepSolverRenderer> {
                           enabled: canEdit && state != 'correct',
                           decoration: InputDecoration(
                             isDense: true,
-                            hintText: canEdit ? 'Type your step…' : 'Complete previous step first',
+                            hintText: canEdit ? context.t('auto.type_your_step') : context.t('auto.complete_previous_step_first'),
                             contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                           ),
@@ -109,14 +112,14 @@ class _StepSolverRendererState extends State<StepSolverRenderer> {
                             final ok = accepted.contains(_norm(_ctrls[i].text));
                             setState(() => _states[i] = ok ? 'correct' : 'wrong');
                           },
-                          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0284C7)),
-                          child: const Text('Check'),
+                          style: ElevatedButton.styleFrom(backgroundColor: c.primary),
+                          child: Text(context.t('lesson.check')),
                         ),
                       ),
                     ]),
                     if (state == 'wrong' && s['hint'] != null) Padding(
                       padding: const EdgeInsets.only(top: 6),
-                      child: Text('💡 Hint: ${s['hint']}', style: const TextStyle(fontSize: 12, color: Color(0xFFBE123C))),
+                      child: Text('💡 Hint: ${s['hint']}', style: TextStyle(fontSize: 12, color: c.danger)),
                     ),
                   ],
                 ),
@@ -137,10 +140,10 @@ class _StepSolverRendererState extends State<StepSolverRenderer> {
                   );
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF059669),
+                  backgroundColor: c.success,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
-                child: const Text('Finish', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                child: Text(context.t('game.finish'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
               ),
             ),
           ),

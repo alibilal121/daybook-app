@@ -1,4 +1,5 @@
 import 'api_client.dart';
+import 'api_exception.dart';
 
 class ExtraApi {
   ExtraApi(this._api);
@@ -108,13 +109,18 @@ class ExtraApi {
     }
   }
 
-  Future<bool> placeWager({required int xp, required int lessonsTarget}) async {
+  /// Returns `{'success': bool, 'error': String?}` so callers can surface
+  /// the server-side rejection reason (e.g. insufficient XP balance).
+  Future<Map<String, dynamic>> placeWager(
+      {required int xp, required int lessonsTarget}) async {
     try {
       await _api.post('/gamification/wager/place',
           data: {'xp': xp, 'lessons_target': lessonsTarget});
-      return true;
+      return {'success': true};
+    } on ApiException catch (e) {
+      return {'success': false, 'error': e.message};
     } catch (_) {
-      return false;
+      return {'success': false, 'error': null};
     }
   }
 

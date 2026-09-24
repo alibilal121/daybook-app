@@ -4,6 +4,7 @@ import '../../widgets/db/db.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/i18n/l10n.dart';
 
 class LedgerTab extends StatefulWidget {
   const LedgerTab({super.key});
@@ -13,6 +14,7 @@ class LedgerTab extends StatefulWidget {
 
 class _LedgerTabState extends State<LedgerTab> {
   bool _loading = true;
+  bool _error = false;
   Map<String, dynamic> _stats = {};
 
   @override
@@ -22,6 +24,7 @@ class _LedgerTabState extends State<LedgerTab> {
   }
 
   Future<void> _load() async {
+    setState(() { _loading = true; _error = false; });
     try {
       final api = context.read<ApiClient>();
       final r = await api.get('/learning/profile/stats');
@@ -31,7 +34,7 @@ class _LedgerTabState extends State<LedgerTab> {
         _loading = false;
       });
     } catch (_) {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) setState(() { _loading = false; _error = true; });
     }
   }
 
@@ -39,13 +42,35 @@ class _LedgerTabState extends State<LedgerTab> {
 
   @override
   Widget build(BuildContext context) {
+    Widget child;
+    if (_loading) {
+      child = const _LedgerSkeleton(key: ValueKey('loading'));
+    } else if (_error) {
+      child = _LedgerError(key: const ValueKey('error'), onRetry: _load);
+    } else {
+      child = _LedgerBody(key: const ValueKey('loaded'), stats: _stats, i: _i);
+    }
     return AnimatedSwitcher(
       duration: DbMotion.base,
       switchInCurve: DbMotion.easeOut,
       switchOutCurve: DbMotion.easeIn,
-      child: _loading
-          ? const _LedgerSkeleton(key: ValueKey('loading'))
-          : _LedgerBody(key: const ValueKey('loaded'), stats: _stats, i: _i),
+      child: child,
+    );
+  }
+}
+
+class _LedgerError extends StatelessWidget {
+  const _LedgerError({super.key, required this.onRetry});
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return DbEmptyState(
+      icon: LucideIcons.cloudOff,
+      title: context.t('auto.couldnt_load_your_stats'),
+      body: context.t('auto.check_your_connection_and_try_again'),
+      actionLabel: context.t('common.retry'),
+      onAction: onRetry,
     );
   }
 }
@@ -129,7 +154,7 @@ class _LedgerBody extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
                 child: Text(
-                  'Activity breakdown',
+                  context.t('ledger.activityBreakdown'),
                   style: DbType.title.copyWith(color: c.text),
                 ),
               ),
@@ -141,28 +166,28 @@ class _LedgerBody extends StatelessWidget {
                     _Row(
                       icon: LucideIcons.graduationCap,
                       iconColor: c.primary,
-                      label: 'Lessons completed',
+                      label: context.t('ledger.lessonsCompleted'),
                       value: i('lessonsCompleted'),
                     ),
                     const SizedBox(height: 14),
                     _Row(
                       icon: LucideIcons.bookOpen,
                       iconColor: c.primary,
-                      label: 'Units completed',
+                      label: context.t('ledger.unitsCompleted'),
                       value: i('unitsCompleted'),
                     ),
                     const SizedBox(height: 14),
                     _Row(
                       icon: LucideIcons.star,
                       iconColor: c.warning,
-                      label: 'Words learned',
+                      label: context.t('profile.wordsLearned'),
                       value: i('wordsLearned'),
                     ),
                     const SizedBox(height: 14),
                     _Row(
                       icon: LucideIcons.trophy,
                       iconColor: c.warning,
-                      label: 'Achievements unlocked',
+                      label: context.t('ledger.achievementsUnlocked'),
                       value: i('achievementsUnlocked'),
                     ),
                   ],

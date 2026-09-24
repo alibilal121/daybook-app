@@ -3,8 +3,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/i18n/l10n.dart';
 import '../../../providers/locale_provider.dart';
-import '../../../theme/tokens.dart';
 import '../../../widgets/db/db.dart';
 import '../services/adventure_api.dart';
 import '../world/broomrider/br_painter.dart';
@@ -87,7 +87,7 @@ class _BookMapScreenState extends State<BookMapScreen> {
     if (_loading) {
       return Scaffold(
         backgroundColor: c.bg,
-        appBar: AppBar(title: Text(isAr ? 'الخريطة' : 'Map')),
+        appBar: AppBar(title: Text(isAr ? 'الخريطة' : context.t('auto.map'))),
         body: const Padding(
           padding: EdgeInsets.all(DbSpace.x5),
           child: Column(
@@ -107,13 +107,13 @@ class _BookMapScreenState extends State<BookMapScreen> {
     if (_error != null || _data == null) {
       return Scaffold(
         backgroundColor: c.bg,
-        appBar: AppBar(title: Text(isAr ? 'الخريطة' : 'Map')),
+        appBar: AppBar(title: Text(isAr ? 'الخريطة' : context.t('auto.map'))),
         body: DbEmptyState(
-          icon: LucideIcons.mapPinOff,
-          title: isAr ? 'الكتاب غير موجود' : 'Book not found',
+          icon: LucideIcons.wifiOff,
+          title: isAr ? 'تعذر تحميل الكتاب' : context.t('auto.couldnt_load_this_book'),
           body: _error ?? '',
-          actionLabel: isAr ? 'العودة' : 'Back to world',
-          onAction: () => Navigator.pop(context),
+          actionLabel: isAr ? 'حاول مجدداً' : context.t('common.retry'),
+          onAction: _load,
         ),
       );
     }
@@ -199,7 +199,7 @@ class _BookMapScreenState extends State<BookMapScreen> {
             ),
             if (isFocus)
               DbPill(
-                label: isAr ? 'ركّز' : 'Focus',
+                label: isAr ? 'ركّز' : context.t('auto.focus'),
                 icon: LucideIcons.star,
                 color: c.warning,
                 filled: true,
@@ -232,7 +232,7 @@ class _BookMapScreenState extends State<BookMapScreen> {
                   child: Text(
                     isAr
                         ? 'لا توجد دروس في هذا الكتاب بعد.'
-                        : 'No lessons in this book yet.',
+                        : context.t('auto.no_lessons_in_this_book_yet'),
                     style: DbType.body.copyWith(color: c.textMuted),
                   ),
                 ),
@@ -267,10 +267,10 @@ class _BookMapScreenState extends State<BookMapScreen> {
                 isFocus
                     ? (isAr
                         ? '⭐ هذا الكتاب متأخر — إكماله يوازن تقدمك.'
-                        : '⭐ This book is behind — finishing it will balance your progress.')
+                        : context.t('auto.this_book_is_behind_finishing_it_will_balance_your_progress'))
                     : (isAr
                         ? 'واصل. كل بوابة تبني على ما قبلها.'
-                        : 'Keep going. Every gate builds on the last.'),
+                        : context.t('auto.keep_going_every_gate_builds_on_the_last')),
                 textAlign: TextAlign.center,
                 style: DbType.caption.copyWith(color: c.textFaint),
               ),
@@ -420,7 +420,6 @@ class _GateTile extends StatelessWidget {
     // Colours — matching React's tone map
     late Color bg, border, fg, iconColor;
     late IconData icon;
-    double zStack = isCurrent ? 2.0 : (passed ? 1.0 : 3.0);
     BoxShadow? glow;
 
     if (passed) {

@@ -26,6 +26,7 @@ class ApiClient {
           if (error.response?.statusCode == 401) {
             _prefs.remove(AppConfig.tokenKey);
             _prefs.remove(AppConfig.userKey);
+            onUnauthorized?.call();
           }
           return handler.next(error);
         },
@@ -34,6 +35,12 @@ class ApiClient {
   }
   final Dio _dio;
   final SharedPreferences _prefs;
+
+  /// Invoked right after a 401 response causes the cached token/user to be
+  /// cleared. Lets session-owning code (AuthProvider) drop its in-memory
+  /// user state too, so the UI stops showing an authenticated screen whose
+  /// token has actually gone invalid (e.g. expired or revoked mid-session).
+  void Function()? onUnauthorized;
 
   Dio get dio => _dio;
 

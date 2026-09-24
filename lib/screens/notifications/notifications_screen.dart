@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:daybook_app/widgets/db/db_shimmer_loading.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/i18n/l10n.dart';
 import '../../providers/notification_provider.dart';
 
 class NotificationsScreen extends StatefulWidget {
@@ -64,13 +65,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Notifications'),
+        title: Text(context.t('notif.notifications')),
         actions: [
           Consumer<NotificationProvider>(
             builder: (context, n, _) => n.unreadCount > 0
                 ? TextButton(
                     onPressed: n.markAllRead,
-                    child: const Text('Mark all'),
+                    child: Text(context.t('auto.mark_all')),
                   )
                 : const SizedBox.shrink(),
           ),
@@ -82,10 +83,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             return const Center(child: DbPageShimmer(rows: 6, showAvatar: true));
           }
           if (n.items.isEmpty) {
-            return const Center(
+            return Center(
               child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text('No notifications yet'),
+                padding: const EdgeInsets.all(24),
+                child: Text(context.t('auto.no_notifications_yet')),
               ),
             );
           }
@@ -191,6 +192,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           arguments: {'chatId': id},
         );
       }
+      return;
+    }
+    // Any other category (learning, social, achievement, system) — try the
+    // path as a named route directly. Previously this silently did nothing
+    // for every non-chat notification, so tapping them had no effect.
+    // Guarded because actionUrl is server-supplied and may not match a
+    // known route; the app has no onUnknownRoute handler, so an unmatched
+    // pushNamed throws instead of failing quietly.
+    if (path.isEmpty) return;
+    try {
+      Navigator.pushNamed(context, path);
+    } catch (e) {
+      debugPrint('notification route "$path" failed: $e');
     }
   }
 }

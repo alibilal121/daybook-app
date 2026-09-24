@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
 import 'package:daybook_app/widgets/db/db.dart';
+import '../../core/i18n/l10n.dart';
 
 /// Roleplay scenarios list — mirrors React pages/practice/RoleplayList.jsx.
 class RoleplayListScreen extends StatefulWidget {
@@ -14,6 +15,7 @@ class RoleplayListScreen extends StatefulWidget {
 
 class _RoleplayListScreenState extends State<RoleplayListScreen> {
   bool _loading = true;
+  bool _error = false;
   List<Map<String, dynamic>> _items = [];
 
   @override
@@ -24,7 +26,10 @@ class _RoleplayListScreenState extends State<RoleplayListScreen> {
 
   Future<void> _load() async {
     if (!mounted) return;
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = false;
+    });
     try {
       final api = context.read<ApiClient>();
       final r = await api.get('/practice/roleplay/scenarios');
@@ -54,7 +59,10 @@ class _RoleplayListScreenState extends State<RoleplayListScreen> {
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _loading = false);
+      setState(() {
+        _loading = false;
+        _error = true;
+      });
     }
   }
 
@@ -63,7 +71,7 @@ class _RoleplayListScreenState extends State<RoleplayListScreen> {
     final c = DbColors.of(context);
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: const Text('Roleplay')),
+      appBar: AppBar(title: Text(context.t('practice.roleplay'))),
       body: AnimatedSwitcher(
         duration: DbMotion.base,
         switchInCurve: DbMotion.easeOut,
@@ -78,14 +86,27 @@ class _RoleplayListScreenState extends State<RoleplayListScreen> {
                 key: const ValueKey('loaded'),
                 onRefresh: _load,
                 color: c.primary,
-                child: _items.isEmpty
+                child: _error
                     ? ListView(
                         children: [
                           const SizedBox(height: DbSpace.x16),
-                          const DbEmptyState(
+                          DbEmptyState(
+                            icon: LucideIcons.wifiOff,
+                            title: "Couldn't load scenarios",
+                            body: 'Check your connection and try again.',
+                            actionLabel: context.t('common.retry'),
+                            onAction: _load,
+                          ),
+                        ],
+                      )
+                    : _items.isEmpty
+                    ? ListView(
+                        children: [
+                          const SizedBox(height: DbSpace.x16),
+                          DbEmptyState(
                             icon: LucideIcons.messagesSquare,
-                            title: 'No scenarios yet',
-                            body: 'Roleplay scenarios will appear here once they are added.',
+                            title: context.t('auto.no_scenarios_yet'),
+                            body: context.t('auto.roleplay_scenarios_will_appear_here_once_they_are_added'),
                           ),
                         ],
                       )
@@ -111,7 +132,7 @@ class _ScenarioCard extends StatelessWidget {
     final c = DbColors.of(context);
 
     final id = item['id'] ?? item['scenarioId'] ?? item['scenario_id'];
-    final title = (item['title'] ?? item['name'] ?? 'Scenario').toString();
+    final title = (item['title'] ?? item['name'] ?? context.t('auto.scenario')).toString();
     final desc = (item['description'] ?? item['desc'] ?? '').toString();
     final difficulty = (item['difficulty'] ?? item['level'] ?? '').toString();
     final emoji = (item['emoji'] ?? item['icon'] ?? '🎭').toString();

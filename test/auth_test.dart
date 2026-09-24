@@ -4,9 +4,9 @@ import 'package:daybook_app/models/user.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const String TEST_EMAIL = 'admin@yourdomain.com';
-const String TEST_PASSWORD = 'admin123';
-const String BASE_URL = 'https://realtime.erydu.com/api';
+const String testEmail = 'admin@yourdomain.com';
+const String testPassword = 'admin123';
+const String baseUrl = 'https://realtime.erydu.com/api';
 
 Future<ApiClient> _getApiClient() async {
   SharedPreferences.setMockInitialValues({});
@@ -23,8 +23,8 @@ void main() {
       final api = await _getApiClient();
 
       final response = await api.post('/users/login', data: {
-        'email': TEST_EMAIL,
-        'password': TEST_PASSWORD,
+        'email': testEmail,
+        'password': testPassword,
       });
 
       expect(response.statusCode, 200);
@@ -93,7 +93,7 @@ void main() {
       try {
         await api.post('/users/register', data: {
           'username': 'admin2',
-          'email': TEST_EMAIL,
+          'email': testEmail,
           'password': 'test123456',
         });
         fail('Should have thrown an error');
@@ -138,7 +138,7 @@ void main() {
       final api = ApiClient(prefs);
       final provider = AuthProvider(api, prefs);
 
-      final success = await provider.login(TEST_EMAIL, TEST_PASSWORD);
+      final success = await provider.login(testEmail, testPassword);
 
       expect(success, true);
       expect(provider.isAuthenticated, true);
@@ -166,7 +166,7 @@ void main() {
       final api = ApiClient(prefs);
       final provider = AuthProvider(api, prefs);
 
-      await provider.login(TEST_EMAIL, TEST_PASSWORD);
+      await provider.login(testEmail, testPassword);
       expect(provider.isAuthenticated, true);
 
       provider.logout();
@@ -219,7 +219,7 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final api = ApiClient(prefs);
 
-      expect(api.dio.options.baseUrl, BASE_URL);
+      expect(api.dio.options.baseUrl, baseUrl);
     });
 
     test('Should add auth header when token exists', () async {
@@ -227,7 +227,6 @@ void main() {
         'token': 'test-token-123',
       });
       final prefs = await SharedPreferences.getInstance();
-      final api = ApiClient(prefs);
 
       expect(prefs.getString('token'), 'test-token-123');
     });

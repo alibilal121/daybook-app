@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/i18n/l10n.dart';
 
 /// Small button that toggles blocking a user.
 /// Drop it anywhere you show another user's info.
@@ -54,20 +55,20 @@ class _BlockUserButtonState extends State<BlockUserButton> {
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text('Block ${widget.username}?'),
-          content: const Text(
-              'They will not be able to message you. You can unblock anytime.'),
+          content: Text(
+              context.t('auto.they_will_not_be_able_to_message_you_you_can_unblock_anytime')),
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancel')),
+                child: Text(context.t('common.cancel'))),
             FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: Colors.red),
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Block')),
+                child: Text(context.t('auto.block'))),
           ],
         ),
       );
-      if (ok != true) return;
+      if (ok != true || !mounted) return;
     }
 
     setState(() => _busy = true);
@@ -75,12 +76,16 @@ class _BlockUserButtonState extends State<BlockUserButton> {
       final api = context.read<ApiClient>();
       if (_blocked) {
         await api.delete('/users/${widget.userId}/block');
-        if (mounted) setState(() => _blocked = false);
-        _snack('Unblocked');
+        if (mounted) {
+          setState(() => _blocked = false);
+          _snack(context.t('chat.unblocked'));
+        }
       } else {
         await api.post('/users/${widget.userId}/block');
-        if (mounted) setState(() => _blocked = true);
-        _snack('Blocked');
+        if (mounted) {
+          setState(() => _blocked = true);
+          _snack(context.t('common.blocked'));
+        }
       }
     } catch (e) {
       _snack('Failed: $e');
@@ -105,13 +110,13 @@ class _BlockUserButtonState extends State<BlockUserButton> {
           color: _blocked ? Colors.red : Colors.grey,
         ),
         onPressed: _busy ? null : _toggle,
-        tooltip: _blocked ? 'Unblock' : 'Block',
+        tooltip: _blocked ? context.t('auto.unblock') : context.t('auto.block'),
       );
     }
 
     return OutlinedButton.icon(
       icon: Icon(_blocked ? LucideIcons.shield : LucideIcons.ban, size: 16),
-      label: Text(_blocked ? 'Unblock' : 'Block'),
+      label: Text(_blocked ? context.t('auto.unblock') : context.t('auto.block')),
       style: OutlinedButton.styleFrom(
         foregroundColor: _blocked ? Colors.red : Colors.grey.shade700,
         side: BorderSide(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
+import '../../../core/i18n/l10n.dart';
 import '../../../widgets/db/db.dart';
 import '../providers/school_provider.dart';
 
@@ -12,6 +13,7 @@ class AssessmentHistoryScreen extends StatefulWidget {
 
 class _AssessmentHistoryScreenState extends State<AssessmentHistoryScreen> {
   List<Map<String, dynamic>>? _rows;
+  bool _error = false;
 
   @override
   void initState() {
@@ -20,12 +22,13 @@ class _AssessmentHistoryScreenState extends State<AssessmentHistoryScreen> {
   }
 
   Future<void> _load() async {
+    setState(() => _error = false);
     final sp = context.read<SchoolProvider>();
     try {
       final rows = await sp.myAssessmentHistory(limit: 30);
       if (mounted) setState(() => _rows = rows);
     } catch (_) {
-      if (mounted) setState(() => _rows = []);
+      if (mounted) setState(() => _error = true);
     }
   }
 
@@ -33,18 +36,27 @@ class _AssessmentHistoryScreenState extends State<AssessmentHistoryScreen> {
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
     Widget body;
-    if (_rows == null) {
+    if (_error) {
+      body = DbEmptyState(
+        key: const ValueKey('error'),
+        icon: LucideIcons.cloudOff,
+        title: context.t('auto.couldnt_load_exam_history'),
+        body: context.t('auto.check_your_connection_and_try_again'),
+        actionLabel: context.t('common.retry'),
+        onAction: _load,
+      );
+    } else if (_rows == null) {
       body = const Padding(
         key: ValueKey('loading'),
         padding: EdgeInsets.all(DbSpace.x4),
         child: DbListSkeleton(rows: 5, showAvatar: false),
       );
     } else if (_rows!.isEmpty) {
-      body = const DbEmptyState(
-        key: ValueKey('empty'),
+      body = DbEmptyState(
+        key: const ValueKey('empty'),
         icon: LucideIcons.clipboardList,
-        title: 'No exams taken yet',
-        body: 'Go to Mock Exams to start.',
+        title: context.t('school.noExamsTaken'),
+        body: context.t('auto.go_to_mock_exams_to_start'),
       );
     } else {
       body = ListView.separated(
@@ -90,7 +102,7 @@ class _AssessmentHistoryScreenState extends State<AssessmentHistoryScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Exam history')),
+      appBar: AppBar(title: Text(context.t('page.examHistory'))),
       body: AnimatedSwitcher(
         duration: DbMotion.base,
         switchInCurve: DbMotion.easeOut,

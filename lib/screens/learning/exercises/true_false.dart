@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/audio/sound_service.dart';
+import '../../../core/i18n/l10n.dart';
 import '../../../models/exercise.dart';
 import '../../../theme/app_theme.dart';
 
@@ -29,7 +30,7 @@ class TrueFalseExercise extends StatelessWidget {
           children: [
             Expanded(
               child: _BigButton(
-                label: '✓ True',
+                label: context.t('auto.true'),
                 color: AppColors.green,
                 isSelected: selected?.toLowerCase() == 'true',
                 isCorrect: correctIsTrue,
@@ -45,7 +46,7 @@ class TrueFalseExercise extends StatelessWidget {
             const SizedBox(width: 16),
             Expanded(
               child: _BigButton(
-                label: '✗ False',
+                label: context.t('auto.false'),
                 color: AppColors.rose,
                 isSelected: selected?.toLowerCase() == 'false',
                 isCorrect: !correctIsTrue,

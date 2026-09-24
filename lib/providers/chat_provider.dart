@@ -8,15 +8,21 @@ import 'package:socket_io_client/socket_io_client.dart' as io;
 import '../core/api/api_client.dart';
 import '../core/config/app_config.dart';
 import '../core/db/chat_local_db.dart';
+import '../core/network/connectivity_service.dart';
 import '../models/chat.dart';
 
 const String _socketBase = 'https://realtime.erydu.com';
 
 class ChatProvider extends ChangeNotifier {
-  ChatProvider(this._api, this._prefs);
+  ChatProvider(this._api, this._prefs, this._connectivity) {
+    _wasOnline = _connectivity.isOnline;
+    _connectivity.addListener(_onConnectivityChanged);
+  }
 
   final ApiClient _api;
   final SharedPreferences _prefs;
+  final ConnectivityService _connectivity;
+  late bool _wasOnline;
 
   ChatLocalDb? _db;
   io.Socket? _socket;
@@ -43,6 +49,19 @@ class ChatProvider extends ChangeNotifier {
   bool get syncing => _syncing;
   String? get error => _error;
   int? get myUserId => _myUserId;
+
+  /// Count of messages across all (currently loaded) conversations that
+  /// haven't reached the server yet — queued ('pending') or failed to
+  /// send ('failed'). Drives an app-wide offline indicator.
+  int get pendingCount {
+    var total = 0;
+    for (final list in _messagesByConv.values) {
+      for (final m in list) {
+        if (m.status == 'pending' || m.status == 'failed') total++;
+      }
+    }
+    return total;
+  }
 
   List<ChatMessage> messagesFor(int convId) =>
       _messagesByConv[convId] ?? const [];
@@ -237,9 +256,29 @@ class ChatProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    _connectivity.removeListener(_onConnectivityChanged);
     _socket?.dispose();
     _db?.close();
     super.dispose();
+  }
+
+  // ── Connectivity ─────────────────────────────────
+  /// Fires whenever [ConnectivityService] flips state. We only care about
+  /// the offline→online edge: that's when queued sends are worth retrying.
+  void _onConnectivityChanged() {
+    final isOnline = _connectivity.isOnline;
+    if (isOnline && !_wasOnline) {
+      unawaited(onConnectivityRestored());
+    }
+    _wasOnline = isOnline;
+  }
+
+  /// Drains the pending-send queue and refreshes the conversation list.
+  /// Called automatically when connectivity is regained; also safe to call
+  /// directly (e.g. from a manual "retry" affordance).
+  Future<void> onConnectivityRestored() async {
+    await _drainPending();
+    unawaited(loadConversations());
   }
 
   // ── Conversation sync ────────────────────────────
@@ -254,16 +293,25 @@ class ChatProvider extends ChangeNotifier {
           .map((j) => Conversation.fromJson(j as Map<String, dynamic>))
           .toList();
 
-      // Merge with local unread + pending previews
-      for (final c in list) {
-        final localUnread = _conversations
-            .firstWhere(
-              (x) => x.id == c.id,
-              orElse: () => c,
-            )
-            .unreadCount;
-        if (c.unreadCount == 0 && localUnread > 0) {
-          // keep local unread until server agrees
+      // Merge with local unread + pending previews: if the server hasn't
+      // caught up yet (e.g. a read receipt race), keep the local unread
+      // count instead of flashing it to zero.
+      for (var i = 0; i < list.length; i++) {
+        final c = list[i];
+        final local = conversationById(c.id);
+        if (local != null && c.unreadCount == 0 && local.unreadCount > 0) {
+          list[i] = Conversation(
+            id: c.id,
+            type: c.type,
+            title: c.title,
+            avatar: c.avatar,
+            lastMessageAt: c.lastMessageAt,
+            lastMessagePreview: c.lastMessagePreview,
+            unreadCount: local.unreadCount,
+            muted: c.muted,
+            myRole: c.myRole,
+            participants: c.participants,
+          );
         }
       }
 
@@ -276,6 +324,19 @@ class ChatProvider extends ChangeNotifier {
     } catch (e) {
       _error = e.toString();
       debugPrint('loadConversations: $e');
+      // Live fetch failed (offline / network error) — fall back to
+      // whatever is on disk so the list isn't left empty. This is mostly
+      // a no-op after init() (hydrateFromDb already populated
+      // _conversations), but covers a failed refresh before that happened.
+      if (_conversations.isEmpty) {
+        final local = await _db?.getConversations();
+        if (local != null && local.isNotEmpty) {
+          _conversations
+            ..clear()
+            ..addAll(local);
+          _recalcUnread();
+        }
+      }
     } finally {
       _syncing = false;
       _loadingList = false;
@@ -376,6 +437,8 @@ class ChatProvider extends ChangeNotifier {
         return '📷 Photo';
       case 'audio':
         return '🎤 Voice message';
+      case 'video':
+        return '🎥 Video';
       case 'file':
         return '📎 File';
       case 'result':
@@ -565,18 +628,34 @@ class ChatProvider extends ChangeNotifier {
 
   // ── Conversation actions ─────────────────────────
   Future<Conversation?> createDirect(int otherUserId) async {
+    final result = await createDirectWithReason(otherUserId);
+    return result.$1;
+  }
+
+  /// Like [createDirect] but returns the server's reason when blocked.
+  /// (conversation, null) on success; (null, errorMessage) on failure.
+  Future<(Conversation?, String?)> createDirectWithReason(int otherUserId) async {
+    debugPrint('[CDWR-1] called with otherUserId=$otherUserId');
     try {
+      debugPrint('[CDWR-2] about to POST /chat/conversations');
       final res = await _api.post('/chat/conversations', data: {
         'type': 'direct',
         'participantIds': [otherUserId],
       });
+      debugPrint('[CDWR-3] POST returned: status=${res.statusCode} data=${res.data}');
       final conv = Conversation.fromJson(res.data as Map<String, dynamic>);
       await _db?.upsertConversation(conv);
       await loadConversations();
-      return conv;
+      return (conv, null);
     } catch (e) {
-      debugPrint('createDirect: $e');
-      return null;
+      debugPrint('[CDWR-ERR] exception: $e');
+      debugPrint('[CDWR-ERR] stack: ${StackTrace.current}');
+      var msg = e.toString();
+      final m = RegExp(r'^ApiException\([0-9]+\):\s*(.+)$').firstMatch(msg);
+      if (m != null && m.groupCount >= 1) {
+        msg = m.group(1)!.trim();
+      }
+      return (null, msg);
     }
   }
 

@@ -6,6 +6,8 @@ import '../../providers/content_provider.dart';
 import '../../providers/learn_path_provider.dart';
 import '../../widgets/media/duo_image.dart';
 import 'package:daybook_app/widgets/db/db.dart';
+import '../../core/rewards/rewards_service.dart';
+import '../../core/i18n/l10n.dart';
 
 class StoriesScreen extends StatefulWidget {
   const StoriesScreen({super.key, this.courseId});
@@ -33,15 +35,15 @@ class _StoriesScreenState extends State<StoriesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Stories')),
+      appBar: AppBar(title: Text(context.t('learn.stories'))),
       body: Consumer<ContentProvider>(
         builder: (context, cp, _) {
           Widget child;
           if (_cid == null) {
-            child = const DbEmptyState(
-              key: ValueKey('no-course'),
+            child = DbEmptyState(
+              key: const ValueKey('no-course'),
               icon: LucideIcons.bookmark,
-              title: 'No active course',
+              title: context.t('auto.no_active_course'),
             );
           } else if (cp.loadingStories && cp.storiesFor(_cid!).isEmpty) {
             child = const Padding(
@@ -52,12 +54,22 @@ class _StoriesScreenState extends State<StoriesScreen> {
           } else {
             final stories = cp.storiesFor(_cid!);
             if (stories.isEmpty) {
-              child = const DbEmptyState(
-                key: ValueKey('empty'),
-                icon: LucideIcons.bookmark,
-                title: 'No stories yet',
-                body: 'Stories will appear here soon.',
-              );
+              child = cp.storiesFailed(_cid!)
+                  ? DbEmptyState(
+                      key: const ValueKey('error'),
+                      icon: LucideIcons.wifiOff,
+                      title: context.t('auto.couldnt_load_stories'),
+                      body: context.t('auto.check_your_connection_and_try_again'),
+                      actionLabel: context.t('common.retry'),
+                      onAction: () =>
+                          context.read<ContentProvider>().loadStories(_cid!, force: true),
+                    )
+                  : DbEmptyState(
+                      key: const ValueKey('empty'),
+                      icon: LucideIcons.bookmark,
+                      title: context.t('learn.noStories'),
+                      body: context.t('auto.stories_will_appear_here_soon'),
+                    );
             } else {
               child = ListView.builder(
                 key: const ValueKey('loaded'),
@@ -129,7 +141,7 @@ class _StoryCard extends StatelessWidget {
                 const SizedBox(height: DbSpace.x2),
                 Row(
                   children: [
-                    DbPill(label: '+${story.xpReward} XP', color: c.accent),
+                    DbPill(label: '+${RewardsService.instance.get('lesson_complete', story.xpReward)} XP', color: c.accent),
                     const SizedBox(width: DbSpace.x2),
                     Text(
                       'Lvl ${story.difficulty}',

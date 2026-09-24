@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/i18n/l10n.dart';
 import '../../widgets/db/db.dart';
 
 class WorkTab extends StatefulWidget {
@@ -21,6 +22,8 @@ class _WorkTabState extends State<WorkTab> {
 
   bool _loading = true;
   bool _saving = false;
+  bool _error = false;
+  bool _addingWin = false;
   List<Map<String, dynamic>> _wins = [];
 
   @override
@@ -37,54 +40,61 @@ class _WorkTabState extends State<WorkTab> {
   }
 
   Future<void> _load() async {
-    try {
-      final api = context.read<ApiClient>();
-      final results = await Future.wait([
-        _safe(api, '/wins'),
-        _safe(api, '/settings'),
-      ]);
-      if (!mounted) return;
-      final winsRaw = results[0];
-      final settingsRaw = results[1];
-      List<Map<String, dynamic>> wins = [];
-      if (winsRaw is List) {
-        wins = winsRaw
-            .whereType<Map>()
-            .map((e) => Map<String, dynamic>.from(e))
-            .toList();
-      }
-      final settings = settingsRaw is Map
-          ? Map<String, dynamic>.from(settingsRaw as Map<String, dynamic>)
-          : <String, dynamic>{};
-      setState(() {
-        _wins = wins;
-        _tomorrowCtrl.text = (settings['tomorrow_priority'] ?? '').toString();
-        _loading = false;
-      });
-    } catch (_) {
-      if (mounted) setState(() => _loading = false);
+    setState(() { _loading = true; _error = false; });
+    final api = context.read<ApiClient>();
+    bool winsFailed = false;
+    final results = await Future.wait([
+      _safe(api, '/wins', onError: () => winsFailed = true),
+      _safe(api, '/settings'),
+    ]);
+    if (!mounted) return;
+    final winsRaw = results[0];
+    final settingsRaw = results[1];
+    List<Map<String, dynamic>> wins = [];
+    if (winsRaw is List) {
+      wins = winsRaw
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
     }
+    final settings = settingsRaw is Map
+        ? Map<String, dynamic>.from(settingsRaw as Map<String, dynamic>)
+        : <String, dynamic>{};
+    setState(() {
+      _wins = wins;
+      _tomorrowCtrl.text = (settings['tomorrow_priority'] ?? '').toString();
+      _loading = false;
+      // Only the wins feed is essential to this tab's main content; a failed
+      // /settings call degrades gracefully to a blank priority field.
+      _error = winsFailed;
+    });
   }
 
-  Future<dynamic> _safe(ApiClient api, String path) async {
+  Future<dynamic> _safe(ApiClient api, String path, {VoidCallback? onError}) async {
     try {
       return (await api.get(path)).data;
     } catch (_) {
+      onError?.call();
       return null;
     }
   }
 
   Future<void> _addWin() async {
+    if (_addingWin) return;
     final text = _newWinCtrl.text.trim();
     if (text.isEmpty) return;
+    setState(() => _addingWin = true);
     try {
       final api = context.read<ApiClient>();
       await api.post('/wins', data: {'text': text});
+      if (!mounted) return;
       _newWinCtrl.clear();
-      _snack('Win logged');
-      _load();
+      _snack(context.t('work.winLogged'));
+      await _load();
     } catch (_) {
-      _snack('Could not log win');
+      if (mounted) _snack(context.t('auto.could_not_log_win'));
+    } finally {
+      if (mounted) setState(() => _addingWin = false);
     }
   }
 
@@ -92,29 +102,29 @@ class _WorkTabState extends State<WorkTab> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete this win?'),
+        title: Text(context.t('work.deleteConfirm')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(context.t('common.cancel')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
                 backgroundColor: DbColors.of(ctx).danger),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: Text(context.t('common.delete')),
           ),
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !mounted) return;
     try {
       final api = context.read<ApiClient>();
       await api.delete('/wins/$id');
       if (!mounted) return;
       setState(() => _wins.removeWhere((w) => w['id'] == id));
     } catch (_) {
-      _snack('Delete failed');
+      _snack(context.t('auto.delete_failed'));
     }
   }
 
@@ -126,9 +136,11 @@ class _WorkTabState extends State<WorkTab> {
         'key': 'tomorrow_priority',
         'value': _tomorrowCtrl.text,
       });
-      _snack('Priority saved');
+      if (!mounted) return;
+      _snack(context.t('work.prioritySaved'));
     } catch (_) {
-      _snack('Failed to save');
+      if (!mounted) return;
+      _snack(context.t('work.priorityFailed'));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -180,21 +192,32 @@ class _WorkTabState extends State<WorkTab> {
         _Card(
           icon: LucideIcons.sparkles,
           iconColor: c.warning,
-          title: 'Log a small win',
-          subtitle: 'Small moments add up',
+          title: context.t('work.logWin'),
+          subtitle: context.t('work.smallMoments'),
           child: Row(
             children: [
               Expanded(
                 child: TextField(
                   controller: _newWinCtrl,
+                  enabled: !_addingWin,
+                  onSubmitted: (_) => _addWin(),
                   decoration:
-                      const InputDecoration(hintText: 'What went well today?'),
+                      InputDecoration(hintText: context.t('work.whatWentWell')),
                 ),
               ),
               const SizedBox(width: DbSpace.x2),
               IconButton.filled(
-                onPressed: _addWin,
-                icon: const Icon(LucideIcons.plus, size: 20),
+                onPressed: _addingWin ? null : _addWin,
+                icon: _addingWin
+                    ? SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation(c.primaryFg),
+                        ),
+                      )
+                    : const Icon(LucideIcons.plus, size: 20),
                 style: IconButton.styleFrom(
                   backgroundColor: c.primary,
                   foregroundColor: c.primaryFg,
@@ -211,18 +234,18 @@ class _WorkTabState extends State<WorkTab> {
         _Card(
           icon: LucideIcons.crosshair,
           iconColor: c.primary,
-          title: "Tomorrow's one priority",
-          subtitle: 'Focus on what matters most',
+          title: context.t('work.tomorrowPriority'),
+          subtitle: context.t('work.focusMatters'),
           child: Column(
             children: [
               TextField(
                 controller: _tomorrowCtrl,
-                decoration: const InputDecoration(
-                    hintText: 'What matters tomorrow?'),
+                decoration: InputDecoration(
+                    hintText: context.t('auto.what_matters_tomorrow')),
               ),
               const SizedBox(height: DbSpace.x3),
               DbButton(
-                label: _saving ? 'Saving...' : 'Save priority',
+                label: _saving ? context.t('auto.saving') : context.t('work.savePriority'),
                 variant: DbButtonVariant.secondary,
                 loading: _saving,
                 expand: true,
@@ -245,7 +268,7 @@ class _WorkTabState extends State<WorkTab> {
                 child: Row(
                   children: [
                     Text(
-                      'Recent wins',
+                      context.t('work.recentWins'),
                       style: DbType.title.copyWith(color: c.text),
                     ),
                     const Spacer(),
@@ -267,15 +290,28 @@ class _WorkTabState extends State<WorkTab> {
                         padding: EdgeInsets.all(DbSpace.x4),
                         child: DbListSkeleton(rows: 3, showAvatar: false),
                       )
-                    : _wins.isEmpty
+                    : _error
+                        ? Padding(
+                            key: const ValueKey('error'),
+                            padding: const EdgeInsets.symmetric(
+                                vertical: DbSpace.x2),
+                            child: DbEmptyState(
+                              icon: LucideIcons.cloudOff,
+                              title: context.t('auto.couldnt_load_your_wins'),
+                              body: context.t('auto.check_your_connection_and_try_again'),
+                              actionLabel: context.t('common.retry'),
+                              onAction: _load,
+                            ),
+                          )
+                        : _wins.isEmpty
                         ? Padding(
                             key: const ValueKey('empty'),
                             padding: const EdgeInsets.symmetric(
                                 vertical: DbSpace.x2),
                             child: DbEmptyState(
                               icon: LucideIcons.sparkles,
-                              title: 'No wins logged yet',
-                              body: 'Add your first one above.',
+                              title: context.t('work.noWins'),
+                              body: context.t('work.addFirstOne'),
                             ),
                           )
                         : Column(

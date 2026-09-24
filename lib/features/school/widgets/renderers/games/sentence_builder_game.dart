@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../gamekit/game_kit.dart';
+import '../../../../../core/i18n/l10n.dart';
 import '../../../../../theme/app_theme.dart';
 
 class SentenceBuilderGame extends StatefulWidget {
@@ -83,7 +84,7 @@ class _SentenceBuilderGameState extends State<SentenceBuilderGame> {
       return;
     }
     // Not ok — shuffle and show error via result state
-    final r = GameResult(score: _idx.toDouble(), max: _sentences.length.toDouble(), note: 'Check the word order');
+    final r = GameResult(score: _idx.toDouble(), max: _sentences.length.toDouble(), note: context.t('auto.check_the_word_order'));
     setState(() => _result = r);
     widget.onAnswer(isCorrect: false, score: r.score, answerJson: {'attempt': attempt});
   }
@@ -94,18 +95,18 @@ class _SentenceBuilderGameState extends State<SentenceBuilderGame> {
     final theme = themeForCategory('words');
     final sentences = _sentences;
     if (sentences.isEmpty) {
-      return GameShell(icon: '🧱', label: 'Sentence Builder', title: '',
-          theme: theme, child: const Text('No sentences configured'));
+      return GameShell(icon: '🧱', label: context.t('auto.sentence_builder'), title: '',
+          theme: theme, child: Text(context.t('auto.no_sentences_configured')));
     }
 
     final hint = (sentences[_idx]['hint'] ?? '').toString();
 
     return GameShell(
       icon: '🧱',
-      label: 'Sentence Builder',
+      label: context.t('auto.sentence_builder'),
       title: (widget.payload['title'] ?? '').toString(),
       theme: theme,
-      stats: [GameStat(label: 'Sentence', value: '${_idx + 1} / ${sentences.length}')],
+      stats: [GameStat(label: context.t('auto.sentence'), value: '${_idx + 1} / ${sentences.length}')],
       result: _result,
       onRetry: widget.locked ? null : () => setState(() { _result = null; _shuffleCurrent(); }),
       footer: Row(
@@ -118,7 +119,7 @@ class _SentenceBuilderGameState extends State<SentenceBuilderGame> {
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
-              child: const Text('Check', style: TextStyle(fontWeight: FontWeight.w800)),
+              child: Text(context.t('lesson.check'), style: const TextStyle(fontWeight: FontWeight.w800)),
             ),
           ),
         ],

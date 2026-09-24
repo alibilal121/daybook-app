@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/i18n/l10n.dart';
 import '../../models/side_quest.dart';
 import '../../widgets/gamification/confetti.dart';
 import 'package:daybook_app/widgets/db/db.dart';
@@ -51,7 +52,7 @@ class SideQuestResultScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: DbSpace.x4),
                           Text(
-                            passed ? 'Legendary!' : 'Quest complete',
+                            passed ? context.t('auto.legendary') : context.t('auto.quest_complete'),
                             style: DbType.display.copyWith(color: c.text, fontSize: 32),
                           ),
                           const SizedBox(height: DbSpace.x1 + 2),
@@ -101,7 +102,7 @@ class SideQuestResultScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: DbSpace.x10),
                           DbButton(
-                            label: 'Done',
+                            label: context.t('common.done'),
                             onPressed: () => Navigator.pop(context),
                             variant: DbButtonVariant.primary,
                             size: DbButtonSize.lg,

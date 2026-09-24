@@ -10,10 +10,12 @@ import '../models/leaderboard.dart';
 import '../models/lesson.dart';
 import '../models/progress.dart';
 import '../models/unit.dart';
+import '../screens/learning/services/learning_repository.dart';
 
 class LearningProvider extends ChangeNotifier {
-  LearningProvider(this.api);
+  LearningProvider(this.api) : _repo = LearningRepository(api);
   final ApiClient api;
+  final LearningRepository _repo;
 
   // Caches
   List<Course> _courses = [];
@@ -49,9 +51,7 @@ class LearningProvider extends ChangeNotifier {
     _loadingCourses = true;
     notifyListeners();
     try {
-      final res = await api.get('/learning/courses');
-      final list = (res.data as List).map((j) => Course.fromJson(j)).toList();
-      _courses = list;
+      _courses = await _repo.getCourses();
     } catch (e) {
       debugPrint('loadCourses error: $e');
     } finally {
@@ -66,8 +66,7 @@ class LearningProvider extends ChangeNotifier {
       return _unitsByCourse[courseId]!;
     }
     try {
-      final res = await api.get('/learning/courses/$courseId/units');
-      final list = (res.data as List).map((j) => Unit.fromJson(j)).toList();
+      final list = await _repo.getUnits(courseId);
       _unitsByCourse[courseId] = list;
       notifyListeners();
       return list;
@@ -83,8 +82,7 @@ class LearningProvider extends ChangeNotifier {
       return _lessonsByUnit[unitId]!;
     }
     try {
-      final res = await api.get('/learning/units/$unitId/lessons');
-      final list = (res.data as List).map((j) => Lesson.fromJson(j)).toList();
+      final list = await _repo.getLessons(unitId);
       _lessonsByUnit[unitId] = list;
       notifyListeners();
       return list;
@@ -99,6 +97,19 @@ class LearningProvider extends ChangeNotifier {
       {bool force = false}) async {
     if (_exercisesByLesson.containsKey(lessonId) && !force) {
       return _exercisesByLesson[lessonId]!;
+    }
+    // An explicit download (CourseDownloadManager) takes priority over a
+    // live fetch — only when nothing was downloaded do we fall through to
+    // the existing live-fetch + LessonCache fallback below, unchanged.
+    try {
+      final downloaded = await _repo.getDownloadedExercises(lessonId);
+      if (downloaded != null && downloaded.isNotEmpty) {
+        _exercisesByLesson[lessonId] = downloaded;
+        notifyListeners();
+        return downloaded;
+      }
+    } catch (e) {
+      debugPrint('getDownloadedExercises error: $e');
     }
     try {
       final res = await api.get('/learning/lessons/$lessonId/exercises');

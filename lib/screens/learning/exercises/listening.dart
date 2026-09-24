@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/audio/sound_service.dart';
+import '../../../core/i18n/l10n.dart';
 import '../../../models/exercise.dart';
 import '../../../widgets/db/db.dart';
 
@@ -49,9 +50,16 @@ class _ListeningExerciseState extends State<ListeningExercise> {
     final url = widget.exercise.audioUrl;
     if (url == null || url.isEmpty) return;
     try {
-      final full =
-          url.startsWith('http') ? url : 'https://realtime.erydu.com/api$url';
-      await _player.setUrl(full);
+      if (url.startsWith('file://')) {
+        // Downloaded for offline use (see CourseDownloadManager) — play
+        // straight from disk instead of the network.
+        await _player.setFilePath(Uri.parse(url).toFilePath());
+      } else {
+        final full = url.startsWith('http')
+            ? url
+            : 'https://realtime.erydu.com/api$url';
+        await _player.setUrl(full);
+      }
       await _player.play();
     } catch (_) {}
   }
@@ -83,7 +91,7 @@ class _ListeningExerciseState extends State<ListeningExercise> {
         ),
         const SizedBox(height: DbSpace.x3),
         Text(
-          _playing ? 'Playing…' : 'Tap to hear again',
+          _playing ? context.t('auto.playing') : context.t('auto.tap_to_hear_again'),
           style: DbType.body.copyWith(color: c.textMuted),
         ),
         const SizedBox(height: DbSpace.x8),

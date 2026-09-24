@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../models/daily_goal.dart';
 import '../../theme/daybook_theme.dart';
+import '../../core/i18n/l10n.dart';
 
 class DailyGoalWidget extends StatelessWidget {
   const DailyGoalWidget({super.key, required this.goal});
@@ -31,7 +32,7 @@ class DailyGoalWidget extends StatelessWidget {
               const Spacer(),
               if (goal.isComplete)
                 DaybookPill(
-                  label: 'Done',
+                  label: context.t('common.done'),
                   color: p.pine,
                   icon: LucideIcons.checkCircle,
                 ),
@@ -39,7 +40,7 @@ class DailyGoalWidget extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            goal.isComplete ? 'Daily goal complete' : 'Daily goal',
+            goal.isComplete ? 'Daily goal complete' : context.t('game.dailyGoal'),
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
@@ -63,7 +64,7 @@ class DailyGoalWidget extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'XP earned',
+                  context.t('game.xpEarned'),
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
@@ -104,7 +105,7 @@ class DailyGoalWidget extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Lessons done',
+                  context.t('auto.lessons_done'),
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,

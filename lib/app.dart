@@ -8,6 +8,7 @@ import 'features/school/screens/mock_exam_list_screen.dart';
 import 'features/school/screens/review_screen.dart';
 import 'features/school/screens/mastery_screen.dart';
 import 'features/school/screens/school_home_screen.dart';
+import 'features/school/screens/downloads_screen.dart';
 import 'features/school/screens/lesson_screen.dart' as school_lesson;
 import 'features/school/screens/lesson_webview_screen.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -20,6 +21,10 @@ import 'providers/locale_provider.dart';
 import 'providers/app_settings_provider.dart';
 import 'core/api/api_client.dart';
 import 'core/cache/offline_sync.dart';
+import 'core/network/connectivity_service.dart';
+import 'features/adventure/services/adventure_api.dart';
+import 'features/adventure/services/adventure_sync_runner.dart';
+import 'features/adventure/world/world_api.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/forgot_password_screen.dart';
 import 'screens/auth/reset_password_screen.dart';
@@ -29,6 +34,7 @@ import 'screens/gamification/gem_store_screen.dart';
 import 'screens/gamification/quest_board_screen.dart';
 import 'screens/learning/achievements_screen.dart';
 import 'screens/learning/courses_screen.dart';
+import 'screens/learning/downloads_screen.dart';
 import 'screens/learning/exercise_screen.dart';
 import 'screens/learning/language_picker_screen.dart';
 import 'screens/learning/learn_path_screen.dart';
@@ -42,7 +48,7 @@ import 'screens/learning/vocabulary_screen.dart';
 import 'screens/learning/practice_hub_screen.dart';
 import 'screens/learning/mistakes_review_screen.dart';
 import 'screens/learning/guidebook_screen.dart';
-import 'screens/onboarding/daily_goal_screen.dart';
+import 'screens/onboarding/onboarding_flow.dart';
 import 'screens/gamification/match_madness_screen.dart';
 import 'screens/gamification/league_screen.dart';
 import 'screens/learning/radio_list_screen.dart';
@@ -57,6 +63,7 @@ import 'screens/learning/side_quest_result_screen.dart';
 import 'screens/marketplace/marketplace_screen.dart';
 import 'screens/marketplace/widget_detail_screen.dart';
 import 'screens/profile/profile_screen.dart';
+import 'screens/profile/user_profile_screen.dart';
 import 'screens/profile/security_2fa_screen.dart';
 import 'screens/profile/phone_verify_screen.dart';
 import 'screens/settings/settings_screen.dart';
@@ -83,7 +90,6 @@ import 'screens/settings/language_screen.dart';
 import 'screens/practice/roleplay_list_screen.dart';
 import 'screens/practice/roleplay_chat_screen.dart';
 import 'screens/practice/roleplay_summary_screen.dart';
-import 'features/adventure/screens/adventure_webview_screen.dart';
 import 'features/adventure/screens/adventure_shelf_screen.dart';
 import 'features/adventure/screens/book_map_screen.dart';
 import 'features/adventure/world/adventure_world_screen.dart';
@@ -105,6 +111,8 @@ import 'screens/marketplace/teachers_screen.dart';
 import 'screens/marketplace/teacher_profile_screen.dart';
 import 'screens/marketplace/bundles_screen.dart';
 import 'screens/marketplace/bundle_detail_screen.dart';
+import 'features/adventure/screens/gate_challenge_screen.dart';
+import 'features/adventure/world/broomrider/br_variants.dart';
 
 
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
@@ -117,13 +125,11 @@ class DaybookApp extends StatelessWidget {
     PushProvider.attachNavigator(appNavigatorKey);
     return Consumer<LocaleProvider>(
       builder: (context, localeProv, _) {
-        // Trigger initial language load once
-        if (localeProv.loading && localeProv.languages.length <= 1) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            localeProv.init();
-          });
-        }
-
+        // Initial language load is triggered exactly once by `_BootGate`
+        // below (guarded with `_initCalled`). Triggering it again here on
+        // every rebuild while `loading` is still true caused duplicate,
+        // overlapping calls to `/i18n/languages` and `/i18n/translations`
+        // at cold start.
         return MaterialApp(
           navigatorKey: appNavigatorKey,
           title: 'Daybook',
@@ -153,8 +159,16 @@ class DaybookApp extends StatelessWidget {
           home: _BootGate(child: Consumer<AuthProvider>(
             builder: (context, auth, _) {
               if (auth.isLoading) {
-                return const Scaffold(
-                  body: Center(child: DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm)),
+                return Scaffold(
+                  body: Center(
+                    child: DbShimmer(
+                      child: DbSkeletonBox(
+                        width: 24,
+                        height: 24,
+                        radius: DbRadius.sm,
+                      ),
+                    ),
+                  ),
                 );
               }
               if (auth.isAuthenticated) {
@@ -164,12 +178,20 @@ class DaybookApp extends StatelessWidget {
                       WidgetsBinding.instance.addPostFrameCallback((_) {
                         if (!prefs.loaded) prefs.load();
                       });
-                      return const Scaffold(
-                        body: Center(child: DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm)),
+                      return Scaffold(
+                        body: Center(
+                          child: DbShimmer(
+                            child: DbSkeletonBox(
+                              width: 24,
+                              height: 24,
+                              radius: DbRadius.sm,
+                            ),
+                          ),
+                        ),
                       );
                     }
                     if (prefs.needsOnboarding) {
-                      return const DailyGoalScreen();
+                      return const OnboardingFlow();
                     }
                     // Register device for push once authenticated
                     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -185,6 +207,19 @@ class DaybookApp extends StatelessWidget {
                       try {
                         final api = context.read<ApiClient>();
                         await OfflineSync(api).syncPending();
+                      } catch (_) {}
+                    });
+                    // Trigger adventure offline sync (wires the runner's
+                    // connectivity listener once, then drains now).
+                    WidgetsBinding.instance.addPostFrameCallback((_) async {
+                      try {
+                        final api = context.read<ApiClient>();
+                        AdventureSyncRunner.instance.init(
+                          adventureApi: AdventureApi(api),
+                          worldApi: AdventureWorldApi(api),
+                          connectivity: context.read<ConnectivityService>(),
+                        );
+                        await AdventureSyncRunner.instance.syncPending();
                       } catch (_) {}
                     });
                     return const DashboardScreen();
@@ -260,20 +295,24 @@ class DaybookApp extends StatelessWidget {
                 return MaterialPageRoute(builder: (_) => const MasteryScreen());
               case '/school/review':
                 return MaterialPageRoute(builder: (_) => const ReviewScreen());
+              case '/school/downloads':
+                return MaterialPageRoute(builder: (_) => const DownloadsScreen());
                             case '/adventure/choose':
                 final args = Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
                   builder: (_) => ChooseStageScreen(
                     baseCode: (args['baseCode'] ?? 'boy').toString(),
                     locations: (args['locations'] as List?)?.cast<ChooseBook>() ?? const [],
-                    onComplete: args['onComplete'] as void Function(String),
-                    onCancel: args['onCancel'] as void Function(),
+                    initialSelectedId: args['selectedId']?.toString(),
+                    rider: args['rider'] as RiderVariant?,
+                    onComplete: args['onComplete'] as void Function(String)?,
+                    onCancel: args['onCancel'] as void Function()?,
                   ),
                 );
               case '/adventure':
                 return MaterialPageRoute(builder: (_) => const AdventureWorldScreen());
-              case '/adventure/webview':
-                return MaterialPageRoute(builder: (_) => const AdventureWebViewScreen());
+              case '/adventure/world':
+                return MaterialPageRoute(builder: (_) => const AdventureWorldScreen());
               case '/adventure/select':
                 return MaterialPageRoute(builder: (_) => const AvatarSelectScreen());
               case '/adventure/avatar':
@@ -297,9 +336,9 @@ class DaybookApp extends StatelessWidget {
                 final gateArgs = Map<String, dynamic>.from(
                     settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
-                  builder: (_) => LessonWebViewScreen(
+                  builder: (_) => GateChallengeScreen(
                     lessonId: gateArgs['lessonId'].toString(),
-                    baseUrl: 'https://realtime.erydu.com/app',
+                    bookId: gateArgs['bookId']?.toString(),
                   ),
                 );
               case '/adventure/passport':
@@ -309,6 +348,9 @@ class DaybookApp extends StatelessWidget {
                     builder: (_) => const DashboardScreen());
               case '/learning':
                 return MaterialPageRoute(builder: (_) => const CoursesScreen());
+              case '/learn/downloads':
+                return MaterialPageRoute(
+                    builder: (_) => const LearningDownloadsScreen());
               case '/units':
                 final args = Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
@@ -554,6 +596,13 @@ class DaybookApp extends StatelessWidget {
               case '/profile/security':
                 return MaterialPageRoute(
                     builder: (_) => const Security2FAScreen());
+              case '/profile/view':
+                final args = Map<String, dynamic>.from(settings.arguments as Map? ?? {});
+                final uidRaw = args['userId'];
+                final uid = uidRaw is num ? uidRaw.toInt() : int.tryParse(uidRaw?.toString() ?? '') ?? 0;
+                return MaterialPageRoute(
+                  builder: (_) => UserProfileScreen(userId: uid),
+                );
               case '/profile':
                 return MaterialPageRoute(builder: (_) => const ProfileScreen());
               case '/learn/course':

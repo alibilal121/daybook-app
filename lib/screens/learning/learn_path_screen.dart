@@ -6,6 +6,7 @@ import 'package:daybook_app/widgets/db/db.dart';
 import '../../providers/gamification_provider.dart';
 import '../../providers/learn_path_provider.dart';
 import '../../widgets/learning/unit_section.dart';
+import '../../core/i18n/l10n.dart';
 
 class LearnPathScreen extends StatefulWidget {
   const LearnPathScreen({super.key});
@@ -136,8 +137,8 @@ class _EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     return DbEmptyState(
       icon: LucideIcons.bookOpen,
-      title: 'Pick a course to start',
-      actionLabel: 'Browse courses',
+      title: context.t('learn.pickCourse'),
+      actionLabel: context.t('learn.browseCourses'),
       onAction: onPick,
     );
   }

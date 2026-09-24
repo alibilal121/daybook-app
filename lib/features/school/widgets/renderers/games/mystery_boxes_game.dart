@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../gamekit/game_kit.dart';
-import '../../../../../theme/app_theme.dart';
+import '../../../../../core/i18n/l10n.dart';
 
 class MysteryBoxesGame extends StatefulWidget {
   const MysteryBoxesGame({
@@ -31,25 +31,24 @@ class _MysteryBoxesGameState extends State<MysteryBoxesGame> {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
     final theme = themeForCategory('class');
 
     if (_boxes.isEmpty) {
       return GameShell(
-        icon: '🎁', label: 'Mystery Boxes', title: '',
-        theme: theme, child: const Text('No boxes configured'),
+        icon: '🎁', label: context.t('auto.mystery_boxes'), title: '',
+        theme: theme, child: Text(context.t('auto.no_boxes_configured')),
       );
     }
 
     return GameShell(
-      icon: '🎁', label: 'Mystery Boxes',
+      icon: '🎁', label: context.t('auto.mystery_boxes'),
       title: (widget.payload['title'] ?? '').toString(),
       theme: theme,
-      stats: [GameStat(label: 'Opened', value: '${_opened.length}/${_boxes.length}')],
+      stats: [GameStat(label: context.t('game.opened'), value: '${_opened.length}/${_boxes.length}')],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          GameHint(text: 'Tap a box to reveal its contents.'),
+          GameHint(text: context.t('auto.tap_a_box_to_reveal_its_contents')),
           const SizedBox(height: 6),
           GridView.count(
             shrinkWrap: true,

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import '../../theme/daybook_theme.dart';
+import 'package:daybook_app/widgets/db/db.dart';
+
+import '../../core/i18n/l10n.dart';
 
 class MatchingExerciseScreen extends StatefulWidget {
   const MatchingExerciseScreen({
@@ -29,6 +31,7 @@ class _MatchingExerciseScreenState extends State<MatchingExerciseScreen> {
   String? _selectedRight;
   final Set<String> _matched = {};
   int _mistakes = 0;
+  bool _busy = false;
 
   @override
   void initState() {
@@ -37,7 +40,7 @@ class _MatchingExerciseScreenState extends State<MatchingExerciseScreen> {
   }
 
   void _tryMatch() {
-    if (_selectedLeft == null || _selectedRight == null) return;
+    if (_selectedLeft == null || _selectedRight == null || _busy) return;
     final left = _selectedLeft!;
     final right = _selectedRight!;
 
@@ -59,12 +62,14 @@ class _MatchingExerciseScreenState extends State<MatchingExerciseScreen> {
         });
       }
     } else {
+      _busy = true;
       setState(() => _mistakes++);
       Future.delayed(const Duration(milliseconds: 400), () {
         if (mounted) {
           setState(() {
             _selectedLeft = null;
             _selectedRight = null;
+            _busy = false;
           });
         }
       });
@@ -73,19 +78,19 @@ class _MatchingExerciseScreenState extends State<MatchingExerciseScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = DaybookPalette.of(context);
+    final c = DbColors.of(context);
     final rightOptions = _pairs.map((e) => e['right']!).toList()..shuffle();
 
     return Scaffold(
-      backgroundColor: p.paper,
+      backgroundColor: c.bg,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
             final wide = constraints.maxWidth >= 900;
             return SingleChildScrollView(
               padding: EdgeInsets.symmetric(
-                horizontal: wide ? 40 : 24,
-                vertical: wide ? 32 : 24,
+                horizontal: wide ? DbSpace.x10 : DbSpace.x6,
+                vertical: wide ? DbSpace.x8 : DbSpace.x6,
               ),
               child: Align(
                 alignment: Alignment.topCenter,
@@ -98,46 +103,56 @@ class _MatchingExerciseScreenState extends State<MatchingExerciseScreen> {
                         children: [
                           IconButton(
                             onPressed: () => Navigator.pop(context),
-                            icon: Icon(LucideIcons.x, color: p.ink),
-                            splashRadius: 22,
+                            icon: Icon(LucideIcons.x, color: c.text),
                           ),
                           Expanded(
-                            child: DaybookProgressBar(
-                              value: _pairs.isEmpty
-                                  ? 0
-                                  : _matched.length / _pairs.length,
-                              color: DaybookTracks.learn,
+                            child: ClipRRect(
+                              borderRadius: DbRadius.rPill,
+                              child: LinearProgressIndicator(
+                                value: _pairs.isEmpty
+                                    ? 0
+                                    : _matched.length / _pairs.length,
+                                minHeight: 8,
+                                color: c.primary,
+                                backgroundColor: c.surfaceAlt,
+                              ),
                             ),
                           ),
-                          const SizedBox(width: 16),
+                          const SizedBox(width: DbSpace.x4),
                           Text(
                             '${_matched.length}/${_pairs.length}',
-                            style: TextStyle(
-                              fontSize: 13,
+                            style: DbType.label.copyWith(
+                              color: c.textMuted,
                               fontWeight: FontWeight.w700,
-                              color: p.slate,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      Text('MATCH THE PAIRS',
-                          style: DaybookText.dateLine(p.slate)),
-                      const SizedBox(height: 10),
-                      Text('Tap to match.',
-                          style: DaybookText.sectionTitle(p.ink)),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: DbSpace.x4),
+                      Text(
+                        'MATCH THE PAIRS',
+                        style: DbType.label.copyWith(
+                          color: c.textMuted,
+                          letterSpacing: 0.9,
+                          fontSize: 11,
+                        ),
+                      ),
+                      const SizedBox(height: DbSpace.x3),
+                      Text(
+                        context.t('auto.tap_to_match'),
+                        style: DbType.titleLg.copyWith(color: c.text),
+                      ),
+                      const SizedBox(height: DbSpace.x2),
                       Text(
                         _mistakes == 0
-                            ? 'Perfect so far'
+                            ? context.t('auto.perfect_so_far')
                             : '$_mistakes ${_mistakes == 1 ? "mistake" : "mistakes"}',
-                        style: DaybookText.body(p.slate),
+                        style: DbType.body.copyWith(color: c.textMuted),
                       ),
-                      const SizedBox(height: 28),
+                      const SizedBox(height: DbSpace.x8),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Left column
                           Expanded(
                             child: Column(
                               children: _pairs.map((pair) {
@@ -145,14 +160,14 @@ class _MatchingExerciseScreenState extends State<MatchingExerciseScreen> {
                                 final isMatched = _matched.contains(left);
                                 final isSelected = _selectedLeft == left;
                                 return Padding(
-                                  padding: const EdgeInsets.only(bottom: 10),
+                                  padding: const EdgeInsets.only(
+                                      bottom: DbSpace.x3),
                                   child: _MatchTile(
                                     label: left,
                                     selected: isSelected,
                                     matched: isMatched,
-                                    accent: DaybookTracks.learn,
-                                    palette: p,
-                                    onTap: isMatched
+                                    accent: c.primary,
+                                    onTap: (isMatched || _busy)
                                         ? null
                                         : () {
                                             setState(
@@ -164,8 +179,7 @@ class _MatchingExerciseScreenState extends State<MatchingExerciseScreen> {
                               }).toList(),
                             ),
                           ),
-                          const SizedBox(width: 14),
-                          // Right column
+                          const SizedBox(width: DbSpace.x4),
                           Expanded(
                             child: Column(
                               children: rightOptions.map((right) {
@@ -174,14 +188,14 @@ class _MatchingExerciseScreenState extends State<MatchingExerciseScreen> {
                                     _matched.contains(p['left']));
                                 final isSelected = _selectedRight == right;
                                 return Padding(
-                                  padding: const EdgeInsets.only(bottom: 10),
+                                  padding: const EdgeInsets.only(
+                                      bottom: DbSpace.x3),
                                   child: _MatchTile(
                                     label: right,
                                     selected: isSelected,
                                     matched: isMatched,
-                                    accent: p.pine,
-                                    palette: p,
-                                    onTap: isMatched
+                                    accent: c.accent,
+                                    onTap: (isMatched || _busy)
                                         ? null
                                         : () {
                                             setState(
@@ -195,7 +209,7 @@ class _MatchingExerciseScreenState extends State<MatchingExerciseScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: DbSpace.x6),
                     ],
                   ),
                 ),
@@ -214,59 +228,49 @@ class _MatchTile extends StatelessWidget {
     required this.selected,
     required this.matched,
     required this.accent,
-    required this.palette,
     this.onTap,
   });
   final String label;
   final bool selected;
   final bool matched;
   final Color accent;
-  final DaybookPalette palette;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     final bg = matched
-        ? palette.pine.withValues(alpha: 0.1)
+        ? c.success.withValues(alpha: 0.12)
         : selected
-            ? accent.withValues(alpha: 0.1)
-            : palette.surface;
+            ? accent.withValues(alpha: 0.12)
+            : c.surface;
     final border = matched
-        ? palette.pine
+        ? c.success
         : selected
             ? accent
-            : palette.line;
+            : c.border;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(14),
-            border:
-                Border.all(color: border, width: selected || matched ? 1.6 : 1),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: palette.ink,
-                  ),
-                ),
+    return DbCard(
+      onTap: onTap,
+      color: bg,
+      borderColor: border,
+      padding: const EdgeInsets.symmetric(
+          horizontal: DbSpace.x4, vertical: DbSpace.x4 + 2),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: DbType.titleLg.copyWith(
+                color: c.text,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
               ),
-              if (matched)
-                Icon(LucideIcons.checkCircle, color: palette.pine, size: 18),
-            ],
+            ),
           ),
-        ),
+          if (matched)
+            Icon(LucideIcons.checkCircle, color: c.success, size: 18),
+        ],
       ),
     );
   }

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../providers/speaking_provider.dart';
 import '../../widgets/db/db.dart';
+import '../../core/i18n/l10n.dart';
 
 /// Lists the user's past speaking submissions — mirrors
 /// React pages/practice/SpeakingReview.jsx
@@ -15,12 +16,18 @@ class SpeakingReviewScreen extends StatefulWidget {
 }
 
 class _SpeakingReviewScreenState extends State<SpeakingReviewScreen> {
+  bool _loading = true;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<SpeakingProvider>().loadAllMySubmissions();
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  Future<void> _load() async {
+    if (mounted) setState(() => _loading = true);
+    await context.read<SpeakingProvider>().loadAllMySubmissions();
+    if (mounted) setState(() => _loading = false);
   }
 
   @override
@@ -28,19 +35,33 @@ class _SpeakingReviewScreenState extends State<SpeakingReviewScreen> {
     final c = DbColors.of(context);
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: const Text('Speaking review')),
+      appBar: AppBar(title: Text(context.t('auto.speaking_review'))),
       body: Consumer<SpeakingProvider>(
         builder: (context, sp, _) {
           final subs = sp.submissions;
-          if (subs.isEmpty) {
-            return const DbEmptyState(
-              icon: LucideIcons.mic,
-              title: 'No submissions yet',
-              body: 'Record a speaking prompt and it will show up here.',
+          if (_loading && subs.isEmpty) {
+            return const Padding(
+              padding: EdgeInsets.all(DbSpace.x4),
+              child: DbListSkeleton(rows: 4, showAvatar: true),
             );
           }
+          if (subs.isEmpty) {
+            return sp.submissionsFailed
+                ? DbEmptyState(
+                    icon: LucideIcons.wifiOff,
+                    title: context.t('auto.couldnt_load_submissions'),
+                    body: context.t('auto.check_your_connection_and_try_again'),
+                    actionLabel: context.t('common.retry'),
+                    onAction: _load,
+                  )
+                : DbEmptyState(
+                    icon: LucideIcons.mic,
+                    title: context.t('auto.no_submissions_yet'),
+                    body: context.t('auto.record_a_speaking_prompt_and_it_will_show_up_here'),
+                  );
+          }
           return RefreshIndicator(
-            onRefresh: () => sp.loadAllMySubmissions(),
+            onRefresh: _load,
             child: ListView.separated(
               padding: const EdgeInsets.all(DbSpace.x4),
               itemCount: subs.length,

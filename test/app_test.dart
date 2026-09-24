@@ -18,15 +18,9 @@ import 'package:daybook_app/models/word_order_exercise.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const String TEST_EMAIL = 'admin@yourdomain.com';
-const String TEST_PASSWORD = 'admin123';
-const String BASE_URL = 'https://realtime.erydu.com/api';
-
-Future<ApiClient> _getApiClient() async {
-  SharedPreferences.setMockInitialValues({});
-  final prefs = await SharedPreferences.getInstance();
-  return ApiClient(prefs);
-}
+const String testEmail = 'admin@yourdomain.com';
+const String testPassword = 'admin123';
+const String baseUrl = 'https://realtime.erydu.com/api';
 
 void main() {
   // ========================================
@@ -385,7 +379,7 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final api = ApiClient(prefs);
-      expect(api.dio.options.baseUrl, BASE_URL);
+      expect(api.dio.options.baseUrl, baseUrl);
     });
   });
 

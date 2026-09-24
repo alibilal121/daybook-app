@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../core/api/extra_api.dart';
+import '../../core/i18n/l10n.dart';
 
 class MatchLeaderboardScreen extends StatefulWidget {
   const MatchLeaderboardScreen({super.key});
@@ -46,8 +47,8 @@ class _MatchLeaderboardScreenState extends State<MatchLeaderboardScreen> {
       body = DbEmptyState(
         key: const ValueKey('empty'),
         icon: LucideIcons.trophy,
-        title: 'No scores yet',
-        body: 'Play a round of Match Madness to appear here.',
+        title: context.t('auto.no_scores_yet'),
+        body: context.t('auto.play_a_round_of_match_madness_to_appear_here'),
       );
     } else {
       body = RefreshIndicator(
@@ -63,7 +64,7 @@ class _MatchLeaderboardScreenState extends State<MatchLeaderboardScreen> {
           itemBuilder: (context, i) {
             final r = _rows[i];
             final rank = r['rank'] ?? (i + 1);
-            final name = (r['username'] ?? 'Player').toString();
+            final name = (r['username'] ?? context.t('auto.player')).toString();
             final score = (r['score'] ?? 0).toString();
             final top3 = rank <= 3;
             return Padding(
@@ -98,7 +99,7 @@ class _MatchLeaderboardScreenState extends State<MatchLeaderboardScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Match madness leaderboard')),
+      appBar: AppBar(title: Text(context.t('auto.match_madness_leaderboard'))),
       body: AnimatedSwitcher(
         duration: DbMotion.base,
         switchInCurve: DbMotion.easeOut,

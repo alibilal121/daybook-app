@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/audio/sound_service.dart';
+import '../../../core/i18n/l10n.dart';
 import '../../../models/exercise.dart';
 import '../../../theme/app_theme.dart';
 
@@ -63,7 +64,7 @@ class _WordOrderExerciseState extends State<WordOrderExercise> {
           child: _chosen.isEmpty
               ? Center(
                   child: Text(
-                    'Tap words below to build the sentence',
+                    context.t('auto.tap_words_below_to_build_the_sentence'),
                     style: TextStyle(
                       fontSize: 14,
                       color: AppColors.neutral400,

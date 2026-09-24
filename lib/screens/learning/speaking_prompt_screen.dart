@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:io';
-import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -8,7 +6,6 @@ import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:record/record.dart';
-import '../../core/api/api_client.dart';
 import '../../models/speaking.dart';
 import '../../providers/speaking_provider.dart';
 import '../../widgets/media/duo_image.dart';
@@ -16,6 +13,8 @@ import '../../core/api/extra_api.dart';
 import '../../core/upload/upload_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:daybook_app/widgets/db/db.dart';
+import '../../core/rewards/rewards_service.dart';
+import '../../core/i18n/l10n.dart';
 
 class SpeakingPromptScreen extends StatefulWidget {
   final String promptId;
@@ -34,7 +33,6 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
   bool _recording = false;
   bool _hasRecording = false;
   bool _playingBack = false;
-  final bool _uploading = false;
   bool _submitting = false;
   String? _recordedPath;
   int _recordedMs = 0;
@@ -69,8 +67,9 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
   Future<void> _startRecording() async {
     try {
       final hasPermission = await _recorder.hasPermission();
+      if (!mounted) return;
       if (!hasPermission) {
-        _snack('Microphone permission denied');
+        _snack(context.t('speaking.permissionDenied'));
         return;
       }
 
@@ -101,7 +100,8 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
       });
     } catch (e) {
       debugPrint('startRecording: $e');
-      _snack('Could not start recording');
+      if (!mounted) return;
+      _snack(context.t('auto.could_not_start_recording'));
     }
   }
 
@@ -132,7 +132,8 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
       await _player.play();
     } catch (e) {
       debugPrint('playback: $e');
-      _snack('Could not play recording');
+      if (!mounted) return;
+      _snack(context.t('auto.could_not_play_recording'));
     }
   }
 
@@ -175,6 +176,7 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
       if (!up.ok || up.url == null) {
         throw Exception(up.error ?? 'Upload failed');
       }
+      if (!mounted) return;
 
       // 2. Submit to the prompt
       final res = await context.read<ExtraApi>().speakingSubmit(
@@ -185,51 +187,16 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
 
       if (!mounted) return;
       if (res != null) {
-        _snack('Submitted!');
+        _snack(context.t('speaking.submitted'));
         Navigator.pushNamed(context, '/speaking/submitted');
       } else {
-        _snack('Submit failed — try again');
+        _snack(context.t('auto.submit_failed_try_again'));
       }
     } catch (e) {
       if (mounted) _snack('Failed: $e');
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
-  }
-
-  Future<String?> _uploadRecording(ApiClient api) async {
-    try {
-      final formData = FormData.fromMap({
-        'file': kIsWeb
-            ? MultipartFile.fromBytes(
-                await _blobToBytes(_recordedPath!),
-                filename: 'recording.webm',
-              )
-            : await MultipartFile.fromFile(
-                _recordedPath!,
-                filename: 'recording.m4a',
-              ),
-      });
-
-      final res = await api.dio.post('/media/upload', data: formData);
-      return res.data['url']?.toString();
-    } catch (e) {
-      debugPrint('upload: $e');
-      return null;
-    }
-  }
-
-  Future<List<int>> _blobToBytes(String blobUrl) async {
-    // On web, _recorder.stop() may return a data URL or blob URL.
-    // We use http_client to fetch bytes. Simpler: if the recorded path
-    // is already a local file, read it. Otherwise return empty.
-    if (blobUrl.startsWith('blob:') || blobUrl.startsWith('data:')) {
-      // Simplest: return empty — real impl uses http.get
-      return <int>[];
-    }
-    final file = File(blobUrl);
-    if (await file.exists()) return file.readAsBytes();
-    return <int>[];
   }
 
   void _snack(String msg) {
@@ -253,7 +220,7 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
     if (_prompt == null) {
       return Scaffold(
         backgroundColor: c.bg,
-        body: DbEmptyState(icon: LucideIcons.micOff, title: 'Prompt not found.'),
+        body: DbEmptyState(icon: LucideIcons.micOff, title: context.t('auto.prompt_not_found')),
       );
     }
 
@@ -281,7 +248,7 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
                       ),
                       const Spacer(),
                       DbPill(
-                        label: '${pr.xpReward} XP',
+                        label: '${RewardsService.instance.get('speaking_grade_base', pr.xpReward)} XP',
                         icon: LucideIcons.star,
                         color: c.warning,
                       ),
@@ -401,7 +368,7 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
 
                             if (_recording) ...[
                               Text(
-                                'Recording…',
+                                context.t('speaking.recording'),
                                 style: DbType.title.copyWith(color: c.danger),
                               ),
                               const SizedBox(height: DbSpace.x1),
@@ -411,7 +378,7 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
                               ),
                             ] else if (_hasRecording) ...[
                               Text(
-                                'Recording ready',
+                                context.t('speaking.ready'),
                                 style: DbType.title.copyWith(color: c.success),
                               ),
                               const SizedBox(height: DbSpace.x1),
@@ -421,12 +388,12 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
                               ),
                             ] else ...[
                               Text(
-                                'Tap to record',
+                                context.t('speaking.tapToRecord'),
                                 style: DbType.title.copyWith(color: c.textMuted),
                               ),
                               const SizedBox(height: DbSpace.x1),
                               Text(
-                                'Max 10 seconds',
+                                context.t('auto.max_10_seconds'),
                                 style: DbType.caption.copyWith(color: c.textFaint),
                               ),
                             ],
@@ -437,7 +404,7 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
                                 onTap: _playExample,
                                 child: DbPill(
                                   icon: LucideIcons.volume2,
-                                  label: 'HEAR EXAMPLE',
+                                  label: context.t('speaking.hearExample'),
                                   color: c.info,
                                 ),
                               ),
@@ -467,8 +434,8 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 560),
                       child: DbButton(
-                        label: _uploading ? 'Submitting…' : 'Submit',
-                        onPressed: (_hasRecording && !_uploading) ? _submit : null,
+                        label: _submitting ? context.t('practice.submitting') : context.t('speaking.submit'),
+                        onPressed: (_hasRecording && !_submitting) ? _submit : null,
                         variant: DbButtonVariant.primary,
                         size: DbButtonSize.lg,
                         expand: true,

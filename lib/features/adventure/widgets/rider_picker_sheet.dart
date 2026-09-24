@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/i18n/l10n.dart';
 import '../world/broomrider/br_painter.dart';
 import '../world/broomrider/br_variants.dart';
-import '../world/materials.dart';
 
 Future<String?> showRiderPickerSheet(
   BuildContext context, {
@@ -69,8 +70,8 @@ class _RiderPickerSheetState extends State<_RiderPickerSheet>
                 ),
               ),
             ),
-            const Text('CHARACTER',
-                style: TextStyle(
+            Text(context.t('adv.character').toUpperCase(),
+                style: const TextStyle(
                   fontSize: 11, letterSpacing: 2,
                   color: Color(0x66F0E4C8),
                   fontWeight: FontWeight.w700,
@@ -170,7 +171,7 @@ class _RiderPickerSheetState extends State<_RiderPickerSheet>
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       foregroundColor: const Color(0x8CF0E4C8),
                     ),
-                    child: const Text('Cancel'),
+                    child: Text(context.t('adv.cancel')),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -178,7 +179,9 @@ class _RiderPickerSheetState extends State<_RiderPickerSheet>
                   flex: 2,
                   child: ElevatedButton(
                     onPressed: () async {
-                      await storeMaterial(_picked);
+                      // Persist the chosen rider variant — same key React uses.
+                      final prefs = await SharedPreferences.getInstance();
+                      await prefs.setString('adventure_rider', _picked);
                       if (context.mounted) Navigator.pop(context, _picked);
                     },
                     style: ElevatedButton.styleFrom(
@@ -249,4 +252,151 @@ class _RiderCardPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _RiderCardPainter old) =>
       old.t != t || old.selected != selected;
+}
+
+
+// ═══════════════════════════════════════════════════════════════════
+//  Inline rider picker — matches React's RiderPicker.jsx
+//  A 3-column row of square cards, each animating its rider.
+// ═══════════════════════════════════════════════════════════════════
+class RiderPickerInline extends StatefulWidget {
+  const RiderPickerInline({
+    super.key,
+    required this.value,
+    required this.onChange,
+    this.label = 'Character',
+  });
+
+  final String value;
+  final ValueChanged<String> onChange;
+  final String label;
+
+  static final List<RiderVariant> riders = <RiderVariant>[seeker, keeper, scholar];
+
+  @override
+  State<RiderPickerInline> createState() => _RiderPickerInlineState();
+}
+
+class _RiderPickerInlineState extends State<RiderPickerInline>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 6),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.label.isNotEmpty) ...[
+          Text(
+            widget.label.toUpperCase(),
+            style: const TextStyle(
+              fontSize: 11,
+              letterSpacing: 2,
+              color: Color(0x66F0E4C8),
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+        Row(
+          children: RiderPickerInline.riders.map((r) {
+            final on = r.id == widget.value;
+            return Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 5),
+                child: AspectRatio(
+                  aspectRatio: 1.0,
+                  child: GestureDetector(
+                    onTap: () => widget.onChange(r.id),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      decoration: BoxDecoration(
+                        color: on
+                            ? const Color(0x24E8C87A)
+                            : const Color(0x8C0C0E1E),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: on
+                              ? const Color(0xF2E8C87A)
+                              : const Color(0x38E8C87A),
+                          width: 2,
+                        ),
+                        boxShadow: on
+                            ? const [
+                                BoxShadow(
+                                  color: Color(0x40E8C87A),
+                                  blurRadius: 30,
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: AnimatedBuilder(
+                                animation: _ctrl,
+                                builder: (context, _) => CustomPaint(
+                                  painter: _RiderCardPainter(
+                                    variant: r,
+                                    t: _ctrl.value * 6.0,
+                                    selected: on,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (on)
+                            Positioned(
+                              top: 6,
+                              right: 6,
+                              child: Container(
+                                width: 20,
+                                height: 20,
+                                decoration: const BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: LinearGradient(colors: [
+                                    Color(0xFFE8A05C),
+                                    Color(0xFFC4765A),
+                                  ]),
+                                ),
+                                alignment: Alignment.center,
+                                child: const Text(
+                                  '\u2713',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w900,
+                                    color: Color(0xFF1A1208),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
 }

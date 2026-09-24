@@ -3,6 +3,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/api/api_exception.dart';
+import '../../core/i18n/l10n.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
   const ResetPasswordScreen({super.key, required this.token});
@@ -27,14 +29,19 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   }
 
   Future<void> _submit() async {
+    if (_busy) return;
+    if (widget.token.trim().isEmpty) {
+      _snack(context.t('auto.this_reset_link_is_invalid_or_missing_request_a_new_one'));
+      return;
+    }
     final p = _password.text.trim();
     final c = _confirm.text.trim();
     if (p.length < 6) {
-      _snack('Password must be at least 6 characters');
+      _snack(context.t('auth.passwordTooShort'));
       return;
     }
     if (p != c) {
-      _snack('Passwords do not match');
+      _snack(context.t('auth.passwordMismatch'));
       return;
     }
     setState(() => _busy = true);
@@ -46,7 +53,11 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       });
       if (mounted) setState(() => _ok = true);
     } catch (e) {
-      _snack('Failed: $e');
+      if (!mounted) return;
+      final msg = e is ApiException
+          ? e.message
+          : context.t('auto.something_went_wrong_please_check_your_connection_and_try_ag');
+      _snack(msg);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -59,37 +70,37 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('New password')),
+      appBar: AppBar(title: Text(context.t('auto.new_password'))),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           if (_ok)
             Card(
               color: Colors.green.shade50,
-              child: const Padding(
-                padding: EdgeInsets.all(16),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Password updated',
-                        style: TextStyle(
+                    Text(context.t('auto.password_updated'),
+                        style: const TextStyle(
                             fontSize: 16, fontWeight: FontWeight.bold)),
-                    SizedBox(height: 8),
-                    Text('You can now sign in with your new password.',
-                        style: TextStyle(fontSize: 13)),
+                    const SizedBox(height: 8),
+                    Text(context.t('auto.you_can_now_sign_in_with_your_new_password'),
+                        style: const TextStyle(fontSize: 13)),
                   ],
                 ),
               ),
             )
           else ...[
-            const Text('Choose a new password',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            Text(context.t('auto.choose_a_new_password'),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 20),
             TextField(
               controller: _password,
               obscureText: !_show,
               decoration: InputDecoration(
-                labelText: 'New password',
+                labelText: context.t('auto.new_password'),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -104,7 +115,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               controller: _confirm,
               obscureText: !_show,
               decoration: InputDecoration(
-                labelText: 'Confirm password',
+                labelText: context.t('auto.confirm_password'),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -113,7 +124,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
             const SizedBox(height: 16),
             FilledButton(
               onPressed: _busy ? null : _submit,
-              child: Text(_busy ? 'Saving...' : 'Reset password'),
+              child: Text(_busy ? context.t('auto.saving') : context.t('auto.reset_password')),
             ),
           ],
         ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
+import '../../../core/i18n/l10n.dart';
 import '../../../providers/locale_provider.dart';
 import '../../../widgets/db/db.dart';
 import '../providers/school_provider.dart';
@@ -16,13 +17,13 @@ class ReviewScreen extends StatefulWidget {
 class _ReviewScreenState extends State<ReviewScreen> {
   List<SchoolReviewItem>? _rows;
   bool _loading = true;
+  bool _error = false;
 
   // Session state
   List<SchoolItem>? _items;
   int _index = 0;
   Map<String, dynamic>? _feedback;
   DateTime _startedAt = DateTime.now();
-  String? _activeSkill;
 
   @override
   void initState() {
@@ -31,27 +32,36 @@ class _ReviewScreenState extends State<ReviewScreen> {
   }
 
   Future<void> _load() async {
+    setState(() { _loading = true; _error = false; });
     final lang = context.read<LocaleProvider>().locale.languageCode;
     try {
       final rows = await context.read<SchoolProvider>().loadReviewDue(lang);
       if (mounted) setState(() { _rows = rows; _loading = false; });
     } catch (_) {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) setState(() { _loading = false; _error = true; });
     }
   }
 
   Future<void> _startSkill(String skillId) async {
     final lang = context.read<LocaleProvider>().locale.languageCode;
-    final items = await context.read<SchoolProvider>().loadNextItems(skillId, lang, limit: 5);
+    List<SchoolItem> items;
+    try {
+      items = await context.read<SchoolProvider>().loadNextItems(skillId, lang, limit: 5);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.t('auto.could_not_start_review_check_your_connection'))),
+      );
+      return;
+    }
     if (!mounted) return;
     if (items.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No items available for this skill yet.')),
+        SnackBar(content: Text(context.t('auto.no_items_available_for_this_skill_yet'))),
       );
       return;
     }
     setState(() {
-      _activeSkill = skillId;
       _items = items;
       _index = 0;
       _feedback = null;
@@ -81,7 +91,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   Future<void> _next() async {
     if (_index + 1 >= _items!.length) {
-      setState(() { _items = null; _activeSkill = null; _feedback = null; });
+      setState(() { _items = null; _feedback = null; });
       await _load();
       return;
     }
@@ -105,7 +115,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
         appBar: AppBar(
           leading: IconButton(
             icon: const Icon(LucideIcons.x),
-            onPressed: () => setState(() { _items = null; _activeSkill = null; _feedback = null; }),
+            onPressed: () => setState(() { _items = null; _feedback = null; }),
           ),
           title: ClipRRect(
             borderRadius: DbRadius.rPill,
@@ -135,7 +145,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 padding: const EdgeInsets.fromLTRB(DbSpace.x4, DbSpace.x3, DbSpace.x4, DbSpace.x2),
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: Text('REVIEW', style: DbType.label.copyWith(color: c.info)),
+                  child: Text(context.t('nav.review').toUpperCase(), style: DbType.label.copyWith(color: c.info)),
                 ),
               ),
               Expanded(
@@ -166,14 +176,14 @@ class _ReviewScreenState extends State<ReviewScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            isCorrect ? 'Correct!' : 'Not quite',
+                            isCorrect ? context.t('lesson.correct') : context.t('lesson.wrong'),
                             style: DbType.titleLg.copyWith(
                               color: isCorrect ? c.success : c.danger,
                             ),
                           ),
                         ),
                         DbButton(
-                          label: isLast ? 'Done' : 'Continue',
+                          label: isLast ? context.t('common.done') : context.t('common.continue'),
                           variant: isCorrect ? DbButtonVariant.primary : DbButtonVariant.danger,
                           onPressed: _next,
                         ),
@@ -195,12 +205,21 @@ class _ReviewScreenState extends State<ReviewScreen> {
         padding: EdgeInsets.all(DbSpace.x4),
         child: DbListSkeleton(rows: 5, showAvatar: false),
       );
+    } else if (_error) {
+      body = DbEmptyState(
+        key: const ValueKey('error'),
+        icon: LucideIcons.cloudOff,
+        title: context.t('auto.couldnt_load_your_review_queue'),
+        body: context.t('auto.check_your_connection_and_try_again'),
+        actionLabel: context.t('common.retry'),
+        onAction: _load,
+      );
     } else if (_rows == null || _rows!.isEmpty) {
-      body = const DbEmptyState(
-        key: ValueKey('empty'),
+      body = DbEmptyState(
+        key: const ValueKey('empty'),
         icon: LucideIcons.partyPopper,
-        title: 'Nothing due right now',
-        body: "Master more skills and they'll start appearing here.",
+        title: context.t('school.nothingDue'),
+        body: context.t('auto.master_more_skills_and_theyll_start_appearing_here'),
       );
     } else {
       body = ListView.separated(
@@ -225,7 +244,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Review queue')),
+      appBar: AppBar(title: Text(context.t('auto.review_queue'))),
       body: AnimatedSwitcher(
         duration: DbMotion.base,
         switchInCurve: DbMotion.easeOut,

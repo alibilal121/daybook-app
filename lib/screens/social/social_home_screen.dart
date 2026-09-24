@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/i18n/l10n.dart';
 import '../../widgets/db/db.dart';
 
 /// Social landing page — mirrors the React SocialHome.jsx structure.
@@ -82,10 +83,10 @@ class _SocialHomeScreenState extends State<SocialHomeScreen> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: const Text('Friends'),
+        title: Text(context.t('auto.friends')),
         actions: [
           IconButton(
-            tooltip: 'Find friends',
+            tooltip: context.t('auto.find_friends'),
             icon: const Icon(LucideIcons.userPlus),
             onPressed: () => Navigator.pushNamed(context, '/social/add'),
           ),
@@ -147,13 +148,13 @@ class _StatsRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: _StatCard(icon: LucideIcons.users, label: 'FRIENDS', value: '$friendsCount'),
+          child: _StatCard(icon: LucideIcons.users, label: context.t('page.friends').toUpperCase(), value: '$friendsCount'),
         ),
         const SizedBox(width: DbSpace.x3),
         Expanded(
           child: _StatCard(
             icon: LucideIcons.inbox,
-            label: 'REQUESTS',
+            label: context.t('social.requests').toUpperCase(),
             value: '$requestsCount',
             highlight: requestsCount > 0,
             onTap: requestsCount > 0
@@ -221,16 +222,16 @@ class _QuickActions extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
     final items = <_QuickActionItem>[
-      const _QuickActionItem(icon: LucideIcons.userPlus, label: 'Add friend', sub: 'Find new people', route: '/social/add'),
-      const _QuickActionItem(icon: LucideIcons.inbox, label: 'Requests', sub: 'Pending invites', route: '/social/requests'),
-      const _QuickActionItem(icon: LucideIcons.newspaper, label: 'Activity', sub: 'Friend updates', route: '/social/feed'),
-      const _QuickActionItem(icon: LucideIcons.arrowLeftRight, label: 'Compare', sub: 'See your rank', route: '/social/friends'),
+      _QuickActionItem(icon: LucideIcons.userPlus, label: context.t('auto.add_friend'), sub: context.t('auto.find_new_people'), route: '/social/add'),
+      _QuickActionItem(icon: LucideIcons.inbox, label: context.t('social.requests'), sub: context.t('auto.pending_invites'), route: '/social/requests'),
+      _QuickActionItem(icon: LucideIcons.newspaper, label: context.t('auto.activity'), sub: context.t('dashboard.friendUpdates'), route: '/social/feed'),
+      _QuickActionItem(icon: LucideIcons.arrowLeftRight, label: context.t('auto.compare'), sub: context.t('auto.see_your_rank'), route: '/social/friends'),
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('JUMP TO', style: DbType.label.copyWith(color: c.textMuted)),
+        Text(context.t('auto.jump_to').toUpperCase(), style: DbType.label.copyWith(color: c.textMuted)),
         const SizedBox(height: DbSpace.x3),
         GridView.builder(
           shrinkWrap: true,
@@ -310,10 +311,10 @@ class _RequestsPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _Card(
-      title: 'Friend requests',
+      title: context.t('auto.friend_requests'),
       icon: LucideIcons.inbox,
       badge: requests.length,
-      actionLabel: 'See all',
+      actionLabel: context.t('home.seeAll'),
       onAction: () => Navigator.pushNamed(context, '/social/requests'),
       child: Column(
         children: [
@@ -334,7 +335,7 @@ class _RequestRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
-    final name = (item['username'] ?? item['name'] ?? 'User').toString();
+    final name = (item['username'] ?? item['name'] ?? context.t('profile.user')).toString();
     final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
 
     return Padding(
@@ -347,7 +348,7 @@ class _RequestRow extends StatelessWidget {
             child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: DbType.title.copyWith(color: c.text, fontSize: 13.5)),
           ),
           DbButton(
-            label: 'Review',
+            label: context.t('nav.review'),
             variant: DbButtonVariant.ghost,
             size: DbButtonSize.sm,
             onPressed: () => Navigator.pushNamed(context, '/social/requests'),
@@ -369,16 +370,16 @@ class _FriendsPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _Card(
-      title: 'Your friends',
+      title: context.t('auto.your_friends'),
       icon: LucideIcons.users,
-      actionLabel: 'See all',
+      actionLabel: context.t('home.seeAll'),
       onAction: () => Navigator.pushNamed(context, '/social/friends'),
       child: friends.isEmpty
           ? _EmptyBlock(
               icon: LucideIcons.users,
-              title: 'No friends yet',
-              subtitle: 'Add a few people to get started',
-              buttonLabel: 'Find friends',
+              title: context.t('auto.no_friends_yet'),
+              subtitle: context.t('auto.add_a_few_people_to_get_started'),
+              buttonLabel: context.t('auto.find_friends'),
               onTap: () => Navigator.pushNamed(context, '/social/add'),
             )
           : Column(
@@ -400,8 +401,11 @@ class _FriendRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
-    final id = item['id'] ?? item['userId'] ?? item['user_id'];
-    final name = (item['username'] ?? item['name'] ?? 'User').toString();
+    final rawId = item['id'] ?? item['userId'] ?? item['user_id'];
+    final id = rawId is num
+        ? rawId.toInt()
+        : int.tryParse(rawId?.toString() ?? '');
+    final name = (item['username'] ?? item['name'] ?? context.t('profile.user')).toString();
     final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
     final streak = (item['streak'] as num?)?.toInt();
 
@@ -431,9 +435,13 @@ class _FriendRow extends StatelessWidget {
                 ),
               if (id != null)
                 IconButton(
-                  tooltip: 'Compare',
+                  tooltip: context.t('auto.compare'),
                   icon: Icon(LucideIcons.arrowLeftRight, size: 18, color: c.primary),
-                  onPressed: () => Navigator.pushNamed(context, '/social/compare', arguments: {'userId': id}),
+                  onPressed: () => Navigator.pushNamed(
+                    context,
+                    '/social/compare',
+                    arguments: {'friendId': id, 'username': name},
+                  ),
                 ),
             ],
           ),
@@ -454,15 +462,15 @@ class _FeedPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _Card(
-      title: 'Recent activity',
+      title: context.t('auto.recent_activity'),
       icon: LucideIcons.sparkles,
-      actionLabel: 'See all',
+      actionLabel: context.t('home.seeAll'),
       onAction: () => Navigator.pushNamed(context, '/social/feed'),
       child: feed.isEmpty
-          ? const _EmptyBlock(
+          ? _EmptyBlock(
               icon: LucideIcons.messageSquare,
-              title: 'No activity yet',
-              subtitle: "Your friends haven't posted anything",
+              title: context.t('auto.no_activity_yet'),
+              subtitle: context.t('auto.your_friends_havent_posted_anything'),
             )
           : Column(
               children: [

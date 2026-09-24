@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/i18n/l10n.dart';
 import '../../providers/chat_provider.dart';
 import '../../widgets/chat/chat_avatar.dart';
 import '../../widgets/db/db.dart';
@@ -21,6 +22,8 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
   Timer? _debounce;
   List<Map<String, dynamic>> _results = [];
   bool _creating = false;
+  bool _searching = false;
+  int _searchSeq = 0;
 
   @override
   void dispose() {
@@ -34,17 +37,32 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 350), () async {
       if (q.trim().length < 2) {
-        setState(() => _results = []);
+        _searchSeq++;
+        setState(() {
+          _results = [];
+          _searching = false;
+        });
         return;
       }
+      final seq = ++_searchSeq;
+      setState(() => _searching = true);
       final chat = context.read<ChatProvider>();
       final r = await chat.searchUsers(q);
-      if (mounted) setState(() => _results = r);
+      // Drop stale responses: a faster later request may have already
+      // landed while this one was still in flight.
+      if (mounted && seq == _searchSeq) {
+        setState(() {
+          _results = r;
+          _searching = false;
+        });
+      }
     });
   }
 
   void _toggle(Map<String, dynamic> user) {
-    final id = (user['id'] as num).toInt();
+    final idRaw = user['id'];
+    if (idRaw is! num) return;
+    final id = idRaw.toInt();
     setState(() {
       if (_selected.containsKey(id)) {
         _selected.remove(id);
@@ -55,23 +73,30 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
   }
 
   Future<void> _create() async {
+    if (_creating) return;
     final title = _titleController.text.trim();
     if (title.isEmpty) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Group needs a title')));
+          .showSnackBar(SnackBar(content: Text(context.t('auto.group_needs_a_title'))));
       return;
     }
     if (_selected.isEmpty) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Add at least one member')));
+          .showSnackBar(SnackBar(content: Text(context.t('auto.add_at_least_one_member'))));
       return;
     }
     setState(() => _creating = true);
     final chat = context.read<ChatProvider>();
     final conv = await chat.createGroup(title, _selected.keys.toList());
+    if (!mounted) return;
     setState(() => _creating = false);
-    if (conv != null && mounted) {
+    if (conv != null) {
       Navigator.pushReplacementNamed(context, '/chat/thread', arguments: {'chatId': conv.id});
+    } else {
+      // Keep the title and selected members intact so the user can just
+      // retry instead of re-entering everything.
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.t('auto.couldnt_create_group_try_again'))));
     }
   }
 
@@ -81,7 +106,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: const Text('New group'),
+        title: Text(context.t('auto.new_group')),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: DbSpace.x2),
@@ -97,7 +122,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
               )
                   : TextButton(
                 onPressed: _create,
-                child: Text('Create',
+                child: Text(context.t('chat.create'),
                     style: DbType.button.copyWith(color: c.primary)),
               ),
             ),
@@ -118,7 +143,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                 controller: _titleController,
                 style: DbType.body.copyWith(color: c.text),
                 decoration: InputDecoration(
-                  hintText: 'Group name',
+                  hintText: context.t('chat.groupName'),
                   hintStyle: DbType.body.copyWith(color: c.textFaint),
                   border: InputBorder.none,
                   contentPadding: const EdgeInsets.symmetric(
@@ -134,7 +159,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: DbSpace.x4),
                 scrollDirection: Axis.horizontal,
                 children: _selected.values.map((u) {
-                  final name = (u['username'] ?? 'User').toString();
+                  final name = (u['username'] ?? context.t('profile.user')).toString();
                   return Padding(
                     padding: const EdgeInsets.only(right: DbSpace.x2),
                     child: Container(
@@ -177,7 +202,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                 onChanged: _onSearch,
                 style: DbType.body.copyWith(color: c.text),
                 decoration: InputDecoration(
-                  hintText: 'Add members…',
+                  hintText: context.t('auto.add_members'),
                   hintStyle: DbType.body.copyWith(color: c.textFaint),
                   prefixIcon: Icon(LucideIcons.search, size: 19, color: c.textMuted),
                   border: InputBorder.none,
@@ -186,21 +211,29 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
               ),
             ),
           ),
+          if (_searching)
+            LinearProgressIndicator(
+              minHeight: 2,
+              backgroundColor: c.surfaceAlt,
+              valueColor: AlwaysStoppedAnimation(c.primary),
+            ),
           const SizedBox(height: DbSpace.x2),
           Expanded(
             child: _results.isEmpty
                 ? DbEmptyState(
               icon: LucideIcons.userPlus,
-              title: 'Add people to your group',
-              body: 'Search by name or email above.',
+              title: context.t('auto.add_people_to_your_group'),
+              body: context.t('auto.search_by_name_or_email_above'),
             )
                 : ListView.separated(
               itemCount: _results.length,
               separatorBuilder: (_, __) => Divider(height: 1, color: c.border),
               itemBuilder: (context, i) {
                 final u = _results[i];
-                final id = (u['id'] as num).toInt();
-                final name = (u['username'] ?? 'User').toString();
+                final idRaw = u['id'];
+                if (idRaw is! num) return const SizedBox.shrink();
+                final id = idRaw.toInt();
+                final name = (u['username'] ?? context.t('profile.user')).toString();
                 final email = (u['email'] ?? '').toString();
                 final isSel = _selected.containsKey(id);
                 return Material(

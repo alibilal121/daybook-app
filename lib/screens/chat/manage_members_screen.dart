@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/i18n/l10n.dart';
 import '../../providers/chat_provider.dart';
 import '../../widgets/chat/chat_avatar.dart';
 import '../../widgets/db/db.dart';
@@ -22,6 +23,8 @@ class _ManageMembersScreenState extends State<ManageMembersScreen> {
   List<Map<String, dynamic>> _results = [];
   bool _adding = false;
   bool _busy = false;
+  bool _searching = false;
+  int _searchSeq = 0;
 
   @override
   void dispose() {
@@ -34,55 +37,78 @@ class _ManageMembersScreenState extends State<ManageMembersScreen> {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 350), () async {
       if (q.trim().length < 2) {
-        setState(() => _results = []);
+        _searchSeq++;
+        setState(() {
+          _results = [];
+          _searching = false;
+        });
         return;
       }
+      final seq = ++_searchSeq;
+      setState(() => _searching = true);
       final chat = context.read<ChatProvider>();
       final r = await chat.searchUsers(q);
-      if (mounted) setState(() => _results = r);
+      // Drop stale responses: a faster later request may have already
+      // landed while this one was still in flight.
+      if (mounted && seq == _searchSeq) {
+        setState(() {
+          _results = r;
+          _searching = false;
+        });
+      }
     });
   }
 
   Future<void> _add(int userId) async {
+    if (_busy) return;
     setState(() => _busy = true);
     final chat = context.read<ChatProvider>();
     final ok = await chat.addParticipants(widget.conversationId, [userId]);
-    if (mounted) {
-      setState(() {
-        _busy = false;
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (ok) {
         _adding = false;
         _results = [];
         _search.clear();
-      });
-      if (ok) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Member added')));
       }
-    }
+    });
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(ok ? context.t('auto.member_added') : context.t('auto.couldnt_add_member_try_again'))));
   }
 
   Future<void> _remove(int userId) async {
+    if (_busy) return;
+    setState(() => _busy = true);
     final c = DbColors.of(context);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.0)),
-        title: const Text('Remove member?'),
+        title: Text(context.t('auto.remove_member')),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+              onPressed: () => Navigator.pop(ctx, false), child: Text(context.t('common.cancel'))),
           FilledButton(
               style: FilledButton.styleFrom(backgroundColor: c.danger),
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Remove')),
+              child: Text(context.t('common.remove'))),
         ],
       ),
     );
-    if (ok != true) return;
-    setState(() => _busy = true);
+    if (!mounted) return;
+    if (ok != true) {
+      setState(() => _busy = false);
+      return;
+    }
     final chat = context.read<ChatProvider>();
-    await chat.removeParticipant(widget.conversationId, userId);
-    if (mounted) setState(() => _busy = false);
+    final removed = await chat.removeParticipant(widget.conversationId, userId);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (!removed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.t('auto.couldnt_remove_member_try_again'))));
+    }
   }
 
   @override
@@ -99,7 +125,7 @@ class _ManageMembersScreenState extends State<ManageMembersScreen> {
         return Scaffold(
           backgroundColor: c.bg,
           appBar: AppBar(
-            title: const Text('Manage members'),
+            title: Text(context.t('auto.manage_members')),
             actions: [
               if (canManage)
                 IconButton(
@@ -132,7 +158,7 @@ class _ManageMembersScreenState extends State<ManageMembersScreen> {
                           autofocus: true,
                           style: DbType.body.copyWith(color: c.text),
                           decoration: InputDecoration(
-                            hintText: 'Search users to add',
+                            hintText: context.t('auto.search_users_to_add'),
                             hintStyle: DbType.body.copyWith(color: c.textFaint),
                             prefixIcon: Icon(LucideIcons.search, size: 19, color: c.textMuted),
                             border: InputBorder.none,
@@ -140,6 +166,11 @@ class _ManageMembersScreenState extends State<ManageMembersScreen> {
                           ),
                         ),
                       ),
+                      if (_searching)
+                        const Padding(
+                          padding: EdgeInsets.only(top: DbSpace.x2),
+                          child: LinearProgressIndicator(minHeight: 2),
+                        ),
                       if (_results.isNotEmpty)
                         Container(
                           margin: const EdgeInsets.only(top: DbSpace.x2),
@@ -154,11 +185,13 @@ class _ManageMembersScreenState extends State<ManageMembersScreen> {
                             itemCount: _results.length,
                             itemBuilder: (context, i) {
                               final u = _results[i];
-                              final id = (u['id'] as num).toInt();
+                              final idRaw = u['id'];
+                              if (idRaw is! num) return const SizedBox.shrink();
+                              final id = idRaw.toInt();
                               if (members.any((m) => m.id == id)) {
                                 return const SizedBox.shrink();
                               }
-                              final name = (u['username'] ?? 'User').toString();
+                              final name = (u['username'] ?? context.t('profile.user')).toString();
                               return Material(
                                 color: Colors.transparent,
                                 child: InkWell(
@@ -198,7 +231,13 @@ class _ManageMembersScreenState extends State<ManageMembersScreen> {
                 ),
               Divider(height: 1, color: c.border),
               Expanded(
-                child: ListView.separated(
+                child: conv == null
+                    ? DbEmptyState(
+                  icon: LucideIcons.users,
+                  title: context.t('auto.conversation_unavailable'),
+                  body: context.t('auto.this_chat_couldnt_be_found_go_back_and_try_again'),
+                )
+                    : ListView.separated(
                   itemCount: members.length,
                   separatorBuilder: (_, __) => Divider(height: 1, color: c.border),
                   itemBuilder: (context, i) {
@@ -231,11 +270,11 @@ class _ManageMembersScreenState extends State<ManageMembersScreen> {
                                   ),
                                 if (isOwner) ...[
                                   const SizedBox(width: DbSpace.x2),
-                                  DbPill(label: 'Owner', color: c.primary, filled: false),
+                                  DbPill(label: context.t('auto.owner'), color: c.primary, filled: false),
                                 ],
                                 if (isAdmin) ...[
                                   const SizedBox(width: DbSpace.x2),
-                                  DbPill(label: 'Admin', color: c.textMuted, filled: false),
+                                  DbPill(label: context.t('auto.admin'), color: c.textMuted, filled: false),
                                 ],
                               ],
                             ),

@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/i18n/l10n.dart';
 import '../../../providers/locale_provider.dart';
 import '../../../widgets/db/db.dart';
 import '../providers/school_provider.dart';
 import '../models/school_models.dart';
+import '../services/lesson_download_manager.dart';
 
 class SubjectHomeScreen extends StatefulWidget {
   const SubjectHomeScreen({
@@ -48,6 +50,7 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
 
   Future<void> _load() async {
     final lang = context.read<LocaleProvider>().locale.languageCode;
+    if (!kIsWeb) context.read<LessonDownloadManager>().setLanguage(lang);
     try {
       final terms = await context
           .read<SchoolProvider>()
@@ -60,6 +63,42 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Future<void> _confirmDownloadSubject(
+      BuildContext context, String lang, bool isAr) async {
+    final lessonIds = _allLessons.map((l) => l.id).toList();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: Text(isAr ? 'تنزيل المادة؟' : context.t('auto.download_subject_2')),
+        content: Text(isAr
+            ? 'سيتم تنزيل ${lessonIds.length} درس للاستخدام دون اتصال بالإنترنت.'
+            : 'This downloads ${lessonIds.length} lesson${lessonIds.length == 1 ? '' : 's'} for offline use.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx, false),
+            child: Text(isAr ? 'إلغاء' : context.t('common.cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx, true),
+            child: Text(isAr ? 'تنزيل' : 'Download'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final mgr = context.read<LessonDownloadManager>();
+    mgr.setLanguage(lang);
+    mgr.enqueueSubject(lessonIds);
+  }
+
+  void _downloadUnit(BuildContext context, SchoolUnit unit) {
+    final lang = context.read<LocaleProvider>().locale.languageCode;
+    final ids = unit.lessons.map((l) => l.id).toList();
+    final mgr = context.read<LessonDownloadManager>();
+    mgr.setLanguage(lang);
+    mgr.enqueueUnit(ids);
   }
 
   List<SchoolLesson> get _allLessons => (_terms ?? [])
@@ -137,7 +176,17 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
 
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: Text(widget.subjectName)),
+      appBar: AppBar(
+        title: Text(widget.subjectName),
+        actions: [
+          if (!kIsWeb && _allLessons.isNotEmpty)
+            IconButton(
+              icon: const Icon(LucideIcons.cloudDownload),
+              tooltip: isAr ? 'تنزيل المادة' : context.t('auto.download_subject'),
+              onPressed: () => _confirmDownloadSubject(context, lang, isAr),
+            ),
+        ],
+      ),
       body: Directionality(
         textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
         child: AnimatedSwitcher(
@@ -167,10 +216,10 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
   Widget _emptyState(DbColors c, bool isAr) => DbEmptyState(
         key: const ValueKey('empty'),
         icon: LucideIcons.bookOpen,
-        title: isAr ? 'لا يوجد محتوى منشور بعد' : 'No content published yet',
+        title: isAr ? 'لا يوجد محتوى منشور بعد' : context.t('auto.no_content_published_yet'),
         body: isAr
             ? 'ستظهر الدروس هنا بعد نشرها.'
-            : 'Lessons for this subject will appear here once published.',
+            : context.t('auto.lessons_for_this_subject_will_appear_here_once_published'),
       );
 
   Widget _buildBody(DbColors c, bool isAr) {
@@ -182,21 +231,6 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
       key: const ValueKey('loaded'),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: [
-        // Back link
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton.icon(
-            onPressed: () => Navigator.pop(context),
-            icon: const Icon(LucideIcons.arrowLeft, size: 18),
-            label: Text(isAr ? 'العودة إلى المواد' : 'Back to subjects'),
-            style: TextButton.styleFrom(
-              foregroundColor: c.textMuted,
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-            ),
-          ),
-        ),
-        const SizedBox(height: 4),
-
         // Hero
         _heroCard(c, stats, isAr),
         const SizedBox(height: DbSpace.x4),
@@ -249,7 +283,7 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
                   spacing: 4,
                   children: [
                     Text(
-                      '${stats['total']} ${isAr ? 'درس' : (stats['total'] == 1 ? 'lesson' : 'lessons')}',
+                      '${stats['total']} ${isAr ? 'درس' : (stats['total'] == 1 ? context.t('book.lesson') : context.t('book.lessons'))}',
                       style: DbType.caption.copyWith(color: c.textMuted),
                     ),
                     if (stats['done']! > 0)
@@ -380,7 +414,7 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isAr ? 'أكمل من حيث توقفت' : 'Continue where you left off',
+                      isAr ? 'أكمل من حيث توقفت' : context.t('auto.continue_where_you_left_off'),
                       style: DbType.caption.copyWith(color: c.primary, fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 2),
@@ -403,7 +437,7 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
                             child: Text('·', style: TextStyle(color: c.textFaint)),
                           ),
                           Text(
-                            '${lesson.answeredCount}/${lesson.exerciseBlockCount} ${isAr ? 'تمارين' : 'exercises'}',
+                            '${lesson.answeredCount}/${lesson.exerciseBlockCount} ${isAr ? 'تمارين' : context.t('auto.exercises')}',
                             style: DbType.caption.copyWith(color: c.textMuted),
                           ),
                         ],
@@ -439,14 +473,14 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
 
   Widget _filterRow(DbColors c, Map<String, int> stats, bool isAr) {
     final tabs = [
-      ['all', isAr ? 'الكل' : 'All', stats['total']!],
-      ['new', isAr ? 'جديد' : 'New', stats['notStarted']!],
+      ['all', isAr ? 'الكل' : context.t('practice.all'), stats['total']!],
+      ['new', isAr ? 'جديد' : context.t('auto.new'), stats['notStarted']!],
       [
         'in_progress',
-        isAr ? 'قيد التقدم' : 'In progress',
+        isAr ? 'قيد التقدم' : context.t('learn.inProgress'),
         stats['inProgress']!
       ],
-      ['done', isAr ? 'مكتمل' : 'Done', stats['done']!],
+      ['done', isAr ? 'مكتمل' : context.t('common.done'), stats['done']!],
     ];
     return Wrap(
       spacing: DbSpace.x2 - 2,
@@ -499,8 +533,8 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
   Widget _noMatchState(DbColors c, bool isAr) {
     return DbEmptyState(
       icon: LucideIcons.searchX,
-      title: isAr ? 'لا توجد دروس مطابقة' : 'No lessons match',
-      body: isAr ? 'جرّب تغيير الفلتر أو البحث.' : 'Try a different filter or search.',
+      title: isAr ? 'لا توجد دروس مطابقة' : context.t('auto.no_lessons_match'),
+      body: isAr ? 'جرّب تغيير الفلتر أو البحث.' : context.t('auto.try_a_different_filter_or_search'),
     );
   }
 
@@ -525,7 +559,7 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
               Expanded(child: Container(height: 1, color: c.border)),
               const SizedBox(width: DbSpace.x3),
               Text(
-                '$termLessons ${isAr ? 'درس' : (termLessons == 1 ? 'lesson' : 'lessons')}',
+                '$termLessons ${isAr ? 'درس' : (termLessons == 1 ? context.t('book.lesson') : context.t('book.lessons'))}',
                 style: DbType.caption.copyWith(color: c.textMuted),
               ),
             ],
@@ -577,7 +611,7 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
                             spacing: DbSpace.x2 + 2,
                             children: [
                               Text(
-                                '${u.lessonCount} ${isAr ? 'درس' : (u.lessonCount == 1 ? 'lesson' : 'lessons')}',
+                                '${u.lessonCount} ${isAr ? 'درس' : (u.lessonCount == 1 ? context.t('book.lesson') : context.t('book.lessons'))}',
                                 style: DbType.caption.copyWith(color: c.textMuted),
                               ),
                               if (u.doneCount > 0)
@@ -612,6 +646,28 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
                       '${u.unitProgress.round()}%',
                       style: DbType.caption.copyWith(color: c.textMuted),
                     ),
+                    if (!kIsWeb) ...[
+                      const SizedBox(width: DbSpace.x1),
+                      PopupMenuButton<String>(
+                        icon: Icon(LucideIcons.moreVertical, size: 18, color: c.textFaint),
+                        onSelected: (value) {
+                          if (value == 'download_unit') _downloadUnit(context, u);
+                        },
+                        itemBuilder: (ctx) => [
+                          PopupMenuItem(
+                            value: 'download_unit',
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(LucideIcons.cloudDownload, size: 16),
+                                const SizedBox(width: 8),
+                                Text(isAr ? 'تنزيل الوحدة' : context.t('auto.download_unit')),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(width: DbSpace.x2 - 2),
                     AnimatedRotation(
                       turns: open ? 0.5 : 0,
@@ -653,6 +709,8 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
       color: Colors.transparent,
       child: InkWell(
         onTap: () {
+          // Layout lessons (has_custom_layout=1) render HTML/CSS in a WebView.
+          // Everything else uses the native block renderer.
           final useWebView = l.hasCustomLayout && !kIsWeb;
           Navigator.pushNamed(
             context,
@@ -723,7 +781,7 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
                           ),
                         if (l.hasCustomLayout)
                           DbPill(
-                            label: isAr ? 'مخصص' : 'Custom',
+                            label: isAr ? 'مخصص' : context.t('auto.custom'),
                             icon: LucideIcons.sparkles,
                             color: c.info,
                           ),
@@ -745,7 +803,7 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
                               Icon(LucideIcons.crosshair, size: 11, color: c.textMuted),
                               const SizedBox(width: 3),
                               Text(
-                                '${l.answeredCount}/${l.exerciseBlockCount} ${isAr ? 'تمارين' : 'exercises'}',
+                                '${l.answeredCount}/${l.exerciseBlockCount} ${isAr ? 'تمارين' : context.t('auto.exercises')}',
                                 style: DbType.caption.copyWith(color: c.textMuted),
                               ),
                             ],
@@ -753,7 +811,7 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
                         ],
                         Text('·', style: TextStyle(color: c.textFaint)),
                         Text(
-                          '${l.estimatedMinutes} ${isAr ? 'دقيقة' : 'min'}',
+                          '${l.estimatedMinutes} ${isAr ? 'دقيقة' : context.t('auto.min')}',
                           style: DbType.caption.copyWith(color: c.textMuted),
                         ),
                       ],
@@ -761,12 +819,93 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
                   ],
                 ),
               ),
+              if (!kIsWeb) ...[
+                _LessonDownloadIcon(lessonId: l.id, isAr: isAr),
+                const SizedBox(width: DbSpace.x2 - 2),
+              ],
               Icon(LucideIcons.chevronRight, size: 16, color: c.textFaint),
             ],
           ),
         ),
       ),
     );
+  }
+}
+
+// ── Download status icon ─────────────────────────────────────────────
+/// Small trailing indicator on a lesson tile reflecting its offline
+/// download state:
+///  none        → tap to start downloading
+///  queued/downloading → progress ring
+///  complete    → check (tap falls through to the tile, opening the lesson)
+///  unsupported → cloud-off + "Requires internet" tooltip (only media was
+///                a YouTube video, so nothing meaningful was downloadable)
+///  failed      → tap to retry
+class _LessonDownloadIcon extends StatelessWidget {
+  const _LessonDownloadIcon({required this.lessonId, required this.isAr});
+  final String lessonId;
+  final bool isAr;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = DbColors.of(context);
+    final mgr = context.watch<LessonDownloadManager>();
+    final progress = mgr.progressOf(lessonId);
+
+    switch (progress.status) {
+      case LessonDlStatus.queued:
+      case LessonDlStatus.downloading:
+        return SizedBox(
+          width: 18,
+          height: 18,
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            value: progress.status == LessonDlStatus.downloading && progress.percent > 0
+                ? progress.percent
+                : null,
+            color: c.primary,
+          ),
+        );
+      case LessonDlStatus.complete:
+        return Icon(LucideIcons.cloudCheck, size: 18, color: c.success);
+      case LessonDlStatus.unsupported:
+        return Tooltip(
+          message: isAr ? 'يتطلب اتصالاً بالإنترنت' : context.t('auto.requires_internet'),
+          child: Icon(LucideIcons.cloudOff, size: 18, color: c.warning),
+        );
+      case LessonDlStatus.failed:
+        return Material(
+          color: Colors.transparent,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => mgr.retryDownload(lessonId),
+            child: Padding(
+              padding: const EdgeInsets.all(2),
+              child: Tooltip(
+                message: isAr ? 'إعادة المحاولة' : context.t('common.retry'),
+                child: Icon(LucideIcons.refreshCw, size: 16, color: c.danger),
+              ),
+            ),
+          ),
+        );
+      case LessonDlStatus.none:
+        return Material(
+          color: Colors.transparent,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => mgr.enqueueLesson(lessonId),
+            child: Padding(
+              padding: const EdgeInsets.all(2),
+              child: Tooltip(
+                message: isAr ? 'تنزيل للاستخدام دون اتصال' : context.t('auto.download_for_offline'),
+                child: Icon(LucideIcons.cloudDownload, size: 16, color: c.textFaint),
+              ),
+            ),
+          ),
+        );
+    }
   }
 }
 

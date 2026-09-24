@@ -5,6 +5,8 @@ import '../../models/radio.dart';
 import '../../providers/radio_provider.dart';
 import '../../widgets/media/duo_image.dart';
 import 'package:daybook_app/widgets/db/db.dart';
+import '../../core/rewards/rewards_service.dart';
+import '../../core/i18n/l10n.dart';
 
 class RadioListScreen extends StatefulWidget {
   const RadioListScreen({super.key});
@@ -28,7 +30,7 @@ class _RadioListScreenState extends State<RadioListScreen> {
 
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: const Text('Radio')),
+      appBar: AppBar(title: Text(context.t('page.radio'))),
       body: Consumer<RadioProvider>(
         builder: (context, rp, _) {
           return LayoutBuilder(
@@ -47,7 +49,7 @@ class _RadioListScreenState extends State<RadioListScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Short audio stories to train your ear.',
+                          context.t('auto.short_audio_stories_to_train_your_ear_2'),
                           style: DbType.body.copyWith(color: c.textMuted),
                         ),
                         const SizedBox(height: DbSpace.x6),
@@ -62,14 +64,22 @@ class _RadioListScreenState extends State<RadioListScreen> {
                                   child: DbListSkeleton(rows: 4, showAvatar: true),
                                 )
                               : rp.episodes.isEmpty
-                                  ? const Padding(
-                                      key: ValueKey('empty'),
-                                      padding: EdgeInsets.symmetric(vertical: DbSpace.x8),
-                                      child: DbEmptyState(
-                                        icon: LucideIcons.radio,
-                                        title: 'No episodes yet',
-                                        body: 'New radio episodes will appear soon.',
-                                      ),
+                                  ? Padding(
+                                      key: const ValueKey('empty'),
+                                      padding: const EdgeInsets.symmetric(vertical: DbSpace.x8),
+                                      child: rp.episodesFailed
+                                          ? DbEmptyState(
+                                              icon: LucideIcons.wifiOff,
+                                              title: context.t('auto.couldnt_load_episodes'),
+                                              body: context.t('auto.check_your_connection_and_try_again'),
+                                              actionLabel: context.t('common.retry'),
+                                              onAction: () => rp.loadEpisodes(force: true),
+                                            )
+                                          : DbEmptyState(
+                                              icon: LucideIcons.radio,
+                                              title: context.t('auto.no_episodes_yet'),
+                                              body: context.t('auto.new_radio_episodes_will_appear_soon'),
+                                            ),
                                     )
                                   : Column(
                                       key: const ValueKey('loaded'),
@@ -152,7 +162,7 @@ class _EpisodeCard extends StatelessWidget {
                   children: [
                     Icon(LucideIcons.radio, size: 12, color: color),
                     const SizedBox(width: DbSpace.x1),
-                    Text('RADIO', style: DbType.label.copyWith(color: color, fontSize: 9.5)),
+                    Text(context.t('page.radio').toUpperCase(), style: DbType.label.copyWith(color: color, fontSize: 9.5)),
                   ],
                 ),
                 const SizedBox(height: DbSpace.x1),
@@ -171,7 +181,7 @@ class _EpisodeCard extends StatelessWidget {
                   children: [
                     DbPill(icon: LucideIcons.clock, label: episode.durationLabel, color: c.textMuted),
                     const SizedBox(width: DbSpace.x2),
-                    DbPill(icon: LucideIcons.star, label: '+${episode.xpReward} XP', color: c.warning),
+                    DbPill(icon: LucideIcons.star, label: '+${RewardsService.instance.get('radio_episode_complete', episode.xpReward)} XP', color: c.warning),
                   ],
                 ),
               ],

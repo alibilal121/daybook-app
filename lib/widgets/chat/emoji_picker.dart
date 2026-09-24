@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../db/db.dart';
+import '../../core/i18n/l10n.dart';
 
 const _categories = <String, List<String>>{
   'Smileys': [
@@ -120,7 +121,7 @@ class _EmojiPickerSheetState extends State<EmojiPickerSheet> {
                   style: DbType.body.copyWith(color: c.text),
                   decoration: InputDecoration(
                     isDense: true,
-                    hintText: 'Search emoji…',
+                    hintText: context.t('auto.search_emoji'),
                     hintStyle: DbType.body.copyWith(color: c.textFaint),
                     prefixIcon: Icon(LucideIcons.search, size: 18, color: c.textMuted),
                     border: InputBorder.none,
@@ -132,7 +133,7 @@ class _EmojiPickerSheetState extends State<EmojiPickerSheet> {
             const SizedBox(height: DbSpace.x2),
             Expanded(
               child: visible.isEmpty
-                  ? Center(child: Text('No emoji', style: DbType.body.copyWith(color: c.textMuted)))
+                  ? Center(child: Text(context.t('chat.noEmoji'), style: DbType.body.copyWith(color: c.textMuted)))
                   : GridView.builder(
                 padding: const EdgeInsets.all(DbSpace.x2),
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(

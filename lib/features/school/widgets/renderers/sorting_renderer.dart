@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/widgets/db/db.dart';
+import 'package:daybook_app/core/i18n/l10n.dart';
 import 'renderer_registry.dart';
 
 class SortingRenderer extends StatefulWidget {
@@ -19,6 +21,7 @@ class _SortingRendererState extends State<SortingRenderer> {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     final p = widget.payload;
     final cats = (p['categories'] as List?)?.cast<String>() ?? [];
     final items = (p['items'] as List?) ?? [];
@@ -32,16 +35,16 @@ class _SortingRendererState extends State<SortingRenderer> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(locked ? 'Result:' : 'Tap an item, then a category.',
-            style: const TextStyle(fontSize: 13, color: Colors.grey)),
+          Text(locked ? context.t('auto.result_2') : context.t('auto.tap_an_item_then_a_category'),
+            style: TextStyle(fontSize: 13, color: c.textMuted)),
           const SizedBox(height: 10),
           if (unassigned.isNotEmpty && !locked)
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                border: Border.all(color: const Color(0xFFE4E4E7), width: 2, style: BorderStyle.solid),
+                border: Border.all(color: c.border, width: 2, style: BorderStyle.solid),
                 borderRadius: BorderRadius.circular(12),
-                color: const Color(0xFFF9FAFB),
+                color: c.surfaceAlt,
               ),
               child: Wrap(
                 spacing: 8, runSpacing: 8,
@@ -53,14 +56,14 @@ class _SortingRendererState extends State<SortingRenderer> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
-                        color: isSel ? const Color(0xFF0EA5E9) : Colors.white,
-                        border: Border.all(color: isSel ? const Color(0xFF0EA5E9) : const Color(0xFFE4E4E7)),
+                        color: isSel ? c.primary : c.surface,
+                        border: Border.all(color: isSel ? c.primary : c.border),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text((items[i] as Map)['text']?.toString() ?? '',
                         style: TextStyle(
                           fontSize: 13, fontWeight: FontWeight.w500,
-                          color: isSel ? Colors.white : null,
+                          color: isSel ? c.primaryFg : null,
                         )),
                     ),
                   );
@@ -84,9 +87,9 @@ class _SortingRendererState extends State<SortingRenderer> {
                       constraints: const BoxConstraints(minHeight: 110),
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: (!locked && _selected != null) ? const Color(0xFFF0F9FF) : Colors.white,
+                        color: (!locked && _selected != null) ? c.primarySubtle : c.surface,
                         border: Border.all(
-                          color: (!locked && _selected != null) ? const Color(0xFF0EA5E9) : const Color(0xFFE4E4E7),
+                          color: (!locked && _selected != null) ? c.primary : c.border,
                           width: 2,
                         ),
                         borderRadius: BorderRadius.circular(12),
@@ -94,7 +97,7 @@ class _SortingRendererState extends State<SortingRenderer> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(e.value, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey, letterSpacing: 1)),
+                          Text(e.value, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: c.textMuted, letterSpacing: 1)),
                           const SizedBox(height: 8),
                           ...inHere.map((i) {
                             final item = items[i] as Map;
@@ -107,7 +110,7 @@ class _SortingRendererState extends State<SortingRenderer> {
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                   decoration: BoxDecoration(
-                                    color: right ? const Color(0xFFD1FAE5) : wrong ? const Color(0xFFFEE2E2) : const Color(0xFFF4F4F5),
+                                    color: right ? c.success.withValues(alpha: 0.15) : wrong ? c.danger.withValues(alpha: 0.15) : c.surfaceAlt,
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text('${item['text']}${right ? ' ✅' : wrong ? ' ❌' : ''}',
@@ -141,10 +144,10 @@ class _SortingRendererState extends State<SortingRenderer> {
                   );
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF059669),
+                  backgroundColor: c.success,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
-                child: const Text('Check', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                child: Text(context.t('lesson.check'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
               ),
             ),
           ),

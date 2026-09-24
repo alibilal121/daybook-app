@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:daybook_app/theme/tokens.dart';
-import 'package:daybook_app/widgets/db/db_skeleton.dart';
 
 /// ═══════════════════════════════════════════════════════════════
 /// Daybook App Theme — single source of truth for all visual tokens
@@ -364,7 +362,6 @@ class DaybookPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
     final c = color ?? AppColors.green;
     return SizedBox(
       height: 50,
@@ -382,7 +379,10 @@ class DaybookPrimaryButton extends StatelessWidget {
             ? const SizedBox(
                 height: 20,
                 width: 20,
-                child: DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
               )
             : Text(
                 label.toUpperCase(),

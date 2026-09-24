@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
+import 'package:daybook_app/widgets/db/db.dart';
+
 import '../../core/api/extra_api.dart';
 import '../../models/story.dart';
 import '../../providers/content_provider.dart';
-import '../../widgets/common/duo_button.dart';
 import '../../widgets/media/duo_image.dart';
-import 'package:daybook_app/widgets/db/db.dart';
+import '../../core/i18n/l10n.dart';
 
 class StoryReaderScreen extends StatefulWidget {
   const StoryReaderScreen({super.key, required this.storyId});
@@ -20,18 +21,12 @@ class StoryReaderScreen extends StatefulWidget {
 class _StoryReaderScreenState extends State<StoryReaderScreen> {
   final AudioPlayer _player = AudioPlayer();
   int _currentLine = 0;
-  bool _playing = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<ContentProvider>().loadStoryDetail(widget.storyId);
-    });
-    _player.playerStateStream.listen((state) {
-      if (mounted) {
-        setState(() => _playing = state.playing);
-      }
     });
   }
 
@@ -44,8 +39,9 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
   Future<void> _playLine(String? url) async {
     if (url == null || url.isEmpty) return;
     try {
-      final fullUrl =
-          url.startsWith('http') ? url : 'https://realtime.erydu.com/api$url';
+      final fullUrl = url.startsWith('http')
+          ? url
+          : 'https://realtime.erydu.com/api$url';
       await _player.setUrl(fullUrl);
       await _player.play();
     } catch (e) {
@@ -68,6 +64,17 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
         builder: (context, cp, _) {
           final story = cp.storyDetail(widget.storyId);
           if (story == null) {
+            if (cp.storyDetailFailed(widget.storyId)) {
+              return DbEmptyState(
+                icon: LucideIcons.wifiOff,
+                title: "Couldn't load story",
+                body: 'Check your connection and try again.',
+                actionLabel: context.t('common.retry'),
+                onAction: () => context
+                    .read<ContentProvider>()
+                    .loadStoryDetail(widget.storyId, force: true),
+              );
+            }
             return const Padding(
               padding: EdgeInsets.all(DbSpace.x4),
               child: DbListSkeleton(rows: 4, showAvatar: true),
@@ -96,7 +103,6 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
               ),
               const SizedBox(height: DbSpace.x5),
 
-              // Story image
               if (story.imageUrl != null)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: DbSpace.x6),
@@ -110,7 +116,6 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
 
               const SizedBox(height: DbSpace.x5),
 
-              // Title
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: DbSpace.x6),
                 child: Text(
@@ -122,7 +127,6 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
 
               const SizedBox(height: DbSpace.x6),
 
-              // Lines
               Expanded(
                 child: ListView.builder(
                   padding: const EdgeInsets.symmetric(horizontal: DbSpace.x5),
@@ -141,41 +145,33 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
                 ),
               ),
 
-              // Bottom controls
               SafeArea(
                 top: false,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(
                     DbSpace.x5, DbSpace.x3, DbSpace.x5, DbSpace.x5,
                   ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: DuoButton(
-                          label: _currentLine < story.lines.length - 1
-                              ? 'Next'
-                              : 'Finish',
-                          onPressed: () {
-                            if (_currentLine < story.lines.length - 1) {
-                              setState(() => _currentLine++);
-                              final next = story.lines[_currentLine];
-                              _playLine(next.audioUrl);
-                            } else {
-                              // Last line — mark story complete (fire and forget)
-                              try {
-                                context
-                                    .read<ExtraApi>()
-                                    .storyComplete(widget.storyId);
-                              } catch (_) {}
-                              Navigator.pop(context);
-                            }
-                          },
-                          variant: DuoButtonVariant.secondary,
-                          size: DuoButtonSize.lg,
-                          fullWidth: true,
-                        ),
-                      ),
-                    ],
+                  child: DbButton(
+                    label: _currentLine < story.lines.length - 1
+                        ? context.t('learn.next')
+                        : context.t('learn.finish'),
+                    variant: DbButtonVariant.primary,
+                    size: DbButtonSize.lg,
+                    expand: true,
+                    onPressed: () {
+                      if (_currentLine < story.lines.length - 1) {
+                        final next = story.lines[_currentLine + 1];
+                        setState(() => _currentLine++);
+                        _playLine(next.audioUrl);
+                      } else {
+                        try {
+                          context
+                              .read<ExtraApi>()
+                              .storyComplete(widget.storyId);
+                        } catch (_) {}
+                        Navigator.pop(context);
+                      }
+                    },
                   ),
                 ),
               ),
@@ -211,7 +207,7 @@ class _StoryLineBubble extends StatelessWidget {
           borderRadius: DbRadius.rXl,
           border: Border.all(
             color: isActive ? c.primary : c.border,
-            width: 2,
+            width: isActive ? 1.6 : 1,
           ),
         ),
         child: Row(
@@ -219,7 +215,7 @@ class _StoryLineBubble extends StatelessWidget {
           children: [
             if (line.speakerImageUrl != null)
               Padding(
-                padding: const EdgeInsets.only(right: DbSpace.x2 + 2),
+                padding: const EdgeInsets.only(right: DbSpace.x3),
                 child: DuoImage(
                   src: line.speakerImageUrl,
                   width: 40,
@@ -232,7 +228,8 @@ class _StoryLineBubble extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (line.speaker != null)
-                    Text(line.speaker!, style: DbType.label.copyWith(color: c.primary)),
+                    Text(line.speaker!,
+                        style: DbType.label.copyWith(color: c.primary)),
                   const SizedBox(height: 4),
                   Text(
                     line.text,

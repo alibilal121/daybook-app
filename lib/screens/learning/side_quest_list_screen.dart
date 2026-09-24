@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../../models/side_quest.dart';
 import '../../providers/side_quest_provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
+import '../../core/rewards/rewards_service.dart';
+import '../../core/i18n/l10n.dart';
 
 class SideQuestListScreen extends StatefulWidget {
   const SideQuestListScreen({super.key});
@@ -27,7 +29,7 @@ class _SideQuestListScreenState extends State<SideQuestListScreen> {
 
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: const Text('Side Quests')),
+      appBar: AppBar(title: Text(context.t('practice.sideQuests'))),
       body: Consumer<SideQuestProvider>(
         builder: (context, sp, _) {
           return LayoutBuilder(
@@ -46,7 +48,7 @@ class _SideQuestListScreenState extends State<SideQuestListScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Race the clock. Earn bonus XP.',
+                          context.t('auto.race_the_clock_earn_bonus_xp'),
                           style: DbType.body.copyWith(color: c.textMuted),
                         ),
                         const SizedBox(height: DbSpace.x6),
@@ -64,11 +66,19 @@ class _SideQuestListScreenState extends State<SideQuestListScreen> {
                                   ? Padding(
                                       key: const ValueKey('empty'),
                                       padding: const EdgeInsets.symmetric(vertical: DbSpace.x8),
-                                      child: const DbEmptyState(
-                                        icon: LucideIcons.zap,
-                                        title: 'No side quests yet',
-                                        body: 'New quests will appear soon.',
-                                      ),
+                                      child: sp.questsFailed
+                                          ? DbEmptyState(
+                                              icon: LucideIcons.wifiOff,
+                                              title: context.t('auto.couldnt_load_side_quests'),
+                                              body: context.t('auto.check_your_connection_and_try_again'),
+                                              actionLabel: context.t('common.retry'),
+                                              onAction: () => sp.loadQuests(force: true),
+                                            )
+                                          : DbEmptyState(
+                                              icon: LucideIcons.zap,
+                                              title: context.t('auto.no_side_quests_yet'),
+                                              body: context.t('auto.new_quests_will_appear_soon'),
+                                            ),
                                     )
                                   : Column(
                                       key: const ValueKey('loaded'),
@@ -177,7 +187,7 @@ class _QuestCard extends StatelessWidget {
                     const SizedBox(width: DbSpace.x2),
                     DbPill(
                       icon: LucideIcons.star,
-                      label: '+${quest.xpReward} XP',
+                      label: '+${RewardsService.instance.get('side_quest_base', quest.xpReward)} XP',
                       color: c.warning,
                     ),
                   ],

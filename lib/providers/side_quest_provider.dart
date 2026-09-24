@@ -9,21 +9,26 @@ class SideQuestProvider extends ChangeNotifier {
 
   List<SideQuest> _quests = [];
   bool _loading = false;
+  bool _questsError = false;
 
   List<SideQuest> get quests => _quests;
   bool get loading => _loading;
+  bool get questsFailed => _questsError;
 
   Future<void> loadQuests({bool force = false}) async {
     if (_quests.isNotEmpty && !force) return;
     _loading = true;
+    _questsError = false;
     notifyListeners();
     try {
       final res = await api.get('/learning/side-quests');
       _quests = (res.data as List)
           .map((j) => SideQuest.fromJson(j as Map<String, dynamic>))
           .toList();
+      _questsError = false;
     } catch (e) {
       debugPrint('loadQuests: $e');
+      _questsError = true;
     } finally {
       _loading = false;
       notifyListeners();

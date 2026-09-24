@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/i18n/l10n.dart';
 import '../../../widgets/db/db.dart';
 
 class MockExamResultScreen extends StatelessWidget {
@@ -40,7 +41,7 @@ class MockExamResultScreen extends StatelessWidget {
             : LucideIcons.dumbbell;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Exam result')),
+      appBar: AppBar(title: Text(context.t('auto.exam_result'))),
       body: ListView(
         padding: const EdgeInsets.all(DbSpace.x5),
         children: [
@@ -56,7 +57,7 @@ class MockExamResultScreen extends StatelessWidget {
           ),
           const SizedBox(height: DbSpace.x3),
           Center(
-              child: Text('Exam complete',
+              child: Text(context.t('school.examComplete'),
                   style: DbType.titleLg.copyWith(color: c.text, fontSize: 22))),
           const SizedBox(height: DbSpace.x5),
           Center(
@@ -107,7 +108,7 @@ class MockExamResultScreen extends StatelessWidget {
           ],
           const SizedBox(height: DbSpace.x6),
           DbButton(
-            label: 'Back to school',
+            label: context.t('auto.back_to_school'),
             size: DbButtonSize.lg,
             expand: true,
             onPressed: () => Navigator.popUntil(context, (r) => r.isFirst),

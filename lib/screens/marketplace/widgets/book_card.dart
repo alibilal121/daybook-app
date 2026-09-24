@@ -10,12 +10,17 @@ class BookCard extends StatelessWidget {
     required this.lang,
     required this.onTap,
     this.freeLabel = 'Free',
+    this.onRemove,
   });
 
   final Map<String, dynamic> book;
   final String lang;
   final VoidCallback onTap;
   final String freeLabel;
+
+  /// When set, shows a small remove button over the cover (e.g. for
+  /// "remove from wishlist"). Hidden when null.
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -34,29 +39,51 @@ class BookCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ClipRRect(
-            borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(DbRadius.xl - 1)),
-            child: AspectRatio(
-              aspectRatio: 3 / 4,
-              child: cover.isEmpty
-                  ? Container(
-                      color: c.surfaceAlt,
-                      child: Center(
-                          child: Icon(LucideIcons.bookOpen,
-                              size: 40, color: c.textFaint)),
-                    )
-                  : Image.network(
-                      cover,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        color: c.surfaceAlt,
-                        child: Center(
-                            child: Icon(LucideIcons.bookOpen,
-                                size: 40, color: c.textFaint)),
+          Stack(
+            children: [
+              ClipRRect(
+                borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(DbRadius.xl - 1)),
+                child: AspectRatio(
+                  aspectRatio: 3 / 4,
+                  child: cover.isEmpty
+                      ? Container(
+                          color: c.surfaceAlt,
+                          child: Center(
+                              child: Icon(LucideIcons.bookOpen,
+                                  size: 40, color: c.textFaint)),
+                        )
+                      : Image.network(
+                          cover,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            color: c.surfaceAlt,
+                            child: Center(
+                                child: Icon(LucideIcons.bookOpen,
+                                    size: 40, color: c.textFaint)),
+                          ),
+                        ),
+                ),
+              ),
+              if (onRemove != null)
+                Positioned(
+                  top: DbSpace.x1,
+                  right: DbSpace.x1,
+                  child: Material(
+                    color: Colors.black.withValues(alpha: 0.45),
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: onRemove,
+                      child: const Padding(
+                        padding: EdgeInsets.all(6),
+                        child: Icon(LucideIcons.heart,
+                            size: 16, color: Colors.white),
                       ),
                     ),
-            ),
+                  ),
+                ),
+            ],
           ),
           Padding(
             padding: const EdgeInsets.all(DbSpace.x2 + 2),

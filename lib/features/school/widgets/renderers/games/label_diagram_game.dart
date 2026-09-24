@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../gamekit/game_kit.dart';
+import '../../../../../core/i18n/l10n.dart';
 import '../../../../../theme/app_theme.dart';
 
 class LabelDiagramGame extends StatefulWidget {
@@ -36,7 +37,7 @@ class _LabelDiagramGameState extends State<LabelDiagramGame> {
   }
 
   void _dropPin(int i) {
-    if (_selected == null || _result != null) return;
+    if (widget.locked || _result != null || _selected == null) return;
     setState(() {
       _bank.remove(_selected);
       final existing = _placed.remove(i);
@@ -47,6 +48,7 @@ class _LabelDiagramGameState extends State<LabelDiagramGame> {
   }
 
   void _check() {
+    if (widget.locked || _result != null) return;
     var correct = 0;
     for (var i = 0; i < _pins.length; i++) {
       if (_placed[i] == _pins[i]['label']) correct++;
@@ -62,12 +64,12 @@ class _LabelDiagramGameState extends State<LabelDiagramGame> {
     final p = AppPalette.of(context);
     final img = (widget.payload['imageUrl'] ?? '').toString();
     if (img.isEmpty || _pins.isEmpty) {
-      return GameShell(icon: '📍', label: 'Label the Diagram', title: '',
-        theme: theme, child: const Text('No image or pins configured'));
+      return GameShell(icon: '📍', label: context.t('auto.label_the_diagram'), title: '',
+        theme: theme, child: Text(context.t('auto.no_image_or_pins_configured')));
     }
 
     return GameShell(
-      icon: '📍', label: 'Label the Diagram',
+      icon: '📍', label: context.t('auto.label_the_diagram'),
       title: (widget.payload['title'] ?? '').toString(),
       theme: theme,
       result: _result,
@@ -80,7 +82,7 @@ class _LabelDiagramGameState extends State<LabelDiagramGame> {
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
-                child: const Text('Check', style: TextStyle(fontWeight: FontWeight.w800)),
+                child: Text(context.t('lesson.check'), style: const TextStyle(fontWeight: FontWeight.w800)),
               )),
             ])
           : null,
@@ -118,8 +120,8 @@ class _LabelDiagramGameState extends State<LabelDiagramGame> {
                   ),
                   for (var i = 0; i < _pins.length; i++)
                     Positioned(
-                      left: ((_pins[i]['x'] as num).toDouble() / 100) * c.maxWidth - 40,
-                      top: ((_pins[i]['y'] as num).toDouble() / 100) * c.maxHeight - 14,
+                      left: (((_pins[i]['x'] as num?)?.toDouble() ?? 50) / 100) * c.maxWidth - 40,
+                      top: (((_pins[i]['y'] as num?)?.toDouble() ?? 50) / 100) * c.maxHeight - 14,
                       child: GestureDetector(
                         onTap: () => _dropPin(i),
                         child: Container(

@@ -71,12 +71,12 @@ class _MarketplaceHomeScreenState extends State<MarketplaceHomeScreen> {
         actions: [
           IconButton(
             icon: const Icon(LucideIcons.heart),
-            tooltip: 'Wishlist',
+            tooltip: t.t('nav.wishlist'),
             onPressed: () => Navigator.pushNamed(context, '/marketplace/wishlist'),
           ),
           IconButton(
             icon: const Icon(LucideIcons.libraryBig),
-            tooltip: 'My library',
+            tooltip: t.t('library.title'),
             onPressed: () => Navigator.pushNamed(context, '/marketplace/library'),
           ),
         ],

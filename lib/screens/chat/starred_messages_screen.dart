@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/i18n/l10n.dart';
+import '../../core/network/connectivity_service.dart';
 import '../../models/chat.dart';
 import '../../providers/chat_provider.dart';
 import '../../widgets/chat/chat_avatar.dart';
@@ -16,6 +18,7 @@ class StarredMessagesScreen extends StatefulWidget {
 class _StarredMessagesScreenState extends State<StarredMessagesScreen> {
   List<StarredMessage> _items = [];
   bool _loading = true;
+  final Set<int> _unstarring = {};
 
   @override
   void initState() {
@@ -36,9 +39,19 @@ class _StarredMessagesScreenState extends State<StarredMessagesScreen> {
   }
 
   Future<void> _unstar(StarredMessage m) async {
+    if (_unstarring.contains(m.id)) return;
+    setState(() => _unstarring.add(m.id));
     final chat = context.read<ChatProvider>();
-    await chat.starMessage(m.id, false);
-    setState(() => _items.removeWhere((x) => x.id == m.id));
+    final ok = await chat.starMessage(m.id, false);
+    if (!mounted) return;
+    setState(() {
+      _unstarring.remove(m.id);
+      if (ok) _items.removeWhere((x) => x.id == m.id);
+    });
+    if (!ok) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.t('auto.couldnt_unstar_message_try_again'))));
+    }
   }
 
   @override
@@ -46,15 +59,23 @@ class _StarredMessagesScreenState extends State<StarredMessagesScreen> {
     final c = DbColors.of(context);
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: const Text('Starred messages')),
+      appBar: AppBar(title: Text(context.t('chat.starredMessages'))),
       body: _loading
           ? const Padding(padding: EdgeInsets.all(DbSpace.x5), child: DbListSkeleton(rows: 6))
           : _items.isEmpty
+          ? (context.watch<ConnectivityService>().isOnline
           ? DbEmptyState(
         icon: LucideIcons.star,
-        title: 'No starred messages',
+        title: context.t('chat.noStarredMessages'),
         body: 'Long-press a message in any chat and tap Star to save it here.',
       )
+          : DbEmptyState(
+        icon: LucideIcons.cloudOff,
+        title: "Couldn't load starred messages",
+        body: 'Check your connection and try again.',
+        actionLabel: context.t('common.retry'),
+        onAction: _load,
+      ))
           : RefreshIndicator(
         onRefresh: _load,
         color: c.primary,
@@ -63,7 +84,7 @@ class _StarredMessagesScreenState extends State<StarredMessagesScreen> {
           separatorBuilder: (_, __) => Divider(height: 1, color: c.border),
           itemBuilder: (context, i) {
             final m = _items[i];
-            final name = m.conversationTitle ?? 'Chat';
+            final name = m.conversationTitle ?? context.t('chat.title');
             return Material(
               color: Colors.transparent,
               child: InkWell(
@@ -89,7 +110,7 @@ class _StarredMessagesScreenState extends State<StarredMessagesScreen> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              m.body.isEmpty ? 'Attachment' : m.body,
+                              m.body.isEmpty ? context.t('auto.attachment') : m.body,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: DbType.body.copyWith(color: c.text),
@@ -106,7 +127,8 @@ class _StarredMessagesScreenState extends State<StarredMessagesScreen> {
                       ),
                       IconButton(
                         icon: Icon(LucideIcons.star, color: c.primary, fill: 1, size: 20),
-                        onPressed: () => _unstar(m),
+                        onPressed:
+                            _unstarring.contains(m.id) ? null : () => _unstar(m),
                       ),
                     ],
                   ),

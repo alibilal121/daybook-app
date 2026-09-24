@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/i18n/l10n.dart';
 import '../../providers/chat_provider.dart';
 import '../../widgets/chat/chat_avatar.dart';
 import '../../widgets/db/db.dart';
@@ -19,6 +20,8 @@ class _NewChatScreenState extends State<NewChatScreen> {
   Timer? _debounce;
   List<Map<String, dynamic>> _results = [];
   bool _searching = false;
+  int _searchSeq = 0;
+  bool _starting = false;
 
   @override
   void dispose() {
@@ -31,13 +34,17 @@ class _NewChatScreenState extends State<NewChatScreen> {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 350), () async {
       if (q.trim().length < 2) {
+        _searchSeq++;
         setState(() => _results = []);
         return;
       }
+      final seq = ++_searchSeq;
       setState(() => _searching = true);
       final chat = context.read<ChatProvider>();
       final r = await chat.searchUsers(q);
-      if (mounted) {
+      // Drop stale responses: a faster later request may have already
+      // landed while this one was still in flight.
+      if (mounted && seq == _searchSeq) {
         setState(() {
           _results = r;
           _searching = false;
@@ -47,10 +54,18 @@ class _NewChatScreenState extends State<NewChatScreen> {
   }
 
   Future<void> _startChat(int userId) async {
+    if (_starting) return;
+    setState(() => _starting = true);
     final chat = context.read<ChatProvider>();
-    final conv = await chat.createDirect(userId);
-    if (conv != null && mounted) {
+    final fallback = context.t('auto.couldnt_start_chat_try_again');
+    final (conv, err) = await chat.createDirectWithReason(userId);
+    if (!mounted) return;
+    setState(() => _starting = false);
+    if (conv != null) {
       Navigator.pushReplacementNamed(context, '/chat/thread', arguments: {'chatId': conv.id});
+    } else {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(err ?? fallback)));
     }
   }
 
@@ -60,11 +75,11 @@ class _NewChatScreenState extends State<NewChatScreen> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: const Text('New chat'),
+        title: Text(context.t('auto.new_chat')),
         actions: [
           IconButton(
             icon: const Icon(LucideIcons.userPlus),
-            tooltip: 'New group',
+            tooltip: context.t('auto.new_group'),
             onPressed: () => Navigator.pushNamed(context, '/chat/group'),
           ),
         ],
@@ -85,7 +100,7 @@ class _NewChatScreenState extends State<NewChatScreen> {
                 autofocus: true,
                 style: DbType.body.copyWith(color: c.text),
                 decoration: InputDecoration(
-                  hintText: 'Search by name or email',
+                  hintText: context.t('auto.search_by_name_or_email'),
                   hintStyle: DbType.body.copyWith(color: c.textFaint),
                   prefixIcon: Icon(LucideIcons.search, size: 19, color: c.textMuted),
                   border: InputBorder.none,
@@ -105,23 +120,25 @@ class _NewChatScreenState extends State<NewChatScreen> {
                 ? DbEmptyState(
               icon: LucideIcons.userSearch,
               title: _searchController.text.trim().length < 2
-                  ? 'Find someone to message'
-                  : 'No users found',
+                  ? context.t('auto.find_someone_to_message')
+                  : context.t('auto.no_users_found'),
               body: _searchController.text.trim().length < 2
-                  ? 'Type at least 2 characters of a name or email.'
-                  : 'Try a different name or email.',
+                  ? context.t('auto.type_at_least_2_characters_of_a_name_or_email')
+                  : context.t('auto.try_a_different_name_or_email'),
             )
                 : ListView.separated(
               itemCount: _results.length,
               separatorBuilder: (_, __) => Divider(height: 1, color: c.border),
               itemBuilder: (context, i) {
                 final u = _results[i];
-                final name = (u['username'] ?? u['name'] ?? 'User').toString();
+                final idRaw = u['id'];
+                if (idRaw is! num) return const SizedBox.shrink();
+                final name = (u['username'] ?? u['name'] ?? context.t('profile.user')).toString();
                 final email = (u['email'] ?? '').toString();
                 return Material(
                   color: Colors.transparent,
                   child: InkWell(
-                    onTap: () => _startChat((u['id'] as num).toInt()),
+                    onTap: _starting ? null : () => _startChat(idRaw.toInt()),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                           horizontal: DbSpace.x5, vertical: DbSpace.x3),

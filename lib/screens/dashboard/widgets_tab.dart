@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/i18n/l10n.dart';
 import '../../widgets/db/db.dart';
 
 class WidgetsTab extends StatefulWidget {
@@ -13,6 +14,7 @@ class WidgetsTab extends StatefulWidget {
 
 class _WidgetsTabState extends State<WidgetsTab> {
   bool _loading = true;
+  bool _error = false;
   List<Map<String, dynamic>> _widgets = [];
 
   @override
@@ -22,6 +24,7 @@ class _WidgetsTabState extends State<WidgetsTab> {
   }
 
   Future<void> _load() async {
+    setState(() { _loading = true; _error = false; });
     try {
       final api = context.read<ApiClient>();
       final r = await api.get('/widgets/user/installed');
@@ -38,7 +41,7 @@ class _WidgetsTabState extends State<WidgetsTab> {
         _loading = false;
       });
     } catch (_) {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) setState(() { _loading = false; _error = true; });
     }
   }
 
@@ -50,26 +53,26 @@ class _WidgetsTabState extends State<WidgetsTab> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(context.t('common.cancel')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
                 backgroundColor: DbColors.of(ctx).danger),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Remove'),
+            child: Text(context.t('widgets.remove')),
           ),
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !mounted) return;
     try {
       final api = context.read<ApiClient>();
       await api.delete('/widgets/$widgetId/uninstall');
       if (!mounted) return;
-      _snack('Widget removed');
+      _snack(context.t('auto.widget_removed'));
       _load();
     } catch (_) {
-      _snack('Could not remove');
+      _snack(context.t('auto.could_not_remove'));
     }
   }
 
@@ -91,7 +94,7 @@ class _WidgetsTabState extends State<WidgetsTab> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('My Widgets', style: DbType.titleLg.copyWith(color: c.text)),
+                  Text(context.t('auto.my_widgets'), style: DbType.titleLg.copyWith(color: c.text)),
                   const SizedBox(height: 3),
                   Text(
                     '${_widgets.length} installed',
@@ -101,7 +104,7 @@ class _WidgetsTabState extends State<WidgetsTab> {
               ),
             ),
             DbButton(
-              label: 'Browse',
+              label: context.t('widgets.browse'),
               icon: LucideIcons.store,
               variant: DbButtonVariant.secondary,
               size: DbButtonSize.sm,
@@ -122,13 +125,22 @@ class _WidgetsTabState extends State<WidgetsTab> {
                   padding: EdgeInsets.only(top: DbSpace.x2),
                   child: DbStatGridSkeleton(count: 4, height: 140),
                 )
+              : _error
+              ? DbEmptyState(
+                  key: const ValueKey('error'),
+                  icon: LucideIcons.cloudOff,
+                  title: context.t('auto.couldnt_load_your_widgets'),
+                  body: context.t('auto.check_your_connection_and_try_again'),
+                  actionLabel: context.t('common.retry'),
+                  onAction: _load,
+                )
               : _widgets.isEmpty
                   ? DbEmptyState(
                       key: const ValueKey('empty'),
                       icon: LucideIcons.package,
-                      title: 'No widgets yet',
-                      body: 'Install widgets from the marketplace to see them here.',
-                      actionLabel: 'Browse marketplace',
+                      title: context.t('widgets.noWidgets'),
+                      body: context.t('auto.install_widgets_from_the_marketplace_to_see_them_here'),
+                      actionLabel: context.t('widgets.browseMarketplace'),
                       onAction: () => Navigator.pushNamed(context, '/marketplace'),
                     )
                   : GridView.builder(
@@ -199,7 +211,7 @@ class _WidgetCard extends StatelessWidget {
                 color: c.textFaint,
                 onPressed: onRemove,
                 splashRadius: 18,
-                tooltip: 'Remove',
+                tooltip: context.t('widgets.remove'),
               ),
             ],
           ),
@@ -232,7 +244,7 @@ class _WidgetCard extends StatelessWidget {
               child: Row(
                 children: [
                   Text(
-                    'Open',
+                    context.t('widgets.open'),
                     style: DbType.caption.copyWith(
                       color: c.primary,
                       fontWeight: FontWeight.w700,

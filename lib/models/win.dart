@@ -8,10 +8,10 @@ class Win {
 
   factory Win.fromJson(Map<String, dynamic> json) {
     return Win(
-      id: json['id'],
-      text: json['text'],
-      date: json['date'],
-      done: json['done'] ?? false,
+      id: json['id']?.toString() ?? '',
+      text: json['text']?.toString() ?? '',
+      date: json['date']?.toString() ?? DateTime.now().toIso8601String(),
+      done: json['done'] == true,
     );
   }
   final String id;

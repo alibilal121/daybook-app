@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import '../../theme/daybook_theme.dart';
+import 'package:daybook_app/widgets/db/db.dart';
+import '../../core/i18n/l10n.dart';
 
 class WordOrderScreen extends StatefulWidget {
   const WordOrderScreen({
@@ -51,18 +52,19 @@ class _WordOrderScreenState extends State<WordOrderScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = DaybookPalette.of(context);
+    final c = DbColors.of(context);
+    final total = widget.correctSentence.split(' ').length;
 
     return Scaffold(
-      backgroundColor: p.paper,
+      backgroundColor: c.bg,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
             final wide = constraints.maxWidth >= 900;
             return SingleChildScrollView(
               padding: EdgeInsets.symmetric(
-                horizontal: wide ? 40 : 24,
-                vertical: wide ? 32 : 24,
+                horizontal: wide ? DbSpace.x10 : DbSpace.x6,
+                vertical: wide ? DbSpace.x8 : DbSpace.x6,
               ),
               child: Align(
                 alignment: Alignment.topCenter,
@@ -75,63 +77,70 @@ class _WordOrderScreenState extends State<WordOrderScreen> {
                         children: [
                           IconButton(
                             onPressed: () => Navigator.pop(context),
-                            icon: Icon(LucideIcons.x, color: p.ink),
-                            splashRadius: 22,
+                            icon: Icon(LucideIcons.x, color: c.text),
                           ),
                           Expanded(
-                            child: DaybookProgressBar(
-                              value: _chosen.isEmpty
-                                  ? 0
-                                  : _chosen.length /
-                                      widget.correctSentence.split(' ').length,
-                              color: DaybookTracks.learn,
+                            child: ClipRRect(
+                              borderRadius: DbRadius.rPill,
+                              child: LinearProgressIndicator(
+                                value: _chosen.isEmpty
+                                    ? 0
+                                    : _chosen.length / total,
+                                minHeight: 8,
+                                color: c.primary,
+                                backgroundColor: c.surfaceAlt,
+                              ),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      Text('WORD ORDER', style: DaybookText.dateLine(p.slate)),
-                      const SizedBox(height: 10),
-                      Text('Arrange the sentence.',
-                          style: DaybookText.sectionTitle(p.ink)),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: DbSpace.x4),
                       Text(
-                        'Tap the words in the correct order.',
-                        style: DaybookText.body(p.slate),
+                        'WORD ORDER',
+                        style: DbType.label.copyWith(
+                          color: c.textMuted,
+                          letterSpacing: 0.9,
+                          fontSize: 11,
+                        ),
                       ),
-
-                      const SizedBox(height: 32),
-
-                      // Answer area
+                      const SizedBox(height: DbSpace.x3),
+                      Text(
+                        context.t('auto.arrange_the_sentence'),
+                        style: DbType.titleLg.copyWith(color: c.text),
+                      ),
+                      const SizedBox(height: DbSpace.x2),
+                      Text(
+                        context.t('auto.tap_the_words_in_the_correct_order'),
+                        style: DbType.body.copyWith(color: c.textMuted),
+                      ),
+                      const SizedBox(height: DbSpace.x8),
                       Container(
                         width: double.infinity,
                         constraints: const BoxConstraints(minHeight: 110),
-                        padding: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.all(DbSpace.x4),
                         decoration: BoxDecoration(
-                          color: p.surface,
-                          borderRadius: BorderRadius.circular(16),
+                          color: c.surface,
+                          borderRadius: DbRadius.rXl,
                           border: Border.all(
                             color: _correct == null
-                                ? p.line
+                                ? c.border
                                 : _correct == true
-                                    ? p.pine
-                                    : p.danger,
+                                    ? c.success
+                                    : c.danger,
                             width: _correct == null ? 1 : 1.6,
                           ),
                         ),
                         child: Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
+                          spacing: DbSpace.x2,
+                          runSpacing: DbSpace.x2,
                           children: _chosen.isEmpty
                               ? [
                                   Padding(
-                                    padding: const EdgeInsets.all(12),
+                                    padding: const EdgeInsets.all(DbSpace.x3),
                                     child: Text(
-                                      'Tap words below to build the sentence',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        color: p.slate,
-                                      ),
+                                      context.t('auto.tap_words_below_to_build_the_sentence'),
+                                      style: DbType.caption.copyWith(
+                                          color: c.textMuted),
                                     ),
                                   ),
                                 ]
@@ -147,18 +156,18 @@ class _WordOrderScreenState extends State<WordOrderScreen> {
                                           },
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(
-                                          horizontal: 14, vertical: 8),
+                                          horizontal: DbSpace.x4,
+                                          vertical: DbSpace.x2),
                                       decoration: BoxDecoration(
-                                        color: DaybookTracks.learn
-                                            .withValues(alpha: 0.12),
-                                        borderRadius: BorderRadius.circular(10),
+                                        color: c.primarySubtle,
+                                        borderRadius: DbRadius.rMd,
                                       ),
                                       child: Text(
                                         w,
-                                        style: TextStyle(
+                                        style: DbType.titleLg.copyWith(
+                                          color: c.text,
                                           fontSize: 15,
                                           fontWeight: FontWeight.w600,
-                                          color: p.ink,
                                         ),
                                       ),
                                     ),
@@ -166,15 +175,19 @@ class _WordOrderScreenState extends State<WordOrderScreen> {
                                 }).toList(),
                         ),
                       ),
-
-                      const SizedBox(height: 24),
-
-                      Text('WORDS', style: DaybookText.dateLine(p.slate)),
-                      const SizedBox(height: 12),
-
+                      const SizedBox(height: DbSpace.x6),
+                      Text(
+                        'WORDS',
+                        style: DbType.label.copyWith(
+                          color: c.textMuted,
+                          letterSpacing: 0.9,
+                          fontSize: 11,
+                        ),
+                      ),
+                      const SizedBox(height: DbSpace.x3),
                       Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
+                        spacing: DbSpace.x2,
+                        runSpacing: DbSpace.x2,
                         children: _pool.map((w) {
                           return GestureDetector(
                             onTap: _correct != null
@@ -187,80 +200,69 @@ class _WordOrderScreenState extends State<WordOrderScreen> {
                                   },
                             child: Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 16, vertical: 10),
+                                  horizontal: DbSpace.x4,
+                                  vertical: DbSpace.x3),
                               decoration: BoxDecoration(
-                                color: p.surface,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: p.line),
+                                color: c.surface,
+                                borderRadius: DbRadius.rMd,
+                                border: Border.all(color: c.border),
                               ),
                               child: Text(
                                 w,
-                                style: TextStyle(
+                                style: DbType.titleLg.copyWith(
+                                  color: c.text,
                                   fontSize: 15,
                                   fontWeight: FontWeight.w600,
-                                  color: p.ink,
                                 ),
                               ),
                             ),
                           );
                         }).toList(),
                       ),
-
-                      const SizedBox(height: 32),
-
+                      const SizedBox(height: DbSpace.x8),
                       if (_correct == null)
                         Row(
                           children: [
                             Expanded(
-                              child: OutlinedButton(
+                              child: DbButton(
+                                label: context.t('auto.reset'),
+                                variant: DbButtonVariant.secondary,
+                                expand: true,
                                 onPressed: _reset,
-                                style: OutlinedButton.styleFrom(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 16),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                  side: BorderSide(color: p.line),
-                                  foregroundColor: p.ink,
-                                ),
-                                child: const Text('Reset',
-                                    style:
-                                        TextStyle(fontWeight: FontWeight.w600)),
                               ),
                             ),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: DbSpace.x3),
                             Expanded(
                               flex: 2,
-                              child: DaybookPrimaryButton(
-                                label: 'Check',
+                              child: DbButton(
+                                label: context.t('lesson.check'),
+                                expand: true,
                                 onPressed: _pool.isEmpty ? _check : null,
-                                color: DaybookTracks.learn,
                               ),
                             ),
                           ],
                         )
                       else
                         Container(
-                          padding: const EdgeInsets.all(16),
+                          padding: const EdgeInsets.all(DbSpace.x4),
                           decoration: BoxDecoration(
                             color: _correct == true
-                                ? p.pine.withValues(alpha: 0.1)
-                                : p.danger.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(14),
+                                ? c.success.withValues(alpha: 0.1)
+                                : c.danger.withValues(alpha: 0.1),
+                            borderRadius: DbRadius.rLg,
                           ),
                           child: Text(
                             _correct == true
-                                ? '✓ Correct!'
+                                ? context.t('auto.correct')
                                 : '✗ Correct: ${widget.correctSentence}',
-                            style: TextStyle(
+                            style: DbType.titleLg.copyWith(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
-                              color: _correct == true ? p.pine : p.danger,
+                              color: _correct == true ? c.success : c.danger,
                             ),
                           ),
                         ),
-
-                      const SizedBox(height: 24),
+                      const SizedBox(height: DbSpace.x6),
                     ],
                   ),
                 ),

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../models/learn_path.dart';
+import '../../core/i18n/l10n.dart';
 import '../db/db.dart';
 import 'lesson_button.dart';
+import '../../core/rewards/rewards_service.dart';
 
 class UnitSection extends StatelessWidget {
   final PathUnit unit;
@@ -110,14 +112,14 @@ class UnitSection extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                'Choose how you want to practice',
+                context.t('auto.choose_how_you_want_to_practice'),
                 style: DbType.body.copyWith(color: c.textMuted),
               ),
               const SizedBox(height: 20),
               _OptionRow(
                 icon: LucideIcons.rotateCcw,
-                title: 'Review',
-                subtitle: 'Repeat this lesson · ${lesson.xpReward} XP',
+                title: context.t('nav.review'),
+                subtitle: 'Repeat this lesson · ${RewardsService.instance.get('lesson_complete', lesson.xpReward)} XP',
                 color: c.info,
                 onTap: () {
                   Navigator.pop(context);
@@ -131,8 +133,8 @@ class UnitSection extends StatelessWidget {
               const SizedBox(height: 10),
               _OptionRow(
                 icon: LucideIcons.trophy,
-                title: 'Legendary',
-                subtitle: 'Perfect score for gold · 40 XP',
+                title: context.t('game.legendary'),
+                subtitle: context.t('auto.perfect_score_for_gold_40_xp'),
                 color: c.warning,
                 onTap: () {
                   Navigator.pop(context);

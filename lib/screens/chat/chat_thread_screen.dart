@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
@@ -11,6 +10,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/audio/voice_service.dart';
 import '../../core/config/app_config.dart';
+import '../../core/i18n/l10n.dart';
+import '../../core/network/connectivity_service.dart';
 import '../../core/upload/upload_service.dart';
 import '../../models/chat.dart';
 import '../../providers/chat_provider.dart';
@@ -138,7 +139,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
               Expanded(
                 child: _AttachOption(
                   icon: LucideIcons.image,
-                  label: 'Photo',
+                  label: context.t('auto.photo'),
                   palette: c,
                   onTap: () {
                     Navigator.pop(ctx);
@@ -149,8 +150,20 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
               const SizedBox(width: DbSpace.x4),
               Expanded(
                 child: _AttachOption(
+                  icon: LucideIcons.video,
+                  label: context.t('auto.video'),
+                  palette: c,
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _pickVideo();
+                  },
+                ),
+              ),
+              const SizedBox(width: DbSpace.x4),
+              Expanded(
+                child: _AttachOption(
                   icon: LucideIcons.fileText,
-                  label: 'Document',
+                  label: context.t('auto.document'),
                   palette: c,
                   onTap: () {
                     Navigator.pop(ctx);
@@ -180,6 +193,17 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     }
   }
 
+  Future<void> _pickVideo() async {
+    try {
+      final picker = ImagePicker();
+      final x = await picker.pickVideo(source: ImageSource.gallery);
+      if (x == null) return;
+      await _uploadAndSend(x.path, kind: 'video');
+    } catch (e) {
+      if (mounted) _snack('Pick failed: $e');
+    }
+  }
+
   Future<void> _pickFile() async {
     try {
       final result = await FilePicker.platform.pickFiles();
@@ -192,7 +216,16 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     }
   }
 
+  // Attachments aren't part of the offline pending-send queue the way text
+  // messages are (see ChatProvider.sendMessage/_attemptSend) — there's no
+  // local byte-queue for media, only for the JSON message row. Failing
+  // fast with a clear reason here is better than letting the upload throw
+  // a raw SocketException a few seconds later.
   Future<void> _uploadAndSend(String path, {required String kind}) async {
+    if (!context.read<ConnectivityService>().isOnline) {
+      _snack("You're offline — ${_kindLabel(kind)} can't be sent until you're back online.");
+      return;
+    }
     setState(() {
       _uploading = true;
       _uploadProgress = 0;
@@ -215,6 +248,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
       if (!res.ok || res.url == null) {
         throw Exception(res.error ?? 'Upload failed');
       }
+      if (!mounted) return;
 
       final chat = context.read<ChatProvider>();
       await chat.sendMessage(
@@ -237,7 +271,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
       if (mounted) setState(() => _recordSeconds = s);
     });
     if (!ok) {
-      if (mounted) _snack('Microphone permission denied');
+      if (mounted) _snack(context.t('speaking.permissionDenied'));
       return;
     }
     setState(() {
@@ -252,7 +286,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     setState(() => _recording = false);
     if (path == null) return;
     if (_recordSeconds < 1) {
-      if (mounted) _snack('Recording too short');
+      if (mounted) _snack(context.t('chat.recordingTooShort'));
       return;
     }
     await _uploadAndSend(path, kind: 'audio');
@@ -289,7 +323,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(context.t('common.cancel')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: c.danger),
@@ -305,10 +339,23 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
+  String _kindLabel(String kind) {
+    switch (kind) {
+      case 'image':
+        return context.t('auto.photos');
+      case 'video':
+        return context.t('auto.videos');
+      case 'audio':
+        return context.t('auto.voice_messages');
+      default:
+        return context.t('auto.files');
+    }
+  }
+
   // ── Message actions ──────────────────────────────
   Future<void> _forwardMessage(ChatMessage msg) async {
     final target = await showChatPicker(context);
-    if (target == null) return;
+    if (target == null || !mounted) return;
     final chat = context.read<ChatProvider>();
     await chat.sendMessage(
       target.id,
@@ -317,7 +364,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
       attachmentType: msg.attachmentType,
       metadata: msg.metadata,
     );
-    if (mounted) _snack('Forwarded');
+    if (mounted) _snack(context.t('auto.forwarded'));
   }
 
   Future<void> _pinMessage(ChatMessage msg) async {
@@ -325,7 +372,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     final isPinned = _pinned.any((p) => p.id == msg.id);
     final ok = await chat.pinMessage(widget.conversationId, msg.id, !isPinned);
     if (!ok) {
-      if (mounted) _snack('Pin failed');
+      if (mounted) _snack(context.t('auto.pin_failed'));
       return;
     }
     if (mounted) _snack(isPinned ? 'Unpinned' : 'Pinned');
@@ -337,7 +384,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     final isStarred = _starredIds.contains(msg.id);
     final ok = await chat.starMessage(msg.id, !isStarred);
     if (!ok) {
-      if (mounted) _snack('Star failed');
+      if (mounted) _snack(context.t('auto.star_failed'));
       return;
     }
     setState(() {
@@ -361,15 +408,15 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel')),
+              child: Text(context.t('common.cancel'))),
           FilledButton(
               style: FilledButton.styleFrom(backgroundColor: c.danger),
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Delete')),
+              child: Text(context.t('chat.delete'))),
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !mounted) return;
     final chat = context.read<ChatProvider>();
     await chat.deleteMessage(widget.conversationId, msg.id);
   }
@@ -406,7 +453,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
             if (isGroup && isAdmin)
               _MenuRow(
                 icon: LucideIcons.pencil,
-                label: 'Rename group',
+                label: context.t('auto.rename_group'),
                 palette: c,
                 onTap: () {
                   Navigator.pop(ctx);
@@ -416,7 +463,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
             if (isGroup)
               _MenuRow(
                 icon: LucideIcons.users,
-                label: 'Manage members',
+                label: context.t('auto.manage_members'),
                 palette: c,
                 onTap: () {
                   Navigator.pop(ctx);
@@ -431,15 +478,15 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
             if (isGroup && !isOwner)
               _MenuRow(
                 icon: LucideIcons.logOut,
-                label: 'Leave group',
+                label: context.t('auto.leave_group'),
                 destructive: true,
                 palette: c,
                 onTap: () async {
                   Navigator.pop(ctx);
                   final confirmed = await _confirm(
-                    'Leave group?',
-                    'You will stop receiving messages from this group.',
-                    'Leave',
+                    context.t('auto.leave_group_2'),
+                    context.t('auto.you_will_stop_receiving_messages_from_this_group'),
+                    context.t('auto.leave'),
                   );
                   if (confirmed != true || !mounted) return;
                   final chat = context.read<ChatProvider>();
@@ -450,15 +497,15 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
             if (isGroup && isOwner)
               _MenuRow(
                 icon: LucideIcons.trash2,
-                label: 'Delete group',
+                label: context.t('auto.delete_group'),
                 destructive: true,
                 palette: c,
                 onTap: () async {
                   Navigator.pop(ctx);
                   final confirmed = await _confirm(
-                    'Delete group?',
-                    'This deletes the group for everyone. This cannot be undone.',
-                    'Delete',
+                    context.t('auto.delete_group_2'),
+                    context.t('auto.this_deletes_the_group_for_everyone_this_cannot_be_undone'),
+                    context.t('auto.delete'),
                   );
                   if (confirmed != true || !mounted) return;
                   final chat = context.read<ChatProvider>();
@@ -469,7 +516,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
             if (!isGroup)
               _MenuRow(
                 icon: LucideIcons.trash2,
-                label: 'Delete chat',
+                label: context.t('auto.delete_chat'),
                 destructive: true,
                 palette: c,
                 onTap: () async {
@@ -498,22 +545,22 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
           controller: ctrl,
           autofocus: true,
           maxLength: 80,
-          decoration: const InputDecoration(hintText: 'Group name'),
+          decoration: InputDecoration(hintText: context.t('chat.groupName')),
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              onPressed: () => Navigator.pop(ctx), child: Text(context.t('common.cancel'))),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-              child: const Text('Save')),
+              child: Text(context.t('common.save'))),
         ],
       ),
     );
     ctrl.dispose();
-    if (newTitle == null || newTitle.isEmpty) return;
+    if (newTitle == null || newTitle.isEmpty || !mounted) return;
     final chat = context.read<ChatProvider>();
     final ok = await chat.renameGroup(conv.id, newTitle);
-    if (ok && mounted) _snack('Renamed');
+    if (ok && mounted) _snack(context.t('auto.renamed'));
   }
 
   // ── Day grouping ─────────────────────────────────
@@ -522,8 +569,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     final today = DateTime(now.year, now.month, now.day);
     final target = DateTime(d.year, d.month, d.day);
     final diff = today.difference(target).inDays;
-    if (diff == 0) return 'Today';
-    if (diff == 1) return 'Yesterday';
+    if (diff == 0) return context.t('page.today');
+    if (diff == 1) return context.t('auto.yesterday');
     if (diff < 7) {
       const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
       return names[d.weekday - 1];
@@ -610,9 +657,9 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                       child: DbListSkeleton(rows: 6, showAvatar: true),
                     )
                         : messages.isEmpty
-                        ? const DbEmptyState(
+                        ? DbEmptyState(
                       icon: LucideIcons.hand,
-                      title: 'Say hello',
+                      title: context.t('chat.sayHello'),
                       body: 'Send the first message to start the chat.',
                     )
                         : ListView.builder(
@@ -680,6 +727,11 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                                 onForward: () => _forwardMessage(m),
                                 onPin: () => _pinMessage(m),
                                 onStar: () => _starMessage(m),
+                                onRetry: m.isFailed
+                                    ? () => context
+                                        .read<ChatProvider>()
+                                        .retryPending(widget.conversationId)
+                                    : null,
                                 isStarred: _starredIds.contains(m.id),
                               );
                             }),
@@ -855,7 +907,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Replying to ${_replyingTo!.senderUsername}',
+                  '${context.t('chat.replyingTo')} ${_replyingTo!.senderUsername}',
                   style: DbType.label.copyWith(color: c.primary),
                 ),
                 const SizedBox(height: 2),
@@ -909,7 +961,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
           ),
           const SizedBox(width: DbSpace.x3),
           Expanded(
-            child: Text('Recording...', style: DbType.caption.copyWith(color: c.textMuted)),
+            child: Text(context.t('auto.recording'), style: DbType.caption.copyWith(color: c.textMuted)),
           ),
           Material(
             color: c.primary,
@@ -949,7 +1001,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
               children: [
                 Icon(LucideIcons.arrowDown, size: 16, color: c.primary),
                 const SizedBox(width: DbSpace.x2),
-                Text('Jump to latest',
+                Text(context.t('auto.jump_to_latest'),
                     style:
                     DbType.caption.copyWith(color: c.text, fontWeight: FontWeight.w600)),
               ],
@@ -1016,7 +1068,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                 onSubmitted: (_) => _send(),
                 style: DbType.body.copyWith(color: c.text, fontSize: 14.5),
                 decoration: InputDecoration(
-                  hintText: 'Message...',
+                  hintText: context.t('auto.message_2'),
                   hintStyle: DbType.body.copyWith(color: c.textFaint),
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,

@@ -7,6 +7,7 @@ import '../../providers/content_provider.dart';
 import '../../providers/learn_path_provider.dart';
 import '../../widgets/media/duo_image.dart';
 import 'package:daybook_app/widgets/db/db.dart';
+import '../../core/i18n/l10n.dart';
 
 class VocabularyScreen extends StatefulWidget {
   const VocabularyScreen({super.key, this.courseId});
@@ -54,15 +55,15 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Vocabulary')),
+      appBar: AppBar(title: Text(context.t('learn.vocabulary'))),
       body: Consumer<ContentProvider>(
         builder: (context, cp, _) {
           Widget child;
           if (_cid == null) {
-            child = const DbEmptyState(
-              key: ValueKey('no-course'),
+            child = DbEmptyState(
+              key: const ValueKey('no-course'),
               icon: LucideIcons.bookOpen,
-              title: 'No active course',
+              title: context.t('auto.no_active_course'),
             );
           } else if (cp.loadingVocab && cp.vocabFor(_cid!).isEmpty) {
             child = const Padding(
@@ -92,8 +93,8 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
                   ),
                   child: TextField(
                     onChanged: (v) => setState(() => _query = v),
-                    decoration: const InputDecoration(
-                      hintText: 'Search words...',
+                    decoration: InputDecoration(
+                      hintText: context.t('auto.search_words'),
                       prefixIcon: Icon(LucideIcons.search, size: 20),
                     ),
                   ),
@@ -102,10 +103,20 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
                 // List
                 Expanded(
                   child: items.isEmpty
-                      ? DbEmptyState(
-                          icon: LucideIcons.languages,
-                          title: 'No vocabulary yet',
-                        )
+                      ? (cp.vocabFailed(_cid!)
+                          ? DbEmptyState(
+                              icon: LucideIcons.wifiOff,
+                              title: context.t('auto.couldnt_load_vocabulary'),
+                              body: context.t('auto.check_your_connection_and_try_again'),
+                              actionLabel: context.t('common.retry'),
+                              onAction: () => context
+                                  .read<ContentProvider>()
+                                  .loadVocab(_cid!, force: true),
+                            )
+                          : DbEmptyState(
+                              icon: LucideIcons.languages,
+                              title: context.t('auto.no_vocabulary_yet'),
+                            ))
                       : ListView.separated(
                           padding: const EdgeInsets.all(DbSpace.x4),
                           itemCount: items.length,

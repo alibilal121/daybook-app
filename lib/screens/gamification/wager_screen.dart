@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../core/api/extra_api.dart';
+import '../../core/i18n/l10n.dart';
 
 class WagerScreen extends StatefulWidget {
   const WagerScreen({super.key});
@@ -37,13 +38,22 @@ class _WagerScreenState extends State<WagerScreen> {
   }
 
   Future<void> _place() async {
+    if (_placing) return;
     setState(() => _placing = true);
     final api = context.read<ExtraApi>();
-    final ok = await api.placeWager(xp: _xp, lessonsTarget: _lessons);
+    final res = await api.placeWager(xp: _xp, lessonsTarget: _lessons);
     if (mounted) {
       setState(() => _placing = false);
+      final ok = res['success'] == true;
+      final msg = ok
+          ? context.t('auto.wager_placed')
+          : ((res['error'] as String?) ?? context.t('auto.failed_to_place_wager'));
+      final c = DbColors.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(ok ? 'Wager placed' : 'Failed to place wager')),
+        SnackBar(
+          content: Text(msg),
+          backgroundColor: ok ? c.success : c.danger,
+        ),
       );
       if (ok) _load();
     }
@@ -55,7 +65,7 @@ class _WagerScreenState extends State<WagerScreen> {
     final active = _today != null && _today!['active'] == true;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Daily wager')),
+      appBar: AppBar(title: Text(context.t('auto.daily_wager'))),
       body: AnimatedSwitcher(
         duration: DbMotion.base,
         switchInCurve: DbMotion.easeOut,
@@ -78,22 +88,22 @@ class _WagerScreenState extends State<WagerScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Wager active',
-                              style: DbType.titleLg.copyWith(color: Colors.white)),
+                          Text(context.t('auto.wager_active'),
+                              style: DbType.titleLg.copyWith(color: c.primaryFg)),
                           const SizedBox(height: DbSpace.x2),
                           Text(
                             'Target: ${_today!['lessons_target'] ?? '-'} lessons',
-                            style: DbType.body.copyWith(color: Colors.white),
+                            style: DbType.body.copyWith(color: c.primaryFg),
                           ),
                           Text(
                             'Stake: ${_today!['xp'] ?? '-'} XP',
-                            style: DbType.body.copyWith(color: Colors.white),
+                            style: DbType.body.copyWith(color: c.primaryFg),
                           ),
                           const SizedBox(height: DbSpace.x2),
                           Text(
-                            'Complete your target today to double your stake.',
+                            context.t('auto.complete_your_target_today_to_double_your_stake'),
                             style: DbType.caption
-                                .copyWith(color: Colors.white.withValues(alpha: 0.8)),
+                                .copyWith(color: c.primaryFg.withValues(alpha: 0.8)),
                           ),
                         ],
                       ),
@@ -104,10 +114,10 @@ class _WagerScreenState extends State<WagerScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text("Place today's wager", style: DbType.titleLg.copyWith(color: c.text)),
+                          Text(context.t('auto.place_todays_wager'), style: DbType.titleLg.copyWith(color: c.text)),
                           const SizedBox(height: DbSpace.x2),
                           Text(
-                            'Bet XP on yourself. Complete the target, win double. Miss it, lose the stake.',
+                            context.t('auto.bet_xp_on_yourself_complete_the_target_win_double_miss_it_lo'),
                             style: DbType.caption.copyWith(color: c.textMuted),
                           ),
                           const SizedBox(height: DbSpace.x5),
@@ -132,7 +142,7 @@ class _WagerScreenState extends State<WagerScreen> {
                           ),
                           const SizedBox(height: DbSpace.x4),
                           DbButton(
-                            label: _placing ? 'Placing...' : 'Place wager ($_xp XP)',
+                            label: _placing ? context.t('auto.placing') : 'Place wager ($_xp XP)',
                             icon: LucideIcons.flame,
                             expand: true,
                             loading: _placing,

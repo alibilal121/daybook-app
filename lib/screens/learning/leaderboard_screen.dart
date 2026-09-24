@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../providers/learning_provider.dart';
+import '../../core/i18n/l10n.dart';
 
 class LeaderboardScreen extends StatefulWidget {
   const LeaderboardScreen({super.key});
@@ -27,7 +28,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
 
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: const Text('Leaderboard')),
+      appBar: AppBar(title: Text(context.t('leaderboard.title'))),
       body: SafeArea(
         child: Consumer<LearningProvider>(
           builder: (context, lp, _) {
@@ -48,10 +49,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Leaderboard', style: DbType.heading.copyWith(color: c.text)),
+                          Text(context.t('leaderboard.title'), style: DbType.heading.copyWith(color: c.text)),
                           const SizedBox(height: DbSpace.x1 + 2),
                           Text(
-                            lb?.title ?? 'Top learners this week',
+                            lb?.title ?? context.t('auto.top_learners_this_week'),
                             style: DbType.body.copyWith(color: c.textMuted),
                           ),
                           const SizedBox(height: DbSpace.x6),
@@ -69,8 +70,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                                     ? DbEmptyState(
                                         key: const ValueKey('empty'),
                                         icon: LucideIcons.trophy,
-                                        title: 'No entries yet',
-                                        body: 'Rankings will appear once learners start earning XP.',
+                                        title: context.t('auto.no_entries_yet'),
+                                        body: context.t('auto.rankings_will_appear_once_learners_start_earning_xp'),
                                       )
                                     : Column(
                                         key: const ValueKey('loaded'),
@@ -171,7 +172,7 @@ class _TopEntry extends StatelessWidget {
                     Text(username, style: DbType.titleLg.copyWith(color: c.text, fontSize: 16)),
                     if (isMe) ...[
                       const SizedBox(width: DbSpace.x2),
-                      DbPill(label: 'YOU', color: c.primary, filled: true),
+                      DbPill(label: context.t('leaderboard.you').toUpperCase(), color: c.primary, filled: true),
                     ],
                   ],
                 ),

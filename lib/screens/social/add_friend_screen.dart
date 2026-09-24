@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/i18n/l10n.dart';
 import '../../models/social.dart';
 import '../../providers/social_provider.dart';
 import '../../widgets/db/db.dart';
@@ -19,6 +20,7 @@ class _AddFriendScreenState extends State<AddFriendScreen> {
   Timer? _debounce;
   List<SearchResult> _results = [];
   bool _searching = false;
+  final Set<int> _sendingIds = {};
 
   @override
   void dispose() {
@@ -46,12 +48,15 @@ class _AddFriendScreenState extends State<AddFriendScreen> {
   }
 
   Future<void> _sendRequest(SearchResult r) async {
-    final c = DbColors.of(context);
+    if (_sendingIds.contains(r.id)) return;
+    setState(() => _sendingIds.add(r.id));
     final ok = await context.read<SocialProvider>().sendRequest(r.id);
     if (!mounted) return;
+    setState(() => _sendingIds.remove(r.id));
+    final c = DbColors.of(context);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(ok ? 'Request sent to ${r.username}' : 'Failed to send'),
+        content: Text(ok ? 'Request sent to ${r.username}' : context.t('chat.sendFailed')),
         backgroundColor: ok ? c.success : c.danger,
       ),
     );
@@ -65,7 +70,7 @@ class _AddFriendScreenState extends State<AddFriendScreen> {
 
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: const Text('Find friends')),
+      appBar: AppBar(title: Text(context.t('auto.find_friends'))),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -82,14 +87,14 @@ class _AddFriendScreenState extends State<AddFriendScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Search by username to send a request.', style: DbType.body.copyWith(color: c.textMuted)),
+                      Text(context.t('auto.search_by_username_to_send_a_request'), style: DbType.body.copyWith(color: c.textMuted)),
                       const SizedBox(height: DbSpace.x5),
                       TextField(
                         controller: _controller,
                         onChanged: _onChanged,
                         autofocus: true,
-                        decoration: const InputDecoration(
-                          hintText: 'Username…',
+                        decoration: InputDecoration(
+                          hintText: context.t('auto.username'),
                           prefixIcon: Icon(LucideIcons.search),
                         ),
                       ),
@@ -109,7 +114,7 @@ class _AddFriendScreenState extends State<AddFriendScreen> {
                                     key: const ValueKey('empty'),
                                     padding: const EdgeInsets.symmetric(vertical: DbSpace.x6),
                                     child: Center(
-                                      child: Text('No users found', style: DbType.body.copyWith(color: c.textMuted)),
+                                      child: Text(context.t('auto.no_users_found'), style: DbType.body.copyWith(color: c.textMuted)),
                                     ),
                                   )
                                 : Column(
@@ -136,6 +141,7 @@ class _AddFriendScreenState extends State<AddFriendScreen> {
   Widget _resultCard(DbColors c, SearchResult r, SocialProvider social) {
     final bool alreadyFriend = r.isFriend;
     final bool pending = r.alreadyRequested;
+    final bool sending = _sendingIds.contains(r.id);
 
     return DbCard(
       padding: const EdgeInsets.all(DbSpace.x3 + 2),
@@ -164,14 +170,15 @@ class _AddFriendScreenState extends State<AddFriendScreen> {
             ),
           ),
           if (alreadyFriend)
-            Text('Friends', style: DbType.caption.copyWith(color: c.primary, fontWeight: FontWeight.w700))
+            Text(context.t('auto.friends'), style: DbType.caption.copyWith(color: c.primary, fontWeight: FontWeight.w700))
           else if (pending)
-            Text('Pending', style: DbType.caption.copyWith(color: c.textMuted, fontWeight: FontWeight.w700))
+            Text(context.t('social.pending'), style: DbType.caption.copyWith(color: c.textMuted, fontWeight: FontWeight.w700))
           else
             DbButton(
-              label: 'Add',
+              label: context.t('auto.add'),
               size: DbButtonSize.sm,
-              onPressed: () => _sendRequest(r),
+              loading: sending,
+              onPressed: sending ? null : () => _sendRequest(r),
             ),
         ],
       ),

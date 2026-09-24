@@ -113,7 +113,6 @@ class _DuoButtonState extends State<DuoButton> {
           text: AppColors.sky,
         );
       case DuoButtonVariant.default_:
-      default:
         return const _ButtonStyle(
           bg: Colors.white,
           border: AppColors.neutral200,
@@ -133,7 +132,6 @@ class _DuoButtonState extends State<DuoButton> {
       case DuoButtonSize.rounded:
         return const _ButtonSize(h: 70, px: 0, fs: 14, radius: 999);
       case DuoButtonSize.md:
-      default:
         return const _ButtonSize(h: 44, px: 16, fs: 13);
     }
   }

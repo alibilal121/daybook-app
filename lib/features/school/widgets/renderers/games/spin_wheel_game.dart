@@ -1,8 +1,8 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../../gamekit/game_kit.dart';
-import '../../../../../theme/app_theme.dart';
 
+import '../../../../../core/i18n/l10n.dart';
 class SpinWheelGame extends StatefulWidget {
   const SpinWheelGame({
     super.key, required this.payload, required this.rtl,
@@ -80,18 +80,17 @@ class _SpinWheelGameState extends State<SpinWheelGame>
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
     final theme = themeForCategory('class');
 
     if (_segments.isEmpty) {
       return GameShell(
-        icon: '🎡', label: 'Spin the Wheel', title: '',
-        theme: theme, child: const Text('No segments configured'),
+        icon: '🎡', label: context.t('auto.spin_the_wheel'), title: '',
+        theme: theme, child: Text(context.t('auto.no_segments_configured')),
       );
     }
 
     return GameShell(
-      icon: '🎡', label: 'Spin the Wheel',
+      icon: '🎡', label: context.t('auto.spin_the_wheel'),
       title: (widget.payload['title'] ?? '').toString(),
       theme: theme,
       footer: Row(
@@ -115,7 +114,7 @@ class _SpinWheelGameState extends State<SpinWheelGame>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          GameHint(text: 'Tap SPIN and see what you get.'),
+          GameHint(text: context.t('auto.tap_spin_and_see_what_you_get')),
           const SizedBox(height: 10),
           Center(
             child: SizedBox(
@@ -146,7 +145,7 @@ class _SpinWheelGameState extends State<SpinWheelGame>
               ),
               child: Column(
                 children: [
-                  Text('Result',
+                  Text(context.t('auto.result'),
                       style: TextStyle(
                           fontSize: 11,
                           letterSpacing: 1.4,

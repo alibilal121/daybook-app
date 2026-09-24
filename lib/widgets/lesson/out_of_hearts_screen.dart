@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../db/db.dart';
+import '../../core/i18n/l10n.dart';
 
 /// Full-screen out-of-hearts page — matches React Lesson.jsx `outOfHearts` branch.
 ///
@@ -105,7 +106,7 @@ class _OutOfHeartsScreenState extends State<OutOfHeartsScreen> {
                   ),
                   const SizedBox(height: DbSpace.x5),
                   Text(
-                    'Out of hearts',
+                    context.t('auto.out_of_hearts'),
                     textAlign: TextAlign.center,
                     style: DbType.display.copyWith(color: c.text),
                   ),
@@ -181,7 +182,7 @@ class _OutOfHeartsScreenState extends State<OutOfHeartsScreen> {
                   if (paid)
                     DbButton(
                       label: _refilling
-                          ? 'Refilling...'
+                          ? context.t('auto.refilling')
                           : 'Refill now — ${widget.refillCostXp} XP',
                       icon: LucideIcons.heart,
                       variant: DbButtonVariant.primary,
@@ -205,7 +206,7 @@ class _OutOfHeartsScreenState extends State<OutOfHeartsScreen> {
                   Text(
                     paid
                         ? 'Or wait ${waiting ? remaining : 'a bit'} for your next free heart.'
-                        : 'Hearts refill automatically over time — no XP needed.',
+                        : context.t('auto.hearts_refill_automatically_over_time_no_xp_needed'),
                     textAlign: TextAlign.center,
                     style: DbType.caption.copyWith(
                       color: c.textFaint,

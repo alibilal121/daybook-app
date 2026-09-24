@@ -5,6 +5,7 @@ import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../core/api/api_client.dart';
 import '../../providers/locale_provider.dart';
+import '../../core/i18n/l10n.dart';
 import 'marketplace_api.dart';
 
 class BookDetailScreen extends StatefulWidget {
@@ -20,6 +21,8 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
   Map<String, dynamic>? _book;
   bool _loading = true;
   bool _owned = false;
+  bool _wishlisted = false;
+  bool _wishlistBusy = false;
 
   @override
   void initState() {
@@ -32,11 +35,22 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     try {
       final b = await _api.getBook(widget.bookId);
       final purchases = await _api.myPurchases();
-      final owned = purchases.any((p) => p['id'] == widget.bookId);
+      // IDs coming back from the API may be numeric or string depending on
+      // the endpoint, so normalize both sides before comparing.
+      final owned = purchases
+          .any((p) => p['id']?.toString() == widget.bookId);
+      // Wishlist status is best-effort — don't fail the whole page load if
+      // this particular call errors out.
+      var wishlisted = false;
+      try {
+        final wl = await _api.wishlist();
+        wishlisted = wl.any((p) => p['id']?.toString() == widget.bookId);
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
         _book = b;
         _owned = owned;
+        _wishlisted = wishlisted;
         _loading = false;
       });
     } catch (e) {
@@ -46,14 +60,35 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
   }
 
   Future<void> _toggleWishlist() async {
+    if (_wishlistBusy) return;
+    setState(() => _wishlistBusy = true);
+    final wasWishlisted = _wishlisted;
+    final t = context.read<LocaleProvider>().strings;
     try {
-      await _api.addToWishlist(widget.bookId);
+      if (wasWishlisted) {
+        await _api.removeFromWishlist(widget.bookId);
+      } else {
+        await _api.addToWishlist(widget.bookId);
+      }
       if (!mounted) return;
+      setState(() {
+        _wishlisted = !wasWishlisted;
+        _wishlistBusy = false;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.read<LocaleProvider>().strings
-            .t('marketplace.addedToWishlist'))),
+        SnackBar(
+          content: Text(t.t(wasWishlisted
+              ? 'marketplace.removedFromWishlist'
+              : 'marketplace.addedToWishlist')),
+        ),
       );
-    } catch (_) {}
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _wishlistBusy = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t.t('common.error'))),
+      );
+    }
   }
 
   @override
@@ -71,7 +106,15 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     if (_book == null) {
       return Scaffold(
         appBar: AppBar(title: Text(t.t('marketplace.book'))),
-        body: DbEmptyState(icon: LucideIcons.alertCircle, title: t.t('common.error')),
+        body: DbEmptyState(
+          icon: LucideIcons.alertCircle,
+          title: t.t('common.error'),
+          actionLabel: t.t('common.retry'),
+          onAction: () {
+            setState(() => _loading = true);
+            _load();
+          },
+        ),
       );
     }
 
@@ -94,9 +137,12 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
         title: Text(title, overflow: TextOverflow.ellipsis),
         actions: [
           IconButton(
-            icon: const Icon(LucideIcons.heart),
-            tooltip: 'Add to wishlist',
-            onPressed: _toggleWishlist,
+            icon: Icon(
+              LucideIcons.heart,
+              color: _wishlisted ? c.danger : null,
+            ),
+            tooltip: _wishlisted ? context.t('auto.remove_from_wishlist') : context.t('book.addToWishlist'),
+            onPressed: _wishlistBusy ? null : _toggleWishlist,
           ),
         ],
       ),

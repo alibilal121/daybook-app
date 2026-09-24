@@ -64,19 +64,21 @@ class _NameInlineState extends State<NameInline> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _focus.requestFocus());
   }
 
-  void _commit() {
+  Future<void> _commit() async {
     final trimmed = _ctrl.text.trim();
     setState(() => _editing = false);
     if (trimmed.isEmpty || trimmed == widget.value) {
       _ctrl.text = widget.value ?? '';
       return;
     }
-    widget.onCommit(trimmed);
-  }
-
-  void _cancel() {
-    _ctrl.text = widget.value ?? '';
-    setState(() => _editing = false);
+    try {
+      await widget.onCommit(trimmed);
+    } catch (_) {
+      // The save failed — revert the displayed text rather than leaving
+      // an unsaved value on screen. Callers surface their own error UI
+      // (e.g. a SnackBar) from within onCommit.
+      if (mounted) setState(() => _ctrl.text = widget.value ?? '');
+    }
   }
 
   @override

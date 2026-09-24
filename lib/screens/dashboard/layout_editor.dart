@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/i18n/l10n.dart';
 import '../../models/widget.dart';
 import '../../models/widget_layout.dart';
 import '../../providers/layout_provider.dart';
@@ -25,28 +26,28 @@ class LayoutEditorScreen extends StatelessWidget {
         backgroundColor: p.paper,
         elevation: 0,
         foregroundColor: p.ink,
-        title: const Text(
-          'Customize Dashboard',
-          style: TextStyle(fontWeight: FontWeight.w700),
+        title: Text(
+          context.t('auto.customize_dashboard'),
+          style: const TextStyle(fontWeight: FontWeight.w700),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
             style: TextButton.styleFrom(foregroundColor: p.accent),
-            child: const Text(
-              'Done',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+            child: Text(
+              context.t('common.done'),
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
             ),
           ),
           const SizedBox(width: 8),
         ],
       ),
       body: installed.isEmpty
-          ? _empty(p)
+          ? _empty(context, p)
           : ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                _hint(p),
+                _hint(context, p),
                 const SizedBox(height: 20),
                 _zoneSection(
                   context,
@@ -54,8 +55,8 @@ class LayoutEditorScreen extends StatelessWidget {
                   layout,
                   installed,
                   WidgetZone.homeGrid,
-                  '🏠 Home Grid',
-                  'Widgets that appear on your home screen',
+                  context.t('auto.home_grid'),
+                  context.t('auto.widgets_that_appear_on_your_home_screen'),
                 ),
                 const SizedBox(height: 16),
                 _zoneSection(
@@ -64,8 +65,8 @@ class LayoutEditorScreen extends StatelessWidget {
                   layout,
                   installed,
                   WidgetZone.sidebar,
-                  '📂 Sidebar',
-                  'Widgets pinned to the sidebar (desktop only)',
+                  context.t('auto.sidebar'),
+                  context.t('auto.widgets_pinned_to_the_sidebar_desktop_only'),
                 ),
                 const SizedBox(height: 16),
                 _zoneSection(
@@ -74,8 +75,8 @@ class LayoutEditorScreen extends StatelessWidget {
                   layout,
                   installed,
                   WidgetZone.bottomBar,
-                  '⬇️ Bottom Bar',
-                  'Quick-access widgets (mobile only)',
+                  context.t('auto.bottom_bar'),
+                  context.t('auto.quick_access_widgets_mobile_only'),
                 ),
                 const SizedBox(height: 16),
                 _zoneSection(
@@ -84,15 +85,15 @@ class LayoutEditorScreen extends StatelessWidget {
                   layout,
                   installed,
                   WidgetZone.hidden,
-                  '🙈 Hidden',
-                  'Installed but not shown on the dashboard',
+                  context.t('auto.hidden'),
+                  context.t('auto.installed_but_not_shown_on_the_dashboard'),
                 ),
               ],
             ),
     );
   }
 
-  Widget _empty(_Palette p) => Center(
+  Widget _empty(BuildContext context, _Palette p) => Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Column(
@@ -101,7 +102,7 @@ class LayoutEditorScreen extends StatelessWidget {
               Icon(LucideIcons.layoutGrid, size: 56, color: p.slate),
               const SizedBox(height: 16),
               Text(
-                'No widgets installed',
+                context.t('auto.no_widgets_installed'),
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
@@ -110,7 +111,7 @@ class LayoutEditorScreen extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Install widgets from the marketplace to customize your dashboard.',
+                context.t('auto.install_widgets_from_the_marketplace_to_customize_your_dashb'),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: p.slate),
               ),
@@ -119,7 +120,7 @@ class LayoutEditorScreen extends StatelessWidget {
         ),
       );
 
-  Widget _hint(_Palette p) => Container(
+  Widget _hint(BuildContext context, _Palette p) => Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: p.accent.withValues(alpha: 0.08),
@@ -132,7 +133,7 @@ class LayoutEditorScreen extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Long-press any widget and drag it to the zone where you want it.',
+                context.t('auto.long_press_any_widget_and_drag_it_to_the_zone_where_you_want'),
                 style: TextStyle(fontSize: 13.5, color: p.ink),
               ),
             ),
@@ -223,7 +224,7 @@ class LayoutEditorScreen extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Text(
-                    'Drop widgets here',
+                    context.t('auto.drop_widgets_here'),
                     style: TextStyle(
                       fontSize: 13,
                       fontStyle: FontStyle.italic,

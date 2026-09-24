@@ -18,6 +18,8 @@ class _WishlistScreenState extends State<WishlistScreen> {
   late final MarketplaceApi _api;
   List<Map<String, dynamic>> _books = [];
   bool _loading = true;
+  bool _error = false;
+  final Set<String> _removing = {};
 
   @override
   void initState() {
@@ -27,13 +29,34 @@ class _WishlistScreenState extends State<WishlistScreen> {
   }
 
   Future<void> _load() async {
+    setState(() { _loading = true; _error = false; });
     try {
       final b = await _api.wishlist();
       if (!mounted) return;
       setState(() { _books = b; _loading = false; });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _loading = false);
+      setState(() { _loading = false; _error = true; });
+    }
+  }
+
+  Future<void> _remove(String bookId) async {
+    if (_removing.contains(bookId)) return;
+    setState(() => _removing.add(bookId));
+    try {
+      await _api.removeFromWishlist(bookId);
+      if (!mounted) return;
+      setState(() {
+        _books.removeWhere((b) => b['id']?.toString() == bookId);
+        _removing.remove(bookId);
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _removing.remove(bookId));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.read<LocaleProvider>().strings
+            .t('common.error'))),
+      );
     }
   }
 
@@ -55,7 +78,15 @@ class _WishlistScreenState extends State<WishlistScreen> {
                 key: ValueKey('loading'),
                 padding: EdgeInsets.all(DbSpace.x5),
                 child: DbListSkeleton(rows: 6))
-            : _books.isEmpty
+            : _error
+                ? DbEmptyState(
+                    key: const ValueKey('error'),
+                    icon: LucideIcons.alertCircle,
+                    title: t.t('common.error'),
+                    actionLabel: t.t('common.retry'),
+                    onAction: _load,
+                  )
+                : _books.isEmpty
                 ? DbEmptyState(
                     key: const ValueKey('empty'),
                     icon: LucideIcons.heart,
@@ -72,16 +103,20 @@ class _WishlistScreenState extends State<WishlistScreen> {
                       childAspectRatio: 0.62,
                     ),
                     itemCount: _books.length,
-                    itemBuilder: (_, i) => BookCard(
-                      book: _books[i],
-                      lang: lang,
-                      freeLabel: t.t('marketplace.free'),
-                      onTap: () => Navigator.pushNamed(
-                        context,
-                        '/marketplace/book',
-                        arguments: {'bookId': _books[i]['id'].toString()},
-                      ),
-                    ),
+                    itemBuilder: (_, i) {
+                      final bookId = _books[i]['id'].toString();
+                      return BookCard(
+                        book: _books[i],
+                        lang: lang,
+                        freeLabel: t.t('marketplace.free'),
+                        onTap: () => Navigator.pushNamed(
+                          context,
+                          '/marketplace/book',
+                          arguments: {'bookId': bookId},
+                        ),
+                        onRemove: () => _remove(bookId),
+                      );
+                    },
                   ),
       ),
     );

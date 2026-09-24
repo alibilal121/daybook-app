@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/i18n/l10n.dart';
 import '../world/adventure_audio.dart';
 import '../world/tracks.dart';
 
@@ -31,7 +32,6 @@ class _SoundPickerSheetState extends State<_SoundPickerSheet> {
   static const _goldDim = Color(0xFFB8862F);
   static const _edge = Color(0x33E8C87A);
   static const _edgeLit = Color(0xE6E8C87A);
-  static const _ink = Color(0xFF0A0818);
 
   @override
   void initState() {
@@ -106,8 +106,8 @@ class _SoundPickerSheetState extends State<_SoundPickerSheet> {
               ),
 
               // Label
-              const Text('SOUND',
-                  style: TextStyle(
+              Text(context.t('adv.sound').toUpperCase(),
+                  style: const TextStyle(
                     fontSize: 11, letterSpacing: 2,
                     color: Color(0x66F0E4C8),
                     fontWeight: FontWeight.w700,
@@ -139,7 +139,7 @@ class _SoundPickerSheetState extends State<_SoundPickerSheet> {
               Text(
                 isPiano
                     ? '${tracks.length} tracks · scroll to browse'
-                    : 'Music by Kevin MacLeod · CC BY 4.0',
+                    : context.t('auto.music_by_kevin_macleod_cc_by_4_0'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 10, color: Color(0x66F0E4C8),
@@ -179,7 +179,7 @@ class _SoundPickerSheetState extends State<_SoundPickerSheet> {
                 borderRadius: BorderRadius.circular(999),
                 border: Border.all(color: _goldDim.withValues(alpha: 0.45)),
               ),
-              child: Text(_soundOn ? 'On' : 'Off',
+              child: Text(_soundOn ? context.t('auto.on') : context.t('auto.off'),
                   style: TextStyle(
                     fontSize: 10.5, fontWeight: FontWeight.w700,
                     letterSpacing: 1,

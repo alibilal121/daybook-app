@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../core/i18n/l10n.dart';
 import '../../../providers/locale_provider.dart';
 import '../../../widgets/db/db.dart';
 import '../providers/school_provider.dart';
@@ -34,7 +35,7 @@ class _SkillDetailScreenState extends State<SkillDetailScreen> {
     final c = DbColors.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Skill detail')),
+      appBar: AppBar(title: Text(context.t('auto.skill_detail'))),
       body: AnimatedSwitcher(
         duration: DbMotion.base,
         switchInCurve: DbMotion.easeOut,
@@ -83,7 +84,8 @@ class _SkillDetailScreenState extends State<SkillDetailScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('MASTERY', style: DbType.label.copyWith(color: c.textFaint)),
+              Text(context.t('school.mastery').toUpperCase(),
+                  style: DbType.label.copyWith(color: c.textFaint)),
               const SizedBox(height: DbSpace.x2),
               Text('${score.round()}%', style: DbType.display.copyWith(color: c.text)),
               Text(
@@ -105,7 +107,7 @@ class _SkillDetailScreenState extends State<SkillDetailScreen> {
         ),
         if (lessons.isNotEmpty) ...[
           const SizedBox(height: DbSpace.x5),
-          Text('LESSONS THAT TEACH THIS', style: DbType.label.copyWith(color: c.textFaint)),
+          Text(context.t('school.lessonsTeachSkill').toUpperCase(), style: DbType.label.copyWith(color: c.textFaint)),
           const SizedBox(height: DbSpace.x2),
           ...lessons.map<Widget>((l) => Padding(
                 padding: const EdgeInsets.only(bottom: DbSpace.x2),

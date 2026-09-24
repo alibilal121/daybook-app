@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../../core/i18n/l10n.dart';
 import '../../../../theme/app_theme.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -391,7 +392,7 @@ class _ResultBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    final msg = ['Keep practising', 'Good try', 'Great work', 'Perfect!'][result.stars];
+    final msg = [context.t('auto.keep_practising'), context.t('auto.good_try'), context.t('auto.great_work'), 'Perfect!'][result.stars];
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -421,12 +422,12 @@ class _ResultBar extends StatelessWidget {
             ),
           ),
           if (onReveal != null && result.ratio < 1)
-            TextButton(onPressed: onReveal, child: const Text('Answers')),
+            TextButton(onPressed: onReveal, child: Text(context.t('auto.answers'))),
           if (onRetry != null)
             FilledButton(
               onPressed: onRetry,
               style: FilledButton.styleFrom(backgroundColor: theme.band),
-              child: const Text('Play again'),
+              child: Text(context.t('game.playAgain')),
             ),
         ],
       ),

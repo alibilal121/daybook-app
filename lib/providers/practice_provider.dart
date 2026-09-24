@@ -13,59 +13,53 @@ class PracticeProvider extends ChangeNotifier {
   final Map<String, LegendaryStatus> _legendary = {};
 
   bool _loadingMistakes = false;
+  bool _mistakesError = false;
+  bool _summaryFailed = false;
+  final Set<String> _guidebookError = {};
+  final Set<String> _guidebookLoading = {};
 
   PracticeSummary get summary => _summary;
   List<MistakeItem> get mistakes => _mistakes;
   bool get loadingMistakes => _loadingMistakes;
+  bool get mistakesFailed => _mistakesError;
+  bool get summaryFailed => _summaryFailed;
 
   Guidebook? guidebookFor(String unitId) => _guidebooks[unitId];
   LegendaryStatus? legendaryFor(String lessonId) => _legendary[lessonId];
+  bool guidebookFailed(String unitId) => _guidebookError.contains(unitId);
+  bool isLoadingGuidebook(String unitId) => _guidebookLoading.contains(unitId);
 
   Future<void> loadSummary() async {
     try {
       final res = await api.get('/learning/practice/summary');
       _summary = PracticeSummary.fromJson(res.data as Map<String, dynamic>);
+      _summaryFailed = false;
       notifyListeners();
     } catch (e) {
       debugPrint('loadSummary: $e');
+      _summaryFailed = true;
+      notifyListeners();
     }
   }
 
   Future<void> loadMistakes({bool force = false}) async {
     if (!force && _mistakes.isNotEmpty) return;
     _loadingMistakes = true;
+    _mistakesError = false;
     notifyListeners();
     try {
       final res = await api.get('/learning/practice/mistakes');
       _mistakes = (res.data as List)
           .map((j) => MistakeItem.fromJson(j as Map<String, dynamic>))
           .toList();
+      _mistakesError = false;
     } catch (e) {
       debugPrint('loadMistakes: $e');
       _mistakes = [];
+      _mistakesError = true;
     } finally {
       _loadingMistakes = false;
       notifyListeners();
-    }
-  }
-
-  Future<void> recordMistake({
-    required String exerciseId,
-    required String lessonId,
-    required String courseId,
-    required String userAnswer,
-    required String correctAnswer,
-  }) async {
-    try {
-      await api.post('/learning/practice/mistakes', data: {
-        'exerciseId': exerciseId,
-        'lessonId': lessonId,
-        'courseId': courseId,
-        'userAnswer': userAnswer,
-        'correctAnswer': correctAnswer,
-      });
-    } catch (e) {
-      debugPrint('recordMistake: $e');
     }
   }
 
@@ -79,15 +73,21 @@ class PracticeProvider extends ChangeNotifier {
 
   Future<Guidebook?> loadGuidebook(String unitId) async {
     if (_guidebooks.containsKey(unitId)) return _guidebooks[unitId];
+    _guidebookLoading.add(unitId);
+    _guidebookError.remove(unitId);
+    notifyListeners();
     try {
       final res = await api.get('/learning/guidebook/$unitId');
       final g = Guidebook.fromJson(res.data as Map<String, dynamic>);
       _guidebooks[unitId] = g;
-      notifyListeners();
       return g;
     } catch (e) {
       debugPrint('loadGuidebook: $e');
+      _guidebookError.add(unitId);
       return null;
+    } finally {
+      _guidebookLoading.remove(unitId);
+      notifyListeners();
     }
   }
 
@@ -121,7 +121,11 @@ class PracticeProvider extends ChangeNotifier {
   void clear() {
     _summary = PracticeSummary.empty;
     _mistakes = [];
+    _mistakesError = false;
+    _summaryFailed = false;
     _guidebooks.clear();
+    _guidebookError.clear();
+    _guidebookLoading.clear();
     _legendary.clear();
     notifyListeners();
   }

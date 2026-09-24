@@ -77,6 +77,16 @@ class SocialProvider extends ChangeNotifier {
     }
   }
 
+  Future<UserProfile?> loadUserProfile(int userId) async {
+    try {
+      final res = await api.get('/social/user/$userId');
+      return UserProfile.fromJson(res.data as Map<String, dynamic>);
+    } catch (e) {
+      debugPrint('loadUserProfile: $e');
+      return null;
+    }
+  }
+
   Future<bool> sendRequest(int toUserId, {String? message}) async {
     try {
       await api.post('/social/requests', data: {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/i18n/l10n.dart';
 import '../db/db.dart';
 
 /// Two audio buttons (normal + slow). Matches React SlowAudioButton.jsx.
@@ -37,14 +38,14 @@ class _SlowAudioButtonState extends State<SlowAudioButton> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           DbPill(
-            label: 'Play',
+            label: context.t('nav.play'),
             icon: LucideIcons.volume2,
             selected: _playing == 1.0,
             onTap: () => _tap(1.0),
           ),
           const SizedBox(width: DbSpace.x2),
           DbPill(
-            label: 'Slow',
+            label: context.t('auto.slow'),
             icon: LucideIcons.gauge,
             selected: _playing == 0.5,
             onTap: () => _tap(0.5),

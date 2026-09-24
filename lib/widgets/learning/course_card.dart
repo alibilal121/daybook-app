@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../models/course.dart';
 import '../../theme/daybook_theme.dart';
+import '../../core/i18n/l10n.dart';
 
 class CourseCard extends StatelessWidget {
   const CourseCard({
@@ -85,7 +86,7 @@ class CourseCard extends StatelessWidget {
                           GestureDetector(
                             onTap: onProgressTap,
                             child: DaybookPill(
-                              label: 'Progress',
+                              label: context.t('quests.progress'),
                               color: p.pine,
                               icon: LucideIcons.lineChart,
                             ),

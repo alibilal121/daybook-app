@@ -9,11 +9,11 @@ class HealthItem {
 
   factory HealthItem.fromJson(Map<String, dynamic> json) {
     return HealthItem(
-      id: json['id'],
-      label: json['label'],
-      time: json['time'],
-      checked: json['checked'] ?? false,
-      isExample: json['isExample'] ?? false,
+      id: json['id']?.toString() ?? '',
+      label: json['label']?.toString() ?? '',
+      time: json['time']?.toString(),
+      checked: json['checked'] == true,
+      isExample: json['isExample'] == true,
     );
   }
   final String id;

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../../gamekit/game_kit.dart';
+import '../../../../../core/i18n/l10n.dart';
 import '../../../../../theme/app_theme.dart';
 
 class BalloonPopGame extends StatefulWidget {
@@ -23,6 +24,8 @@ class _BalloonPopGameState extends State<BalloonPopGame> {
   int _popped = 0;
   int _missed = 0;
   Timer? _timer;
+  Timer? _respawnTimer;
+  Timer? _floatTimer;
   GameResult? _result;
 
   List<String> get _correct => ((widget.payload['correct'] as List?) ?? []).map((e) => e.toString()).toList();
@@ -32,10 +35,11 @@ class _BalloonPopGameState extends State<BalloonPopGame> {
   @override
   void initState() {
     super.initState();
+    if (widget.locked) return;
     _secondsLeft = _totalSeconds;
     _spawnInitial();
     _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) return;
+      if (!mounted || widget.locked) { t.cancel(); return; }
       if (_secondsLeft <= 1) {
         t.cancel();
         _finish();
@@ -44,13 +48,13 @@ class _BalloonPopGameState extends State<BalloonPopGame> {
       }
     });
     // Respawn loop
-    Timer.periodic(const Duration(milliseconds: 900), (t) {
-      if (!mounted || _result != null) { t.cancel(); return; }
+    _respawnTimer = Timer.periodic(const Duration(milliseconds: 900), (t) {
+      if (!mounted || widget.locked || _result != null) { t.cancel(); return; }
       setState(() => _addBalloon());
     });
     // Float loop
-    Timer.periodic(const Duration(milliseconds: 50), (t) {
-      if (!mounted || _result != null) { t.cancel(); return; }
+    _floatTimer = Timer.periodic(const Duration(milliseconds: 50), (t) {
+      if (!mounted || widget.locked || _result != null) { t.cancel(); return; }
       setState(() {
         for (final b in _balloons) {
           b.y -= b.speed;
@@ -63,6 +67,8 @@ class _BalloonPopGameState extends State<BalloonPopGame> {
   @override
   void dispose() {
     _timer?.cancel();
+    _respawnTimer?.cancel();
+    _floatTimer?.cancel();
     super.dispose();
   }
 
@@ -90,7 +96,7 @@ class _BalloonPopGameState extends State<BalloonPopGame> {
   }
 
   void _pop(_Balloon b) {
-    if (_result != null) return;
+    if (widget.locked || _result != null) return;
     setState(() {
       if (b.isCorrect) {
         _popped++;
@@ -102,6 +108,7 @@ class _BalloonPopGameState extends State<BalloonPopGame> {
   }
 
   void _finish() {
+    if (widget.locked || _result != null) return;
     final total = _popped + _missed;
     final r = GameResult(
       score: _popped.toDouble(),
@@ -118,7 +125,6 @@ class _BalloonPopGameState extends State<BalloonPopGame> {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
     final theme = themeForCategory('arcade');
 
     return GameShell(
@@ -126,7 +132,7 @@ class _BalloonPopGameState extends State<BalloonPopGame> {
       title: (widget.payload['title'] ?? '').toString(),
       theme: theme,
       stats: [
-        GameStat(label: 'Time', value: '${_secondsLeft}s'),
+        GameStat(label: context.t('game.time'), value: '${_secondsLeft}s'),
         GameStat(label: '✓', value: '$_popped'),
         GameStat(label: '✗', value: '$_missed'),
       ],

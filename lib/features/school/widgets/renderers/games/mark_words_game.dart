@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../gamekit/game_kit.dart';
-import '../../../../../theme/app_theme.dart';
+import '../../../../../core/i18n/l10n.dart';
 
 class MarkWordsGame extends StatefulWidget {
   const MarkWordsGame({
@@ -54,7 +54,6 @@ class _MarkWordsGameState extends State<MarkWordsGame> {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
     final theme = themeForCategory('words');
     final title = (widget.payload['title'] ?? '').toString();
     final instruction = (widget.payload['instruction'] ?? 'Tap the correct words').toString();
@@ -63,7 +62,7 @@ class _MarkWordsGameState extends State<MarkWordsGame> {
 
     return GameShell(
       icon: '👆',
-      label: 'Tap the Words',
+      label: context.t('auto.tap_the_words'),
       title: title,
       theme: theme,
       result: _result,
@@ -81,7 +80,7 @@ class _MarkWordsGameState extends State<MarkWordsGame> {
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
-              child: const Text('Check', style: TextStyle(fontWeight: FontWeight.w800)),
+              child: Text(context.t('lesson.check'), style: const TextStyle(fontWeight: FontWeight.w800)),
             ),
           ),
         ],
@@ -108,12 +107,17 @@ class _MarkWordsGameState extends State<MarkWordsGame> {
               if (_reveal) {
                 if (isTarget) {
                   state = TileState.ok;
-                } else if (isPicked) state = TileState.bad;
+                } else if (isPicked) {
+                  state = TileState.bad;
+                }
               } else if (_result != null) {
                 if (isTarget && isPicked) {
                   state = TileState.ok;
-                } else if (isPicked) state = TileState.bad;
-                else if (isTarget) state = TileState.miss;
+                } else if (isPicked) {
+                  state = TileState.bad;
+                } else if (isTarget) {
+                  state = TileState.miss;
+                }
               }
               return GameTile(
                 state: state, theme: theme,

@@ -25,7 +25,9 @@ class _MatchingExerciseState extends State<MatchingExercise> {
   String? _selectedLeft;
   String? _selectedRight;
   final Set<String> _matched = {};
+  final Set<String> _matchedRight = {};
   int _mistakes = 0;
+  bool _busy = false;
 
   @override
   void initState() {
@@ -51,7 +53,7 @@ class _MatchingExerciseState extends State<MatchingExercise> {
   }
 
   void _tryMatch() {
-    if (_selectedLeft == null || _selectedRight == null) return;
+    if (_selectedLeft == null || _selectedRight == null || _busy) return;
 
     final li = _left.indexOf(_selectedLeft!);
     final ri = _right.indexOf(_selectedRight!);
@@ -60,6 +62,7 @@ class _MatchingExerciseState extends State<MatchingExercise> {
       sfx('correct');
       setState(() {
         _matched.add(_selectedLeft!);
+        _matchedRight.add(_selectedRight!);
         _selectedLeft = null;
         _selectedRight = null;
       });
@@ -68,12 +71,14 @@ class _MatchingExerciseState extends State<MatchingExercise> {
       }
     } else {
       sfx('wrong');
+      _busy = true;
       setState(() => _mistakes++);
       Future.delayed(const Duration(milliseconds: 300), () {
         if (mounted) {
           setState(() {
             _selectedLeft = null;
             _selectedRight = null;
+            _busy = false;
           });
         }
       });
@@ -111,7 +116,7 @@ class _MatchingExerciseState extends State<MatchingExercise> {
                     selected: isSelected,
                     matched: isMatched,
                     color: AppColors.sky,
-                    onTap: isMatched
+                    onTap: (isMatched || _busy)
                         ? null
                         : () {
                             sfx('tap');
@@ -126,18 +131,14 @@ class _MatchingExerciseState extends State<MatchingExercise> {
             Expanded(
               child: Column(
                 children: _right.map((word) {
-                  final isMatched = _matched.contains(word) ||
-                      _left.asMap().entries.any((e) =>
-                          e.value == _selectedLeft &&
-                          _matched.contains(e.value));
+                  final isMatched = _matchedRight.contains(word);
                   final isSelected = _selectedRight == word;
                   return _MatchTile(
                     label: word,
                     selected: isSelected,
-                    matched: _matched
-                        .any((m) => _right.indexOf(m) == _right.indexOf(word)),
+                    matched: isMatched,
                     color: AppColors.green,
-                    onTap: isMatched
+                    onTap: (isMatched || _busy)
                         ? null
                         : () {
                             sfx('tap');

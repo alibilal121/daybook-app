@@ -168,6 +168,18 @@ class SchoolBlock {
   );
 }
 
+/// The authored HTML/CSS frame for a custom-layout lesson.
+class LessonLayout {
+  final String html;
+  final String css;
+  const LessonLayout({required this.html, required this.css});
+
+  factory LessonLayout.fromJson(Map<String, dynamic> j) => LessonLayout(
+    html: (j['html'] ?? '').toString(),
+    css:  (j['css']  ?? '').toString(),
+  );
+}
+
 class SchoolLessonDetail {
   final String id;
   final String title;
@@ -175,12 +187,17 @@ class SchoolLessonDetail {
   final bool notPublished;
   final List<SchoolItem> items;
   final List<SchoolBlock> blocks;
+  final LessonLayout? layout;
   SchoolLessonDetail({required this.id, required this.title, this.summary,
                      required this.notPublished, required this.items,
-                     required this.blocks});
+                     required this.blocks, this.layout});
   bool get hasBlocks => blocks.isNotEmpty;
+  bool get hasLayout => layout != null && layout!.html.isNotEmpty;
   factory SchoolLessonDetail.fromJson(Map<String, dynamic> j) {
-    final dynamic raw = j['content_json_published'];
+    // Backend has shipped both shapes over time:
+    //   content_json_published (curated) and content_json (raw).
+    // Prefer published, fall back to raw.
+    final dynamic raw = j['content_json_published'] ?? j['content_json'];
     Map<String, dynamic>? content;
     if (raw is String && raw.isNotEmpty) {
       try {
@@ -191,17 +208,45 @@ class SchoolLessonDetail {
       content = Map<String, dynamic>.from(raw);
     }
     final blocks = ((content?['blocks'] as List?) ?? [])
-        .map((x) => SchoolBlock.fromJson(x as Map<String, dynamic>))
+        .map((x) => SchoolBlock.fromJson(Map<String, dynamic>.from(x as Map)))
         .toList();
+
+    // Title: accept 'title', then locale-specific fallbacks.
+    final title = (j['title'] ??
+            j['title_en'] ??
+            j['title_ar'] ??
+            j['title_ku'] ??
+            '')
+        .toString();
+
+    // Summary: same pattern.
+    final summary = (j['summary'] ??
+            j['summary_en'] ??
+            j['summary_ar'] ??
+            j['summary_ku']) as String?;
+
+    // Published: accept not_published OR status-based shape.
+    final status = j['status']?.toString();
+    final notPublished = j['not_published'] == true ||
+        (status != null && status != 'published' && status != 'active');
+
+    // Layout is optional — only custom-layout lessons have it.
+    LessonLayout? layout;
+    final layoutRaw = content?['layout'];
+    if (layoutRaw is Map) {
+      layout = LessonLayout.fromJson(Map<String, dynamic>.from(layoutRaw));
+    }
+
     return SchoolLessonDetail(
       id: (j['id'] ?? '').toString(),
-      title: (j['title'] ?? '').toString(),
-      summary: j['summary'] as String?,
-      notPublished: j['not_published'] == true,
+      title: title,
+      summary: summary,
+      notPublished: notPublished,
       items: ((j['items'] as List?) ?? [])
-          .map((x) => SchoolItem.fromJson(x as Map<String, dynamic>))
+          .map((x) => SchoolItem.fromJson(Map<String, dynamic>.from(x as Map)))
           .toList(),
       blocks: blocks,
+      layout: layout,
     );
   }
 }

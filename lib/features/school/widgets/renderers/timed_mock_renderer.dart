@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:daybook_app/core/i18n/l10n.dart';
 import 'renderer_registry.dart';
 
 class TimedMockRenderer extends StatefulWidget {
@@ -50,7 +51,7 @@ class _TimedMockRendererState extends State<TimedMockRenderer> {
         children: [
           const Text('📝', style: TextStyle(fontSize: 52)),
           const SizedBox(height: 12),
-          Text(p['title']?.toString() ?? 'Mock Exam',
+          Text(p['title']?.toString() ?? context.t('school.mockExam'),
             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
           if (p['description'] != null) Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -58,9 +59,9 @@ class _TimedMockRendererState extends State<TimedMockRenderer> {
           ),
           const SizedBox(height: 20),
           Row(children: [
-            Expanded(child: _statCard('Duration', '$mm:$ss')),
+            Expanded(child: _statCard(context.t('school.duration'), '$mm:$ss')),
             const SizedBox(width: 10),
-            Expanded(child: _statCard('Questions', '${items.length}')),
+            Expanded(child: _statCard(context.t('school.questions'), '${items.length}')),
           ]),
           const SizedBox(height: 20),
           if (!widget.locked) SizedBox(
@@ -74,7 +75,7 @@ class _TimedMockRendererState extends State<TimedMockRenderer> {
                 backgroundColor: const Color(0xFF059669),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
-              child: const Text('Begin Mock Exam', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              child: Text(context.t('auto.begin_mock_exam'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             ),
           ),
           if (widget.locked) Container(
@@ -84,7 +85,7 @@ class _TimedMockRendererState extends State<TimedMockRenderer> {
               border: Border.all(color: const Color(0xFF10B981), width: 2),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Text('✅ Exam session acknowledged',
+            child: Text(context.t('auto.exam_session_acknowledged'),
               style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF065F46))),
           ),
         ],

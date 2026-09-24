@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../gamekit/game_kit.dart';
+import '../../../../../core/i18n/l10n.dart';
 import '../../../../../theme/app_theme.dart';
 
 class UnscrambleGame extends StatefulWidget {
@@ -25,6 +26,7 @@ class _UnscrambleGameState extends State<UnscrambleGame> {
   GameResult? _result;
 
   bool _wordSolved = false;
+  int _solvedCount = 0;
 
   List<Map<String, dynamic>> get _words => ((widget.payload['words'] as List?) ?? [])
       .whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
@@ -61,10 +63,11 @@ class _UnscrambleGameState extends State<UnscrambleGame> {
   }
 
   void _checkWord() {
+    if (widget.locked || _wordSolved) return;
     final letters = _currentWord.split('');
     final attempt = _order.map((i) => letters[i]).join();
     if (attempt == _currentWord) {
-      setState(() => _wordSolved = true);
+      setState(() { _wordSolved = true; _solvedCount++; });
     } else {
       setState(() {
         final seed = hashStr('$_idx:$_currentWord:${_order.join()}');
@@ -74,22 +77,32 @@ class _UnscrambleGameState extends State<UnscrambleGame> {
   }
 
   void _next() {
+    if (widget.locked || _result != null) return;
     if (_idx + 1 < _words.length) {
       setState(() { _idx++; _shuffleCurrent(); });
     } else {
-      final r = GameResult(score: _words.length.toDouble(), max: _words.length.toDouble());
+      final r = GameResult(score: _solvedCount.toDouble(), max: _words.length.toDouble());
       setState(() => _result = r);
-      widget.onAnswer(isCorrect: true, score: _words.length.toDouble(), answerJson: {'solved': _words.length});
+      widget.onAnswer(
+        isCorrect: _solvedCount == _words.length,
+        score: _solvedCount.toDouble(),
+        answerJson: {'solved': _solvedCount},
+      );
     }
   }
 
   void _skip() {
+    if (widget.locked || _result != null) return;
     if (_idx + 1 < _words.length) {
       setState(() { _idx++; _shuffleCurrent(); });
     } else {
-      final r = GameResult(score: (_idx).toDouble(), max: _words.length.toDouble());
+      final r = GameResult(score: _solvedCount.toDouble(), max: _words.length.toDouble());
       setState(() => _result = r);
-      widget.onAnswer(isCorrect: false, score: _idx.toDouble(), answerJson: {});
+      widget.onAnswer(
+        isCorrect: _solvedCount == _words.length,
+        score: _solvedCount.toDouble(),
+        answerJson: {'solved': _solvedCount},
+      );
     }
   }
 
@@ -102,7 +115,7 @@ class _UnscrambleGameState extends State<UnscrambleGame> {
       return GameShell(
         icon: '🔤', label: 'Letter Scramble', title: '',
         theme: theme,
-        child: const Text('No words configured'),
+        child: Text(context.t('auto.no_words_configured')),
       );
     }
     if (_result != null) {
@@ -125,7 +138,7 @@ class _UnscrambleGameState extends State<UnscrambleGame> {
       label: 'Letter Scramble',
       title: (widget.payload['title'] ?? '').toString(),
       theme: theme,
-      stats: [GameStat(label: 'Word', value: '${_idx + 1} / ${words.length}')],
+      stats: [GameStat(label: context.t('game.word'), value: '${_idx + 1} / ${words.length}')],
       footer: Row(
         children: [
           if (!_wordSolved) ...[
@@ -137,11 +150,11 @@ class _UnscrambleGameState extends State<UnscrambleGame> {
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
-                child: const Text('Check', style: TextStyle(fontWeight: FontWeight.w800)),
+                child: Text(context.t('lesson.check'), style: const TextStyle(fontWeight: FontWeight.w800)),
               ),
             ),
             const SizedBox(width: 8),
-            TextButton(onPressed: _skip, child: const Text('Skip')),
+            TextButton(onPressed: _skip, child: Text(context.t('common.skip'))),
           ] else ...[
             Expanded(
               child: FilledButton(
@@ -151,7 +164,7 @@ class _UnscrambleGameState extends State<UnscrambleGame> {
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
-                child: Text(_idx + 1 < words.length ? 'Next' : 'Finish',
+                child: Text(_idx + 1 < words.length ? context.t('common.next') : context.t('game.finish'),
                     style: const TextStyle(fontWeight: FontWeight.w800)),
               ),
             ),

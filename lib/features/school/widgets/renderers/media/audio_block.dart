@@ -21,7 +21,12 @@ class _AudioBlockState extends State<AudioBlock> {
     _player = AudioPlayer();
     final url = (widget.payload['url'] ?? widget.payload['src'] ?? '').toString();
     if (url.isNotEmpty) {
-      _player.setUrl(url).then((_) {
+      // Downloaded-for-offline audio is rewritten to a `file://` URL —
+      // play it straight off disk instead of hitting the network.
+      final ready = Uri.parse(url).scheme == 'file'
+          ? _player.setFilePath(Uri.parse(url).toFilePath())
+          : _player.setUrl(url);
+      ready.then((_) {
         if (mounted) setState(() => _ready = true);
       }).catchError((_) {});
     }

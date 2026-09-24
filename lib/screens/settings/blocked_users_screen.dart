@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/i18n/l10n.dart';
 
 class BlockedUsersScreen extends StatefulWidget {
   const BlockedUsersScreen({super.key});
@@ -14,6 +15,7 @@ class BlockedUsersScreen extends StatefulWidget {
 class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
   List<Map<String, dynamic>> _rows = [];
   bool _loading = true;
+  final Set<int> _unblocking = {};
 
   @override
   void initState() {
@@ -39,34 +41,45 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
   }
 
   Future<void> _unblock(int id, String name) async {
+    // Guard against double-tap: dialog is async, so a second tap on the
+    // same row before the first confirm/dismiss (or while the delete
+    // request is in flight) could fire two overlapping unblock calls.
+    if (_unblocking.contains(id)) return;
+
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('Unblock $name?'),
-        content: const Text('They will be able to message you again.'),
+        content: Text(context.t('auto.they_will_be_able_to_message_you_again')),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel')),
+              child: Text(context.t('common.cancel'))),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Unblock')),
+              child: Text(context.t('auto.unblock'))),
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !mounted) return;
+
+    setState(() => _unblocking.add(id));
     try {
       await context.read<ApiClient>().delete('/users/$id/block');
       if (mounted) {
-        setState(() => _rows.removeWhere((r) => r['id'] == id));
+        setState(() {
+          _rows.removeWhere((r) => r['id'] == id);
+          _unblocking.remove(id);
+        });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Unblocked')),
+          SnackBar(content: Text(context.t('chat.unblocked'))),
         );
       }
     } catch (_) {
       if (mounted) {
+        setState(() => _unblocking.remove(id));
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to unblock')),
+          SnackBar(content: Text(context.t('chat.failedUnblock'))),
         );
       }
     }
@@ -86,8 +99,8 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
       body = DbEmptyState(
         key: const ValueKey('empty'),
         icon: LucideIcons.userX,
-        title: 'No blocked users',
-        body: 'People you block will appear here.',
+        title: context.t('chat.noBlockedUsers'),
+        body: context.t('auto.people_you_block_will_appear_here'),
       );
     } else {
       body = RefreshIndicator(
@@ -135,10 +148,13 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                   ),
                   const SizedBox(width: DbSpace.x2),
                   DbButton(
-                    label: 'Unblock',
+                    label: context.t('auto.unblock'),
                     variant: DbButtonVariant.secondary,
                     size: DbButtonSize.sm,
-                    onPressed: () => _unblock((r['id'] as num).toInt(), name),
+                    loading: _unblocking.contains((r['id'] as num).toInt()),
+                    onPressed: _unblocking.contains((r['id'] as num).toInt())
+                        ? null
+                        : () => _unblock((r['id'] as num).toInt(), name),
                   ),
                 ],
               ),
@@ -149,7 +165,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Blocked users')),
+      appBar: AppBar(title: Text(context.t('auto.blocked_users'))),
       body: AnimatedSwitcher(
         duration: DbMotion.base,
         switchInCurve: DbMotion.easeOut,

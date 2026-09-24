@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../theme/tokens.dart';
+import '../../core/i18n/l10n.dart';
 
 /// Tap-to-build word bank — matches React components/lesson/WordBank.jsx.
 class WordBank extends StatelessWidget {
@@ -68,7 +69,7 @@ class WordBank extends StatelessWidget {
                         vertical: DbSpace.x3,
                       ),
                       child: Text(
-                        'Tap words below to build the sentence',
+                        context.t('auto.tap_words_below_to_build_the_sentence'),
                         style: DbType.caption.copyWith(
                           color: c.textMuted,
                           fontWeight: FontWeight.w700,

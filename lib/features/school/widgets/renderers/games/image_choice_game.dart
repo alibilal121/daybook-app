@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../gamekit/game_kit.dart';
 import '../../../../../theme/app_theme.dart';
 
+import '../../../../../core/i18n/l10n.dart';
 class ImageChoiceGame extends StatefulWidget {
   const ImageChoiceGame({super.key, required this.payload, required this.rtl,
     required this.onAnswer, this.locked = false});
@@ -35,12 +36,12 @@ class _ImageChoiceGameState extends State<ImageChoiceGame> {
     final theme = themeForCategory('check');
     final question = (widget.payload['question'] ?? '').toString();
     if (_options.isEmpty) {
-      return GameShell(icon: '🖼️', label: 'Picture Quiz', title: '',
-        theme: theme, child: const Text('No options configured'));
+      return GameShell(icon: '🖼️', label: context.t('auto.picture_quiz'), title: '',
+        theme: theme, child: Text(context.t('auto.no_options_configured')));
     }
 
     return GameShell(
-      icon: '🖼️', label: 'Picture Quiz',
+      icon: '🖼️', label: context.t('auto.picture_quiz'),
       title: question.isEmpty ? (widget.payload['title'] ?? '').toString() : question,
       theme: theme,
       result: _result,
@@ -61,7 +62,9 @@ class _ImageChoiceGameState extends State<ImageChoiceGame> {
           if (_picked != null) {
             if (isCorrect) {
               border = Colors.green;
-            } else if (isPicked) border = AppColors.rose;
+            } else if (isPicked) {
+              border = AppColors.rose;
+            }
           } else if (isPicked) {
             border = theme.accent;
           }

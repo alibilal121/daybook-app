@@ -57,7 +57,15 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
     if (_teacher == null) {
       return Scaffold(
         appBar: AppBar(title: Text(t.t('marketplace.teacher'))),
-        body: DbEmptyState(icon: LucideIcons.alertCircle, title: t.t('common.error')),
+        body: DbEmptyState(
+          icon: LucideIcons.alertCircle,
+          title: t.t('common.error'),
+          actionLabel: t.t('common.retry'),
+          onAction: () {
+            setState(() => _loading = true);
+            _load();
+          },
+        ),
       );
     }
 

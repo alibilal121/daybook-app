@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../services/school_api.dart';
 import '../../../providers/locale_provider.dart';
 import '../../../widgets/db/db.dart';
 
+import '../../../core/i18n/l10n.dart';
 class StudyLevelSheet extends StatefulWidget {
   const StudyLevelSheet({super.key});
   @override
@@ -18,6 +20,7 @@ class _StudyLevelSheetState extends State<StudyLevelSheet> {
   String? _selectedBranch;
   bool _loading = true;
   bool _saving = false;
+  bool _error = false;
 
   @override
   void initState() {
@@ -26,6 +29,7 @@ class _StudyLevelSheetState extends State<StudyLevelSheet> {
   }
 
   Future<void> _load() async {
+    setState(() { _loading = true; _error = false; });
     final lang = context.read<LocaleProvider>().locale.languageCode;
     try {
       final api = SchoolApi(context.read());
@@ -37,7 +41,7 @@ class _StudyLevelSheetState extends State<StudyLevelSheet> {
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _loading = false);
+      setState(() { _loading = false; _error = true; });
     }
   }
 
@@ -63,7 +67,7 @@ class _StudyLevelSheetState extends State<StudyLevelSheet> {
       await api.enroll(_selectedGrade!, branchId: _selectedBranch);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Saved')),
+        SnackBar(content: Text(context.t('auto.saved'))),
       );
       Navigator.pop(context, true);
     } catch (e) {
@@ -93,6 +97,15 @@ class _StudyLevelSheetState extends State<StudyLevelSheet> {
                 padding: EdgeInsets.all(DbSpace.x4),
                 child: DbListSkeleton(rows: 5, showAvatar: false),
               )
+            : _error
+            ? DbEmptyState(
+                key: const ValueKey('error'),
+                icon: LucideIcons.cloudOff,
+                title: context.t('auto.couldnt_load_study_levels'),
+                body: context.t('auto.check_your_connection_and_try_again'),
+                actionLabel: t.t('common.retry'),
+                onAction: _load,
+              )
             : ListView(
                 key: const ValueKey('loaded'),
                 padding: const EdgeInsets.all(DbSpace.x4),
@@ -104,14 +117,24 @@ class _StudyLevelSheetState extends State<StudyLevelSheet> {
                   const SizedBox(height: DbSpace.x3),
                   DbCard(
                     padding: EdgeInsets.zero,
-                    child: Column(
-                      children: [
-                        for (var i = 0; i < _grades.length; i++) ...[
-                          _gradeTile(c, _grades[i]),
-                          if (i < _grades.length - 1)
-                            Divider(height: 1, color: c.border),
+                    child: RadioGroup<String>(
+                      groupValue: _selectedGrade,
+                      onChanged: (v) {
+                        setState(() {
+                          _selectedGrade = v;
+                          _selectedBranch = null;
+                        });
+                        if (v != null) _loadBranches(v);
+                      },
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < _grades.length; i++) ...[
+                            _gradeTile(c, _grades[i]),
+                            if (i < _grades.length - 1)
+                              Divider(height: 1, color: c.border),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                   if (_branches.isNotEmpty) ...[
@@ -123,14 +146,18 @@ class _StudyLevelSheetState extends State<StudyLevelSheet> {
                     const SizedBox(height: DbSpace.x3),
                     DbCard(
                       padding: EdgeInsets.zero,
-                      child: Column(
-                        children: [
-                          for (var i = 0; i < _branches.length; i++) ...[
-                            _branchTile(c, _branches[i]),
-                            if (i < _branches.length - 1)
-                              Divider(height: 1, color: c.border),
+                      child: RadioGroup<String>(
+                        groupValue: _selectedBranch,
+                        onChanged: (v) => setState(() => _selectedBranch = v),
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < _branches.length; i++) ...[
+                              _branchTile(c, _branches[i]),
+                              if (i < _branches.length - 1)
+                                Divider(height: 1, color: c.border),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
                   ],
@@ -155,14 +182,6 @@ class _StudyLevelSheetState extends State<StudyLevelSheet> {
     final selected = id == _selectedGrade;
     return RadioListTile<String>(
       value: id,
-      groupValue: _selectedGrade,
-      onChanged: (v) {
-        setState(() {
-          _selectedGrade = v;
-          _selectedBranch = null;
-        });
-        if (v != null) _loadBranches(v);
-      },
       title: Text(name, style: DbType.body.copyWith(color: c.text)),
       selected: selected,
       activeColor: c.primary,
@@ -174,8 +193,6 @@ class _StudyLevelSheetState extends State<StudyLevelSheet> {
     final name = (b['name'] ?? b['code'] ?? '').toString();
     return RadioListTile<String>(
       value: id,
-      groupValue: _selectedBranch,
-      onChanged: (v) => setState(() => _selectedBranch = v),
       title: Text(name, style: DbType.body.copyWith(color: c.text)),
       activeColor: c.primary,
     );

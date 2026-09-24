@@ -18,6 +18,9 @@ class AdventureAudio {
   bool _muted = false;
   double _volume = 0.35;
 
+  /// Whether the player is currently muted — read by the world HUD.
+  bool get muted => _muted;
+
   /// Base URL for the audio files. The web serves them from the site root;
   /// the Flutter app defaults to the same origin (realtime.erydu.com).
   static const String _base = 'https://erydu.com';

@@ -5,6 +5,7 @@ import '../../models/gamification.dart';
 import '../../providers/gamification_provider.dart';
 import '../../theme/app_theme.dart' show daybookDateLine;
 import 'package:daybook_app/widgets/db/db.dart';
+import '../../core/i18n/l10n.dart';
 
 class QuestBoardScreen extends StatefulWidget {
   const QuestBoardScreen({super.key});
@@ -30,14 +31,14 @@ class _QuestBoardScreenState extends State<QuestBoardScreen> {
 
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: const Text('Daily quests')),
+      appBar: AppBar(title: Text(context.t('auto.daily_quests'))),
       body: SafeArea(
         child: Consumer<GamificationProvider>(
           builder: (context, gp, _) {
             final quests = gp.quests;
             final summary = gp.summary;
             final doneCount = quests.where((q) => q.completed).length;
-            final loading = quests.isEmpty;
+            final loading = gp.loadingQuests && quests.isEmpty;
 
             return LayoutBuilder(
               builder: (context, constraints) {
@@ -56,10 +57,10 @@ class _QuestBoardScreenState extends State<QuestBoardScreen> {
                         children: [
                           Text(daybookDateLine(), style: DbType.label.copyWith(color: c.textMuted)),
                           const SizedBox(height: DbSpace.x2 + 2),
-                          Text("Today's challenges", style: DbType.heading.copyWith(color: c.text)),
+                          Text(context.t('auto.todays_challenges'), style: DbType.heading.copyWith(color: c.text)),
                           const SizedBox(height: DbSpace.x1 + 2),
                           Text(
-                            loading ? 'Loading quests…' : '$doneCount of ${quests.length} complete',
+                            loading ? context.t('auto.loading_quests') : '$doneCount of ${quests.length} complete',
                             style: DbType.body.copyWith(color: c.textMuted),
                           ),
                           const SizedBox(height: DbSpace.x5),
@@ -70,15 +71,15 @@ class _QuestBoardScreenState extends State<QuestBoardScreen> {
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                                 children: [
-                                  _miniStat(c, LucideIcons.gem, '${summary.gems}', 'Gems'),
-                                  _miniStat(c, LucideIcons.flame, '${summary.streak}', 'Streak'),
-                                  _miniStat(c, LucideIcons.star, '${summary.totalXp}', 'Total XP'),
-                                  _miniStat(c, LucideIcons.snowflake, '${summary.streakFreezes}', 'Freezes'),
+                                  _miniStat(c, LucideIcons.gem, '${summary.gems}', context.t('game.gems')),
+                                  _miniStat(c, LucideIcons.flame, '${summary.streak}', context.t('game.streak')),
+                                  _miniStat(c, LucideIcons.star, '${summary.totalXp}', context.t('auto.total_xp')),
+                                  _miniStat(c, LucideIcons.snowflake, '${summary.streakFreezes}', context.t('auto.freezes')),
                                 ],
                               ),
                             ),
 
-                          const DbSectionHeader(title: 'Quests'),
+                          DbSectionHeader(title: context.t('auto.quests')),
 
                           AnimatedSwitcher(
                             duration: DbMotion.base,
@@ -90,16 +91,23 @@ class _QuestBoardScreenState extends State<QuestBoardScreen> {
                                     padding: EdgeInsets.symmetric(vertical: DbSpace.x2),
                                     child: DbListSkeleton(rows: 4, showAvatar: true),
                                   )
-                                : Column(
-                                    key: const ValueKey('loaded'),
-                                    children: [
-                                      for (final q in quests)
-                                        Padding(
-                                          padding: const EdgeInsets.only(bottom: DbSpace.x3),
-                                          child: _QuestCard(quest: q),
-                                        ),
-                                    ],
-                                  ),
+                                : quests.isEmpty
+                                    ? DbEmptyState(
+                                        key: const ValueKey('empty'),
+                                        icon: LucideIcons.target,
+                                        title: context.t('auto.no_quests_today'),
+                                        body: context.t('auto.check_back_tomorrow_for_new_challenges'),
+                                      )
+                                    : Column(
+                                        key: const ValueKey('loaded'),
+                                        children: [
+                                          for (final q in quests)
+                                            Padding(
+                                              padding: const EdgeInsets.only(bottom: DbSpace.x3),
+                                              child: _QuestCard(quest: q),
+                                            ),
+                                        ],
+                                      ),
                           ),
                           const SizedBox(height: DbSpace.x6),
                         ],

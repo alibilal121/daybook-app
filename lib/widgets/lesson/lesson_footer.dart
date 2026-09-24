@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/i18n/l10n.dart';
 import '../db/db.dart';
 
 /// Fixed bottom bar — matches React components/lesson/LessonFooter.jsx.
@@ -43,12 +44,12 @@ class LessonFooter extends StatelessWidget {
             : c.border;
 
     final label = completed
-        ? (isLast ? 'Finish' : 'Continue')
+        ? (isLast ? context.t('learn.finish') : context.t('common.continue'))
         : isCorrect
-            ? 'Continue'
+            ? context.t('common.continue')
             : isWrong
-                ? 'Got it'
-                : 'Check';
+                ? context.t('auto.got_it')
+                : context.t('lesson.check');
 
     return Container(
       decoration: BoxDecoration(
@@ -65,7 +66,7 @@ class LessonFooter extends StatelessWidget {
         top: false,
         child: LayoutBuilder(builder: (context, constraints) {
           final wide = constraints.maxWidth >= 640;
-          final feedback = _feedback(c, isCorrect, isWrong);
+          final feedback = _feedback(context, c, isCorrect, isWrong);
           final button = _button(c, label, isWrong);
 
           if (wide) {
@@ -93,7 +94,7 @@ class LessonFooter extends StatelessWidget {
     );
   }
 
-  Widget _feedback(DbColors c, bool isCorrect, bool isWrong) {
+  Widget _feedback(BuildContext context, DbColors c, bool isCorrect, bool isWrong) {
     if (!isCorrect && !isWrong) return const SizedBox.shrink();
     final tint = isCorrect ? c.success : c.danger;
     return SizedBox(
@@ -104,7 +105,9 @@ class LessonFooter extends StatelessWidget {
               size: 26, color: tint),
           const SizedBox(width: DbSpace.x2),
           Text(
-            isCorrect ? 'Nicely done!' : 'Not quite — try again',
+            isCorrect
+                ? context.t('auto.nicely_done')
+                : context.t('auto.not_quite_try_again'),
             style: DbType.title.copyWith(color: tint, fontSize: 15),
           ),
         ],

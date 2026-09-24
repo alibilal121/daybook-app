@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../gamekit/game_kit.dart';
+import '../../../../../core/i18n/l10n.dart';
 import '../../../../../theme/app_theme.dart';
 
 class WordGuessGame extends StatefulWidget {
@@ -78,19 +79,19 @@ class _WordGuessGameState extends State<WordGuessGame> {
     final theme = themeForCategory('words');
     final words = _words;
     if (words.isEmpty) {
-      return GameShell(icon: '❤️', label: 'Word Guess', title: '',
-          theme: theme, child: const Text('No words configured'));
+      return GameShell(icon: '❤️', label: context.t('auto.word_guess'), title: '',
+          theme: theme, child: Text(context.t('auto.no_words_configured')));
     }
     final word = _currentWord;
     final hint = (words[_idx]['hint'] ?? '').toString();
 
     return GameShell(
-      icon: '❤️', label: 'Word Guess',
+      icon: '❤️', label: context.t('auto.word_guess'),
       title: (widget.payload['title'] ?? '').toString(),
       theme: theme,
       stats: [
-        GameStat(label: 'Word', value: '${_idx + 1} / ${words.length}'),
-        GameStat(label: 'Lives', value: '❤ $_livesLeft'),
+        GameStat(label: context.t('game.word'), value: '${_idx + 1} / ${words.length}'),
+        GameStat(label: context.t('auto.lives'), value: '❤ $_livesLeft'),
       ],
       result: _result,
       footer: (_solved || _wordFailed) && _result == null
@@ -102,7 +103,7 @@ class _WordGuessGameState extends State<WordGuessGame> {
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
-                child: Text(_idx + 1 < words.length ? 'Next' : 'Finish',
+                child: Text(_idx + 1 < words.length ? context.t('common.next') : context.t('game.finish'),
                     style: const TextStyle(fontWeight: FontWeight.w800)),
               )),
             ])

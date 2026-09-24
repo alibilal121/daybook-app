@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../providers/locale_provider.dart';
 import '../../theme/app_theme.dart';
+import '../../core/i18n/l10n.dart';
 
 class LanguageScreen extends StatelessWidget {
   const LanguageScreen({super.key});
@@ -14,7 +15,7 @@ class LanguageScreen extends StatelessWidget {
     final p = AppPalette.of(context);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: p.paper,
       body: SafeArea(
         child: Consumer<LocaleProvider>(
           builder: (context, loc, _) {
@@ -35,22 +36,22 @@ class LanguageScreen extends StatelessWidget {
                         children: [
                           Row(
                             children: [
-                              _backButton(() => Navigator.pop(context)),
+                              _backButton(p, () => Navigator.pop(context)),
                               const SizedBox(width: 8),
                               Text(
-                                'LANGUAGE',
+                                context.t('settings.language').toUpperCase(),
                                 style: AppText.dateLine(p.slate),
                               ),
                             ],
                           ),
                           const SizedBox(height: 20),
                           Text(
-                            'Language',
+                            context.t('settings.language'),
                             style: AppText.sectionTitle(p.ink),
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Choose your interface language',
+                            context.t('auto.choose_your_interface_language'),
                             style: AppText.body(p.slate),
                           ),
                           const SizedBox(height: 28),
@@ -67,33 +68,24 @@ class LanguageScreen extends StatelessWidget {
                                   padding: const EdgeInsets.all(18),
                                   decoration: BoxDecoration(
                                     color: isSelected
-                                        ? AppColors.green
-                                            .withValues(alpha: 0.08)
-                                        : Colors.white,
+                                        ? p.primary.withValues(alpha: 0.08)
+                                        : p.surface,
                                     borderRadius: BorderRadius.circular(16),
                                     border: Border(
                                       top: BorderSide(
-                                        color: isSelected
-                                            ? AppColors.green
-                                            : AppColors.neutral200,
+                                        color: isSelected ? p.primary : p.line,
                                         width: 2,
                                       ),
                                       left: BorderSide(
-                                        color: isSelected
-                                            ? AppColors.green
-                                            : AppColors.neutral200,
+                                        color: isSelected ? p.primary : p.line,
                                         width: 2,
                                       ),
                                       right: BorderSide(
-                                        color: isSelected
-                                            ? AppColors.green
-                                            : AppColors.neutral200,
+                                        color: isSelected ? p.primary : p.line,
                                         width: 2,
                                       ),
                                       bottom: BorderSide(
-                                        color: isSelected
-                                            ? AppColors.green
-                                            : AppColors.neutral200,
+                                        color: isSelected ? p.primary : p.line,
                                         width: 4,
                                       ),
                                     ),
@@ -104,8 +96,7 @@ class LanguageScreen extends StatelessWidget {
                                         width: 56,
                                         height: 56,
                                         decoration: BoxDecoration(
-                                          color: AppColors.neutral200
-                                              .withValues(alpha: 0.5),
+                                          color: p.line.withValues(alpha: 0.5),
                                           borderRadius:
                                               BorderRadius.circular(14),
                                         ),
@@ -125,19 +116,19 @@ class LanguageScreen extends StatelessWidget {
                                           children: [
                                             Text(
                                               lang.nativeName,
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 fontSize: 17,
                                                 fontWeight: FontWeight.w800,
                                                 letterSpacing: -0.3,
-                                                color: AppColors.neutral700,
+                                                color: p.ink,
                                               ),
                                             ),
                                             const SizedBox(height: 2),
                                             Text(
                                               '${lang.name} · ${lang.direction.toUpperCase()}',
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 fontSize: 12.5,
-                                                color: AppColors.neutral500,
+                                                color: p.slate,
                                               ),
                                             ),
                                           ],
@@ -146,13 +137,13 @@ class LanguageScreen extends StatelessWidget {
                                       if (isSelected)
                                         Container(
                                           padding: const EdgeInsets.all(4),
-                                          decoration: const BoxDecoration(
-                                            color: AppColors.green,
+                                          decoration: BoxDecoration(
+                                            color: p.primary,
                                             shape: BoxShape.circle,
                                           ),
-                                          child: const Icon(
+                                          child: Icon(
                                             LucideIcons.check,
-                                            color: Colors.white,
+                                            color: p.onPrimary,
                                             size: 18,
                                           ),
                                         ),
@@ -183,7 +174,7 @@ class LanguageScreen extends StatelessWidget {
     );
   }
 
-  Widget _backButton(VoidCallback onTap) {
+  Widget _backButton(AppPalette p, VoidCallback onTap) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -193,12 +184,11 @@ class LanguageScreen extends StatelessWidget {
           width: 44,
           height: 44,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: p.surface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.neutral200, width: 2),
+            border: Border.all(color: p.line, width: 2),
           ),
-          child: const Icon(LucideIcons.arrowLeft,
-              color: AppColors.neutral700, size: 22),
+          child: Icon(LucideIcons.arrowLeft, color: p.ink, size: 22),
         ),
       ),
     );

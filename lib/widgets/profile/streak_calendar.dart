@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../models/profile.dart';
 import '../../theme/app_theme.dart';
+import '../../core/i18n/l10n.dart';
 
 class StreakCalendar extends StatelessWidget {
   final List<StreakDay> days;
@@ -26,7 +27,7 @@ class StreakCalendar extends StatelessWidget {
               const Text('🔥', style: TextStyle(fontSize: 20)),
               const SizedBox(width: 8),
               Text(
-                'Last 30 days',
+                context.t('profile.streakCalendar'),
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
@@ -69,11 +70,11 @@ class StreakCalendar extends StatelessWidget {
           // Legend
           Row(
             children: [
-              _legendDot(AppColors.neutral200, 'Inactive', p),
+              _legendDot(AppColors.neutral200, context.t('auto.inactive'), p),
               const SizedBox(width: 14),
               _legendDot(AppColors.green.withValues(alpha: 0.4), 'Light', p),
               const SizedBox(width: 14),
-              _legendDot(AppColors.green, 'Strong', p),
+              _legendDot(AppColors.green, context.t('auto.strong'), p),
             ],
           ),
         ],

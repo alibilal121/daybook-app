@@ -1,13 +1,19 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../core/api/api_client.dart';
+import '../../../core/network/connectivity_service.dart';
 import '../services/school_api.dart';
+import '../services/school_repository.dart';
 import '../models/school_models.dart';
 
 class SchoolProvider extends ChangeNotifier {
-  SchoolProvider(this.api) : _api = SchoolApi(api);
+  SchoolProvider(this.api, ConnectivityService connectivity)
+      : _api = SchoolApi(api),
+        _repo = SchoolRepository(SchoolApi(api), connectivity);
 
   final ApiClient api;
   final SchoolApi _api;
+  final SchoolRepository _repo;
 
   // Curriculum
   Map<String, dynamic>? _curriculum;
@@ -36,16 +42,15 @@ class SchoolProvider extends ChangeNotifier {
       _curriculum = await _api.myCurriculum();
       if (isEnrolled) {
         final gradeId = _curriculum!['grade_id'] as String;
-        final results = await Future.wait([
-          _api.listSubjects(gradeId, lang),
-          _api.reviewCount(),
-        ]);
-        _subjects = (results[0] as List<Map<String, dynamic>>).map(SchoolSubject.fromJson).toList();
-        _reviewDue = results[1] as int;
+        _subjects = await _repo.listSubjects(gradeId, lang);
+        try {
+          _reviewDue = await _api.reviewCount();
+        } catch (_) {
+          _reviewDue = 0;
+        }
         _grades = [];
       } else {
-        final rows = await _api.listGrades(lang);
-        _grades = rows.map(SchoolGrade.fromJson).toList();
+        _grades = await _repo.listGrades(lang);
         _subjects = [];
         _reviewDue = 0;
       }
@@ -63,13 +68,28 @@ class SchoolProvider extends ChangeNotifier {
   }
 
   Future<List<SchoolTerm>> loadSubjectTree(String gradeId, String subjectId, String lang) async {
-    final rows = await _api.subjectTree(gradeId, subjectId, lang);
-    return rows.map(SchoolTerm.fromJson).toList();
+    return _repo.subjectTree(gradeId, subjectId, lang);
   }
 
   Future<SchoolLessonDetail> loadLesson(String lessonId, String lang) async {
-    final row = await _api.getLesson(lessonId, lang);
-    return SchoolLessonDetail.fromJson(row);
+    final parsed = await _repo.getLesson(lessonId, lang);
+    debugPrint('[SchoolProvider.loadLesson] parsed → '
+        'id=${parsed.id} title="${parsed.title}" '
+        'blocks=${parsed.blocks.length} items=${parsed.items.length} '
+        'notPublished=${parsed.notPublished} '
+        'hasBlocks=${parsed.hasBlocks}');
+    if (parsed.blocks.isNotEmpty) {
+      final types = <String, int>{};
+      for (final b in parsed.blocks) {
+        types[b.type] = (types[b.type] ?? 0) + 1;
+      }
+      debugPrint('[SchoolProvider.loadLesson] block types: $types');
+      // First block — full dump so we see props shape
+      final first = parsed.blocks.first;
+      debugPrint('[SchoolProvider.loadLesson] first block: '
+          'id=${first.id} type=${first.type} props=${first.props}');
+    }
+    return parsed;
   }
 
   Future<Map<String, dynamic>> finishLesson(String lessonId) => _api.finishLesson(lessonId);

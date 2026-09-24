@@ -5,6 +5,7 @@ import '../../core/audio/sound_service.dart';
 import '../../providers/prefs_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common/duo_button.dart';
+import '../../core/i18n/l10n.dart';
 
 class DailyGoalScreen extends StatefulWidget {
   final VoidCallback? onComplete;
@@ -63,7 +64,7 @@ class _DailyGoalScreenState extends State<DailyGoalScreen> {
       Navigator.pop(context);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not save. Try again.')),
+        SnackBar(content: Text(context.t('auto.could_not_save_try_again'))),
       );
     }
   }
@@ -108,7 +109,7 @@ class _DailyGoalScreenState extends State<DailyGoalScreen> {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              "We'll remind you daily. Change anytime.",
+                              context.t('auto.well_remind_you_daily_change_anytime'),
                               textAlign: TextAlign.center,
                               style: AppText.body(p.slate),
                             ),
@@ -142,7 +143,7 @@ class _DailyGoalScreenState extends State<DailyGoalScreen> {
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 620),
                       child: DuoButton(
-                        label: _saving ? 'Saving…' : 'Continue',
+                        label: _saving ? context.t('settings.saving') : context.t('common.continue'),
                         onPressed: _saving ? null : _save,
                         variant: DuoButtonVariant.secondary,
                         size: DuoButtonSize.lg,

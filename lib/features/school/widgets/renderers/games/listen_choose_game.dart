@@ -4,6 +4,7 @@ import 'package:just_audio/just_audio.dart';
 import '../../gamekit/game_kit.dart';
 import '../../../../../theme/app_theme.dart';
 
+import '../../../../../core/i18n/l10n.dart';
 class ListenChooseGame extends StatefulWidget {
   const ListenChooseGame({super.key, required this.payload, required this.rtl,
     required this.onAnswer, this.locked = false});
@@ -58,12 +59,12 @@ class _ListenChooseGameState extends State<ListenChooseGame> {
     final speakText = (widget.payload['speakText'] ?? '').toString();
     final options = ((widget.payload['options'] as List?) ?? []).map((e) => e.toString()).toList();
     if (options.isEmpty) {
-      return GameShell(icon: '🎧', label: 'Listen and Choose', title: '',
-        theme: theme, child: const Text('No options configured'));
+      return GameShell(icon: '🎧', label: context.t('auto.listen_and_choose'), title: '',
+        theme: theme, child: Text(context.t('auto.no_options_configured')));
     }
 
     return GameShell(
-      icon: '🎧', label: 'Listen and Choose',
+      icon: '🎧', label: context.t('auto.listen_and_choose'),
       title: prompt,
       theme: theme,
       result: _result,

@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
+import 'package:daybook_app/widgets/db/db.dart';
+
 import '../../core/api/api_client.dart';
 import '../../providers/locale_provider.dart';
-import '../../theme/app_theme.dart';
 
 class StreakWagerCard extends StatefulWidget {
   const StreakWagerCard({super.key});
@@ -60,7 +61,7 @@ class _StreakWagerCardState extends State<StreakWagerCard> {
   Widget build(BuildContext context) {
     if (_loading || _state == null) return const SizedBox.shrink();
     final t = context.watch<LocaleProvider>().strings;
-    final p = AppPalette.of(context);
+    final c = DbColors.of(context);
 
     final wager = _state!['wager'];
     final gems = (_state!['gems'] as num?)?.toInt() ?? 0;
@@ -78,27 +79,27 @@ class _StreakWagerCardState extends State<StreakWagerCard> {
       if (status == 'active') {
         final pct = (lessonsDone / goal).clamp(0.0, 1.0);
         return _Frame(
-          border: const Color(0xFFFCD34D),
-          bg: Colors.white,
+          border: c.warning,
+          bg: c.surface,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
-                  Icon(LucideIcons.flame, color: AppColors.amber, size: 20),
+                  Icon(LucideIcons.flame, color: c.warning, size: 20),
                   const SizedBox(width: 8),
                   Text(t.t('game.streakWager'),
-                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: p.ink)),
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: c.text)),
                   const Spacer(),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEF3C7),
+                      color: c.warning.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text('$bet 💎',
-                        style: const TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF92400E))),
+                        style: TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w800, color: c.warning)),
                   ),
                 ],
               ),
@@ -106,10 +107,10 @@ class _StreakWagerCardState extends State<StreakWagerCard> {
               Row(
                 children: [
                   Text('$lessonsDone / $goal lessons',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.slate)),
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c.textMuted)),
                   const Spacer(),
                   Text('Win ${bet * 2} 💎',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.slate)),
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c.textMuted)),
                 ],
               ),
               const SizedBox(height: 6),
@@ -117,12 +118,12 @@ class _StreakWagerCardState extends State<StreakWagerCard> {
                 borderRadius: BorderRadius.circular(4),
                 child: LinearProgressIndicator(
                   value: pct, minHeight: 8,
-                  backgroundColor: p.line, color: AppColors.amber,
+                  backgroundColor: c.border, color: c.warning,
                 ),
               ),
               const SizedBox(height: 10),
               Text('Complete $goal lesson${goal > 1 ? "s" : ""} today to win your bet back doubled.',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.slate)),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c.textMuted)),
             ],
           ),
         );
@@ -130,20 +131,20 @@ class _StreakWagerCardState extends State<StreakWagerCard> {
 
       if (status == 'won') {
         return _Frame(
-          border: const Color(0xFF6EE7B7), bg: const Color(0xFFECFDF5),
+          border: c.success.withValues(alpha: 0.5), bg: c.success.withValues(alpha: 0.12),
           child: Row(
             children: [
-              const Icon(LucideIcons.checkCircle, color: Color(0xFF059669), size: 32),
+              Icon(LucideIcons.checkCircle, color: c.success, size: 32),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text('Wager won!',
-                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: Color(0xFF065F46))),
-                    SizedBox(height: 2),
-                    Text('Come back tomorrow for a new one.',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF047857))),
+                  children: [
+                    Text(t.t('auto.wager_won'),
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: c.success)),
+                    const SizedBox(height: 2),
+                    Text(t.t('auto.come_back_tomorrow_for_a_new_one'),
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c.textMuted)),
                   ],
                 ),
               ),
@@ -154,20 +155,20 @@ class _StreakWagerCardState extends State<StreakWagerCard> {
 
       if (status == 'lost') {
         return _Frame(
-          border: const Color(0xFFFECACA), bg: const Color(0xFFFFE4E6),
+          border: c.danger.withValues(alpha: 0.4), bg: c.danger.withValues(alpha: 0.12),
           child: Row(
             children: [
-              const Icon(LucideIcons.x, color: Color(0xFFE11D48), size: 32),
+              Icon(LucideIcons.x, color: c.danger, size: 32),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(t.t('game.wagerLost'),
-                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: Color(0xFF9F1239))),
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: c.danger)),
                     const SizedBox(height: 2),
-                    const Text('Try again tomorrow — smaller bet, bigger chance.',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFBE123C))),
+                    Text(t.t('auto.try_again_tomorrow_smaller_bet_bigger_chance'),
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c.textMuted)),
                   ],
                 ),
               ),
@@ -186,27 +187,27 @@ class _StreakWagerCardState extends State<StreakWagerCard> {
     final safeBet = _bet.clamp(minB, cap);
 
     return _Frame(
-      border: const Color(0xFFFCD34D), bg: const Color(0xFFFFFBEB),
+      border: c.warning, bg: c.warning.withValues(alpha: 0.08),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              Icon(LucideIcons.trendingUp, color: AppColors.amber, size: 20),
+              Icon(LucideIcons.trendingUp, color: c.warning, size: 20),
               const SizedBox(width: 8),
               Text(t.t('wager.title'),
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: Color(0xFF78350F))),
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: c.warning)),
               const Spacer(),
-              Icon(LucideIcons.gem, color: AppColors.amber, size: 14),
+              Icon(LucideIcons.gem, color: c.warning, size: 14),
               const SizedBox(width: 4),
               Text('$gems',
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Color(0xFF78350F))),
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: c.warning)),
             ],
           ),
           const SizedBox(height: 8),
           Text(
             dailyGoal > 1 ? t.tp('wager.description', {'n': '$dailyGoal'}) : t.t('wager.descriptionOne'),
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF92400E)),
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c.textMuted),
           ),
           const SizedBox(height: 12),
           Row(
@@ -218,30 +219,30 @@ class _StreakWagerCardState extends State<StreakWagerCard> {
                   max: cap,
                   divisions: 10,
                   label: '${safeBet.toInt()}',
-                  activeColor: AppColors.amber,
+                  activeColor: c.warning,
                   onChanged: canBet ? (v) => setState(() => _bet = v) : null,
                 ),
               ),
               const SizedBox(width: 8),
               Text('${safeBet.toInt()} 💎',
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Color(0xFF78350F))),
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: c.warning)),
             ],
           ),
           const SizedBox(height: 4),
           if (!canBet)
             Text(t.tp('wager.minGems', {'n': '$minBet'}),
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFE11D48)))
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c.danger))
           else
             SizedBox(
               height: 44,
               child: FilledButton(
                 onPressed: _placing ? null : _place,
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.amber,
+                  backgroundColor: c.warning,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 child: Text(
-                  _placing ? 'Placing…' : 'Bet ${safeBet.toInt()} gems — win ${(safeBet.toInt()) * 2}',
+                  _placing ? t.t('auto.placing_2') : 'Bet ${safeBet.toInt()} gems — win ${(safeBet.toInt()) * 2}',
                   style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
                 ),
               ),

@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../providers/practice_provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
+import '../../core/i18n/l10n.dart';
 
 class PracticeHubScreen extends StatefulWidget {
   const PracticeHubScreen({super.key});
@@ -26,7 +27,7 @@ class _PracticeHubScreenState extends State<PracticeHubScreen> {
 
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: const Text('Practice Hub')),
+      appBar: AppBar(title: Text(context.t('practice.hub'))),
       body: Consumer<PracticeProvider>(
         builder: (context, pp, _) {
           final s = pp.summary;
@@ -47,14 +48,14 @@ class _PracticeHubScreenState extends State<PracticeHubScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Sharpen your skills with focused drills.',
+                          context.t('auto.sharpen_your_skills_with_focused_drills'),
                           style: DbType.body.copyWith(color: c.textMuted),
                         ),
                         const SizedBox(height: DbSpace.x6),
 
                         _PracticeCard(
                           icon: LucideIcons.target,
-                          title: 'Mistakes',
+                          title: context.t('practice.mistakes'),
                           subtitle:
                               '${s.mistakesToReview} exercise${s.mistakesToReview == 1 ? "" : "s"} to review',
                           color: c.danger,
@@ -64,8 +65,8 @@ class _PracticeHubScreenState extends State<PracticeHubScreen> {
                         const SizedBox(height: DbSpace.x3),
                         _PracticeCard(
                           icon: LucideIcons.zap,
-                          title: 'Match Madness',
-                          subtitle: 'Timed word-matching challenge',
+                          title: context.t('practice.matchMadness'),
+                          subtitle: context.t('auto.timed_word_matching_challenge'),
                           color: c.warning,
                           enabled: true,
                           onTap: () => Navigator.pushNamed(context, '/match-madness'),
@@ -73,8 +74,8 @@ class _PracticeHubScreenState extends State<PracticeHubScreen> {
                         const SizedBox(height: DbSpace.x3),
                         _PracticeCard(
                           icon: LucideIcons.zap,
-                          title: 'Side Quests',
-                          subtitle: 'Timed challenges for bonus XP',
+                          title: context.t('practice.sideQuests'),
+                          subtitle: context.t('auto.timed_challenges_for_bonus_xp'),
                           color: c.danger,
                           enabled: true,
                           onTap: () => Navigator.pushNamed(context, '/side-quests'),
@@ -82,8 +83,8 @@ class _PracticeHubScreenState extends State<PracticeHubScreen> {
                         const SizedBox(height: DbSpace.x3),
                         _PracticeCard(
                           icon: LucideIcons.radio,
-                          title: 'Radio',
-                          subtitle: 'Short audio stories to train your ear',
+                          title: context.t('page.radio'),
+                          subtitle: context.t('auto.short_audio_stories_to_train_your_ear'),
                           color: c.primary,
                           enabled: true,
                           onTap: () => Navigator.pushNamed(context, '/radio'),
@@ -91,40 +92,40 @@ class _PracticeHubScreenState extends State<PracticeHubScreen> {
                         const SizedBox(height: DbSpace.x3),
                         _PracticeCard(
                           icon: LucideIcons.headphones,
-                          title: 'Listening',
-                          subtitle: 'Practice understanding spoken Chinese',
+                          title: context.t('auto.listening'),
+                          subtitle: context.t('auto.practice_understanding_spoken_chinese'),
                           color: c.info,
                           enabled: true,
                           onTap: () {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Listening practice coming soon')),
+                              SnackBar(content: Text(context.t('auto.listening_practice_coming_soon'))),
                             );
                           },
                         ),
                         const SizedBox(height: DbSpace.x3),
                         _PracticeCard(
                           icon: LucideIcons.mic,
-                          title: 'Speaking',
-                          subtitle: 'Practice pronunciation',
+                          title: context.t('practice.speaking'),
+                          subtitle: context.t('practice.practicePronun'),
                           color: c.primary,
                           enabled: true,
                           onTap: () {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Speaking practice coming soon')),
+                              SnackBar(content: Text(context.t('auto.speaking_practice_coming_soon'))),
                             );
                           },
                         ),
                         const SizedBox(height: DbSpace.x3),
                         _PracticeCard(
                           icon: LucideIcons.trophy,
-                          title: 'Legendary',
+                          title: context.t('game.legendary'),
                           subtitle: '${s.legendaryCompleted} lessons mastered',
                           color: c.warning,
                           enabled: true,
                           onTap: () {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                  content: Text('Tap a lesson in the path to try Legendary mode')),
+                              SnackBar(
+                                  content: Text(context.t('auto.tap_a_lesson_in_the_path_to_try_legendary_mode'))),
                             );
                           },
                         ),

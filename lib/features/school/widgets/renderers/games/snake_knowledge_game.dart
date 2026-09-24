@@ -1,7 +1,9 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import '../../gamekit/game_kit.dart';
 import '../../../../../theme/app_theme.dart';
 
+import '../../../../../core/i18n/l10n.dart';
 class SnakeKnowledgeGame extends StatefulWidget {
   const SnakeKnowledgeGame({
     super.key, required this.payload, required this.rtl,
@@ -26,10 +28,13 @@ class _SnakeKnowledgeGameState extends State<SnakeKnowledgeGame> {
       ((widget.payload['statements'] as List?) ?? [])
           .whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
 
-  int get _goal => ((widget.payload['correctToWin'] as num?)?.toInt() ?? _statements.length);
+  // Clamp to >=1: a malformed/zero `correctToWin` would otherwise make
+  // GameResult's ratio fallback report a false "Perfect!" score.
+  int get _goal =>
+      max(1, (widget.payload['correctToWin'] as num?)?.toInt() ?? _statements.length);
 
   void _answer(bool eat) {
-    if (_picked != null || _result != null) return;
+    if (widget.locked || _picked != null || _result != null) return;
     final s = _statements[_idx];
     final isTrue = s['ok'] == true;
     // Eating = claiming the statement is true. Not eating = claiming false.
@@ -73,13 +78,13 @@ class _SnakeKnowledgeGameState extends State<SnakeKnowledgeGame> {
 
     if (_statements.isEmpty) {
       return GameShell(
-        icon: '🐍', label: 'Snake Knowledge', title: '',
-        theme: theme, child: const Text('No statements configured'),
+        icon: '🐍', label: context.t('auto.snake_knowledge'), title: '',
+        theme: theme, child: Text(context.t('auto.no_statements_configured')),
       );
     }
     if (_result != null) {
       return GameShell(
-        icon: '🐍', label: 'Snake Knowledge',
+        icon: '🐍', label: context.t('auto.snake_knowledge'),
         title: (widget.payload['title'] ?? '').toString(),
         theme: theme, result: _result,
         child: Center(
@@ -94,7 +99,7 @@ class _SnakeKnowledgeGameState extends State<SnakeKnowledgeGame> {
     final isTrue = s['ok'] == true;
 
     return GameShell(
-      icon: '🐍', label: 'Snake Knowledge',
+      icon: '🐍', label: context.t('auto.snake_knowledge'),
       title: (widget.payload['title'] ?? '').toString(),
       theme: theme,
       stats: [
@@ -105,7 +110,7 @@ class _SnakeKnowledgeGameState extends State<SnakeKnowledgeGame> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          GameHint(text: 'Eat the snake food if the statement is TRUE. Skip if FALSE.'),
+          GameHint(text: context.t('auto.eat_the_snake_food_if_the_statement_is_true_skip_if_false')),
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(20),
@@ -144,14 +149,14 @@ class _SnakeKnowledgeGameState extends State<SnakeKnowledgeGame> {
                       ? (isTrue ? TileState.bad : TileState.ok)
                       : TileState.idle,
                   theme: theme,
-                  disabled: _picked != null,
+                  disabled: _picked != null || widget.locked,
                   onTap: () => _answer(false),
                   padding: const EdgeInsets.symmetric(vertical: 20),
-                  child: const Column(
+                  child: Column(
                     children: [
                       Text('⏭', style: TextStyle(fontSize: 24)),
                       SizedBox(height: 4),
-                      Text('Skip (False)',
+                      Text(context.t('auto.skip_false'),
                           style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
                     ],
                   ),
@@ -164,14 +169,14 @@ class _SnakeKnowledgeGameState extends State<SnakeKnowledgeGame> {
                       ? (isTrue ? TileState.ok : TileState.bad)
                       : TileState.idle,
                   theme: theme,
-                  disabled: _picked != null,
+                  disabled: _picked != null || widget.locked,
                   onTap: () => _answer(true),
                   padding: const EdgeInsets.symmetric(vertical: 20),
-                  child: const Column(
+                  child: Column(
                     children: [
                       Text('🍎', style: TextStyle(fontSize: 24)),
                       SizedBox(height: 4),
-                      Text('Eat (True)',
+                      Text(context.t('auto.eat_true'),
                           style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
                     ],
                   ),

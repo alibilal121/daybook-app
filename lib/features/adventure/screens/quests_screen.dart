@@ -1,11 +1,15 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/api/api_client.dart';
-import '../../../theme/tokens.dart';
+import '../../../core/i18n/l10n.dart';
 import '../../../widgets/db/db.dart';
 import '../services/adventure_api.dart';
+import '../widgets/adventure_scaffold.dart';
+import '../widgets/adventure_app_bar.dart';
 
 class QuestsScreen extends StatefulWidget {
   const QuestsScreen({super.key});
@@ -15,6 +19,7 @@ class QuestsScreen extends StatefulWidget {
 
 class _QuestsScreenState extends State<QuestsScreen> {
   List<Map<String, dynamic>>? _quests;
+  String? _error;
   String? _claimingId;
 
   @override
@@ -27,9 +32,23 @@ class _QuestsScreenState extends State<QuestsScreen> {
     try {
       final api = AdventureApi(context.read<ApiClient>());
       final q = await api.listQuests();
-      if (mounted) setState(() => _quests = q);
-    } catch (_) {
-      if (mounted) setState(() => _quests = const []);
+      if (mounted) {
+        setState(() {
+          _quests = q;
+          _error = null;
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      if (_quests == null) {
+        // First load failed — show a full error state with retry.
+        setState(() => _error = e.toString());
+      } else {
+        // Refresh failed — keep showing the previously loaded quests.
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.t('auto.couldnt_refresh_showing_saved_data'))),
+        );
+      }
     }
   }
 
@@ -58,10 +77,25 @@ class _QuestsScreenState extends State<QuestsScreen> {
     final c = DbColors.of(context);
     final qs = _quests;
 
+    if (_error != null && qs == null) {
+      return AdventureScaffold(
+        appBar: AdventureAppBar(title: Text(context.t('adv.quests'))),
+        body: DbEmptyState(
+          icon: LucideIcons.wifiOff,
+          title: "Couldn't load quests",
+          body: _error,
+          actionLabel: context.t('common.retry'),
+          onAction: () {
+            setState(() => _error = null);
+            _load();
+          },
+        ),
+      );
+    }
+
     if (qs == null) {
-      return Scaffold(
-        backgroundColor: c.bg,
-        appBar: AppBar(title: const Text('Quests')),
+      return AdventureScaffold(
+        appBar: AdventureAppBar(title: Text(context.t('adv.quests'))),
         body: const Padding(
           padding: EdgeInsets.all(DbSpace.x5),
           child: DbListSkeleton(rows: 5),
@@ -73,14 +107,13 @@ class _QuestsScreenState extends State<QuestsScreen> {
     final active = qs.where((q) => q['claimed'] != true && q['complete'] != true).toList();
     final claimed = qs.where((q) => q['claimed'] == true).toList();
 
-    return Scaffold(
-      backgroundColor: c.bg,
-      appBar: AppBar(title: const Text('Quests')),
+    return AdventureScaffold(
+      appBar: AdventureAppBar(title: Text(context.t('adv.quests'))),
       body: qs.isEmpty
-          ? const DbEmptyState(
+          ? DbEmptyState(
               icon: LucideIcons.scrollText,
-              title: 'No quests yet',
-              body: 'Complete lessons and explore to unlock quests.',
+              title: context.t('adv.noQuests'),
+              body: context.t('auto.complete_lessons_and_explore_to_unlock_quests'),
             )
           : RefreshIndicator(
               onRefresh: _load,
@@ -88,7 +121,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
                 padding: const EdgeInsets.all(DbSpace.x4),
                 children: [
                   if (ready.isNotEmpty) ...[
-                    _sectionHeader(c, 'READY TO CLAIM', ready.length, highlight: true),
+                    _sectionHeader(c, context.t('adv.readyToClaim').toUpperCase(), ready.length, highlight: true),
                     ...ready.map((q) => _QuestCard(
                       q: q,
                       highlight: true,
@@ -98,12 +131,12 @@ class _QuestsScreenState extends State<QuestsScreen> {
                     const SizedBox(height: DbSpace.x6),
                   ],
                   if (active.isNotEmpty) ...[
-                    _sectionHeader(c, 'ACTIVE', active.length),
+                    _sectionHeader(c, context.t('adv.active').toUpperCase(), active.length),
                     ...active.map((q) => _QuestCard(q: q)),
                     const SizedBox(height: DbSpace.x6),
                   ],
                   if (claimed.isNotEmpty) ...[
-                    _sectionHeader(c, 'COMPLETED', claimed.length),
+                    _sectionHeader(c, context.t('adv.completed').toUpperCase(), claimed.length),
                     ...claimed.map((q) => _QuestCard(q: q, claimed: true)),
                   ],
                 ],
@@ -143,6 +176,30 @@ class _QuestsScreenState extends State<QuestsScreen> {
   }
 }
 
+/// `requirement_json` sometimes arrives from the API already decoded as a
+/// `Map`, and sometimes as a raw JSON-encoded `String` — mirrors the
+/// same ambiguity handled for `owned_cosmetic_ids` in the avatar API.
+/// Falls back to the legacy `target` field, then to 1, rather than
+/// throwing on an unexpected shape.
+int _requirementCount(Map<String, dynamic> q) {
+  final target = q['target'];
+  if (target is num) return target.toInt();
+
+  var req = q['requirement_json'];
+  if (req is String && req.isNotEmpty) {
+    try {
+      req = jsonDecode(req);
+    } catch (_) {
+      req = null;
+    }
+  }
+  if (req is Map) {
+    final count = req['count'];
+    if (count is num) return count.toInt();
+  }
+  return 1;
+}
+
 class _QuestCard extends StatelessWidget {
   const _QuestCard({
     required this.q,
@@ -165,8 +222,9 @@ class _QuestCard extends StatelessWidget {
     final titleAr = q['title_ar']?.toString();
     final rewardXp = (q['reward_xp'] as num?)?.toInt() ?? 0;
     final rewardGems = (q['reward_gems'] as num?)?.toInt() ?? 0;
-    final target = ((q['requirement_json']?['count'] ?? q['target'] ?? 1) as num).toInt();
-    final progress = ((q['progress'] ?? 0) as num).toInt().clamp(0, target);
+    final target = _requirementCount(q);
+    final progressRaw = q['progress'];
+    final progress = (progressRaw is num ? progressRaw.toInt() : 0).clamp(0, target);
     final pct = target == 0 ? 0.0 : (progress / target).clamp(0.0, 1.0);
 
     return Padding(
@@ -238,20 +296,20 @@ class _QuestCard extends StatelessWidget {
                   ),
                   if (highlight && !claimed && onClaim != null)
                     DbButton(
-                      label: claiming ? '…' : 'Claim',
+                      label: claiming ? '…' : context.t('adv.claim'),
                       size: DbButtonSize.sm,
                       loading: claiming,
                       onPressed: claiming ? null : onClaim,
                     )
                   else if (claimed)
-                    DbPill(label: 'Claimed', color: c.textMuted),
+                    DbPill(label: context.t('adv.claimed'), color: c.textMuted),
                 ],
               ),
               if (!claimed) ...[
                 const SizedBox(height: DbSpace.x3),
                 Row(
                   children: [
-                    Text('PROGRESS',
+                    Text(context.t('adv.progress').toUpperCase(),
                         style: DbType.label.copyWith(
                           color: c.textMuted, letterSpacing: 1.2,
                         )),

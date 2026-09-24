@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/audio/sound_service.dart';
 import '../../core/api/api_client.dart';
+import '../../core/i18n/l10n.dart';
 import '../../models/exercise.dart';
 import '../../providers/learning_provider.dart';
 import '../../providers/practice_provider.dart';
@@ -246,17 +247,18 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
               final d = r.data is Map
                   ? Map<String, dynamic>.from(r.data as Map)
                   : <String, dynamic>{};
+              if (!mounted) return;
 
               // Admin disabled instant refill — hearts regen on a timer
               if (d['disabled'] == true) {
                 _snack(d['message']?.toString() ??
-                    'Hearts refill automatically over time.');
+                    context.t('auto.hearts_refill_automatically_over_time'));
                 return;
               }
 
               // Not enough XP for the admin-set cost
               if (d['insufficientXp'] == true) {
-                _snack(d['message']?.toString() ?? 'Not enough XP to refill.');
+                _snack(d['message']?.toString() ?? context.t('auto.not_enough_xp_to_refill'));
                 return;
               }
 
@@ -272,7 +274,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
               Navigator.of(context).pop();
             } catch (e) {
               debugPrint('refill error: $e');
-              _snack('Could not refill');
+              _snack(context.t('auto.could_not_refill'));
             }
           },
           onQuit: () => Navigator.of(context).pop(),
@@ -310,7 +312,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
       'xpEarned': serverXp,
       'correctCount': _correct,
       'totalCount': _exercises.length,
-      'lessonTitle': widget.lessonTitle ?? 'Lesson',
+      'lessonTitle': widget.lessonTitle ?? context.t('auto.lesson'),
       'unitTitle': widget.unitTitle,
       'bestCombo': _bestCombo,
       'leveledUp': leveledUp,
@@ -339,10 +341,10 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        title: Text(passed ? '🏆 Legendary!' : '💔 Not quite'),
+        title: Text(passed ? context.t('auto.legendary_2') : context.t('auto.not_quite')),
         content: Text(
           passed
-              ? 'Perfect score! This lesson is now Legendary.'
+              ? context.t('auto.perfect_score_this_lesson_is_now_legendary')
               : 'You scored $score%. Legendary requires 100%.',
         ),
         actions: [
@@ -351,7 +353,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
               Navigator.pop(ctx);
               Navigator.pop(context);
             },
-            child: const Text('OK'),
+            child: Text(context.t('common.ok')),
           ),
         ],
       ),
@@ -495,8 +497,8 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
         body: SafeArea(
           child: DbEmptyState(
             icon: LucideIcons.inbox,
-            title: 'No exercises yet.',
-            actionLabel: 'Go back',
+            title: context.t('learn.noExercises'),
+            actionLabel: context.t('auto.go_back'),
             onAction: () => Navigator.pop(context),
           ),
         ),
@@ -524,21 +526,21 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                 showDialog(
                   context: context,
                   builder: (ctx) => AlertDialog(
-                    title: const Text('Quit lesson?'),
-                    content: const Text(
-                      'Your progress in this lesson will be lost.',
+                    title: Text(context.t('auto.quit_lesson')),
+                    content: Text(
+                      context.t('auto.your_progress_in_this_lesson_will_be_lost'),
                     ),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(ctx),
-                        child: const Text('Stay'),
+                        child: Text(context.t('auto.stay')),
                       ),
                       TextButton(
                         onPressed: () {
                           Navigator.pop(ctx);
                           Navigator.pop(context);
                         },
-                        child: const Text('Quit'),
+                        child: Text(context.t('auto.quit')),
                       ),
                     ],
                   ),

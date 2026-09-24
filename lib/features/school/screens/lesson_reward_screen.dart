@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/i18n/l10n.dart';
 import '../../../widgets/db/db.dart';
 
 /// Reward screen after finishing a lesson.
@@ -130,7 +131,7 @@ class LessonRewardScreen extends StatelessWidget {
                       Text(
                         isUnitComplete
                             ? (isArabic ? '🎉 اكتملت الوحدة!' : '🎉 Unit complete!')
-                            : (isArabic ? 'أحسنت! اكتمل الدرس' : 'Lesson complete'),
+                            : (isArabic ? 'أحسنت! اكتمل الدرس' : context.t('learn.lessonComplete')),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 24,
@@ -205,7 +206,7 @@ class LessonRewardScreen extends StatelessWidget {
                                           size: 14, color: emerald700),
                                       const SizedBox(width: 4),
                                       Text(
-                                        isArabic ? 'نقاط الخبرة' : 'XP earned',
+                                        isArabic ? 'نقاط الخبرة' : context.t('game.xpEarned'),
                                         style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w500,
@@ -244,7 +245,7 @@ class LessonRewardScreen extends StatelessWidget {
                                           size: 14, color: sky800),
                                       const SizedBox(width: 4),
                                       Text(
-                                        isArabic ? 'الجواهر' : 'Gems',
+                                        isArabic ? 'الجواهر' : context.t('game.gems'),
                                         style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w500,
@@ -358,7 +359,7 @@ class LessonRewardScreen extends StatelessWidget {
                                     Text(
                                       isArabic
                                           ? 'تم فتح موقع جديد!'
-                                          : 'New location unlocked',
+                                          : context.t('auto.new_location_unlocked'),
                                       style: TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w500,
@@ -437,7 +438,7 @@ class LessonRewardScreen extends StatelessWidget {
                     icon: LucideIcons.trophy,
                     label: isArabic
                         ? 'أنهيت الوحدة — عد إلى المواد'
-                        : 'Unit done — back to subjects',
+                        : context.t('auto.unit_done_back_to_subjects'),
                     onTap: onBackToSubjects,
                   ),
                   const SizedBox(height: 8),
@@ -478,7 +479,7 @@ class LessonRewardScreen extends StatelessWidget {
                       Expanded(
                         child: _OutlineAction(
                           icon: LucideIcons.compass,
-                          label: isArabic ? 'الخريطة' : 'Map',
+                          label: isArabic ? 'الخريطة' : context.t('auto.map'),
                           borderColor: zinc300,
                           onTap: onSeeMap,
                         ),
@@ -488,7 +489,7 @@ class LessonRewardScreen extends StatelessWidget {
                     if (onBackToSubjects != null)
                       Expanded(
                         child: _OutlineAction(
-                          label: isArabic ? 'المواد' : 'Subjects',
+                          label: isArabic ? 'المواد' : context.t('auto.subjects'),
                           borderColor: zinc300,
                           onTap: onBackToSubjects,
                         ),

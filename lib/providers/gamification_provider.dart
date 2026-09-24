@@ -27,14 +27,9 @@ class GamificationProvider extends ChangeNotifier {
 
     try {
       final res = await api.get('/learning/gamification/summary');
-      // ignore: avoid_print
-      print('>>> [hearts] RAW: ${res.data}');
       _summary = GamificationSummary.fromJson(
         res.data as Map<String, dynamic>,
       );
-      // ignore: avoid_print
-      print(
-          '>>> [hearts] PARSED: hearts=${_summary!.hearts} maxHearts=${_summary!.maxHearts}');
     } catch (e) {
       debugPrint('loadSummary error: $e');
       _error = 'Could not load gamification stats';

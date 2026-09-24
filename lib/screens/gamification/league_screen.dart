@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 import '../../models/league.dart';
 import '../../providers/league_provider.dart';
+import '../../core/i18n/l10n.dart';
 
 // League tiers keep their own identity colors — these aren't decoration,
 // they're the thing the screen is about (bronze/silver/gold/...).
@@ -48,11 +50,12 @@ class _LeagueScreenState extends State<LeagueScreen> {
 
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: const Text('League')),
+      appBar: AppBar(title: Text(context.t('nav.league'))),
       body: SafeArea(
         child: Consumer<LeagueProvider>(
           builder: (context, lp, _) {
             final loading = lp.loading && lp.data.standings.isEmpty;
+            final hasError = lp.error != null && lp.data.standings.isEmpty;
             final d = lp.data;
 
             return LayoutBuilder(
@@ -64,6 +67,15 @@ class _LeagueScreenState extends State<LeagueScreen> {
                   switchOutCurve: DbMotion.easeIn,
                   child: loading
                       ? const _LeagueSkeleton(key: ValueKey('loading'))
+                      : hasError
+                      ? DbEmptyState(
+                          key: const ValueKey('error'),
+                          icon: LucideIcons.wifiOff,
+                          title: context.t('auto.couldnt_load_your_league'),
+                          body: lp.error,
+                          actionLabel: context.t('common.retry'),
+                          onAction: () => lp.load(force: true),
+                        )
                       : SingleChildScrollView(
                           key: const ValueKey('loaded'),
                           padding: EdgeInsets.symmetric(
@@ -92,7 +104,7 @@ class _LeagueScreenState extends State<LeagueScreen> {
                                       Text('STANDINGS', style: DbType.label.copyWith(color: c.textMuted)),
                                       const Spacer(),
                                       Text(
-                                        'Resets Monday',
+                                        context.t('auto.resets_monday'),
                                         style: DbType.caption.copyWith(color: c.textMuted),
                                       ),
                                     ],
@@ -122,7 +134,7 @@ class _LeagueScreenState extends State<LeagueScreen> {
                                         _legendRow(
                                           c: c,
                                           color: c.danger,
-                                          text: 'Bottom 5 get demoted to the previous league',
+                                          text: context.t('auto.bottom_5_get_demoted_to_the_previous_league'),
                                         ),
                                       ],
                                     ),
@@ -211,7 +223,7 @@ class _LeagueBadge extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              _badgeStat('THIS WEEK', '$weeklyXp XP', color),
+              _badgeStat(context.t('leaderboard.thisWeek').toUpperCase(), '$weeklyXp XP', color),
               Container(width: 1, height: 32, color: color.withValues(alpha: 0.3)),
               _badgeStat('YOUR RANK', '#$myRank', color),
             ],
@@ -366,7 +378,7 @@ class _StandingRow extends StatelessWidget {
                 ),
                 if (standing.isMe) ...[
                   const SizedBox(width: DbSpace.x2),
-                  DbPill(label: 'YOU', color: c.primary, filled: true),
+                  DbPill(label: context.t('leaderboard.you').toUpperCase(), color: c.primary, filled: true),
                 ],
               ],
             ),

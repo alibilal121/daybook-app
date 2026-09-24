@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -167,7 +166,3 @@ void drawBookCrystal(
 
   ctx.restore();
 }
-
-/// Silence unused import warning in some setups.
-// ignore: unused_element
-final _uiCheck = ui.Gradient.linear(Offset.zero, Offset.zero, const []);

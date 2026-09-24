@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../providers/widget_provider.dart';
+import '../../core/i18n/l10n.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../widgets/marketplace/widget_card.dart';
@@ -29,11 +30,11 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
     final widgetProvider = Provider.of<WidgetProvider>(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Marketplace'),
+        title: Text(context.t('nav.marketplace')),
         actions: [
           IconButton(
             icon: const Icon(LucideIcons.refreshCw),
-            tooltip: 'Refresh',
+            tooltip: context.t('auto.refresh'),
             onPressed: () {
               widgetProvider.loadAllWidgets();
               widgetProvider.loadInstalledWidgets();
@@ -52,10 +53,24 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                 child: DbListSkeleton(rows: 6),
               )
             : widgetProvider.allWidgets.isEmpty
-                ? const DbEmptyState(
-                    key: ValueKey('empty'),
-                    icon: LucideIcons.layoutGrid,
-                    title: 'No widgets available',
+                ? DbEmptyState(
+                    key: const ValueKey('empty'),
+                    icon: widgetProvider.loadFailed
+                        ? LucideIcons.wifiOff
+                        : LucideIcons.layoutGrid,
+                    title: widgetProvider.loadFailed
+                        ? context.t('auto.couldnt_load_widgets')
+                        : context.t('auto.no_widgets_available'),
+                    body: widgetProvider.loadFailed
+                        ? context.t('auto.check_your_connection_and_try_again')
+                        : null,
+                    actionLabel: widgetProvider.loadFailed ? context.t('common.retry') : null,
+                    onAction: widgetProvider.loadFailed
+                        ? () {
+                            widgetProvider.loadAllWidgets();
+                            widgetProvider.loadInstalledWidgets();
+                          }
+                        : null,
                   )
                 : GridView.builder(
                   key: const ValueKey('loaded'),
@@ -84,14 +99,15 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                       onInstall: () async {
                         final success =
                             await widgetProvider.installWidget(widget.widgetId);
-                        if (success && mounted) {
+                        if (!context.mounted) return;
+                        if (success) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                                 content: Text('${widget.name} installed!')),
                           );
                         } else {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Install failed')),
+                            SnackBar(content: Text(context.t('auto.install_failed'))),
                           );
                         }
                       },

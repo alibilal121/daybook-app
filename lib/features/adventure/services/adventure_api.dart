@@ -97,4 +97,31 @@ class AdventureApi {
     final r = await api.get('/adventure/gate/$lessonId');
     return Map<String, dynamic>.from(r.data as Map);
   }
+
+  /// Read live hearts + max. `hearts_max` is admin-configurable on the
+  /// backend; the frontend just reads it.
+  Future<Map<String, dynamic>> hearts() async {
+    try {
+      final r = await api.get('/adventure/hearts');
+      return Map<String, dynamic>.from(r.data as Map);
+    } catch (_) {
+      return const {'hearts': 0, 'hearts_max': 5};
+    }
+  }
+
+  /// Consume a heart — called on every wrong answer in the arcade games.
+  /// Returns the fresh count from the server so the HUD can update.
+  Future<int?> loseHeart({int amount = 1}) async {
+    try {
+      final r = await api.post(
+        '/adventure/hearts/lose',
+        data: {'amount': amount},
+      );
+      final map = Map<String, dynamic>.from(r.data as Map);
+      return (map['hearts'] as num?)?.toInt();
+    } catch (_) {
+      return null;
+    }
+  }
+
 }

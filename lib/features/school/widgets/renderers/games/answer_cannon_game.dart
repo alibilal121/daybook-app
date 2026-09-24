@@ -1,7 +1,9 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import '../../gamekit/game_kit.dart';
 import '../../../../../theme/app_theme.dart';
 
+import '../../../../../core/i18n/l10n.dart';
 class AnswerCannonGame extends StatefulWidget {
   const AnswerCannonGame({
     super.key, required this.payload, required this.rtl,
@@ -25,10 +27,15 @@ class _AnswerCannonGameState extends State<AnswerCannonGame> {
       ((widget.payload['questions'] as List?) ?? [])
           .whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
 
-  int get _goal => ((widget.payload['correctToWin'] as num?)?.toInt() ?? _questions.length);
+  // Clamp to >=1: with a malformed/zero `correctToWin`, `_correct >= _goal`
+  // would be true (0 >= 0) after the very first pick regardless of whether
+  // it was right, falsely ending the game as "Mission complete!" and also
+  // making GameResult's ratio fallback report a false "Perfect!" score.
+  int get _goal =>
+      max(1, (widget.payload['correctToWin'] as num?)?.toInt() ?? _questions.length);
 
   void _pick(int i, List<String> options, int correctIdx) {
-    if (_picked != null || _result != null) return;
+    if (widget.locked || _picked != null || _result != null) return;
     setState(() => _picked = i);
     final ok = i == correctIdx;
     if (ok) _correct++;
@@ -60,7 +67,7 @@ class _AnswerCannonGameState extends State<AnswerCannonGame> {
     if (_questions.isEmpty) {
       return GameShell(
         icon: '💣', label: 'Answer Cannon', title: '',
-        theme: theme, child: const Text('No questions configured'),
+        theme: theme, child: Text(context.t('auto.no_questions_configured')),
       );
     }
     if (_result != null) {
@@ -89,7 +96,7 @@ class _AnswerCannonGameState extends State<AnswerCannonGame> {
       theme: theme,
       stats: [
         GameStat(label: 'Q', value: '${_idx + 1}/${_questions.length}'),
-        GameStat(label: 'Hits', value: '$_correct/$_goal'),
+        GameStat(label: context.t('auto.hits'), value: '$_correct/$_goal'),
       ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -135,7 +142,7 @@ class _AnswerCannonGameState extends State<AnswerCannonGame> {
               return GameTile(
                 state: state,
                 theme: theme,
-                disabled: _picked != null,
+                disabled: _picked != null || widget.locked,
                 onTap: () => _pick(i, shuffled, correctIdx),
                 padding: const EdgeInsets.all(10),
                 child: Text(shuffled[i],

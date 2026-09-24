@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:daybook_app/widgets/db/db.dart';
+
 import '../../providers/gamification_provider.dart';
 import '../../providers/learning_provider.dart';
 import '../../core/audio/sound_service.dart';
-import '../../theme/app_theme.dart';
-import '../../widgets/common/duo_button.dart';
 import '../../widgets/gamification/achievement_toast.dart';
 import '../../widgets/gamification/level_up_overlay.dart';
 import '../../widgets/chat/share_result_button.dart';
+import '../../core/i18n/l10n.dart';
 
 class ResultScreen extends StatefulWidget {
   final String lessonId;
@@ -94,19 +95,18 @@ class _ResultScreenState extends State<ResultScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
+    final c = DbColors.of(context);
     final accuracy = widget.totalCount > 0
         ? (widget.correctCount / widget.totalCount * 100).round()
         : 0;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: c.bg,
       body: SafeArea(
         child: Stack(
           children: [
             Consumer2<LearningProvider, GamificationProvider>(
               builder: (context, lp, gp, _) {
-                final progress = lp.progress;
                 final goal = lp.dailyGoal;
                 final summary = gp.summary;
 
@@ -115,8 +115,8 @@ class _ResultScreenState extends State<ResultScreen> {
                     final wide = constraints.maxWidth >= 900;
                     return SingleChildScrollView(
                       padding: EdgeInsets.symmetric(
-                        horizontal: wide ? 40 : 24,
-                        vertical: wide ? 40 : 24,
+                        horizontal: wide ? DbSpace.x10 : DbSpace.x6,
+                        vertical: wide ? DbSpace.x10 : DbSpace.x6,
                       ),
                       child: Align(
                         alignment: Alignment.topCenter,
@@ -125,76 +125,63 @@ class _ResultScreenState extends State<ResultScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              const SizedBox(height: 8),
+                              const SizedBox(height: DbSpace.x2),
                               const Text('🎉',
                                   style: TextStyle(fontSize: 72),
                                   textAlign: TextAlign.center),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: DbSpace.x3),
                               Text(
-                                'Lesson complete',
+                                context.t('learn.lessonComplete'),
                                 textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.8,
-                                  color: p.ink,
-                                ),
+                                style: DbType.heading.copyWith(color: c.text),
                               ),
-                              const SizedBox(height: 6),
+                              const SizedBox(height: DbSpace.x2),
                               Text(
                                 widget.lessonTitle,
                                 textAlign: TextAlign.center,
-                                style: AppText.body(p.slate),
+                                style: DbType.body.copyWith(color: c.textMuted),
                               ),
-                              const SizedBox(height: 32),
+                              const SizedBox(height: DbSpace.x8),
 
-                              // Stats row
                               Row(
                                 children: [
                                   Expanded(
                                     child: _StatTile(
                                       icon: '⭐',
                                       value: '+${widget.xpEarned}',
-                                      label: 'XP',
-                                      color: AppColors.amber,
+                                      label: context.t('game.xp'),
+                                      color: c.warning,
                                     ),
                                   ),
-                                  const SizedBox(width: 12),
+                                  const SizedBox(width: DbSpace.x3),
                                   Expanded(
                                     child: _StatTile(
                                       icon: '🎯',
                                       value: '$accuracy%',
                                       label:
                                           '${widget.correctCount}/${widget.totalCount}',
-                                      color: AppColors.green,
+                                      color: c.success,
                                     ),
                                   ),
-                                  const SizedBox(width: 12),
+                                  const SizedBox(width: DbSpace.x3),
                                   Expanded(
                                     child: _StatTile(
                                       icon: '🔥',
                                       value: 'x${widget.bestCombo}',
-                                      label: 'Combo',
-                                      color: AppColors.rose,
+                                      label: context.t('game.combo'),
+                                      color: c.danger,
                                     ),
                                   ),
                                 ],
                               ),
 
-                              const SizedBox(height: 28),
+                              const SizedBox(height: DbSpace.x8),
 
-                              // Level progress
                               if (summary != null)
-                                Container(
-                                  padding: const EdgeInsets.all(18),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.skyLight,
-                                    borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(
-                                      color: AppColors.skyBorder,
-                                      width: 2,
-                                    ),
-                                  ),
+                                DbCard(
+                                  color: c.primarySubtle,
+                                  borderColor: c.primary,
+                                  padding: const EdgeInsets.all(DbSpace.x4 + 2),
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
@@ -205,54 +192,42 @@ class _ResultScreenState extends State<ResultScreen> {
                                         children: [
                                           Text(
                                             'Level ${summary.level}',
-                                            style: TextStyle(
+                                            style: DbType.titleLg.copyWith(
                                               fontSize: 15,
                                               fontWeight: FontWeight.w800,
-                                              color: p.ink,
+                                              color: c.text,
                                             ),
                                           ),
                                           Text(
                                             '${summary.xpInLevel}/${summary.xpForLevel} XP',
-                                            style: TextStyle(
-                                              fontSize: 13,
+                                            style: DbType.label.copyWith(
+                                              color: c.textMuted,
                                               fontWeight: FontWeight.w700,
-                                              color: p.slate,
                                             ),
                                           ),
                                         ],
                                       ),
-                                      const SizedBox(height: 10),
+                                      const SizedBox(height: DbSpace.x3),
                                       ClipRRect(
-                                        borderRadius: BorderRadius.circular(5),
+                                        borderRadius: DbRadius.rPill,
                                         child: LinearProgressIndicator(
                                           value: summary.levelProgress,
                                           minHeight: 10,
-                                          backgroundColor: Colors.white,
+                                          backgroundColor: c.surface,
                                           valueColor:
-                                              const AlwaysStoppedAnimation(
-                                            AppColors.green,
-                                          ),
+                                              AlwaysStoppedAnimation(c.primary),
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
 
-                              // Daily goal
                               if (goal != null) ...[
-                                const SizedBox(height: 12),
-                                Container(
-                                  padding: const EdgeInsets.all(18),
-                                  decoration: BoxDecoration(
-                                    color:
-                                        AppColors.amber.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(
-                                      color: AppColors.amber
-                                          .withValues(alpha: 0.3),
-                                      width: 2,
-                                    ),
-                                  ),
+                                const SizedBox(height: DbSpace.x3),
+                                DbCard(
+                                  color: c.warning.withValues(alpha: 0.1),
+                                  borderColor: c.warning.withValues(alpha: 0.4),
+                                  padding: const EdgeInsets.all(DbSpace.x4 + 2),
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
@@ -263,35 +238,34 @@ class _ResultScreenState extends State<ResultScreen> {
                                         children: [
                                           Text(
                                             goal.isComplete
-                                                ? '✨ Daily goal complete!'
-                                                : '📅 Daily goal',
-                                            style: TextStyle(
+                                                ? context.t('auto.daily_goal_complete')
+                                                : context.t('auto.daily_goal'),
+                                            style: DbType.titleLg.copyWith(
                                               fontSize: 14,
                                               fontWeight: FontWeight.w800,
-                                              color: p.ink,
+                                              color: c.text,
                                             ),
                                           ),
                                           Text(
                                             '${goal.currentXp}/${goal.targetXp} XP',
-                                            style: TextStyle(
-                                              fontSize: 13,
+                                            style: DbType.label.copyWith(
+                                              color: c.textMuted,
                                               fontWeight: FontWeight.w700,
-                                              color: p.slate,
                                             ),
                                           ),
                                         ],
                                       ),
-                                      const SizedBox(height: 10),
+                                      const SizedBox(height: DbSpace.x3),
                                       ClipRRect(
-                                        borderRadius: BorderRadius.circular(5),
+                                        borderRadius: DbRadius.rPill,
                                         child: LinearProgressIndicator(
                                           value: goal.xpProgress,
                                           minHeight: 10,
-                                          backgroundColor: Colors.white,
+                                          backgroundColor: c.surface,
                                           valueColor: AlwaysStoppedAnimation(
                                             goal.isComplete
-                                                ? AppColors.green
-                                                : AppColors.amber,
+                                                ? c.success
+                                                : c.warning,
                                           ),
                                         ),
                                       ),
@@ -300,7 +274,7 @@ class _ResultScreenState extends State<ResultScreen> {
                                 ),
                               ],
 
-                              const SizedBox(height: 32),
+                              const SizedBox(height: DbSpace.x8),
 
                               ShareResultButton(
                                 payload: {
@@ -314,16 +288,16 @@ class _ResultScreenState extends State<ResultScreen> {
                                       'I scored ${widget.correctCount}/${widget.totalCount} on ${widget.lessonTitle}!',
                                 },
                               ),
-                              const SizedBox(height: 10),
-                              DuoButton(
-                                label: 'Continue',
+                              const SizedBox(height: DbSpace.x3),
+                              DbButton(
+                                label: context.t('learn.continue'),
+                                variant: DbButtonVariant.secondary,
+                                size: DbButtonSize.lg,
+                                expand: true,
                                 onPressed: () {
                                   Navigator.of(context)
                                       .popUntil((route) => route.isFirst);
                                 },
-                                variant: DuoButtonVariant.secondary,
-                                size: DuoButtonSize.lg,
-                                fullWidth: true,
                               ),
                             ],
                           ),
@@ -335,7 +309,6 @@ class _ResultScreenState extends State<ResultScreen> {
               },
             ),
 
-            // Level-up overlay
             if (_showLevelUp)
               Positioned.fill(
                 child: LevelUpOverlay(
@@ -345,12 +318,11 @@ class _ResultScreenState extends State<ResultScreen> {
                 ),
               ),
 
-            // Achievement toast
             if (_currentToast != null)
               AchievementToast(
                 key: ValueKey(_currentToast!['id']),
                 icon: _currentToast!['icon'] ?? '🏆',
-                name: _currentToast!['name'] ?? 'Achievement',
+                name: _currentToast!['name'] ?? context.t('auto.achievement'),
                 description: _currentToast!['description'] as String?,
                 xpReward: (_currentToast!['xpReward'] as num?)?.toInt() ?? 0,
                 onDismiss: _onToastDismiss,
@@ -377,20 +349,22 @@ class _StatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
+      padding: const EdgeInsets.symmetric(
+          vertical: DbSpace.x4 + 2, horizontal: DbSpace.x3),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color, width: 2),
+        borderRadius: DbRadius.rXl,
+        border: Border.all(color: color, width: 1.6),
       ),
       child: Column(
         children: [
           Text(icon, style: const TextStyle(fontSize: 24)),
-          const SizedBox(height: 8),
+          const SizedBox(height: DbSpace.x2),
           Text(
             value,
-            style: TextStyle(
+            style: DbType.titleLg.copyWith(
               fontSize: 20,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.5,
@@ -400,10 +374,9 @@ class _StatTile extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             label,
-            style: TextStyle(
-              fontSize: 11,
+            style: DbType.caption.copyWith(
               fontWeight: FontWeight.w700,
-              color: AppColors.neutral500,
+              color: c.textMuted,
             ),
           ),
         ],

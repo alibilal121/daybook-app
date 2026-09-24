@@ -56,7 +56,15 @@ class _BundleDetailScreenState extends State<BundleDetailScreen> {
     if (_bundle == null) {
       return Scaffold(
         appBar: AppBar(title: Text(t.t('marketplace.bundle'))),
-        body: DbEmptyState(icon: LucideIcons.alertCircle, title: t.t('common.error')),
+        body: DbEmptyState(
+          icon: LucideIcons.alertCircle,
+          title: t.t('common.error'),
+          actionLabel: t.t('common.retry'),
+          onAction: () {
+            setState(() => _loading = true);
+            _load();
+          },
+        ),
       );
     }
 

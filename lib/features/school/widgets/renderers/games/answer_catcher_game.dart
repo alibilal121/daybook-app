@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../gamekit/game_kit.dart';
 import '../../../../../theme/app_theme.dart';
 
+import '../../../../../core/i18n/l10n.dart';
 class AnswerCatcherGame extends StatefulWidget {
   const AnswerCatcherGame({
     super.key, required this.payload, required this.rtl,
@@ -18,7 +19,6 @@ class AnswerCatcherGame extends StatefulWidget {
 }
 
 class _AnswerCatcherGameState extends State<AnswerCatcherGame> {
-  final double _basket = 0.5; // 0..1 fraction of width
   double _basketX = 0.5;
   final List<_FallingItem> _items = [];
   int _correct = 0;
@@ -33,17 +33,23 @@ class _AnswerCatcherGameState extends State<AnswerCatcherGame> {
       ((widget.payload['statements'] as List?) ?? [])
           .whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
 
-  int get _goal => ((widget.payload['correctToWin'] as num?)?.toInt() ?? _statements.length);
+  // Clamp to >=1 so a malformed/zero `correctToWin` can never (a) satisfy
+  // `_correct >= _goal` before any catch happens, or (b) make GameResult's
+  // ratio divide-by-zero fallback ("max <= 0 => ratio 1.0") show a false
+  // "Perfect!" result.
+  int get _goal =>
+      max(1, (widget.payload['correctToWin'] as num?)?.toInt() ?? _statements.length);
 
   @override
   void initState() {
     super.initState();
+    if (widget.locked) return; // Review mode: static board, no game loop.
     _spawnTimer = Timer.periodic(const Duration(milliseconds: 1500), (_) {
-      if (!mounted || !_running) return;
+      if (!mounted || !_running || widget.locked) return;
       _spawn();
     });
     _tickTimer = Timer.periodic(const Duration(milliseconds: 50), (_) {
-      if (!mounted || !_running) return;
+      if (!mounted || !_running || widget.locked) return;
       setState(() {
         for (final it in _items) {
           it.y += 0.008;
@@ -122,19 +128,18 @@ class _AnswerCatcherGameState extends State<AnswerCatcherGame> {
   }
 
   void _moveBasket(DragUpdateDetails d, double width) {
-    if (!_running) return;
+    if (!_running || widget.locked) return;
     setState(() => _basketX = (_basketX + d.delta.dx / width).clamp(0.05, 0.95));
   }
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
     final theme = themeForCategory('arcade');
 
     if (_statements.isEmpty) {
       return GameShell(
         icon: '⭐', label: 'Answer Catcher', title: '',
-        theme: theme, child: const Text('No statements configured'),
+        theme: theme, child: Text(context.t('auto.no_statements_configured')),
       );
     }
 
@@ -161,7 +166,7 @@ class _AnswerCatcherGameState extends State<AnswerCatcherGame> {
             child: Stack(
               children: [
                 ..._items.map((it) => Positioned(
-                      left: it.x * (c.maxWidth - 140),
+                      left: it.x * max(0.0, c.maxWidth - 140),
                       top: it.y * (c.maxHeight - 40),
                       width: 140,
                       child: Container(
@@ -186,7 +191,7 @@ class _AnswerCatcherGameState extends State<AnswerCatcherGame> {
                     )),
                 // Basket
                 Positioned(
-                  left: _basketX * (c.maxWidth - 100),
+                  left: _basketX * max(0.0, c.maxWidth - 100),
                   top: c.maxHeight - 60,
                   width: 100,
                   child: Container(

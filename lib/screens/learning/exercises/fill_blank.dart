@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../models/exercise.dart';
 import '../../../widgets/db/db.dart';
+import '../../../core/i18n/l10n.dart';
 
 class FillBlankExercise extends StatefulWidget {
   final Exercise exercise;
@@ -89,7 +90,7 @@ class _FillBlankExerciseState extends State<FillBlankExercise> {
           textAlign: TextAlign.center,
           style: DbType.titleLg.copyWith(color: c.text, fontSize: 18),
           decoration: InputDecoration(
-            hintText: 'Type your answer',
+            hintText: context.t('auto.type_your_answer'),
             contentPadding: const EdgeInsets.symmetric(vertical: DbSpace.x5),
             focusedBorder: OutlineInputBorder(
               borderRadius: DbRadius.rLg,

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import '../../../core/api/api_client.dart';
 
 /// HTTP client for the /school/* student endpoints.
@@ -22,8 +23,32 @@ class SchoolApi {
   }
 
   Future<Map<String, dynamic>> getLesson(String lessonId, String lang) async {
-    final r = await api.get('/school/lessons/$lessonId?lang=$lang');
-    return Map<String, dynamic>.from(r.data as Map);
+    final path = '/school/lessons/$lessonId?lang=$lang';
+    debugPrint('[SchoolApi.getLesson] → GET $path');
+    final r = await api.get(path);
+    debugPrint('[SchoolApi.getLesson] ← status=${r.statusCode}');
+    final data = r.data;
+    if (data is Map) {
+      final m = Map<String, dynamic>.from(data);
+      debugPrint('[SchoolApi.getLesson] top-level keys: ${m.keys.toList()}');
+      final cj = m['content_json'];
+      final cjp = m['content_json_published'];
+      debugPrint('[SchoolApi.getLesson] content_json: '
+          'type=${cj.runtimeType} len=${(cj is String) ? cj.length : "n/a"}');
+      debugPrint('[SchoolApi.getLesson] content_json_published: '
+          'type=${cjp.runtimeType} len=${(cjp is String) ? cjp.length : "n/a"}');
+      final items = m['items'];
+      debugPrint('[SchoolApi.getLesson] items: '
+          'type=${items.runtimeType} len=${items is List ? items.length : "n/a"}');
+      debugPrint('[SchoolApi.getLesson] title=${m['title']} '
+          'title_en=${m['title_en']} title_ar=${m['title_ar']}');
+      debugPrint('[SchoolApi.getLesson] not_published=${m['not_published']} '
+          'status=${m['status']}');
+    } else {
+      debugPrint('[SchoolApi.getLesson] !! response is not a Map: '
+          '${data.runtimeType}');
+    }
+    return Map<String, dynamic>.from(data as Map);
   }
 
   Future<Map<String, dynamic>> logAttempt(Map<String, dynamic> body) async {

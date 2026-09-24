@@ -10,10 +10,12 @@ class PrefsProvider extends ChangeNotifier {
   UserPrefs _prefs = UserPrefs.empty;
   bool _loading = false;
   bool _loaded = false;
+  bool _loadFailed = false;
 
   UserPrefs get prefs => _prefs;
   bool get loading => _loading;
   bool get loaded => _loaded;
+  bool get loadFailed => _loadFailed;
   bool get needsOnboarding => _loaded && !_prefs.onboardingComplete;
 
   Future<void> load({bool force = false}) async {
@@ -23,8 +25,10 @@ class PrefsProvider extends ChangeNotifier {
     try {
       final res = await api.get('/user/prefs');
       _prefs = UserPrefs.fromJson(res.data as Map<String, dynamic>);
+      _loadFailed = false;
     } catch (e) {
       debugPrint('load prefs: $e');
+      _loadFailed = true;
     } finally {
       _loading = false;
       _loaded = true;

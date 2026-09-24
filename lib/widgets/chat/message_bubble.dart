@@ -2,8 +2,10 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:video_player/video_player.dart';
 
 import '../../models/chat.dart';
+import '../../core/i18n/l10n.dart';
 import '../db/db.dart';
 import 'chat_avatar.dart';
 
@@ -25,6 +27,7 @@ class MessageBubble extends StatefulWidget {
     this.onForward,
     this.onPin,
     this.onStar,
+    this.onRetry,
     this.isStarred = false,
   });
 
@@ -58,6 +61,11 @@ class MessageBubble extends StatefulWidget {
   final VoidCallback? onForward;
   final VoidCallback? onPin;
   final VoidCallback? onStar;
+
+  /// Re-attempt sending — offered only on a failed (`status == 'failed'`)
+  /// message of our own, tapping the bubble the way WhatsApp/Telegram let
+  /// you tap a red "!" to resend.
+  final VoidCallback? onRetry;
   final bool isStarred;
 
   @override
@@ -122,6 +130,14 @@ class _MessageBubbleState extends State<MessageBubble> {
     );
   }
 
+  void _openVideo(String url) {
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.black,
+      builder: (ctx) => _VideoPlayerDialog(url: url),
+    );
+  }
+
   String _fmtTime(DateTime d) {
     final h = d.hour.toString().padLeft(2, '0');
     final m = d.minute.toString().padLeft(2, '0');
@@ -132,6 +148,7 @@ class _MessageBubbleState extends State<MessageBubble> {
   //  Long-press actions sheet
   // ═══════════════════════════════════════════════════════════════════
   void _showActions(BuildContext context) {
+    HapticFeedback.mediumImpact();
     final c = DbColors.of(context);
     showModalBottomSheet(
       context: context,
@@ -175,7 +192,7 @@ class _MessageBubbleState extends State<MessageBubble> {
 
             _ActionRow(
               icon: LucideIcons.reply,
-              label: 'Reply',
+              label: context.t('chat.reply'),
               palette: c,
               onTap: () {
                 Navigator.pop(ctx);
@@ -184,7 +201,7 @@ class _MessageBubbleState extends State<MessageBubble> {
             ),
             _ActionRow(
               icon: LucideIcons.copy,
-              label: 'Copy',
+              label: context.t('auto.copy'),
               palette: c,
               onTap: () {
                 Navigator.pop(ctx);
@@ -194,7 +211,7 @@ class _MessageBubbleState extends State<MessageBubble> {
             if (widget.onForward != null && !message.deleted)
               _ActionRow(
                 icon: LucideIcons.forward,
-                label: 'Forward',
+                label: context.t('chat.forward'),
                 palette: c,
                 onTap: () {
                   Navigator.pop(ctx);
@@ -204,7 +221,7 @@ class _MessageBubbleState extends State<MessageBubble> {
             if (widget.onPin != null && !message.deleted)
               _ActionRow(
                 icon: LucideIcons.pin,
-                label: 'Pin',
+                label: context.t('auto.pin'),
                 palette: c,
                 onTap: () {
                   Navigator.pop(ctx);
@@ -216,7 +233,7 @@ class _MessageBubbleState extends State<MessageBubble> {
                 icon: LucideIcons.star,
                 iconFill: widget.isStarred ? 1 : 0,
                 iconColor: widget.isStarred ? c.primary : null,
-                label: widget.isStarred ? 'Unstar' : 'Star',
+                label: widget.isStarred ? context.t('chat.unstar') : context.t('auto.star'),
                 palette: c,
                 onTap: () {
                   Navigator.pop(ctx);
@@ -226,7 +243,7 @@ class _MessageBubbleState extends State<MessageBubble> {
             if (message.isMe && !message.deleted)
               _ActionRow(
                 icon: LucideIcons.trash2,
-                label: 'Delete',
+                label: context.t('chat.delete'),
                 destructive: true,
                 palette: c,
                 onTap: () {
@@ -274,8 +291,12 @@ class _MessageBubbleState extends State<MessageBubble> {
     }
 
     final me = message.isMe;
-    final bubbleColor = me ? c.primarySubtle : c.surface;
-    final borderColor = me ? c.primarySubtle : c.border;
+    final failed = message.isFailed;
+    final pending = message.isPending;
+    final bubbleColor = failed
+        ? c.danger.withValues(alpha: 0.08)
+        : (me ? c.primarySubtle : c.surface);
+    final borderColor = failed ? c.danger.withValues(alpha: 0.4) : (me ? c.primarySubtle : c.border);
     final textColor = c.text;
     final mutedColor = c.textMuted;
 
@@ -301,7 +322,7 @@ class _MessageBubbleState extends State<MessageBubble> {
       children: [
         if (message.deleted)
           Text(
-            'Message deleted',
+            context.t('chat.messageDeleted'),
             style: DbType.body.copyWith(
               color: mutedColor,
               fontStyle: FontStyle.italic,
@@ -361,6 +382,33 @@ class _MessageBubbleState extends State<MessageBubble> {
                 ),
               ),
             )
+          else if (message.hasAttachment && message.attachmentType == 'video')
+              GestureDetector(
+                onTap: () => _openVideo(message.attachmentUrl!),
+                child: ClipRRect(
+                  borderRadius: DbRadius.rMd,
+                  child: Container(
+                    width: 240.0,
+                    height: 160.0,
+                    color: Colors.black87,
+                    alignment: Alignment.center,
+                    child: Container(
+                      width: 48.0,
+                      height: 48.0,
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.45),
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        LucideIcons.play,
+                        color: Colors.white,
+                        size: 22.0,
+                      ),
+                    ),
+                  ),
+                ),
+              )
           else if (message.hasAttachment && message.attachmentType == 'audio')
               InkWell(
                 onTap: _toggleAudio,
@@ -382,7 +430,7 @@ class _MessageBubbleState extends State<MessageBubble> {
                       ),
                       const SizedBox(width: DbSpace.x2),
                       Text(
-                        _playing ? 'Playing…' : 'Voice message',
+                        _playing ? context.t('auto.playing') : context.t('auto.voice_message'),
                         style: DbType.body.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w600,
@@ -407,7 +455,7 @@ class _MessageBubbleState extends State<MessageBubble> {
                       Icon(LucideIcons.fileText, color: c.textMuted, size: 20.0),
                       const SizedBox(width: DbSpace.x2),
                       Flexible(
-                        child: Text('Attached file',
+                        child: Text(context.t('auto.attached_file'),
                             style: DbType.caption.copyWith(color: c.textMuted)),
                       ),
                     ],
@@ -450,6 +498,15 @@ class _MessageBubbleState extends State<MessageBubble> {
             ] else if (me && message.isFailed) ...[
               const SizedBox(width: 4.0),
               Icon(LucideIcons.alertCircle, size: 12.0, color: c.danger),
+              const SizedBox(width: 3.0),
+              Text(
+                context.t('auto.tap_to_retry'),
+                style: DbType.label.copyWith(
+                  color: c.danger,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ] else if (me) ...[
               const SizedBox(width: 4.0),
               Icon(
@@ -475,7 +532,7 @@ class _MessageBubbleState extends State<MessageBubble> {
       decoration: BoxDecoration(
         color: bubbleColor,
         borderRadius: radius,
-        border: me ? null : Border.all(color: borderColor),
+        border: (me && !failed) ? null : Border.all(color: borderColor),
       ),
       child: content,
     );
@@ -511,8 +568,15 @@ class _MessageBubbleState extends State<MessageBubble> {
       );
     }
 
+    // A message still queued locally reads as visibly "sending" — faded,
+    // the way WhatsApp/Telegram dim an outgoing bubble until it's acked.
+    if (pending) {
+      bubbleRow = Opacity(opacity: 0.6, child: bubbleRow);
+    }
+
     return GestureDetector(
       onLongPress: () => _showActions(context),
+      onTap: (failed && widget.onRetry != null) ? widget.onRetry : null,
       child: Padding(
         padding: EdgeInsetsDirectional.only(
           top: widget.isFirstInGroup ? DbSpace.x1 : 2,
@@ -588,7 +652,7 @@ class _MessageBubbleState extends State<MessageBubble> {
   Widget _buildResultCard(DbColors c, Color textColor) {
     final meta = message.metadata!;
     final kind = (meta['kind'] ?? 'result').toString();
-    final title = (meta['title'] ?? 'Result').toString();
+    final title = (meta['title'] ?? context.t('auto.result')).toString();
     final score = meta['score'];
     final total = meta['total'];
 
@@ -702,6 +766,89 @@ class _ActionRow extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Full-screen video playback for a video attachment. The controller is
+//  created lazily on open (never while the bubble is just sitting in the
+//  list) and torn down on close, so a long thread with several video
+//  messages never holds more than one decoder alive at a time.
+// ═══════════════════════════════════════════════════════════════════
+class _VideoPlayerDialog extends StatefulWidget {
+  const _VideoPlayerDialog({required this.url});
+  final String url;
+
+  @override
+  State<_VideoPlayerDialog> createState() => _VideoPlayerDialogState();
+}
+
+class _VideoPlayerDialogState extends State<_VideoPlayerDialog> {
+  VideoPlayerController? _controller;
+  bool _ready = false;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final controller = VideoPlayerController.networkUrl(Uri.parse(widget.url));
+    _controller = controller;
+    controller.initialize().then((_) {
+      if (!mounted) return;
+      setState(() => _ready = true);
+      controller.play();
+    }).catchError((_) {
+      if (mounted) setState(() => _failed = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = _controller;
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: SafeArea(
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            if (_failed)
+              const Icon(LucideIcons.videoOff, color: Colors.white54, size: 40)
+            else if (!_ready || controller == null)
+              const CircularProgressIndicator(color: Colors.white)
+            else
+              GestureDetector(
+                onTap: () => setState(() {
+                  controller.value.isPlaying ? controller.pause() : controller.play();
+                }),
+                child: AspectRatio(
+                  aspectRatio: controller.value.aspectRatio,
+                  child: Stack(
+                    alignment: Alignment.bottomCenter,
+                    children: [
+                      VideoPlayer(controller),
+                      VideoProgressIndicator(controller, allowScrubbing: true),
+                    ],
+                  ),
+                ),
+              ),
+            PositionedDirectional(
+              top: 4,
+              end: 4,
+              child: IconButton(
+                icon: const Icon(LucideIcons.x, color: Colors.white),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../models/lesson.dart';
 import '../../theme/daybook_theme.dart';
+import '../../core/rewards/rewards_service.dart';
+import '../../core/i18n/l10n.dart';
 
 class LessonCard extends StatelessWidget {
   const LessonCard({
@@ -90,7 +92,7 @@ class LessonCard extends StatelessWidget {
                       Row(
                         children: [
                           Text(
-                            '${lesson.xpReward} XP',
+                            '${RewardsService.instance.get('lesson_complete', lesson.xpReward)} XP',
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,
@@ -112,7 +114,7 @@ class LessonCard extends StatelessWidget {
                           if (lesson.isCheckpoint) ...[
                             const SizedBox(width: 8),
                             Text(
-                              '· Checkpoint',
+                              context.t('auto.checkpoint'),
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/i18n/l10n.dart';
 import '../../theme/duolingo_theme.dart';
 
 /// Green unit banner — matches React's UnitBanner.
@@ -54,7 +55,7 @@ class UnitBanner extends StatelessWidget {
           if (onContinue != null) ...[
             const SizedBox(width: 12),
             DuoButton(
-              label: 'Continue',
+              label: context.t('common.continue'),
               icon: LucideIcons.bookOpen,
               onPressed: onContinue,
               variant: DuoButtonVariant.secondaryOutline,

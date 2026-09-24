@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/i18n/l10n.dart';
 import '../../providers/locale_provider.dart';
 import '../../widgets/gamification/streak_repair_banner.dart';
 import '../../widgets/gamification/streak_wager_card.dart';
@@ -17,7 +18,8 @@ import '../../widgets/gamification/streak_wager_card.dart';
 ///   • two-column: activity feed | recent chats
 ///   • quick links grid
 class TodayTab extends StatefulWidget {
-  const TodayTab({super.key});
+  const TodayTab({super.key, required this.onNavigate});
+  final ValueChanged<String> onNavigate;
   @override
   State<TodayTab> createState() => _TodayTabState();
 }
@@ -40,36 +42,57 @@ class _TodayTabState extends State<TodayTab> {
       _loading = true;
       _error = false;
     });
-    // Capture context-dependent things BEFORE any await
+
     final api = context.read<ApiClient>();
-    final lang = context.read<LocaleProvider>().locale.languageCode;
-
+    // Locale may not be initialized yet on cold boot — fall back to 'en'
+    String lang = 'en';
     try {
-      final r = await api.get('/home-summary');
-      final raw = r.data;
+      final l = context.read<LocaleProvider>().locale.languageCode;
+      if (l.isNotEmpty) lang = l;
+    } catch (_) {}
 
-      // Fetch school continue in parallel — mirrors React TodayTab.jsx
-      Map<String, dynamic>? school;
+    // Two attempts: cold-boot races (auth header, provider init, rate limiter)
+    // resolve within a few hundred ms.
+    Object? lastError;
+    for (int attempt = 0; attempt < 2; attempt++) {
       try {
-        final sr = await api.get('/school/continue-lesson?lang=$lang');
-        if (sr.data is Map) {
-          school = Map<String, dynamic>.from(sr.data as Map);
-        }
-      } catch (_) {}
+        final r = await api.get('/home-summary');
+        final raw = r.data;
 
-      if (!mounted) return;
-      setState(() {
-        _data = raw is Map ? Map<String, dynamic>.from(raw) : null;
-        _schoolContinue = school;
-        _loading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _error = true;
-      });
+        Map<String, dynamic>? school;
+        try {
+          final sr = await api.get('/school/continue-lesson?lang=$lang');
+          if (sr.data is Map) {
+            school = Map<String, dynamic>.from(sr.data as Map);
+          }
+        } catch (e) {
+          debugPrint('[TodayTab] school continue failed: $e');
+        }
+
+        if (!mounted) return;
+        setState(() {
+          _data = raw is Map ? Map<String, dynamic>.from(raw) : null;
+          _schoolContinue = school;
+          _loading = false;
+          _error = false;
+        });
+        return; // success
+      } catch (e) {
+        lastError = e;
+        debugPrint('[TodayTab] /home-summary attempt ${attempt + 1} failed: $e');
+        if (attempt == 0) {
+          await Future.delayed(const Duration(milliseconds: 700));
+          if (!mounted) return;
+        }
+      }
     }
+
+    if (!mounted) return;
+    debugPrint('[TodayTab] giving up after retries: $lastError');
+    setState(() {
+      _loading = false;
+      _error = true;
+    });
   }
 
   @override
@@ -83,7 +106,11 @@ class _TodayTabState extends State<TodayTab> {
       child = RefreshIndicator(
         key: const ValueKey('body'),
         onRefresh: _load,
-        child: _TodayBody(data: _data!, schoolContinue: _schoolContinue),
+        child: _TodayBody(
+          data: _data!,
+          schoolContinue: _schoolContinue,
+          onNavigate: widget.onNavigate,
+        ),
       );
     }
     return AnimatedSwitcher(
@@ -98,9 +125,14 @@ class _TodayTabState extends State<TodayTab> {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _TodayBody extends StatelessWidget {
-  const _TodayBody({required this.data, this.schoolContinue});
+  const _TodayBody({
+    required this.data,
+    this.schoolContinue,
+    required this.onNavigate,
+  });
   final Map<String, dynamic> data;
   final Map<String, dynamic>? schoolContinue;
+  final ValueChanged<String> onNavigate;
 
   Map<String, dynamic> get progress =>
       Map<String, dynamic>.from(data['progress'] ?? const {});
@@ -137,8 +169,11 @@ class _TodayBody extends StatelessWidget {
           builder: (context, constraints) {
             final wide = constraints.maxWidth >= 720;
             final feedCard = _FeedCard(items: feed);
-            final chatCard =
-                _RecentChatsCard(chats: chats, unreadTotal: unreadTotal);
+            final chatCard = _RecentChatsCard(
+              chats: chats,
+              unreadTotal: unreadTotal,
+              onNavigate: onNavigate,
+            );
             if (wide) {
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -159,7 +194,7 @@ class _TodayBody extends StatelessWidget {
           },
         ),
         const SizedBox(height: 24),
-        _QuickLinks(pendingRequests: pendingRequests),
+        _QuickLinks(pendingRequests: pendingRequests, onNavigate: onNavigate),
       ],
     );
   }
@@ -184,26 +219,26 @@ class _StatsStrip extends StatelessWidget {
       _StatCard(
         icon: LucideIcons.flame,
         iconColor: c.accent,
-        label: 'Streak',
+        label: context.t('game.streak'),
         value: '$streak',
         unit: streak == 1 ? 'day' : 'days',
       ),
       _StatCard(
         icon: LucideIcons.zap,
         iconColor: c.warning,
-        label: 'XP',
+        label: context.t('game.xp'),
         value: _thousands(xp),
       ),
       _StatCard(
         icon: LucideIcons.gem,
         iconColor: c.info,
-        label: 'Gems',
+        label: context.t('game.gems'),
         value: _thousands(gems),
       ),
       _StatCard(
         icon: LucideIcons.heart,
         iconColor: c.danger,
-        label: 'Hearts',
+        label: context.t('game.hearts'),
         value: '$hearts',
         unit: '/ $heartsMax',
       ),
@@ -324,8 +359,14 @@ class _DailyGoalCard extends StatelessWidget {
               alignment: Alignment.center,
               children: [
                 SizedBox(
-                  width: 56, height: 56,
-                  child: const DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm),
+                  width: 56,
+                  height: 56,
+                  child: CircularProgressIndicator(
+                    value: pct,
+                    strokeWidth: 5,
+                    backgroundColor: c.border,
+                    valueColor: AlwaysStoppedAnimation<Color>(c.primary),
+                  ),
                 ),
                 Text(
                   '$done',
@@ -343,13 +384,13 @@ class _DailyGoalCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  "Today's goal",
+                  context.t('home.todayGoal'),
                   style: DbType.title.copyWith(color: c.text),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   done >= target
-                      ? 'Completed — nice work.'
+                      ? context.t('auto.completed_nice_work')
                       : '$remaining more lesson${remaining == 1 ? "" : "s"} to go',
                   style: DbType.caption.copyWith(color: c.textMuted),
                 ),
@@ -384,7 +425,7 @@ class _ContinueLessonCard extends StatelessWidget {
     final c = DbColors.of(context);
 
     final title =
-        (lesson!['title'] ?? lesson!['name'] ?? 'Continue learning').toString();
+        (lesson!['title'] ?? lesson!['name'] ?? context.t('auto.continue_learning')).toString();
     final course = lesson!['courseName']?.toString();
     final progress = (lesson!['progress'] as num?)?.toDouble() ?? 0;
     final lessonId = lesson!['id']?.toString();
@@ -488,7 +529,7 @@ class _SchoolContinueCard extends StatelessWidget {
 
     final lessonId = data['lesson_id']?.toString();
     final lessonTitle =
-        (data['lesson_title'] ?? data['lessonTitle'] ?? 'Continue lesson')
+        (data['lesson_title'] ?? data['lessonTitle'] ?? context.t('auto.continue_lesson'))
             .toString();
     final unitTitle = data['unit_title']?.toString();
     final subjectName = data['subject_name']?.toString();
@@ -582,15 +623,15 @@ class _FeedCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
     return _Card(
-      title: 'Recent activity',
+      title: context.t('home.recentActivity'),
       icon: LucideIcons.sparkles,
-      actionLabel: 'View all',
+      actionLabel: context.t('home.viewAll'),
       onAction: () => Navigator.pushNamed(context, '/social/feed'),
       child: items.isEmpty
-          ? const _EmptyBlock(
+          ? _EmptyBlock(
               emoji: '📭',
-              title: 'No activity yet',
-              subtitle: 'Complete a lesson to appear in the feed',
+              title: context.t('auto.no_activity_yet'),
+              subtitle: context.t('auto.complete_a_lesson_to_appear_in_the_feed'),
             )
           : Column(
               children: [
@@ -683,24 +724,29 @@ class _FeedRow extends StatelessWidget {
 // ── Recent chats ────────────────────────────────────────────────────────────
 
 class _RecentChatsCard extends StatelessWidget {
-  const _RecentChatsCard({required this.chats, required this.unreadTotal});
+  const _RecentChatsCard({
+    required this.chats,
+    required this.unreadTotal,
+    required this.onNavigate,
+  });
   final List chats;
   final int unreadTotal;
+  final ValueChanged<String> onNavigate;
 
   @override
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
     return _Card(
-      title: 'Recent chats',
+      title: context.t('home.recentChats'),
       icon: LucideIcons.messageCircle,
       badge: unreadTotal > 0 ? unreadTotal : null,
-      actionLabel: 'View all',
-      onAction: () => Navigator.pushNamed(context, '/chat'),
+      actionLabel: context.t('home.viewAll'),
+      onAction: () => onNavigate('/chat'),
       child: chats.isEmpty
           ? _EmptyBlock(
               emoji: '💬',
-              title: 'No conversations yet',
-              subtitle: 'Find friends to chat with',
+              title: context.t('auto.no_conversations_yet'),
+              subtitle: context.t('auto.find_friends_to_chat_with'),
               onTap: () => Navigator.pushNamed(context, '/social/friends'),
             )
           : Column(
@@ -725,7 +771,7 @@ class _ChatRow extends StatelessWidget {
     final c = DbColors.of(context);
     final id = chat['id'];
     final title = (chat['title'] ?? '?').toString();
-    final preview = chat['lastMessagePreview']?.toString() ?? 'No messages';
+    final preview = chat['lastMessagePreview']?.toString() ?? context.t('today.noMessages');
     final unread = (chat['unreadCount'] as num?)?.toInt() ?? 0;
     final lastAt = chat['lastMessageAt']?.toString();
     final initial = title.isNotEmpty ? title[0].toUpperCase() : '?';
@@ -815,39 +861,45 @@ class _ChatRow extends StatelessWidget {
 // ── Quick links ─────────────────────────────────────────────────────────────
 
 class _QuickLinks extends StatelessWidget {
-  const _QuickLinks({required this.pendingRequests});
+  const _QuickLinks({required this.pendingRequests, required this.onNavigate});
   final int pendingRequests;
+  final ValueChanged<String> onNavigate;
 
   @override
   Widget build(BuildContext context) {
     // Mirrors React TodayTab.jsx QuickLink list (13 tiles, exact order)
     final links = [
-      _QL(LucideIcons.graduationCap, 'School Curriculum', 'Ministerial exam prep',
-          '/school', null),
-      _QL(LucideIcons.bookOpen, 'Learn', 'Courses & lessons', '/learn', null),
-      _QL(LucideIcons.target, 'Practice', 'Sharpen your skills', '/practice', null),
-      _QL(LucideIcons.messagesSquare, 'Roleplay', 'Practice conversations',
+      _QL(LucideIcons.graduationCap, context.t('dashboard.schoolCurriculum'),
+          context.t('dashboard.ministerialExamPrep'), '/school', null),
+      _QL(LucideIcons.bookOpen, context.t('today.learn'), context.t('today.learnDesc'),
+          '/learn', null),
+      _QL(LucideIcons.target, context.t('today.practice'),
+          context.t('auto.sharpen_your_skills'), '/practice', null),
+      _QL(LucideIcons.messagesSquare, context.t('today.roleplay'), context.t('auto.practice_conversations'),
           '/practice/roleplay', null),
-      _QL(LucideIcons.trophy, 'Leaderboard', 'See your rank',
+      _QL(LucideIcons.trophy, context.t('today.leaderboard'), context.t('auto.see_your_rank'),
           '/gamification/leaderboard', null),
-      _QL(LucideIcons.zap, 'Quests', 'Earn bonus XP', '/gamification/quests', null),
-      _QL(LucideIcons.shoppingBag, 'Shop', 'Spend your gems',
+      _QL(LucideIcons.zap, context.t('today.quests'), context.t('auto.earn_bonus_xp'), '/gamification/quests', null),
+      _QL(LucideIcons.shoppingBag, context.t('dashboard.shop'), context.t('dashboard.spendGems'),
           '/gamification/shop', null),
-      _QL(LucideIcons.languages, 'Vocabulary', 'Saved words',
+      _QL(LucideIcons.languages, context.t('dashboard.vocabulary'), context.t('dashboard.savedWords'),
           '/learn/vocabulary', null),
-      _QL(LucideIcons.bookmark, 'Stories', 'Read & listen', '/learn/stories', null),
-      _QL(LucideIcons.award, 'Achievements', 'Your badges',
+      _QL(LucideIcons.bookmark, context.t('dashboard.stories'), context.t('dashboard.readAndListen'),
+          '/learn/stories', null),
+      _QL(LucideIcons.award, context.t('dashboard.achievements'), context.t('dashboard.yourBadges'),
           '/learn/achievements', null),
-      _QL(LucideIcons.users, 'Friends', 'Compare progress', '/social',
-          pendingRequests > 0 ? pendingRequests : null),
-      _QL(LucideIcons.rss, 'Activity', 'Friend updates', '/social/feed', null),
-      _QL(LucideIcons.userCircle, 'Profile', 'Stats & settings', '/profile', null),
+      _QL(LucideIcons.users, context.t('dashboard.friends'), context.t('dashboard.compareProgress'),
+          '/social', pendingRequests > 0 ? pendingRequests : null),
+      _QL(LucideIcons.rss, context.t('dashboard.activity'), context.t('dashboard.friendUpdates'),
+          '/social/feed', null),
+      _QL(LucideIcons.userCircle, context.t('dashboard.profile'), context.t('dashboard.statsAndSettings'),
+          '/profile', null),
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const DbSectionHeader(title: 'Jump to'),
+        DbSectionHeader(title: context.t('auto.jump_to')),
         LayoutBuilder(
           builder: (context, c) {
             final cols = c.maxWidth >= 900
@@ -865,7 +917,8 @@ class _QuickLinks extends StatelessWidget {
                 crossAxisSpacing: DbSpace.x3,
                 childAspectRatio: 2.4,
               ),
-              itemBuilder: (context, i) => _QuickLinkTile(link: links[i]),
+              itemBuilder: (context, i) =>
+                  _QuickLinkTile(link: links[i], onNavigate: onNavigate),
             );
           },
         ),
@@ -884,14 +937,15 @@ class _QL {
 }
 
 class _QuickLinkTile extends StatelessWidget {
-  const _QuickLinkTile({required this.link});
+  const _QuickLinkTile({required this.link, required this.onNavigate});
   final _QL link;
+  final ValueChanged<String> onNavigate;
 
   @override
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
     return DbCard(
-      onTap: () => Navigator.pushNamed(context, link.route),
+      onTap: () => onNavigate(link.route),
       padding: const EdgeInsets.all(DbSpace.x3),
       child: Row(
         children: [
@@ -1044,7 +1098,7 @@ class _EmptyBlock extends StatelessWidget {
         icon: LucideIcons.messageSquare,
         title: title,
         body: subtitle,
-        actionLabel: onTap != null ? 'Open' : null,
+        actionLabel: onTap != null ? context.t('widgets.open') : null,
         onAction: onTap,
       ),
     );
@@ -1062,7 +1116,7 @@ class _TodaySkeleton extends StatelessWidget {
       children: const [
         DbStatGridSkeleton(count: 4, height: 76),
         SizedBox(height: DbSpace.x4),
-        DbCourseCardSkeleton(),
+        _DailyGoalCardSkeleton(),
         SizedBox(height: DbSpace.x4),
         DbCourseCardSkeleton(),
         SizedBox(height: DbSpace.x5),
@@ -1070,6 +1124,48 @@ class _TodaySkeleton extends StatelessWidget {
         SizedBox(height: DbSpace.x4),
         DbListSkeleton(rows: 3),
       ],
+    );
+  }
+}
+
+/// Shimmer placeholder shaped like `_DailyGoalCard`: a circular progress
+/// ring on the left, a two-line title/subtitle block in the middle, and a
+/// trailing count on the right. Shown while `TodayTab` is loading so the
+/// goal card doesn't pop in with a different shape once data arrives.
+class _DailyGoalCardSkeleton extends StatelessWidget {
+  const _DailyGoalCardSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = DbColors.of(context);
+    return DbShimmer(
+      child: Container(
+        padding: const EdgeInsets.all(DbSpace.x5),
+        decoration: BoxDecoration(
+          color: c.surface,
+          borderRadius: DbRadius.rXl,
+          border: Border.all(color: c.border),
+        ),
+        child: Row(
+          children: const [
+            DbSkeletonCircle(size: 56),
+            SizedBox(width: DbSpace.x4),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DbSkeletonBox(width: 110, height: 15),
+                  SizedBox(height: DbSpace.x2),
+                  DbSkeletonBox(width: 150, height: 12),
+                ],
+              ),
+            ),
+            SizedBox(width: DbSpace.x3),
+            DbSkeletonBox(width: 44, height: 14),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -1082,9 +1178,9 @@ class _TodayError extends StatelessWidget {
   Widget build(BuildContext context) {
     return DbEmptyState(
       icon: LucideIcons.cloudOff,
-      title: "Couldn't load your day",
-      body: 'Check your connection and try again.',
-      actionLabel: 'Retry',
+      title: context.t('auto.couldnt_load_your_day'),
+      body: context.t('auto.check_your_connection_and_try_again'),
+      actionLabel: context.t('common.retry'),
       onAction: onRetry,
     );
   }

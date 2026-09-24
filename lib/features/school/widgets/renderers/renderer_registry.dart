@@ -40,7 +40,12 @@ import 'media/audio_block.dart';
 import 'media/image_block.dart';
 import 'media/video_block.dart';
 import 'media/callout_block.dart';
+import 'media/paragraph_block.dart';
+import 'media/heading_block.dart';
+import 'media/divider_block.dart';
+import 'games/flashcards_game.dart';
 
+import '../../../../core/i18n/l10n.dart';
 typedef AnswerCallback = void Function({
   required bool isCorrect,
   required double score,
@@ -218,6 +223,19 @@ Widget buildRenderer({
       return EstimateGame(
           payload: payload, rtl: rtl, onAnswer: cb, locked: locked);
 
+    case 'paragraph':
+      return ParagraphBlock(payload: payload, rtl: rtl);
+
+    case 'heading':
+      return HeadingBlock(payload: payload, rtl: rtl);
+
+    case 'divider':
+      return DividerBlock(payload: payload, rtl: rtl);
+
+    case 'flashcards':
+      return FlashcardsGame(
+          payload: payload, rtl: rtl, onAnswer: cb, locked: locked);
+
     // ── Media blocks ────────────────────────────────────────────────
     case 'audio':
       return AudioBlock(payload: payload, rtl: rtl);
@@ -276,7 +294,7 @@ class _MissingRenderer extends StatelessWidget {
               debugPrint('⚠️  Unimplemented renderer: $code');
               onAnswer(isCorrect: false, score: 0, answerJson: {});
             },
-            child: const Text('Skip (no credit)'),
+            child: Text(context.t('auto.skip_no_credit')),
           ),
         ],
       ),

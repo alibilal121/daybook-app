@@ -4,11 +4,11 @@ import 'package:provider/provider.dart';
 
 import '../../providers/gamification_provider.dart';
 import '../../providers/learning_provider.dart';
-import '../../providers/payment_provider.dart';
-import '../../core/payments/checkout.dart';
 import '../../widgets/db/db.dart';
 import '../../widgets/gamification/gamification_bar.dart';
 import '../../widgets/learning/daily_goal_widget.dart';
+import 'services/course_download_manager.dart';
+import '../../core/i18n/l10n.dart';
 
 class CoursesScreen extends StatefulWidget {
   const CoursesScreen({super.key});
@@ -40,40 +40,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
     await gp.loadSummary(force: true);
   }
 
-  Future<void> _onCourseTap(course) async {
-    final pay = context.read<PaymentProvider>();
-    if (!pay.loading && pay.orders.isEmpty) {
-      pay.loadOrders();
-    }
-    final hasAccess = pay.orders.any(
-      (o) => o.courseId == course.id && o.isPaid,
-    );
-    if (!hasAccess) {
-      final wantsBuy = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(course.name),
-          content: const Text(
-              'This course requires a purchase to unlock.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton.icon(
-              icon: const Icon(LucideIcons.lock, size: 16),
-              onPressed: () => Navigator.pop(ctx, true),
-              label: const Text('Unlock'),
-            ),
-          ],
-        ),
-      );
-      if (wantsBuy == true && mounted) {
-        await startCourseCheckout(context, courseId: course.id);
-      }
-      return;
-    }
-    if (!mounted) return;
+  void _onCourseTap(course) {
     Navigator.pushNamed(
       context,
       '/units',
@@ -130,16 +97,26 @@ class _CoursesScreenState extends State<CoursesScreen> {
                         // Hearts/gems/streak/level already deep-link from
                         // the bar above — leaderboard is the one gamification
                         // shortcut that doesn't, so it gets its own row.
-                        Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: DbButton(
-                            label: 'Leaderboard',
-                            icon: LucideIcons.barChart3,
-                            variant: DbButtonVariant.ghost,
-                            size: DbButtonSize.sm,
-                            onPressed: () => Navigator.pushNamed(
-                                context, '/gamification/leaderboard'),
-                          ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            DbButton(
+                              label: context.t('auto.downloads'),
+                              icon: LucideIcons.downloadCloud,
+                              variant: DbButtonVariant.ghost,
+                              size: DbButtonSize.sm,
+                              onPressed: () => Navigator.pushNamed(
+                                  context, '/learn/downloads'),
+                            ),
+                            DbButton(
+                              label: context.t('leaderboard.title'),
+                              icon: LucideIcons.barChart3,
+                              variant: DbButtonVariant.ghost,
+                              size: DbButtonSize.sm,
+                              onPressed: () => Navigator.pushNamed(
+                                  context, '/gamification/leaderboard'),
+                            ),
+                          ],
                         ),
 
                         // ── Daily goal ──
@@ -150,7 +127,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
 
                         // ── Courses heading ──
                         DbSectionHeader(
-                          title: 'Courses',
+                          title: context.t('learn.courses'),
                           actionLabel: lp.courses.isEmpty
                               ? null
                               : '${lp.courses.length}',
@@ -178,10 +155,10 @@ class _CoursesScreenState extends State<CoursesScreen> {
                                   ? DbEmptyState(
                                       key: const ValueKey('empty'),
                                       icon: LucideIcons.graduationCap,
-                                      title: 'No courses yet',
+                                      title: context.t('learn.noCourses'),
                                       body:
-                                          'Courses you enrol in will appear here.',
-                                      actionLabel: 'Refresh',
+                                          context.t('auto.courses_you_enrol_in_will_appear_here'),
+                                      actionLabel: context.t('auto.refresh'),
                                       onAction: () =>
                                           lp.loadCourses(force: true),
                                     )
@@ -307,20 +284,40 @@ class _CourseCard extends StatelessWidget {
             ),
           ),
 
-          // Trailing — progress + chevron
+          // Trailing — download + progress + chevron
           const SizedBox(width: DbSpace.x2),
           Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              if (onProgressTap != null)
-                IconButton(
-                  onPressed: onProgressTap,
-                  icon: Icon(LucideIcons.barChart,
-                      size: 18, color: c.textMuted),
-                  tooltip: 'Progress',
-                  visualDensity: VisualDensity.compact,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    onPressed: () {
+                      context.read<CourseDownloadManager>().enqueueCourse(course.id);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                              'Downloading "${course.name}" for offline use…'),
+                        ),
+                      );
+                    },
+                    icon: Icon(LucideIcons.downloadCloud,
+                        size: 18, color: c.textMuted),
+                    tooltip: context.t('auto.download_for_offline'),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  if (onProgressTap != null)
+                    IconButton(
+                      onPressed: onProgressTap,
+                      icon: Icon(LucideIcons.barChart,
+                          size: 18, color: c.textMuted),
+                      tooltip: context.t('quests.progress'),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                ],
+              ),
               Icon(LucideIcons.chevronRight,
                   size: 18, color: c.textFaint),
             ],

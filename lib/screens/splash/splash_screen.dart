@@ -6,10 +6,8 @@ import '../../widgets/db/db.dart';
 
 /// Boot splash.
 ///
-/// Flat `bg` background — no gradient wash. The mark and wordmark settle
-/// in, then the bookmark ribbon (the app's "you are here" motif) eases
-/// into place as the loading indicator. If the app isn't ready yet, the
-/// ribbon holds with a slow breathing pulse instead of stopping dead.
+/// Flat `bg` background — no gradient wash. The mark scales and fades in,
+/// the wordmark slides up beneath it, then the Arabic subtitle settles.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({
     super.key,
@@ -88,7 +86,7 @@ class _SplashContent extends StatelessWidget {
   // Segment boundaries as fractions of the 700 ms entrance controller.
   static const _markEnd = 250 / 700;
   static const _wordEnd = 450 / 700;
-  static const _ribbonEnd = 1.0;
+  static const _subtitleEnd = 580 / 700;
 
   double _seg(double start, double end, {Curve curve = Curves.linear}) {
     final t = ((progress - start) / (end - start)).clamp(0.0, 1.0);
@@ -101,7 +99,7 @@ class _SplashContent extends StatelessWidget {
 
     final markT = _seg(0, _markEnd, curve: DbMotion.easeOut);
     final wordT = _seg(_markEnd, _wordEnd, curve: DbMotion.easeOut);
-    final ribbonFade = _seg(_wordEnd, _ribbonEnd, curve: DbMotion.easeOut);
+    final subtitleT = _seg(_wordEnd, _subtitleEnd, curve: DbMotion.easeOut);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -130,7 +128,7 @@ class _SplashContent extends StatelessWidget {
         ),
         const SizedBox(height: DbSpace.x5),
         Opacity(
-          opacity: ribbonFade,
+          opacity: subtitleT,
           child: Text(
             'دفتر اليوم',
             style: DbType.caption.copyWith(

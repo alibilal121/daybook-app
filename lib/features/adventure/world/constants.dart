@@ -66,3 +66,44 @@ class AdventurePalette {
     isDark: true,
   );
 }
+
+
+/// Gate road geometry — single source of truth for both the painter and
+/// the hit-test in the screen. Must not be duplicated.
+class AdventureGateGeom {
+  static const double waveAmp = 70;
+  static const double wavePer = 2.4;
+  static const double startX = 150;
+
+  // Pin radius. Computed against viewport width:
+  //   radius = (viewportWidth / radiusDivisor + radiusMin)
+  //            .clamp(radiusMin, radiusMax)
+  static const double radiusDivisor = 180;
+  static const double radiusMin = 9;
+  static const double radiusMax = 15;
+  static const double tailHeight = 7;
+  static const double tailHalfWidth = 5;
+
+  // Label under the pin.
+  static const double labelFontSize = 8;
+  static const int labelMaxChars = 20;
+  static const double labelGapBelowTail = 6;
+
+  // Number inside the pin.
+  static const double numberFontSize = 12;
+
+  // Hit-test padding — invisible tap target extension around the pin.
+  static const double hitPadding = 8;
+
+  /// Spacing between gates. Responsive: on a 430pt phone → ~102px,
+  /// on a 1400pt desktop → 170px (matching React).
+  static double spacingFor(double viewportWidth) {
+    return (viewportWidth / 4.2).clamp(110.0, 170.0);
+  }
+
+  /// Radius of a gate pin for a given viewport width.
+  static double radiusFor(double viewportWidth) {
+    return (viewportWidth / radiusDivisor + radiusMin)
+        .clamp(radiusMin, radiusMax);
+  }
+}

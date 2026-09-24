@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../gamekit/game_kit.dart';
+import '../../../../../core/i18n/l10n.dart';
 import '../../../../../theme/app_theme.dart';
 
 class HotspotGame extends StatefulWidget {
@@ -49,15 +50,15 @@ class _HotspotGameState extends State<HotspotGame> {
     final p = AppPalette.of(context);
     final img = (widget.payload['imageUrl'] ?? '').toString();
     if (img.isEmpty || _targets.isEmpty) {
-      return GameShell(icon: '🎯', label: 'Find on the Picture', title: '',
-        theme: theme, child: const Text('No image or targets configured'));
+      return GameShell(icon: '🎯', label: context.t('auto.find_on_the_picture'), title: '',
+        theme: theme, child: Text(context.t('auto.no_image_or_targets_configured')));
     }
 
     return GameShell(
-      icon: '🎯', label: 'Find on the Picture',
+      icon: '🎯', label: context.t('auto.find_on_the_picture'),
       title: (widget.payload['title'] ?? '').toString(),
       theme: theme,
-      stats: [GameStat(label: 'Found', value: '${_found.length}/${_targets.length}')],
+      stats: [GameStat(label: context.t('game.found'), value: '${_found.length}/${_targets.length}')],
       result: _result,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -85,8 +86,8 @@ class _HotspotGameState extends State<HotspotGame> {
                     for (var i = 0; i < _targets.length; i++)
                       if (_found.contains(i))
                         Positioned(
-                          left: ((_targets[i]['x'] as num).toDouble() / 100) * c.maxWidth - 18,
-                          top: ((_targets[i]['y'] as num).toDouble() / 100) * c.maxHeight - 18,
+                          left: (((_targets[i]['x'] as num?)?.toDouble() ?? 50) / 100) * c.maxWidth - 18,
+                          top: (((_targets[i]['y'] as num?)?.toDouble() ?? 50) / 100) * c.maxHeight - 18,
                           child: Container(
                             width: 36, height: 36,
                             decoration: BoxDecoration(

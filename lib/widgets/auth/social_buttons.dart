@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/auth/auth_provider.dart';
+import '../../core/i18n/l10n.dart';
 
 /// Renders "Sign in with Google" + "Sign in with Apple" buttons,
 /// but only if the admin panel has them enabled.
@@ -62,7 +63,7 @@ class _SocialButtonsState extends State<SocialButtons> {
         widget.onSuccess?.call();
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Google sign-in failed')),
+          SnackBar(content: Text(context.t('auto.google_sign_in_failed'))),
         );
       }
     }
@@ -79,7 +80,7 @@ class _SocialButtonsState extends State<SocialButtons> {
         widget.onSuccess?.call();
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Apple sign-in failed')),
+          SnackBar(content: Text(context.t('auto.apple_sign_in_failed'))),
         );
       }
     }
@@ -98,7 +99,7 @@ class _SocialButtonsState extends State<SocialButtons> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Text(
-                'or continue with',
+                context.t('auto.or_continue_with'),
                 style: TextStyle(
                   fontSize: 12,
                   color: Theme.of(context).disabledColor,
@@ -116,7 +117,7 @@ class _SocialButtonsState extends State<SocialButtons> {
             background: Colors.white,
             border: Colors.grey.shade300,
             foreground: Colors.black87,
-            label: 'Sign in with Google',
+            label: context.t('auto.sign_in_with_google'),
             icon: _googleIcon(),
           ),
         if (_google && _apple) const SizedBox(height: 10),
@@ -127,7 +128,7 @@ class _SocialButtonsState extends State<SocialButtons> {
             background: Colors.black,
             border: Colors.black,
             foreground: Colors.white,
-            label: 'Sign in with Apple',
+            label: context.t('auto.sign_in_with_apple'),
             icon: const Icon(LucideIcons.apple, size: 20, color: Colors.white),
           ),
         if (_busy)

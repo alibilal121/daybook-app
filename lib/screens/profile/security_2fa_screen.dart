@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/i18n/l10n.dart';
 
 /// Two-factor authentication setup — mirrors React pages/profile/Security2FA.jsx.
 ///
@@ -20,16 +21,6 @@ class Security2FAScreen extends StatefulWidget {
 }
 
 class _Security2FAScreenState extends State<Security2FAScreen> {
-  // Palette
-  static const paper = Color(0xFFFAFAFA);
-  static const surface = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF18181B);
-  static const slate = Color(0xFF71717A);
-  static const line = Color(0xFFE4E4E7);
-  static const primary = Color(0xFF059669);
-  static const primaryBg = Color(0xFFECFDF5);
-  static const primaryInk = Color(0xFF064E3B);
-
   bool _loading = true;
   bool _busy = false;
   bool _enabled = false;
@@ -80,7 +71,7 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
       });
       _showVerifySheet();
     } catch (e) {
-      _snack('Failed to start setup');
+      _snack(context.t('auto.failed_to_start_setup'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -100,7 +91,7 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
         _qrUrl = null;
         _tempToken = null;
       });
-      _snack('Two-factor authentication enabled');
+      _snack(context.t('profile.twoFAEnabled'));
     } catch (e) {
       _snack('Invalid code — try again');
     } finally {
@@ -117,7 +108,7 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
       setState(() => _enabled = false);
       _snack('Two-factor disabled');
     } catch (e) {
-      _snack('Failed to disable');
+      _snack(context.t('profile.twoFADisableFailed'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -130,10 +121,11 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
 
   void _showVerifySheet() {
     final controller = TextEditingController();
+    final p = _Palette.of(context);
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: surface,
+      backgroundColor: p.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -153,26 +145,26 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: line,
+                  color: p.line,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
             const SizedBox(height: 20),
-            const Text(
-              'Enter the 6-digit code',
+            Text(
+              context.t('profile.enter6Digit'),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: ink,
+                color: p.ink,
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Open your authenticator app and type the code shown for Daybook.',
+            Text(
+              context.t('auto.open_your_authenticator_app_and_type_the_code_shown_for_dayb'),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.5, color: slate),
+              style: TextStyle(fontSize: 12.5, color: p.slate),
             ),
             const SizedBox(height: 20),
             TextField(
@@ -181,10 +173,11 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
               maxLength: 6,
               autofocus: true,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 6,
+                color: p.ink,
               ),
               inputFormatters: [
                 FilteringTextInputFormatter.digitsOnly,
@@ -194,14 +187,14 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
                 counterText: '',
                 hintText: '000000',
                 filled: true,
-                fillColor: paper,
+                fillColor: p.paper,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: line),
+                  borderSide: BorderSide(color: p.line),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: line),
+                  borderSide: BorderSide(color: p.line),
                 ),
               ),
             ),
@@ -212,28 +205,28 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
                   : () {
                       final code = controller.text.trim();
                       if (code.length != 6) {
-                        _snack('Enter a 6-digit code');
+                        _snack(context.t('auto.enter_a_6_digit_code'));
                         return;
                       }
                       Navigator.pop(ctx);
                       _confirmEnable(code);
                     },
               style: FilledButton.styleFrom(
-                backgroundColor: primary,
+                backgroundColor: p.primary,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              child: const Text(
-                'Verify and enable',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+              child: Text(
+                context.t('auto.verify_and_enable'),
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
               ),
             ),
             const SizedBox(height: 8),
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: Text(context.t('common.cancel')),
             ),
           ],
         ),
@@ -243,10 +236,11 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
 
   void _showDisableSheet() {
     final controller = TextEditingController();
+    final p = _Palette.of(context);
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: surface,
+      backgroundColor: p.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -266,26 +260,26 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: line,
+                  color: p.line,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
             const SizedBox(height: 20),
-            const Text(
+            Text(
               'Disable 2FA',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: ink,
+                color: p.ink,
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Enter your current 6-digit code to confirm.',
+            Text(
+              context.t('auto.enter_your_current_6_digit_code_to_confirm'),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.5, color: slate),
+              style: TextStyle(fontSize: 12.5, color: p.slate),
             ),
             const SizedBox(height: 20),
             TextField(
@@ -294,10 +288,11 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
               maxLength: 6,
               autofocus: true,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 6,
+                color: p.ink,
               ),
               inputFormatters: [
                 FilteringTextInputFormatter.digitsOnly,
@@ -307,14 +302,14 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
                 counterText: '',
                 hintText: '000000',
                 filled: true,
-                fillColor: paper,
+                fillColor: p.paper,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: line),
+                  borderSide: BorderSide(color: p.line),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: line),
+                  borderSide: BorderSide(color: p.line),
                 ),
               ),
             ),
@@ -325,7 +320,7 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
                   : () {
                       final code = controller.text.trim();
                       if (code.length != 6) {
-                        _snack('Enter a 6-digit code');
+                        _snack(context.t('auto.enter_a_6_digit_code'));
                         return;
                       }
                       Navigator.pop(ctx);
@@ -346,7 +341,7 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
             const SizedBox(height: 8),
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: Text(context.t('common.cancel')),
             ),
           ],
         ),
@@ -357,27 +352,28 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
   void _copySecret() {
     if (_secret == null) return;
     Clipboard.setData(ClipboardData(text: _secret!));
-    _snack('Secret copied');
+    _snack(context.t('auto.secret_copied'));
   }
 
   @override
   Widget build(BuildContext context) {
+    final p = _Palette.of(context);
     return Scaffold(
-      backgroundColor: paper,
+      backgroundColor: p.paper,
       appBar: AppBar(
         elevation: 0,
         scrolledUnderElevation: 0,
-        backgroundColor: surface,
+        backgroundColor: p.surface,
         surfaceTintColor: Colors.transparent,
-        foregroundColor: ink,
+        foregroundColor: p.ink,
         titleSpacing: 0,
-        title: const Text(
-          'Two-factor authentication',
+        title: Text(
+          context.t('profile.twoFactorAuth'),
           style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w600,
             letterSpacing: -0.4,
-            color: ink,
+            color: p.ink,
           ),
         ),
         bottom: const PreferredSize(
@@ -393,12 +389,11 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
                 _StatusBanner(enabled: _enabled),
                 const SizedBox(height: 20),
                 if (!_enabled) ...[
-                  const _InfoCard(
+                  _InfoCard(
                     icon: LucideIcons.shield,
-                    title: 'Add an extra layer of security',
-                    body:
-                        'When 2FA is on, you will need a code from your authenticator app '
-                        'every time you log in on a new device.',
+                    title: context.t('auto.add_an_extra_layer_of_security'),
+                    body: context.t(
+                        'auto.when_2fa_is_on_you_will_need_a_code_from_your_authenticator_'),
                   ),
                   const SizedBox(height: 24),
                   FilledButton.icon(
@@ -406,7 +401,7 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
                     icon: const Icon(LucideIcons.qrCode, size: 18),
                     label: const Text('Set up 2FA'),
                     style: FilledButton.styleFrom(
-                      backgroundColor: primary,
+                      backgroundColor: p.primary,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -420,12 +415,11 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
                   const SizedBox(height: 12),
                   const _HelpText(),
                 ] else ...[
-                  const _InfoCard(
+                  _InfoCard(
                     icon: LucideIcons.shieldCheck,
-                    title: 'You are protected',
-                    body:
-                        '2FA is active on your account. You will be asked for a code '
-                        'when signing in on new devices.',
+                    title: context.t('auto.you_are_protected'),
+                    body: context.t(
+                        'auto.2fa_is_active_on_your_account_you_will_be_asked_for_a_code_w'),
                   ),
                   if (_secret != null || _qrUrl != null) ...[
                     const SizedBox(height: 20),
@@ -467,7 +461,7 @@ class _HairLine extends StatelessWidget {
   const _HairLine();
   @override
   Widget build(BuildContext context) =>
-      Container(height: 1, color: _Security2FAScreenState.line);
+      Container(height: 1, color: _Palette.of(context).line);
 }
 
 class _StatusBanner extends StatelessWidget {
@@ -476,11 +470,10 @@ class _StatusBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = enabled ? _Security2FAScreenState.primary : Colors.amber;
-    final bg =
-        enabled ? _Security2FAScreenState.primaryBg : const Color(0xFFFFFBEB);
-    final fg =
-        enabled ? _Security2FAScreenState.primaryInk : const Color(0xFF78350F);
+    final p = _Palette.of(context);
+    final color = enabled ? p.primary : p.warnAccent;
+    final bg = enabled ? p.primaryBg : p.warnBg;
+    final fg = enabled ? p.primaryInk : p.warnInk;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -525,27 +518,28 @@ class _InfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = _Palette.of(context);
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: _Security2FAScreenState.surface,
+        color: p.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _Security2FAScreenState.line),
+        border: Border.all(color: p.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(icon, size: 18, color: _Security2FAScreenState.primary),
+              Icon(icon, size: 18, color: p.primary),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: _Security2FAScreenState.ink,
+                    color: p.ink,
                   ),
                 ),
               ),
@@ -554,10 +548,10 @@ class _InfoCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             body,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               height: 1.4,
-              color: _Security2FAScreenState.slate,
+              color: p.slate,
             ),
           ),
         ],
@@ -578,31 +572,32 @@ class _SetupSecretCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = _Palette.of(context);
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: _Security2FAScreenState.surface,
+        color: p.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _Security2FAScreenState.line),
+        border: Border.all(color: p.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Setup details',
+          Text(
+            context.t('auto.setup_details'),
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: _Security2FAScreenState.ink,
+              color: p.ink,
             ),
           ),
           const SizedBox(height: 12),
           if (qrUrl != null)
             SelectableText(
               qrUrl!,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
-                color: _Security2FAScreenState.slate,
+                color: p.slate,
               ),
             ),
           if (secret != null) ...[
@@ -616,27 +611,27 @@ class _SetupSecretCard extends StatelessWidget {
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: _Security2FAScreenState.paper,
+                      color: p.paper,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: _Security2FAScreenState.line),
+                      border: Border.all(color: p.line),
                     ),
                     child: SelectableText(
                       secret!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontFamily: 'monospace',
                         fontWeight: FontWeight.w600,
                         letterSpacing: 1.5,
-                        color: _Security2FAScreenState.ink,
+                        color: p.ink,
                       ),
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 IconButton(
-                  tooltip: 'Copy secret',
+                  tooltip: context.t('auto.copy_secret'),
                   icon: const Icon(LucideIcons.copy, size: 18),
-                  color: _Security2FAScreenState.primary,
+                  color: p.primary,
                   onPressed: onCopy,
                 ),
               ],
@@ -652,16 +647,76 @@ class _HelpText extends StatelessWidget {
   const _HelpText();
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.symmetric(horizontal: 4),
+    final p = _Palette.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Text(
         'Compatible with Google Authenticator, Authy, 1Password, and any TOTP app.',
         style: TextStyle(
           fontSize: 12,
           height: 1.4,
-          color: _Security2FAScreenState.slate,
+          color: p.slate,
         ),
       ),
     );
   }
+}
+
+class _Palette {
+  const _Palette({
+    required this.paper,
+    required this.surface,
+    required this.ink,
+    required this.slate,
+    required this.line,
+    required this.primary,
+    required this.primaryBg,
+    required this.primaryInk,
+    required this.warnAccent,
+    required this.warnBg,
+    required this.warnInk,
+  });
+
+  final Color paper;
+  final Color surface;
+  final Color ink;
+  final Color slate;
+  final Color line;
+  final Color primary;
+  final Color primaryBg;
+  final Color primaryInk;
+  final Color warnAccent;
+  final Color warnBg;
+  final Color warnInk;
+
+  static _Palette of(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? dark : light;
+
+  static const light = _Palette(
+    paper: Color(0xFFFAFAFA),
+    surface: Color(0xFFFFFFFF),
+    ink: Color(0xFF18181B),
+    slate: Color(0xFF71717A),
+    line: Color(0xFFE4E4E7),
+    primary: Color(0xFF059669),
+    primaryBg: Color(0xFFECFDF5),
+    primaryInk: Color(0xFF064E3B),
+    warnAccent: Color(0xFFF59E0B),
+    warnBg: Color(0xFFFFFBEB),
+    warnInk: Color(0xFF78350F),
+  );
+
+  static const dark = _Palette(
+    paper: Color(0xFF0C1311),
+    surface: Color(0xFF141C19),
+    ink: Color(0xFFE8EFEA),
+    slate: Color(0xFF91A39B),
+    line: Color(0xFF22302B),
+    primary: Color(0xFF52C2A8),
+    primaryBg: Color(0xFF1A302B),
+    primaryInk: Color(0xFFB9F3E4),
+    warnAccent: Color(0xFFFBBF24),
+    warnBg: Color(0xFF332711),
+    warnInk: Color(0xFFF0B760),
+  );
 }

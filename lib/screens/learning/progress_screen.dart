@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../providers/learning_provider.dart';
 import '../../widgets/db/db.dart';
 import '../../widgets/learning/xp_badge.dart';
+import '../../core/i18n/l10n.dart';
 
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({
@@ -22,14 +23,16 @@ class _ProgressScreenState extends State<ProgressScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final lp = context.read<LearningProvider>();
-      await lp.loadProgress(force: true);
-      await lp.loadUnits(widget.courseId, force: true);
-      for (final u in lp.unitsFor(widget.courseId)) {
-        await lp.loadLessons(u.id);
-      }
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  Future<void> _load() async {
+    final lp = context.read<LearningProvider>();
+    await lp.loadProgress(force: true);
+    await lp.loadUnits(widget.courseId, force: true);
+    for (final u in lp.unitsFor(widget.courseId)) {
+      await lp.loadLessons(u.id);
+    }
   }
 
   @override
@@ -57,10 +60,12 @@ class _ProgressScreenState extends State<ProgressScreen> {
             final progress = lp.progress;
 
             if (units.isEmpty) {
-              child = const DbEmptyState(
-                key: ValueKey('empty'),
+              child = DbEmptyState(
+                key: const ValueKey('empty'),
                 icon: LucideIcons.bookOpen,
-                title: 'No units yet',
+                title: context.t('auto.no_units_yet'),
+                actionLabel: context.t('common.retry'),
+                onAction: _load,
               );
             } else {
               int totalLessons = 0;
@@ -90,7 +95,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Course Progress',
+                            context.t('auto.course_progress'),
                             style: DbType.label.copyWith(
                               color: Colors.white.withValues(alpha: 0.8),
                             ),
@@ -137,7 +142,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                     ),
                     const SizedBox(height: DbSpace.x5),
 
-                    DbSectionHeader(title: 'Units'),
+                    DbSectionHeader(title: context.t('learn.units')),
 
                     // ── Units list ──
                     ...units.map((u) {

@@ -10,26 +10,33 @@ class TaskProvider extends ChangeNotifier {
   final ApiClient _api;
   List<Task> _tasks = [];
   bool _loading = false;
+  bool _loadFailed = false;
 
   List<Task> get tasks => _tasks;
   List<Task> get pendingTasks => _tasks.where((t) => !t.done).toList();
   bool get loading => _loading;
+  bool get loadFailed => _loadFailed;
 
   Future<void> loadTasks() async {
     _loading = true;
     notifyListeners();
     try {
       final response = await _api.get('/tasks');
-      _tasks = (response.data as List).map((t) => Task.fromJson(t)).toList();
+      _tasks = (response.data as List)
+          .map((t) => Task.fromJson(t as Map<String, dynamic>))
+          .toList();
+      _loadFailed = false;
     } catch (e) {
-      print('Error loading tasks: $e');
+      debugPrint('Error loading tasks: $e');
+      _loadFailed = true;
     } finally {
       _loading = false;
       notifyListeners();
     }
   }
 
-  Future<void> addTask(String text, String priority) async {
+  /// Adds the task optimistically, then rolls back if the server rejects it.
+  Future<bool> addTask(String text, String priority) async {
     final task = Task(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       text: text,
@@ -40,34 +47,56 @@ class TaskProvider extends ChangeNotifier {
     notifyListeners();
     try {
       await _api.post('/tasks', data: task.toJson());
+      return true;
     } catch (e) {
-      print('Error saving task: $e');
-    }
-  }
-
-  Future<void> toggleTask(String id) async {
-    final index = _tasks.indexWhere((t) => t.id == id);
-    if (index != -1) {
-      _tasks[index].done = !_tasks[index].done;
-      if (_tasks[index].done) {
-        _tasks[index].doneDate = DateTime.now().toIso8601String();
-      }
+      debugPrint('Error saving task: $e');
+      _tasks.removeWhere((t) => t.id == task.id);
       notifyListeners();
-      try {
-        await _api.put('/tasks/$id', data: {'done': _tasks[index].done});
-      } catch (e) {
-        print('Error updating task: $e');
-      }
+      return false;
     }
   }
 
-  Future<void> deleteTask(String id) async {
-    _tasks.removeWhere((t) => t.id == id);
+  /// Toggles the task optimistically, then rolls back if the server rejects it.
+  Future<bool> toggleTask(String id) async {
+    final index = _tasks.indexWhere((t) => t.id == id);
+    if (index == -1) return false;
+
+    final previousDone = _tasks[index].done;
+    final previousDoneDate = _tasks[index].doneDate;
+    _tasks[index].done = !previousDone;
+    _tasks[index].doneDate =
+        _tasks[index].done ? DateTime.now().toIso8601String() : previousDoneDate;
+    notifyListeners();
+    try {
+      await _api.put('/tasks/$id', data: {'done': _tasks[index].done});
+      return true;
+    } catch (e) {
+      debugPrint('Error updating task: $e');
+      final rollbackIndex = _tasks.indexWhere((t) => t.id == id);
+      if (rollbackIndex != -1) {
+        _tasks[rollbackIndex].done = previousDone;
+        _tasks[rollbackIndex].doneDate = previousDoneDate;
+        notifyListeners();
+      }
+      return false;
+    }
+  }
+
+  /// Deletes the task optimistically, then restores it if the server rejects it.
+  Future<bool> deleteTask(String id) async {
+    final index = _tasks.indexWhere((t) => t.id == id);
+    if (index == -1) return false;
+    final removed = _tasks[index];
+    _tasks.removeAt(index);
     notifyListeners();
     try {
       await _api.delete('/tasks/$id');
+      return true;
     } catch (e) {
-      print('Error deleting task: $e');
+      debugPrint('Error deleting task: $e');
+      _tasks.insert(index.clamp(0, _tasks.length), removed);
+      notifyListeners();
+      return false;
     }
   }
 }

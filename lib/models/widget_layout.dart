@@ -15,9 +15,9 @@ class WidgetPlacement {
 
   factory WidgetPlacement.fromJson(Map<String, dynamic> json) {
     return WidgetPlacement(
-      widgetId: json['widgetId'] as String? ?? '',
-      zone: _zoneFromString(json['zone'] as String?),
-      order: json['order'] as int? ?? 0,
+      widgetId: json['widgetId']?.toString() ?? '',
+      zone: _zoneFromString(json['zone']?.toString()),
+      order: (json['order'] as num?)?.toInt() ?? 0,
     );
   }
   final String widgetId;
@@ -71,12 +71,14 @@ class UserLayout {
       );
 
   factory UserLayout.fromJson(Map<String, dynamic> json) {
-    final list = (json['placements'] as List? ?? [])
-        .map((p) => WidgetPlacement.fromJson(p as Map<String, dynamic>))
+    final raw = json['placements'];
+    final list = (raw is List ? raw : const [])
+        .whereType<Map>()
+        .map((p) => WidgetPlacement.fromJson(Map<String, dynamic>.from(p)))
         .toList();
     return UserLayout(
       placements: list,
-      version: json['version'] as String? ?? '1.0',
+      version: json['version']?.toString() ?? '1.0',
     );
   }
   final List<WidgetPlacement> placements;

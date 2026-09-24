@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/i18n/l10n.dart';
 
 class BodyTab extends StatefulWidget {
   const BodyTab({super.key});
@@ -13,13 +14,6 @@ class BodyTab extends StatefulWidget {
 }
 
 class _BodyTabState extends State<BodyTab> {
-  static const ink = Color(0xFF18181B);
-  static const slate = Color(0xFF71717A);
-  static const line = Color(0xFFE4E4E7);
-  static const surface = Color(0xFFFFFFFF);
-  static const paper = Color(0xFFFAFAFA);
-  static const primary = Color(0xFF059669);
-
   static const _meds = [
     {'key': 'magnesium', 'label': 'Magnesium', 'time': 'AM'},
     {'key': 'vitaminD', 'label': 'Vitamin D', 'time': 'AM'},
@@ -92,9 +86,11 @@ class _BodyTabState extends State<BodyTab> {
         api.post('/settings',
             data: {'key': 'sleepQuality', 'value': _sleepQuality}),
       ]);
-      _snack('Saved');
+      if (!mounted) return;
+      _snack(context.t('auto.saved'));
     } catch (_) {
-      _snack('Failed to save');
+      if (!mounted) return;
+      _snack(context.t('auto.failed_to_save'));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -107,6 +103,7 @@ class _BodyTabState extends State<BodyTab> {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     if (_loading) {
       return GridView.count(
         crossAxisCount: MediaQuery.of(context).size.width >= 720 ? 2 : 1,
@@ -120,9 +117,9 @@ class _BodyTabState extends State<BodyTab> {
             4,
             (_) => Container(
                   decoration: BoxDecoration(
-                    color: surface,
+                    color: c.surface,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: line),
+                    border: Border.all(color: c.border),
                   ),
                 )),
       );
@@ -133,8 +130,8 @@ class _BodyTabState extends State<BodyTab> {
       children: [
         _BodyCard(
           icon: LucideIcons.pill,
-          iconColor: primary,
-          title: 'Medications',
+          iconColor: c.primary,
+          title: context.t('body.medications'),
           subtitle:
               '${_medsState.values.where((v) => v).length} of ${_meds.length} taken',
           child: Column(
@@ -156,7 +153,7 @@ class _BodyTabState extends State<BodyTab> {
         _BodyCard(
           icon: LucideIcons.droplet,
           iconColor: const Color(0xFF0EA5E9),
-          title: 'Water',
+          title: context.t('body.water'),
           subtitle: '$_water / 5 glasses',
           child: Column(
             children: [
@@ -172,10 +169,10 @@ class _BodyTabState extends State<BodyTab> {
                         child: Container(
                           height: 60,
                           decoration: BoxDecoration(
-                            color: on ? const Color(0xFFE0F2FE) : surface,
+                            color: on ? const Color(0xFFE0F2FE) : c.surface,
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color: on ? const Color(0xFF7DD3FC) : line,
+                              color: on ? const Color(0xFF7DD3FC) : c.border,
                               width: 2,
                             ),
                           ),
@@ -210,7 +207,7 @@ class _BodyTabState extends State<BodyTab> {
         _BodyCard(
           icon: LucideIcons.footprints,
           iconColor: const Color(0xFF7C3AED),
-          title: 'Movement',
+          title: context.t('body.movement'),
           subtitle: '${_thousands(_steps)} / 8,000 steps',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -228,34 +225,34 @@ class _BodyTabState extends State<BodyTab> {
                           setState(() => _steps = int.tryParse(v) ?? 0),
                       controller: TextEditingController(
                           text: _steps == 0 ? '' : '$_steps'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w600,
                         letterSpacing: -0.4,
-                        color: ink,
+                        color: c.text,
                       ),
                       decoration: InputDecoration(
                         hintText: '0',
                         filled: true,
-                        fillColor: surface,
+                        fillColor: c.surface,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 14,
                           vertical: 12,
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(color: line),
+                          borderSide: BorderSide(color: c.border),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(color: line),
+                          borderSide: BorderSide(color: c.border),
                         ),
                       ),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Text('steps',
-                      style: TextStyle(fontSize: 13, color: slate)),
+                  Text(context.t('body.steps'),
+                      style: TextStyle(fontSize: 13, color: c.textMuted)),
                 ],
               ),
               const SizedBox(height: 14),
@@ -275,8 +272,8 @@ class _BodyTabState extends State<BodyTab> {
         _BodyCard(
           icon: LucideIcons.moonStar,
           iconColor: const Color(0xFF4F46E5),
-          title: 'Sleep',
-          subtitle: 'Last night',
+          title: context.t('body.sleep'),
+          subtitle: context.t('body.lastNight'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -290,43 +287,43 @@ class _BodyTabState extends State<BodyTab> {
                       controller: _sleepCtrl,
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w600,
                         letterSpacing: -0.4,
-                        color: ink,
+                        color: c.text,
                       ),
                       decoration: InputDecoration(
                         hintText: '0',
                         filled: true,
-                        fillColor: surface,
+                        fillColor: c.surface,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 14,
                           vertical: 12,
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(color: line),
+                          borderSide: BorderSide(color: c.border),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(color: line),
+                          borderSide: BorderSide(color: c.border),
                         ),
                       ),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Text('hours',
-                      style: TextStyle(fontSize: 13, color: slate)),
+                  Text(context.t('body.hours'),
+                      style: TextStyle(fontSize: 13, color: c.textMuted)),
                 ],
               ),
               const SizedBox(height: 14),
-              const Text('Quality',
+              Text(context.t('body.quality'),
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.5,
-                    color: slate,
+                    color: c.textMuted,
                   )),
               const SizedBox(height: 6),
               Row(
@@ -340,10 +337,10 @@ class _BodyTabState extends State<BodyTab> {
                         child: Container(
                           height: 36,
                           decoration: BoxDecoration(
-                            color: on ? const Color(0xFFEEF2FF) : surface,
+                            color: on ? const Color(0xFFEEF2FF) : c.surface,
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
-                              color: on ? const Color(0xFF4F46E5) : line,
+                              color: on ? const Color(0xFF4F46E5) : c.border,
                               width: 2,
                             ),
                           ),
@@ -373,7 +370,7 @@ class _BodyTabState extends State<BodyTab> {
           child: FilledButton(
             onPressed: _saving ? null : _save,
             style: FilledButton.styleFrom(
-              backgroundColor: primary,
+              backgroundColor: c.primary,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -382,7 +379,7 @@ class _BodyTabState extends State<BodyTab> {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            child: Text(_saving ? 'Saving...' : "Save today's health log"),
+            child: Text(_saving ? context.t('auto.saving') : context.t('body.saveLog')),
           ),
         ),
       ],

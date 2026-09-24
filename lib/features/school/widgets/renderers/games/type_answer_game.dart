@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../gamekit/game_kit.dart';
+import '../../../../../core/i18n/l10n.dart';
 import '../../../../../theme/app_theme.dart';
 
 class TypeAnswerGame extends StatefulWidget {
@@ -64,7 +65,7 @@ class _TypeAnswerGameState extends State<TypeAnswerGame> {
 
     return GameShell(
       icon: '⌨️',
-      label: 'Type the Answer',
+      label: context.t('auto.type_the_answer'),
       title: question,
       theme: theme,
       result: _result,
@@ -82,7 +83,7 @@ class _TypeAnswerGameState extends State<TypeAnswerGame> {
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
-              child: const Text('Check', style: TextStyle(fontWeight: FontWeight.w800)),
+              child: Text(context.t('lesson.check'), style: const TextStyle(fontWeight: FontWeight.w800)),
             ),
           ),
         ],
@@ -111,10 +112,10 @@ class _TypeAnswerGameState extends State<TypeAnswerGame> {
             onSubmitted: (_) => !frozen ? _check() : null,
             style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
             decoration: InputDecoration(
-              hintText: 'Your answer',
+              hintText: context.t('game.yourAnswer'),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               errorText: _result != null && _result!.ratio < 1 && !_reveal
-                  ? 'Not quite — try again'
+                  ? context.t('auto.not_quite_try_again')
                   : null,
             ),
           ),

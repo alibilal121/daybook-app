@@ -8,6 +8,7 @@ import '../../models/side_quest.dart';
 import '../../providers/side_quest_provider.dart';
 import '../../widgets/media/duo_image.dart';
 import 'package:daybook_app/widgets/db/db.dart';
+import '../../core/i18n/l10n.dart';
 
 class SideQuestScreen extends StatefulWidget {
   final String questId;
@@ -25,6 +26,7 @@ class _SideQuestScreenState extends State<SideQuestScreen> {
   bool? _lastCorrect;
   bool _loading = true;
   bool _submitting = false;
+  bool _finished = false;
 
   Timer? _timer;
   int _timeLeftMs = 0;
@@ -119,7 +121,8 @@ class _SideQuestScreenState extends State<SideQuestScreen> {
 
   Future<void> _finish() async {
     _timer?.cancel();
-    if (_session == null) return;
+    if (_session == null || _finished) return;
+    _finished = true;
 
     sfx('finish');
     final result = await context.read<SideQuestProvider>().submitQuest(
@@ -172,8 +175,8 @@ class _SideQuestScreenState extends State<SideQuestScreen> {
               Expanded(
                 child: DbEmptyState(
                   icon: LucideIcons.zap,
-                  title: 'No exercises available',
-                  actionLabel: 'Back',
+                  title: context.t('auto.no_exercises_available'),
+                  actionLabel: context.t('common.back'),
                   onAction: () => Navigator.pop(context),
                 ),
               ),
@@ -343,7 +346,7 @@ class _SideQuestScreenState extends State<SideQuestScreen> {
                             }),
                             const SizedBox(height: DbSpace.x5),
                             DbButton(
-                              label: 'Confirm',
+                              label: context.t('common.confirm'),
                               onPressed: _selected != null ? _submit : null,
                               variant: DbButtonVariant.primary,
                               size: DbButtonSize.lg,

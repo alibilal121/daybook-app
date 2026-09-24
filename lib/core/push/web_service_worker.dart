@@ -1,8 +1,10 @@
-import 'dart:html' as html;
+import 'dart:js_interop';
+
+import 'package:web/web.dart' as web;
 
 Future<void> _registerWebServiceWorker(String path) async {
   try {
-    await html.window.navigator.serviceWorker?.register(path);
+    await web.window.navigator.serviceWorker.register(path.toJS).toDart;
   } catch (e) {
     // Swallow — SW may already be registered
   }

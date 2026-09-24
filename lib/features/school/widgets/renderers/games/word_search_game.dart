@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../../gamekit/game_kit.dart';
+import '../../../../../core/i18n/l10n.dart';
 import '../../../../../theme/app_theme.dart';
 
 class WordSearchGame extends StatefulWidget {
@@ -129,15 +130,15 @@ class _WordSearchGameState extends State<WordSearchGame> {
     final p = AppPalette.of(context);
     final theme = themeForCategory('words');
     if (_words.isEmpty) {
-      return GameShell(icon: '🔎', label: 'Word Search', title: '',
-          theme: theme, child: const Text('No words configured'));
+      return GameShell(icon: '🔎', label: context.t('auto.word_search'), title: '',
+          theme: theme, child: Text(context.t('auto.no_words_configured')));
     }
 
     return GameShell(
-      icon: '🔎', label: 'Word Search',
+      icon: '🔎', label: context.t('auto.word_search'),
       title: (widget.payload['title'] ?? '').toString(),
       theme: theme,
-      stats: [GameStat(label: 'Found', value: '${_found.length} / ${_words.length}')],
+      stats: [GameStat(label: context.t('game.found'), value: '${_found.length} / ${_words.length}')],
       result: _result,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

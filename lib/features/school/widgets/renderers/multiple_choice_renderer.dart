@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/widgets/db/db.dart';
+import 'package:daybook_app/core/i18n/l10n.dart';
 import 'renderer_registry.dart';
 
 class MultipleChoiceRenderer extends StatefulWidget {
@@ -18,6 +20,7 @@ class _MultipleChoiceRendererState extends State<MultipleChoiceRenderer> {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     final p = widget.payload;
     final question = p['question'] as String? ?? '';
     final options = (p['options'] as List?)?.cast<dynamic>() ?? [];
@@ -40,11 +43,11 @@ class _MultipleChoiceRendererState extends State<MultipleChoiceRenderer> {
             final isCorrect = locked && i == correct;
             final isWrong = locked && isSelected && i != correct;
 
-            Color borderColor = const Color(0xFFE4E4E7);
-            Color bg = Colors.white;
-            if (isCorrect) { borderColor = const Color(0xFF10B981); bg = const Color(0xFFECFDF5); }
-            else if (isWrong) { borderColor = const Color(0xFFF43F5E); bg = const Color(0xFFFEF2F2); }
-            else if (isSelected) { borderColor = const Color(0xFF0EA5E9); bg = const Color(0xFFF0F9FF); }
+            Color borderColor = c.border;
+            Color bg = c.surface;
+            if (isCorrect) { borderColor = c.success; bg = c.success.withValues(alpha: 0.12); }
+            else if (isWrong) { borderColor = c.danger; bg = c.danger.withValues(alpha: 0.12); }
+            else if (isSelected) { borderColor = c.primary; bg = c.primarySubtle; }
 
             return Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -63,7 +66,7 @@ class _MultipleChoiceRendererState extends State<MultipleChoiceRenderer> {
                       SizedBox(
                         width: 26,
                         child: Text(String.fromCharCode(65 + i),
-                          style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.grey)),
+                          style: TextStyle(fontWeight: FontWeight.bold, color: c.textMuted)),
                       ),
                       Expanded(child: Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500))),
                       if (isCorrect) const Text('✅', style: TextStyle(fontSize: 18)),
@@ -89,10 +92,10 @@ class _MultipleChoiceRendererState extends State<MultipleChoiceRenderer> {
                   );
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF059669),
+                  backgroundColor: c.success,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
-                child: const Text('Check', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                child: Text(context.t('lesson.check'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
               ),
             ),
           ),
@@ -101,7 +104,7 @@ class _MultipleChoiceRendererState extends State<MultipleChoiceRenderer> {
             child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFFF4F4F5),
+                color: c.surfaceAlt,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text('💡 ${p['explanation']}', style: const TextStyle(fontSize: 13)),

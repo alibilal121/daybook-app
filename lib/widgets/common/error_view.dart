@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/i18n/l10n.dart';
 import '../../theme/app_theme.dart';
 import 'duo_button.dart';
 
@@ -26,7 +27,7 @@ class ErrorView extends StatelessWidget {
             if (onRetry != null) ...[
               const SizedBox(height: 20),
               DuoButton(
-                label: 'Try again',
+                label: context.t('common.retry'),
                 onPressed: onRetry,
                 variant: DuoButtonVariant.primary,
               ),

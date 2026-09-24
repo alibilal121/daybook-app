@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../../models/unit.dart';
 import '../../providers/learning_provider.dart';
 import '../../widgets/db/db.dart';
+import 'services/course_download_manager.dart';
+import '../../core/i18n/l10n.dart';
 
 class UnitsScreen extends StatefulWidget {
   final String courseId;
@@ -40,8 +42,26 @@ class _UnitsScreenState extends State<UnitsScreen> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: Text(widget.courseName ?? 'Units'),
+        title: Text(widget.courseName ?? context.t('learn.units')),
         actions: [
+          IconButton(
+            onPressed: () {
+              context.read<CourseDownloadManager>().enqueueCourse(widget.courseId);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                      'Downloading ${widget.courseName ?? 'course'} for offline use…'),
+                ),
+              );
+            },
+            icon: const Icon(LucideIcons.downloadCloud, size: 20),
+            tooltip: context.t('auto.download_all_units_for_offline'),
+          ),
+          IconButton(
+            onPressed: () => Navigator.pushNamed(context, '/learn/downloads'),
+            icon: const Icon(LucideIcons.folderDown, size: 20),
+            tooltip: context.t('auto.manage_downloads'),
+          ),
           if (widget.courseName != null)
             IconButton(
               onPressed: () => Navigator.pushNamed(
@@ -49,11 +69,11 @@ class _UnitsScreenState extends State<UnitsScreen> {
                 '/progress',
                 arguments: {
                   'courseId': widget.courseId,
-                  'courseName': widget.courseName ?? 'Course',
+                  'courseName': widget.courseName ?? context.t('common.course'),
                 },
               ),
               icon: const Icon(LucideIcons.lineChart, size: 20),
-              tooltip: 'Progress',
+              tooltip: context.t('quests.progress'),
             ),
         ],
       ),
@@ -81,7 +101,7 @@ class _UnitsScreenState extends State<UnitsScreen> {
                         children: [
                           Text(
                             units.isEmpty
-                                ? 'Loading…'
+                                ? context.t('common.loading')
                                 : '${units.length} units · ${units.fold<int>(0, (s, u) => s + u.vocabCount)} words',
                             style: DbType.body.copyWith(color: c.textMuted),
                           ),
@@ -106,9 +126,9 @@ class _UnitsScreenState extends State<UnitsScreen> {
                                     ? DbEmptyState(
                                         key: const ValueKey('empty'),
                                         icon: LucideIcons.bookOpen,
-                                        title: 'No units yet',
-                                        body: 'This course has no units yet.',
-                                        actionLabel: 'Retry',
+                                        title: context.t('auto.no_units_yet'),
+                                        body: context.t('auto.this_course_has_no_units_yet'),
+                                        actionLabel: context.t('common.retry'),
                                         onAction: () => lp.loadUnits(
                                             widget.courseId, force: true),
                                       )
@@ -141,7 +161,7 @@ class _UnitsScreenState extends State<UnitsScreen> {
 
                           if (units.isNotEmpty)
                             DbButton(
-                              label: 'Back to learn',
+                              label: context.t('auto.back_to_learn'),
                               variant: DbButtonVariant.secondary,
                               size: DbButtonSize.lg,
                               expand: true,
@@ -229,8 +249,24 @@ class _UnitRow extends StatelessWidget {
                 ],
               ),
             ),
-            if (!locked)
+            if (!locked) ...[
+              IconButton(
+                onPressed: () {
+                  context.read<CourseDownloadManager>().enqueueUnit(unit.id);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                          'Downloading "${unit.title}" for offline use…'),
+                    ),
+                  );
+                },
+                icon: Icon(LucideIcons.downloadCloud,
+                    size: 18, color: c.textMuted),
+                tooltip: context.t('auto.download_unit_for_offline'),
+                visualDensity: VisualDensity.compact,
+              ),
               Icon(LucideIcons.chevronRight, color: c.textFaint, size: 22),
+            ],
           ],
         ),
       ),

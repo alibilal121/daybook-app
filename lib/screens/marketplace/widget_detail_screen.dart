@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../models/widget.dart';
 import '../../providers/widget_provider.dart';
+import '../../core/i18n/l10n.dart';
 
 class WidgetDetailScreen extends StatefulWidget {
   const WidgetDetailScreen({super.key, required this.widgetId});
@@ -25,11 +27,17 @@ class _WidgetDetailScreenState extends State<WidgetDetailScreen> {
 
   void _loadWidget() {
     final provider = Provider.of<WidgetProvider>(context, listen: false);
-    _widget = provider.allWidgets.firstWhere(
-      (w) => w.widgetId == widget.widgetId,
-      orElse: () => throw Exception('Widget not found'),
-    );
-    setState(() => _loading = false);
+    WidgetModel? found;
+    for (final w in provider.allWidgets) {
+      if (w.widgetId == widget.widgetId) {
+        found = w;
+        break;
+      }
+    }
+    setState(() {
+      _widget = found;
+      _loading = false;
+    });
   }
 
   @override
@@ -40,6 +48,19 @@ class _WidgetDetailScreenState extends State<WidgetDetailScreen> {
         body: const Padding(
           padding: EdgeInsets.all(DbSpace.x5),
           child: DbCourseCardSkeleton(),
+        ),
+      );
+    }
+    if (_widget == null) {
+      return Scaffold(
+        body: DbEmptyState(
+          icon: LucideIcons.alertCircle,
+          title: context.t('auto.widget_not_found'),
+          actionLabel: context.t('common.retry'),
+          onAction: () {
+            setState(() => _loading = true);
+            _loadWidget();
+          },
         ),
       );
     }
@@ -68,7 +89,7 @@ class _WidgetDetailScreenState extends State<WidgetDetailScreen> {
             Text('By ${widget.author ?? 'Unknown'}',
                 style: DbType.caption.copyWith(color: c.textMuted)),
             const SizedBox(height: DbSpace.x2),
-            Text(widget.description ?? 'No description available',
+            Text(widget.description ?? context.t('auto.no_description_available'),
                 style: DbType.body.copyWith(color: c.text)),
             const SizedBox(height: DbSpace.x4),
             Wrap(
@@ -89,7 +110,7 @@ class _WidgetDetailScreenState extends State<WidgetDetailScreen> {
               onPressed: () async {
                 if (isInstalled) {
                   await provider.uninstallWidget(widget.widgetId);
-                  if (mounted) {
+                  if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(content: Text('${widget.name} uninstalled')),
                     );
@@ -97,14 +118,14 @@ class _WidgetDetailScreenState extends State<WidgetDetailScreen> {
                 } else {
                   final success =
                       await provider.installWidget(widget.widgetId);
-                  if (mounted) {
+                  if (context.mounted) {
                     if (success) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text('${widget.name} installed!')),
                       );
                     } else {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Install failed')),
+                        SnackBar(content: Text(context.t('auto.install_failed'))),
                       );
                     }
                   }

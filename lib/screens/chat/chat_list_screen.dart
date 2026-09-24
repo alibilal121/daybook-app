@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/i18n/l10n.dart';
 import '../../providers/chat_provider.dart';
 import '../../widgets/chat/chat_avatar.dart';
 import '../../widgets/db/db.dart';
@@ -47,22 +48,22 @@ class _ChatListScreenState extends State<ChatListScreen> {
           child: Row(
             children: [
               Expanded(
-                child: Text('Chats', style: DbType.heading.copyWith(color: c.text)),
+                child: Text(context.t('auto.chats'), style: DbType.heading.copyWith(color: c.text)),
               ),
               IconButton(
                 icon: const Icon(LucideIcons.search, size: 22),
                 color: c.textMuted,
-                tooltip: 'Search chats',
+                tooltip: context.t('auto.search_chats'),
                 onPressed: () => Navigator.pushNamed(context, '/chat/search'),
               ),
               IconButton(
                 icon: const Icon(LucideIcons.squarePen, size: 22),
                 color: c.textMuted,
-                tooltip: 'New chat',
+                tooltip: context.t('auto.new_chat'),
                 onPressed: () => Navigator.pushNamed(context, '/chat/new'),
               ),
               PopupMenuButton<void>(
-                tooltip: 'More',
+                tooltip: context.t('auto.more'),
                 icon: Icon(LucideIcons.moreVertical, size: 22, color: c.textMuted),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12.0)),
@@ -73,7 +74,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                       children: [
                         Icon(LucideIcons.star, size: 18, color: c.textMuted),
                         const SizedBox(width: DbSpace.x3),
-                        const Text('Starred messages'),
+                        Text(context.t('chat.starredMessages')),
                       ],
                     ),
                   ),
@@ -107,9 +108,9 @@ class _ChatListBody extends StatelessWidget {
           child = DbEmptyState(
             key: const ValueKey('empty'),
             icon: LucideIcons.messageCircle,
-            title: 'No conversations yet',
-            body: 'Start chatting with friends from the Social page.',
-            actionLabel: 'Start a chat',
+            title: context.t('auto.no_conversations_yet'),
+            body: context.t('auto.start_chatting_with_friends_from_the_social_page'),
+            actionLabel: context.t('auto.start_a_chat'),
             onAction: () => Navigator.pushNamed(context, '/chat/new'),
           );
         } else {
@@ -132,7 +133,7 @@ class _ChatListBody extends StatelessWidget {
                   name: name,
                   isGroup: c.isGroup,
                   avatarUrl: c.avatar,
-                  preview: c.lastMessagePreview ?? 'No messages yet',
+                  preview: c.lastMessagePreview ?? context.t('auto.no_messages_yet'),
                   timestamp: timeAgo(c.lastMessageAt),
                   unreadCount: c.unreadCount,
                   muted: c.muted,

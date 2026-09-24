@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/i18n/l10n.dart';
 
 /// Phone verification — send OTP, verify, done.
 class PhoneVerifyScreen extends StatefulWidget {
@@ -16,15 +17,6 @@ class PhoneVerifyScreen extends StatefulWidget {
 }
 
 class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
-  static const paper = Color(0xFFFAFAFA);
-  static const surface = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF18181B);
-  static const slate = Color(0xFF71717A);
-  static const line = Color(0xFFE4E4E7);
-  static const primary = Color(0xFF059669);
-  static const primaryBg = Color(0xFFECFDF5);
-  static const primaryInk = Color(0xFF064E3B);
-
   final _phoneCtrl = TextEditingController();
   final _codeCtrl = TextEditingController();
 
@@ -66,7 +58,7 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
   Future<void> _sendCode() async {
     final phone = _phoneCtrl.text.trim();
     if (phone.length < 6) {
-      _snack('Enter a valid phone number');
+      _snack(context.t('auto.enter_a_valid_phone_number'));
       return;
     }
     setState(() {
@@ -81,12 +73,12 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
         _phone = phone;
         _busy = false;
       });
-      _snack('Code sent');
+      _snack(context.t('auto.code_sent'));
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'Failed to send code';
+        _error = context.t('auto.failed_to_send_code');
       });
     }
   }
@@ -95,25 +87,25 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Unlink phone number?'),
-        content: const Text(
-          'You will no longer be able to sign in with SMS or receive SMS notifications.',
+        title: Text(context.t('auto.unlink_phone_number_2')),
+        content: Text(
+          context.t('auto.you_will_no_longer_be_able_to_sign_in_with_sms_or_receive_sm'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(context.t('common.cancel')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
                 backgroundColor: DbColors.of(ctx).danger),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Unlink'),
+            child: Text(context.t('auto.unlink')),
           ),
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !mounted) return;
 
     setState(() => _loading = true);
     try {
@@ -126,7 +118,7 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
         _loading = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Phone number unlinked')),
+        SnackBar(content: Text(context.t('auto.phone_number_unlinked'))),
       );
     } catch (e) {
       if (!mounted) return;
@@ -140,7 +132,7 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
   Future<void> _verify() async {
     final code = _codeCtrl.text.trim();
     if (code.length < 4) {
-      _snack('Enter the code');
+      _snack(context.t('auth.enterCode'));
       return;
     }
     setState(() => _busy = true);
@@ -152,12 +144,12 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
         _verified = true;
         _busy = false;
       });
-      _snack('Phone verified');
+      _snack(context.t('auth.phoneVerified'));
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'Invalid or expired code';
+        _error = context.t('auto.invalid_or_expired_code');
       });
     }
   }
@@ -169,22 +161,23 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     return Scaffold(
-      backgroundColor: paper,
+      backgroundColor: c.bg,
       appBar: AppBar(
         elevation: 0,
         scrolledUnderElevation: 0,
-        backgroundColor: surface,
+        backgroundColor: c.surface,
         surfaceTintColor: Colors.transparent,
-        foregroundColor: ink,
+        foregroundColor: c.text,
         titleSpacing: 0,
-        title: const Text(
-          'Phone verification',
+        title: Text(
+          context.t('auto.phone_verification'),
           style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w600,
             letterSpacing: -0.4,
-            color: ink,
+            color: c.text,
           ),
         ),
         bottom: const PreferredSize(
@@ -230,7 +223,7 @@ class _HairLine extends StatelessWidget {
   const _HairLine();
   @override
   Widget build(BuildContext context) =>
-      Container(height: 1, color: _PhoneVerifyScreenState.line);
+      Container(height: 1, color: DbColors.of(context).border);
 }
 
 class _StatusBanner extends StatelessWidget {
@@ -240,12 +233,10 @@ class _StatusBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color =
-        verified ? _PhoneVerifyScreenState.primary : Colors.amber.shade700;
-    final bg =
-        verified ? _PhoneVerifyScreenState.primaryBg : const Color(0xFFFFFBEB);
-    final fg =
-        verified ? _PhoneVerifyScreenState.primaryInk : const Color(0xFF78350F);
+    final c = DbColors.of(context);
+    final color = verified ? c.primary : c.warning;
+    final bg = verified ? c.primarySubtle : c.warning.withValues(alpha: 0.14);
+    final fg = c.text;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -267,7 +258,7 @@ class _StatusBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  verified ? 'Phone verified' : 'Not verified',
+                  verified ? context.t('auth.phoneVerified') : context.t('auto.not_verified'),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -294,25 +285,25 @@ class _StatusBanner extends StatelessWidget {
 class _VerifiedInfo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: _PhoneVerifyScreenState.surface,
+        color: c.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _PhoneVerifyScreenState.line),
+        border: Border.all(color: c.border),
       ),
-      child: const Row(
+      child: Row(
         children: [
-          Icon(LucideIcons.checkCircle,
-              color: _PhoneVerifyScreenState.primary, size: 20),
-          SizedBox(width: 10),
+          Icon(LucideIcons.checkCircle, color: c.primary, size: 20),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Your phone number is confirmed. It can be used for account recovery and login.',
+              context.t('auto.your_phone_number_is_confirmed_it_can_be_used_for_account_re'),
               style: TextStyle(
                 fontSize: 13,
                 height: 1.4,
-                color: _PhoneVerifyScreenState.slate,
+                color: c.textMuted,
               ),
             ),
           ),
@@ -334,21 +325,22 @@ class _EnterPhoneForm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'Enter your phone number',
+        Text(
+          context.t('auth.enterPhone'),
           style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w600,
-            color: _PhoneVerifyScreenState.ink,
+            color: c.text,
           ),
         ),
         const SizedBox(height: 6),
-        const Text(
-          'We will send you a one-time code by SMS.',
-          style: TextStyle(fontSize: 13, color: _PhoneVerifyScreenState.slate),
+        Text(
+          context.t('auto.we_will_send_you_a_one_time_code_by_sms'),
+          style: TextStyle(fontSize: 13, color: c.textMuted),
         ),
         const SizedBox(height: 20),
         TextField(
@@ -357,26 +349,27 @@ class _EnterPhoneForm extends StatelessWidget {
           inputFormatters: [
             FilteringTextInputFormatter.allow(RegExp(r'[0-9+]'))
           ],
+          style: TextStyle(color: c.text),
           decoration: InputDecoration(
             hintText: '+964 770 000 0000',
             filled: true,
-            fillColor: _PhoneVerifyScreenState.surface,
+            fillColor: c.surface,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: _PhoneVerifyScreenState.line),
+              borderSide: BorderSide(color: c.border),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: _PhoneVerifyScreenState.line),
+              borderSide: BorderSide(color: c.border),
             ),
-            prefixIcon: const Icon(LucideIcons.phone, size: 18),
+            prefixIcon: Icon(LucideIcons.phone, size: 18, color: c.textMuted),
           ),
         ),
         const SizedBox(height: 16),
         FilledButton(
           onPressed: busy ? null : onSend,
           style: FilledButton.styleFrom(
-            backgroundColor: _PhoneVerifyScreenState.primary,
+            backgroundColor: c.primary,
             padding: const EdgeInsets.symmetric(vertical: 14),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
@@ -384,7 +377,7 @@ class _EnterPhoneForm extends StatelessWidget {
             textStyle:
                 const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
           ),
-          child: const Text('Send code'),
+          child: Text(context.t('auto.send_code')),
         ),
       ],
     );
@@ -409,23 +402,24 @@ class _EnterCodeForm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'Enter the code',
+        Text(
+          context.t('auth.enterCode'),
           style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w600,
-            color: _PhoneVerifyScreenState.ink,
+            color: c.text,
           ),
         ),
         const SizedBox(height: 6),
         Text(
           'We sent a code to $phone',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
-            color: _PhoneVerifyScreenState.slate,
+            color: c.textMuted,
           ),
         ),
         const SizedBox(height: 20),
@@ -435,10 +429,11 @@ class _EnterCodeForm extends StatelessWidget {
           maxLength: 6,
           autofocus: true,
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.w700,
             letterSpacing: 6,
+            color: c.text,
           ),
           inputFormatters: [
             FilteringTextInputFormatter.digitsOnly,
@@ -448,14 +443,14 @@ class _EnterCodeForm extends StatelessWidget {
             counterText: '',
             hintText: '000000',
             filled: true,
-            fillColor: _PhoneVerifyScreenState.surface,
+            fillColor: c.surface,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: _PhoneVerifyScreenState.line),
+              borderSide: BorderSide(color: c.border),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: _PhoneVerifyScreenState.line),
+              borderSide: BorderSide(color: c.border),
             ),
           ),
         ),
@@ -463,14 +458,14 @@ class _EnterCodeForm extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             error!,
-            style: const TextStyle(fontSize: 12.5, color: Colors.red),
+            style: TextStyle(fontSize: 12.5, color: c.danger),
           ),
         ],
         const SizedBox(height: 16),
         FilledButton(
           onPressed: busy ? null : onVerify,
           style: FilledButton.styleFrom(
-            backgroundColor: _PhoneVerifyScreenState.primary,
+            backgroundColor: c.primary,
             padding: const EdgeInsets.symmetric(vertical: 14),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
@@ -478,12 +473,12 @@ class _EnterCodeForm extends StatelessWidget {
             textStyle:
                 const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
           ),
-          child: const Text('Verify'),
+          child: Text(context.t('auto.verify')),
         ),
         const SizedBox(height: 8),
         TextButton(
           onPressed: busy ? null : onResend,
-          child: const Text('Resend code'),
+          child: Text(context.t('auto.resend_code')),
         ),
       ],
     );
@@ -519,13 +514,13 @@ class _UnlinkButton extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Unlink phone number',
+                    Text(context.t('auto.unlink_phone_number'),
                         style: DbType.body.copyWith(
                             color: c.danger,
                             fontWeight: FontWeight.w600)),
                     const SizedBox(height: 2),
                     Text(
-                      'You will no longer sign in with SMS or receive SMS notifications.',
+                      context.t('auto.you_will_no_longer_sign_in_with_sms_or_receive_sms_notificat'),
                       style: DbType.caption.copyWith(color: c.textMuted),
                     ),
                   ],

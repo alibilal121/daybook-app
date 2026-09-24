@@ -3,11 +3,13 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/i18n/l10n.dart';
 import '../../../providers/locale_provider.dart';
-import '../../../theme/tokens.dart';
 import '../../../widgets/db/db.dart';
 import '../services/adventure_api.dart';
 import '../widgets/sound_picker_sheet.dart';
+import '../widgets/adventure_scaffold.dart';
+import '../widgets/adventure_app_bar.dart';
 
 /// Native port of React's AdventureShelf.jsx.
 ///
@@ -26,8 +28,9 @@ class AdventureShelfScreen extends StatefulWidget {
 
 class _AdventureShelfScreenState extends State<AdventureShelfScreen> {
   List<Map<String, dynamic>>? _subjects;
+  String? _error;
   String? _expandedId;
-  bool _soundOn = true;
+  final bool _soundOn = true;
   int _xp = 0;
   int _gems = 0;
   int _atlasPassed = 0;
@@ -93,19 +96,37 @@ class _AdventureShelfScreenState extends State<AdventureShelfScreen> {
         _atlasPassed = passed;
         _atlasTotal = quests.length;
         _subjects = subjects;
+        _error = null;
       });
     } catch (e) {
       debugPrint('shelf load: $e');
-      if (mounted) setState(() => _subjects = const []);
+      if (!mounted) return;
+      if (_subjects == null) {
+        // First load failed — show a full error state with retry.
+        setState(() => _error = e.toString());
+      } else {
+        // Refresh failed — keep showing the previously loaded subjects.
+        final isAr =
+            context.read<LocaleProvider>().locale.languageCode == 'ar';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(isAr
+                ? 'تعذر التحديث. يتم عرض بيانات محفوظة.'
+                : context.t('auto.couldnt_refresh_showing_saved_data')),
+          ),
+        );
+      }
     }
   }
 
   Future<void> _openGate(Map<String, dynamic> gate) async {
     if (gate['unlocked'] != true && gate['passed'] != true) return;
+    final lessonId = gate['lesson_id']?.toString();
+    if (lessonId == null) return;
     await Navigator.pushNamed(
       context,
       '/adventure/gate',
-      arguments: {'lessonId': gate['lesson_id']},
+      arguments: {'lessonId': lessonId},
     );
     if (mounted) _load();
   }
@@ -116,10 +137,25 @@ class _AdventureShelfScreenState extends State<AdventureShelfScreen> {
     final isAr = context.watch<LocaleProvider>().locale.languageCode == 'ar';
     final subjects = _subjects;
 
+    if (_error != null && subjects == null) {
+      return AdventureScaffold(
+        appBar: AdventureAppBar(title: Text(isAr ? 'الأطلس' : context.t('auto.the_atlas'))),
+        body: DbEmptyState(
+          icon: LucideIcons.wifiOff,
+          title: isAr ? 'تعذر التحميل' : context.t('auto.couldnt_load_the_atlas'),
+          body: _error,
+          actionLabel: isAr ? 'حاول مجدداً' : context.t('common.retry'),
+          onAction: () {
+            setState(() => _error = null);
+            _load();
+          },
+        ),
+      );
+    }
+
     if (subjects == null) {
-      return Scaffold(
-        backgroundColor: c.bg,
-        appBar: AppBar(title: Text(isAr ? 'الأطلس' : 'The Atlas')),
+      return AdventureScaffold(
+        appBar: AdventureAppBar(title: Text(isAr ? 'الأطلس' : context.t('auto.the_atlas'))),
         body: const Padding(
           padding: EdgeInsets.all(DbSpace.x5),
           child: DbListSkeleton(rows: 4),
@@ -127,8 +163,7 @@ class _AdventureShelfScreenState extends State<AdventureShelfScreen> {
       );
     }
 
-    return Scaffold(
-      backgroundColor: c.bg,
+    return AdventureScaffold(
       body: SafeArea(
         child: Column(
           children: [
@@ -137,11 +172,11 @@ class _AdventureShelfScreenState extends State<AdventureShelfScreen> {
               child: subjects.isEmpty
                   ? DbEmptyState(
                       icon: LucideIcons.bookOpen,
-                      title: isAr ? 'لا توجد كتب' : 'No books yet',
+                      title: isAr ? 'لا توجد كتب' : context.t('home.noBooks'),
                       body: isAr
                           ? 'اختر صفّك أولاً.'
-                          : 'Pick your grade first.',
-                      actionLabel: isAr ? 'المدرسة' : 'Go to school',
+                          : context.t('auto.pick_your_grade_first_2'),
+                      actionLabel: isAr ? 'المدرسة' : context.t('auto.go_to_school'),
                       onAction: () => Navigator.pushNamed(context, '/school'),
                     )
                   : ListView(
@@ -181,15 +216,16 @@ class _AdventureShelfScreenState extends State<AdventureShelfScreen> {
             children: [
               Expanded(
                 child: DbCard(
+                glass: true,
                   padding: const EdgeInsets.symmetric(
                       horizontal: DbSpace.x4, vertical: DbSpace.x3),
                   child: Row(
                     children: [
-                      _stat(c, 'XP', '$_xp'),
+                      _stat(c, context.t('adv.xp'), '$_xp'),
                       _rune(c),
-                      _stat(c, isAr ? 'جواهر' : 'Gems', '$_gems'),
+                      _stat(c, isAr ? 'جواهر' : context.t('adv.gems'), '$_gems'),
                       _rune(c),
-                      _stat(c, isAr ? 'الأطلس' : 'Atlas',
+                      _stat(c, isAr ? 'الأطلس' : context.t('adv.atlas'),
                           '$_atlasPassed/$_atlasTotal'),
                     ],
                   ),
@@ -309,6 +345,7 @@ class _SubjectRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: DbSpace.x3),
       child: DbCard(
+                glass: true,
         padding: EdgeInsets.zero,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -379,8 +416,8 @@ class _SubjectRow extends StatelessWidget {
                           const SizedBox(height: 4),
                           Text(
                             total == 0
-                                ? (isAr ? 'لا دروس بعد' : 'No lessons yet')
-                                : '$units ${isAr ? "وحدات" : "units"} · $total ${isAr ? "بوابة" : "gates"}',
+                                ? (isAr ? 'لا دروس بعد' : context.t('auto.no_lessons_yet'))
+                                : '$units ${isAr ? "وحدات" : context.t('book.units')} · $total ${isAr ? "بوابة" : "gates"}',
                             style: DbType.label.copyWith(
                               color: c.textMuted,
                               letterSpacing: 1.2,
@@ -409,7 +446,7 @@ class _SubjectRow extends StatelessWidget {
                         child: Text(
                           isAr
                               ? 'لا توجد دروس منشورة في هذا الكتاب بعد.'
-                              : 'No published lessons in this book yet.',
+                              : context.t('auto.no_published_lessons_in_this_book_yet'),
                           style: DbType.body.copyWith(color: c.textMuted),
                         ),
                       )
@@ -422,7 +459,6 @@ class _SubjectRow extends StatelessWidget {
                             const SizedBox(width: DbSpace.x3),
                         itemBuilder: (context, i) {
                           final g = gates[i];
-                          final isCurrent = g['current'] == true;
                           final offset =
                               (i.isEven ? 8.0 : -8.0); // gentle bob
                           return Transform.translate(

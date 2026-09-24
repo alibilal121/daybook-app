@@ -18,6 +18,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   late final MarketplaceApi _api;
   List<Map<String, dynamic>> _books = [];
   bool _loading = true;
+  bool _error = false;
 
   @override
   void initState() {
@@ -27,13 +28,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   Future<void> _load() async {
+    setState(() { _loading = true; _error = false; });
     try {
       final b = await _api.myPurchases();
       if (!mounted) return;
       setState(() { _books = b; _loading = false; });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _loading = false);
+      setState(() { _loading = false; _error = true; });
     }
   }
 
@@ -55,7 +57,15 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 key: ValueKey('loading'),
                 padding: EdgeInsets.all(DbSpace.x5),
                 child: DbListSkeleton(rows: 6))
-            : _books.isEmpty
+            : _error
+                ? DbEmptyState(
+                    key: const ValueKey('error'),
+                    icon: LucideIcons.alertCircle,
+                    title: t.t('common.error'),
+                    actionLabel: t.t('common.retry'),
+                    onAction: _load,
+                  )
+                : _books.isEmpty
                 ? DbEmptyState(
                     key: const ValueKey('empty'),
                     icon: LucideIcons.bookOpen,

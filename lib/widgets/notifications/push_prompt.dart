@@ -8,7 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/auth/auth_provider.dart';
-import '../../theme/tokens.dart';
+import '../../core/i18n/l10n.dart';
 import '../db/db.dart';
 
 /// First-run notification opt-in banner.
@@ -119,12 +119,12 @@ class _PushPromptState extends State<PushPrompt> {
       if (!mounted) return;
       setState(() => _visible = false);
       messenger.showSnackBar(
-        const SnackBar(content: Text('Notifications enabled')),
+        SnackBar(content: Text(context.t('auto.notifications_enabled'))),
       );
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(
-        SnackBar(content: Text('Could not enable notifications')),
+        SnackBar(content: Text(context.t('auto.could_not_enable_notifications'))),
       );
     } finally {
       if (mounted) setState(() => _enabling = false);
@@ -194,12 +194,12 @@ class _PushPromptState extends State<PushPrompt> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Stay in the loop',
+                    context.t('auto.stay_in_the_loop'),
                     style: DbType.title.copyWith(color: c.text),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Get notified about friend requests, achievements, and streak reminders.',
+                    context.t('auto.get_notified_about_friend_requests_achievements_and_streak_r'),
                     style: DbType.caption.copyWith(
                         color: c.textMuted, height: 1.35),
                   ),
@@ -207,7 +207,7 @@ class _PushPromptState extends State<PushPrompt> {
                   Row(
                     children: [
                       DbButton(
-                        label: _enabling ? 'Enabling…' : 'Enable',
+                        label: _enabling ? context.t('settings.enabling') : context.t('settings.enable'),
                         size: DbButtonSize.sm,
                         onPressed: _enabling ? null : _enable,
                       ),
@@ -221,7 +221,7 @@ class _PushPromptState extends State<PushPrompt> {
                           minimumSize: const Size(0, 36),
                         ),
                         child: Text(
-                          'Not now',
+                          context.t('auto.not_now'),
                           style: DbType.caption.copyWith(
                             color: c.textMuted,
                             fontWeight: FontWeight.w700,

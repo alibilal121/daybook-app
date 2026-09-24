@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../models/chat.dart';
 import '../../providers/chat_provider.dart';
 import '../db/db.dart';
+import '../../core/i18n/l10n.dart';
 import 'chat_avatar.dart';
 
 Future<Conversation?> showChatPicker(BuildContext context) {
@@ -44,7 +45,7 @@ class _ChatPickerSheetState extends State<ChatPickerSheet> {
                 children: [
                   Icon(LucideIcons.forward, size: 20, color: c.textMuted),
                   const SizedBox(width: DbSpace.x2),
-                  Text('Forward to…', style: DbType.titleLg.copyWith(color: c.text)),
+                  Text(context.t('auto.forward_to'), style: DbType.titleLg.copyWith(color: c.text)),
                   const Spacer(),
                   IconButton(
                     icon: Icon(LucideIcons.x, color: c.textMuted),
@@ -66,7 +67,7 @@ class _ChatPickerSheetState extends State<ChatPickerSheet> {
                   style: DbType.body.copyWith(color: c.text),
                   decoration: InputDecoration(
                     isDense: true,
-                    hintText: 'Search conversations',
+                    hintText: context.t('auto.search_conversations'),
                     hintStyle: DbType.body.copyWith(color: c.textFaint),
                     prefixIcon: Icon(LucideIcons.search, size: 19, color: c.textMuted),
                     border: InputBorder.none,
@@ -89,8 +90,8 @@ class _ChatPickerSheetState extends State<ChatPickerSheet> {
                   if (list.isEmpty) {
                     return DbEmptyState(
                       icon: LucideIcons.messageCircle,
-                      title: 'No conversations found',
-                      body: 'Try a different name.',
+                      title: context.t('auto.no_conversations_found'),
+                      body: context.t('auto.try_a_different_name'),
                     );
                   }
 
@@ -131,7 +132,7 @@ class _ChatPickerSheetState extends State<ChatPickerSheet> {
                                       Text(
                                         conv.isGroup
                                             ? '${conv.participants.length} members'
-                                            : 'Direct message',
+                                            : context.t('auto.direct_message'),
                                         style: DbType.caption.copyWith(color: c.textMuted),
                                       ),
                                     ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
+import '../../../core/i18n/l10n.dart';
 import '../../../providers/locale_provider.dart';
 import '../../../widgets/db/db.dart';
 import '../providers/school_provider.dart';
@@ -14,7 +15,7 @@ class MockExamListScreen extends StatefulWidget {
 
 class _MockExamListScreenState extends State<MockExamListScreen> {
   List<Map<String, dynamic>>? _exams;
-  String? _gradeId;
+  bool _error = false;
 
   @override
   void initState() {
@@ -23,6 +24,7 @@ class _MockExamListScreenState extends State<MockExamListScreen> {
   }
 
   Future<void> _load() async {
+    setState(() => _error = false);
     final lang = context.read<LocaleProvider>().locale.languageCode;
     final sp = context.read<SchoolProvider>();
     final cur = sp.curriculum;
@@ -31,12 +33,11 @@ class _MockExamListScreenState extends State<MockExamListScreen> {
       setState(() => _exams = []);
       return;
     }
-    setState(() => _gradeId = gradeId);
     try {
       final exams = await sp.listAssessments(gradeId, lang);
       if (mounted) setState(() => _exams = exams);
     } catch (_) {
-      if (mounted) setState(() => _exams = []);
+      if (mounted) setState(() => _error = true);
     }
   }
 
@@ -44,7 +45,16 @@ class _MockExamListScreenState extends State<MockExamListScreen> {
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
     Widget body;
-    if (_exams == null) {
+    if (_error) {
+      body = DbEmptyState(
+        key: const ValueKey('error'),
+        icon: LucideIcons.cloudOff,
+        title: context.t('auto.couldnt_load_mock_exams'),
+        body: context.t('auto.check_your_connection_and_try_again'),
+        actionLabel: context.t('common.retry'),
+        onAction: _load,
+      );
+    } else if (_exams == null) {
       body = const Padding(
         key: ValueKey('loading'),
         padding: EdgeInsets.all(DbSpace.x4),
@@ -57,11 +67,11 @@ class _MockExamListScreenState extends State<MockExamListScreen> {
         ),
       );
     } else if (_exams!.isEmpty) {
-      body = const DbEmptyState(
+      body = DbEmptyState(
         key: ValueKey('empty'),
         icon: LucideIcons.clipboardList,
-        title: 'No mock exams yet',
-        body: 'No mock exams published yet for your grade.',
+        title: context.t('auto.no_mock_exams_yet'),
+        body: context.t('auto.no_mock_exams_published_yet_for_your_grade'),
       );
     } else {
       body = ListView.builder(
@@ -82,7 +92,9 @@ class _MockExamListScreenState extends State<MockExamListScreen> {
                     style: DbType.label.copyWith(color: c.textFaint),
                   ),
                   const SizedBox(height: DbSpace.x2),
-                  Text(e['title'] ?? e['title_en'] ?? e['code'],
+                  Text(
+                      (e['title'] ?? e['title_en'] ?? e['code'] ?? '')
+                          .toString(),
                       style: DbType.titleLg.copyWith(color: c.text)),
                   const SizedBox(height: DbSpace.x3),
                   Row(children: [
@@ -98,12 +110,15 @@ class _MockExamListScreenState extends State<MockExamListScreen> {
                   ]),
                   const SizedBox(height: DbSpace.x4),
                   DbButton(
-                    label: 'Start exam',
+                    label: context.t('auto.start_exam'),
                     expand: true,
                     onPressed: () => Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => MockExamRunnerScreen(assessmentId: e['id']),
+                        builder: (_) => MockExamRunnerScreen(
+                        assessmentId: e['id'].toString(),
+                        durationMinutes: (e['duration_minutes'] as num?)?.toInt(),
+                      ),
                       ),
                     ),
                   ),
@@ -116,7 +131,7 @@ class _MockExamListScreenState extends State<MockExamListScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Mock exams')),
+      appBar: AppBar(title: Text(context.t('page.mockExams'))),
       body: AnimatedSwitcher(
         duration: DbMotion.base,
         switchInCurve: DbMotion.easeOut,

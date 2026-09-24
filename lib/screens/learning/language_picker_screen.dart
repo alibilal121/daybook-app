@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:daybook_app/widgets/db/db_shimmer_loading.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../providers/learn_path_provider.dart';
 import '../../providers/learning_provider.dart';
+import '../../core/i18n/l10n.dart';
 
 class LanguagePickerScreen extends StatefulWidget {
   const LanguagePickerScreen({super.key, this.fromOnboarding = false});
@@ -39,7 +39,7 @@ class _LanguagePickerScreenState extends State<LanguagePickerScreen> {
       Navigator.pushReplacementNamed(context, '/learn');
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not enroll. Try again.')),
+        SnackBar(content: Text(context.t('auto.could_not_enroll_try_again'))),
       );
     }
   }
@@ -80,10 +80,10 @@ class _LanguagePickerScreenState extends State<LanguagePickerScreen> {
                           ),
                         ],
                       ),
-                    Text('Choose a course', style: DbType.heading.copyWith(color: c.text, fontSize: 30)),
+                    Text(context.t('auto.choose_a_course'), style: DbType.heading.copyWith(color: c.text, fontSize: 30)),
                     const SizedBox(height: DbSpace.x2),
                     Text(
-                      'What would you like to learn?',
+                      context.t('auto.what_would_you_like_to_learn'),
                       style: DbType.bodyLg.copyWith(color: c.textMuted),
                     ),
                   ],
@@ -103,10 +103,10 @@ class _LanguagePickerScreenState extends State<LanguagePickerScreen> {
                           child: DbStatGridSkeleton(count: 4, height: 140),
                         )
                       : courses.isEmpty
-                          ? const DbEmptyState(
-                              key: ValueKey('empty'),
+                          ? DbEmptyState(
+                              key: const ValueKey('empty'),
                               icon: LucideIcons.graduationCap,
-                              title: 'No courses available',
+                              title: context.t('auto.no_courses_available'),
                             )
                           : SingleChildScrollView(
                               key: const ValueKey('loaded'),
@@ -167,7 +167,16 @@ class _CourseTile extends StatelessWidget {
     return DbCard(
       onTap: onTap,
       child: busy
-          ? Center(child: const DbGridShimmer(items: 6, columns: 2, aspect: 1.4))
+          ? Center(
+              child: SizedBox(
+                width: 28,
+                height: 28,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  valueColor: AlwaysStoppedAnimation(c.primary),
+                ),
+              ),
+            )
           : Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [

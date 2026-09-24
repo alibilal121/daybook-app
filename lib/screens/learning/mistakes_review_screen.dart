@@ -7,6 +7,7 @@ import '../../providers/practice_provider.dart';
 import '../../widgets/common/duo_button.dart';
 import '../../widgets/db/db.dart';
 import '../../widgets/media/duo_image.dart';
+import '../../core/i18n/l10n.dart';
 
 class MistakesReviewScreen extends StatefulWidget {
   const MistakesReviewScreen({super.key});
@@ -19,6 +20,7 @@ class _MistakesReviewScreenState extends State<MistakesReviewScreen> {
   int _index = 0;
   String? _selected;
   bool? _lastCorrect;
+  bool _checking = false;
 
   @override
   void initState() {
@@ -29,7 +31,8 @@ class _MistakesReviewScreenState extends State<MistakesReviewScreen> {
   }
 
   Future<void> _check(List<MistakeItem> mistakes) async {
-    if (_selected == null) return;
+    if (_selected == null || _checking) return;
+    _checking = true;
     final m = mistakes[_index];
     final correct = _selected == m.correctAnswer;
 
@@ -50,6 +53,7 @@ class _MistakesReviewScreenState extends State<MistakesReviewScreen> {
         _index++;
         _selected = null;
         _lastCorrect = null;
+        _checking = false;
       });
     } else {
       // Done — go back
@@ -76,6 +80,7 @@ class _MistakesReviewScreenState extends State<MistakesReviewScreen> {
             }
 
             if (mistakes.isEmpty) {
+              final failed = pp.mistakesFailed;
               return Column(
                 children: [
                   Padding(
@@ -84,16 +89,26 @@ class _MistakesReviewScreenState extends State<MistakesReviewScreen> {
                       children: [
                         _backButton(c, () => Navigator.pop(context)),
                         const SizedBox(width: 8),
-                        Text('REVIEW', style: DbType.label.copyWith(color: c.textMuted)),
+                        Text(context.t('page.review').toUpperCase(), style: DbType.label.copyWith(color: c.textMuted)),
                       ],
                     ),
                   ),
                   Expanded(
-                    child: DbEmptyState(
-                      icon: LucideIcons.sparkles,
-                      title: 'No mistakes yet!',
-                      body: 'Keep learning — anything you get wrong will appear here.',
-                    ),
+                    child: failed
+                        ? DbEmptyState(
+                            icon: LucideIcons.wifiOff,
+                            title: context.t('auto.couldnt_load_mistakes'),
+                            body: context.t('auto.check_your_connection_and_try_again'),
+                            actionLabel: context.t('common.retry'),
+                            onAction: () => context
+                                .read<PracticeProvider>()
+                                .loadMistakes(force: true),
+                          )
+                        : DbEmptyState(
+                            icon: LucideIcons.sparkles,
+                            title: context.t('auto.no_mistakes_yet'),
+                            body: context.t('auto.keep_learning_anything_you_get_wrong_will_appear_here'),
+                          ),
                   ),
                 ],
               );
@@ -287,7 +302,7 @@ class _MistakesReviewScreenState extends State<MistakesReviewScreen> {
 
                                 if (_lastCorrect == null)
                                   DuoButton(
-                                    label: 'Check',
+                                    label: context.t('lesson.check'),
                                     onPressed: _selected != null
                                         ? () => _check(mistakes)
                                         : null,
@@ -310,7 +325,7 @@ class _MistakesReviewScreenState extends State<MistakesReviewScreen> {
                                     ),
                                     child: Text(
                                       _lastCorrect == true
-                                          ? '✓ Correct!'
+                                          ? context.t('auto.correct')
                                           : '✗ Correct: ${m.correctAnswer}',
                                       style: TextStyle(
                                         fontSize: 15,

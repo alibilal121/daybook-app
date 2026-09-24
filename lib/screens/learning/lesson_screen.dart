@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../../models/lesson.dart';
 import '../../providers/learning_provider.dart';
 import '../../widgets/db/db.dart';
+import '../../core/rewards/rewards_service.dart';
+import '../../core/i18n/l10n.dart';
 
 class LessonsScreen extends StatefulWidget {
   final String unitId;
@@ -36,7 +38,7 @@ class _LessonsScreenState extends State<LessonsScreen> {
 
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: Text(widget.unitTitle ?? 'Lessons')),
+      appBar: AppBar(title: Text(widget.unitTitle ?? context.t('common.lessons'))),
       body: SafeArea(
         child: Consumer<LearningProvider>(
           builder: (context, lp, _) {
@@ -63,7 +65,7 @@ class _LessonsScreenState extends State<LessonsScreen> {
                         children: [
                           Text(
                             lessons.isEmpty
-                                ? 'Loading…'
+                                ? context.t('common.loading')
                                 : '$completedCount of ${lessons.length} lessons complete',
                             style: DbType.body.copyWith(color: c.textMuted),
                           ),
@@ -82,7 +84,7 @@ class _LessonsScreenState extends State<LessonsScreen> {
 
                           const SizedBox(height: DbSpace.x6),
 
-                          const DbSectionHeader(title: 'Lessons'),
+                          DbSectionHeader(title: context.t('common.lessons')),
 
                           AnimatedSwitcher(
                             duration: DbMotion.base,
@@ -103,8 +105,8 @@ class _LessonsScreenState extends State<LessonsScreen> {
                                     ? DbEmptyState(
                                         key: const ValueKey('empty'),
                                         icon: LucideIcons.bookOpen,
-                                        title: 'No lessons yet',
-                                        body: 'This unit has no lessons yet.',
+                                        title: context.t('auto.no_lessons_yet'),
+                                        body: context.t('auto.this_unit_has_no_lessons_yet'),
                                       )
                                     : Column(
                                         key: const ValueKey('loaded'),
@@ -139,7 +141,7 @@ class _LessonsScreenState extends State<LessonsScreen> {
 
                           if (lessons.isNotEmpty)
                             DbButton(
-                              label: 'Back to learn',
+                              label: context.t('auto.back_to_learn'),
                               variant: DbButtonVariant.secondary,
                               size: DbButtonSize.lg,
                               expand: true,
@@ -222,7 +224,7 @@ class _LessonRow extends StatelessWidget {
                   Row(
                     children: [
                       Text(
-                        '${lesson.xpReward} XP',
+                        '${RewardsService.instance.get('lesson_complete', lesson.xpReward)} XP',
                         style: DbType.caption.copyWith(
                           color: c.warning,
                           fontWeight: FontWeight.w700,
@@ -238,7 +240,7 @@ class _LessonRow extends StatelessWidget {
                       if (lesson.isCheckpoint) ...[
                         const SizedBox(width: DbSpace.x2),
                         Text(
-                          '· Checkpoint',
+                          '· ${context.t('learning.type.checkpoint')}',
                           style: DbType.caption.copyWith(
                             color: c.warning,
                             fontWeight: FontWeight.w700,

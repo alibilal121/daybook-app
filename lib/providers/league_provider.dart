@@ -11,14 +11,17 @@ class LeagueProvider extends ChangeNotifier {
   List<LeagueHistoryEntry> _history = [];
   bool _loading = false;
   bool _loaded = false;
+  String? _error;
 
   LeagueData get data => _data;
   List<LeagueHistoryEntry> get history => _history;
   bool get loading => _loading;
+  String? get error => _error;
 
   Future<void> load({bool force = false}) async {
     if (_loaded && !force) return;
     _loading = true;
+    _error = null;
     notifyListeners();
     try {
       final res = await api.get('/learning/league');
@@ -26,6 +29,7 @@ class LeagueProvider extends ChangeNotifier {
       _loaded = true;
     } catch (e) {
       debugPrint('load league: $e');
+      _error = 'Could not load league standings';
     } finally {
       _loading = false;
       notifyListeners();

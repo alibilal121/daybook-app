@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/i18n/l10n.dart';
 
 const int kRepairCost = 100;
 
@@ -123,7 +124,7 @@ class _StreakRepairBannerState extends State<StreakRepairBanner> {
                         textStyle: const TextStyle(
                             fontSize: 12, fontWeight: FontWeight.w700),
                       ),
-                      child: const Text('Dismiss'),
+                      child: Text(context.t('auto.dismiss')),
                     ),
                   ],
                 ),

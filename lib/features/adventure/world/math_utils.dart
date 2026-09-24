@@ -6,15 +6,35 @@ double clamp(double v, double a, double b) => v < a ? a : (v > b ? b : v);
 
 double lerp(double a, double b, double t) => a + (b - a) * t;
 
-/// Deterministic PRNG. Not bit-exact with JS mulberry32 but stable across
-/// launches and good enough for cloud/bird scatter. Books use math formulas
-/// (sin/cos), not RNG, so book layout IS exact.
+/// Deterministic PRNG, bit-exact with the JS mulberry32 reference
+/// implementation (32-bit `Math.imul` is emulated via split 16-bit
+/// halves). Used for cloud/bird scatter; book layout uses sin/cos
+/// formulas instead of RNG.
 class Mulberry32 {
   int _a;
   Mulberry32(int seed) : _a = seed & 0xFFFFFFFF;
+
+  /// 32-bit integer multiply, same semantics as JS Math.imul.
+  /// Dart's native int is 64-bit signed, so a direct product of two
+  /// 32-bit values can overflow. Split into 16-bit halves.
+  static int _imul(int a, int b) {
+    a &= 0xFFFFFFFF;
+    b &= 0xFFFFFFFF;
+    final aLo = a & 0xFFFF;
+    final aHi = (a >> 16) & 0xFFFF;
+    final bLo = b & 0xFFFF;
+    final bHi = (b >> 16) & 0xFFFF;
+    final lo = aLo * bLo;
+    final mid = aLo * bHi + aHi * bLo;
+    return (lo + (mid << 16)) & 0xFFFFFFFF;
+  }
+
+  /// Faithful port of the reference mulberry32.
   double next() {
-    _a = (_a * 1664525 + 1013904223) & 0xFFFFFFFF;
-    return _a / 4294967296.0;
+    _a = (_a + 0x6D2B79F5) & 0xFFFFFFFF;
+    var t = _imul(_a ^ (_a >> 15), 1 | _a);
+    t = ((t + _imul(t ^ (t >> 7), 61 | t)) & 0xFFFFFFFF) ^ t;
+    return ((t ^ (t >> 14)) & 0xFFFFFFFF) / 4294967296.0;
   }
 }
 

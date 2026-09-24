@@ -11,13 +11,14 @@ class Task {
 
   factory Task.fromJson(Map<String, dynamic> json) {
     return Task(
-      id: json['id'],
-      text: json['text'],
-      priority: json['priority'] ?? 'med',
-      done: json['done'] ?? false,
-      addedDate: json['addedDate'] ?? DateTime.now().toIso8601String(),
-      doneDate: json['doneDate'],
-      carryCount: json['carryCount'] ?? 0,
+      id: json['id']?.toString() ?? '',
+      text: json['text']?.toString() ?? '',
+      priority: json['priority']?.toString() ?? 'med',
+      done: json['done'] == true,
+      addedDate:
+          json['addedDate']?.toString() ?? DateTime.now().toIso8601String(),
+      doneDate: json['doneDate']?.toString(),
+      carryCount: (json['carryCount'] as num?)?.toInt() ?? 0,
     );
   }
   final String id;

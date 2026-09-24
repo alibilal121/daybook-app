@@ -1,0 +1,147 @@
+import 'dart:convert';
+
+import '../../../core/api/api_client.dart';
+import '../../../core/db/offline_local_db.dart';
+import '../../../models/course.dart';
+import '../../../models/exercise.dart';
+import '../../../models/lesson.dart';
+import '../../../models/unit.dart';
+
+/// Wraps course/unit/lesson-list reads for the "learn language" feature
+/// (`lib/screens/learning/` — courses → units → lessons → exercises) with
+/// online write-through + offline read-from-cache against the
+/// `learning_courses` / `learning_units` / `learning_lessons_index` tables
+/// in [OfflineLocalDb].
+///
+/// This is additive to, and independent of, `LessonCache`/`OfflineSync`
+/// (`lib/core/cache/`), which own offline *lesson-completion* queuing only.
+/// Nothing here touches that mechanism.
+///
+/// [getDownloadedExercises] is the read side of the explicit pre-download
+/// path built by `CourseDownloadManager` (see course_download_manager.dart):
+/// it returns exercises for a lesson only once that lesson has been fully
+/// downloaded, and is checked by `LearningProvider.loadExercises` *before*
+/// its existing live-fetch + `LessonCache` fallback.
+class LearningRepository {
+  LearningRepository(this._api);
+
+  final ApiClient _api;
+  OfflineLocalDb? _db;
+
+  Future<OfflineLocalDb> get _database async => _db ??= await OfflineLocalDb.open();
+
+  // ── Courses ──────────────────────────────────────────────────────
+  Future<List<Course>> getCourses() async {
+    final db = await _database;
+    try {
+      final res = await _api.get('/learning/courses');
+      final list = (res.data as List)
+          .map((j) => Course.fromJson(j as Map<String, dynamic>))
+          .toList();
+      await db.upsertLearningCourses(list.map(_courseRow).toList());
+      return list;
+    } catch (e) {
+      final rows = await db.getLearningCourses();
+      if (rows.isNotEmpty) {
+        return rows.map((r) => Course.fromJson(r)).toList();
+      }
+      rethrow;
+    }
+  }
+
+  // ── Units ────────────────────────────────────────────────────────
+  Future<List<Unit>> getUnits(String courseId) async {
+    final db = await _database;
+    try {
+      final res = await _api.get('/learning/courses/$courseId/units');
+      final list = (res.data as List)
+          .map((j) => Unit.fromJson(j as Map<String, dynamic>))
+          .toList();
+      await db.upsertLearningUnits(list.map(_unitRow).toList());
+      return list;
+    } catch (e) {
+      final rows = await db.getLearningUnits(courseId);
+      if (rows.isNotEmpty) {
+        return rows.map((r) => Unit.fromJson(r)).toList();
+      }
+      rethrow;
+    }
+  }
+
+  // ── Lessons ──────────────────────────────────────────────────────
+  Future<List<Lesson>> getLessons(String unitId) async {
+    final db = await _database;
+    try {
+      final res = await _api.get('/learning/units/$unitId/lessons');
+      final list = (res.data as List)
+          .map((j) => Lesson.fromJson(j as Map<String, dynamic>))
+          .toList();
+      await db.upsertLearningLessonsIndex(list.map(_lessonRow).toList());
+      return list;
+    } catch (e) {
+      final rows = await db.getLearningLessonsIndex(unitId);
+      if (rows.isNotEmpty) {
+        return rows.map((r) => Lesson.fromJson(r)).toList();
+      }
+      rethrow;
+    }
+  }
+
+  // ── Downloaded exercises ────────────────────────────────────────
+  /// Returns exercises for [lessonId] from an explicit download, or `null`
+  /// if that lesson was never downloaded (or the download isn't complete)
+  /// — in which case the caller should fall back to its own live fetch.
+  Future<List<Exercise>?> getDownloadedExercises(String lessonId) async {
+    final db = await _database;
+    final row = await db.getLearningDownload(lessonId);
+    if (row == null || row['status'] != 'complete') return null;
+    final raw = row['exercises_json'] as String?;
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw) as List;
+      return decoded
+          .map((j) => Exercise.fromJson(j as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // ── Row builders (model → sqflite row) ──────────────────────────
+  // Column names deliberately match the keys each model's fromJson()
+  // already reads, so rows read back from sqflite can be passed straight
+  // into `Course.fromJson`/`Unit.fromJson`/`Lesson.fromJson` unchanged.
+  Map<String, dynamic> _courseRow(Course c) => {
+        'id': c.id,
+        'language': c.language,
+        'name': c.name,
+        'description': c.description,
+        'icon': c.icon,
+        'level': c.level,
+        'image_url': c.imageUrl,
+        'audio_url': c.audioUrl,
+        'synced_at': DateTime.now().toIso8601String(),
+      };
+
+  Map<String, dynamic> _unitRow(Unit u) => {
+        'id': u.id,
+        'course_id': u.courseId,
+        'title': u.title,
+        'description': u.description,
+        'order_number': u.orderNumber,
+        'vocab_count': u.vocabCount,
+        'synced_at': DateTime.now().toIso8601String(),
+      };
+
+  Map<String, dynamic> _lessonRow(Lesson l) => {
+        'id': l.id,
+        'unit_id': l.unitId,
+        'title': l.title,
+        'description': l.description,
+        'order_number': l.orderNumber,
+        'type': l.type,
+        'xp_reward': l.xpReward,
+        'estimated_time': l.estimatedTime,
+        'synced_at': DateTime.now().toIso8601String(),
+      };
+}

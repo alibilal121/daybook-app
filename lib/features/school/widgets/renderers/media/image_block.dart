@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../../theme/app_theme.dart';
@@ -18,15 +20,27 @@ class ImageBlock extends StatelessWidget {
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(14),
-          child: Image.network(
-            url,
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => Container(
-              height: 180,
-              color: p.paper,
-              child: Center(child: Icon(LucideIcons.imageOff, color: p.slate)),
-            ),
-          ),
+          // Downloaded-for-offline images are rewritten to a `file://`
+          // URL — load them straight off disk instead of the network.
+          child: Uri.parse(url).scheme == 'file'
+              ? Image.file(
+                  File.fromUri(Uri.parse(url)),
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => Container(
+                    height: 180,
+                    color: p.paper,
+                    child: Center(child: Icon(LucideIcons.imageOff, color: p.slate)),
+                  ),
+                )
+              : Image.network(
+                  url,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => Container(
+                    height: 180,
+                    color: p.paper,
+                    child: Center(child: Icon(LucideIcons.imageOff, color: p.slate)),
+                  ),
+                ),
         ),
         if (caption.isNotEmpty) ...[
           const SizedBox(height: 8),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../models/widget.dart';
+import '../../core/i18n/l10n.dart';
 
 class WidgetCard extends StatelessWidget {
   const WidgetCard({
@@ -31,7 +32,7 @@ class WidgetCard extends StatelessWidget {
               const SizedBox(height: 4),
               Text(widget.name,
                   style: const TextStyle(fontWeight: FontWeight.bold)),
-              Text(widget.author ?? 'Unknown',
+              Text(widget.author ?? context.t('auto.unknown'),
                   style: const TextStyle(fontSize: 12, color: Colors.grey)),
               const Spacer(),
               Row(

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:daybook_app/theme/tokens.dart';
@@ -53,28 +55,41 @@ class DuoImage extends StatelessWidget {
           : placeholder;
     }
 
-    Widget img = Image.network(
-      url,
-      width: width,
-      height: height,
-      fit: fit,
-      loadingBuilder: (context, child, progress) {
-        if (progress == null) return child;
-        return Container(
-          width: width,
-          height: height,
-          color: const Color(0xFFF2F5F1),
-          child: const Center(
-            child: SizedBox(
-              width: 24,
-              height: 24,
-              child: DbSkeletonBox(height: 160, radius: DbRadius.lg),
+    // A downloaded, locally-cached image (see CourseDownloadManager) is
+    // stored as a file:// path — load it from disk instead of the network.
+    Widget img;
+    if (url.startsWith('file://')) {
+      img = Image.file(
+        File.fromUri(Uri.parse(url)),
+        width: width,
+        height: height,
+        fit: fit,
+        errorBuilder: (context, error, stack) => placeholder,
+      );
+    } else {
+      img = Image.network(
+        url,
+        width: width,
+        height: height,
+        fit: fit,
+        loadingBuilder: (context, child, progress) {
+          if (progress == null) return child;
+          return Container(
+            width: width,
+            height: height,
+            color: const Color(0xFFF2F5F1),
+            child: const Center(
+              child: SizedBox(
+                width: 24,
+                height: 24,
+                child: DbSkeletonBox(height: 160, radius: DbRadius.lg),
+              ),
             ),
-          ),
-        );
-      },
-      errorBuilder: (context, error, stack) => placeholder,
-    );
+          );
+        },
+        errorBuilder: (context, error, stack) => placeholder,
+      );
+    }
 
     if (radius != null) {
       img = ClipRRect(borderRadius: radius!, child: img);

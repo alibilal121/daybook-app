@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../providers/payment_provider.dart';
+import '../../core/i18n/l10n.dart';
 
 class PurchasesScreen extends StatefulWidget {
   const PurchasesScreen({super.key});
@@ -38,26 +39,26 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Purchases')),
+      appBar: AppBar(title: Text(context.t('auto.purchases'))),
       body: Consumer<PaymentProvider>(
         builder: (context, p, _) {
           if (p.loading && p.orders.isEmpty) {
             return const Padding(padding: EdgeInsets.all(DbSpace.x5), child: DbListSkeleton(rows: 6));
           }
           if (p.orders.isEmpty) {
-            return const Center(
+            return Center(
               child: Padding(
-                padding: EdgeInsets.all(24),
+                padding: const EdgeInsets.all(24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(LucideIcons.wallet, size: 64, color: Colors.grey),
-                    SizedBox(height: 16),
-                    Text('No purchases yet', style: TextStyle(fontSize: 16)),
-                    SizedBox(height: 8),
+                    const Icon(LucideIcons.wallet, size: 64, color: Colors.grey),
+                    const SizedBox(height: 16),
+                    Text(context.t('auto.no_purchases_yet'), style: const TextStyle(fontSize: 16)),
+                    const SizedBox(height: 8),
                     Text(
-                      'Buy a course to unlock premium content.',
-                      style: TextStyle(fontSize: 13, color: Colors.grey),
+                      context.t('auto.buy_a_course_to_unlock_premium_content'),
+                      style: const TextStyle(fontSize: 13, color: Colors.grey),
                       textAlign: TextAlign.center,
                     ),
                   ],

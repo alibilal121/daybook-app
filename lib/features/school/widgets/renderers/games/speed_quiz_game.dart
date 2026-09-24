@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../gamekit/game_kit.dart';
+import '../../../../../core/i18n/l10n.dart';
 import '../../../../../theme/app_theme.dart';
 
 class SpeedQuizGame extends StatefulWidget {
@@ -36,7 +37,7 @@ class _SpeedQuizGameState extends State<SpeedQuizGame> {
   void initState() {
     super.initState();
     _lives = _maxLives;
-    _startTimer();
+    if (!widget.locked) _startTimer();
   }
 
   @override
@@ -60,10 +61,8 @@ class _SpeedQuizGameState extends State<SpeedQuizGame> {
   }
 
   void _submit(int? pickedIndex) {
-    if (_result != null || _picked != null) return;
+    if (widget.locked || _result != null || _picked != null) return;
     _timer?.cancel();
-    final q = _questions[_idx];
-    final options = ((q['options'] as List?) ?? []).map((e) => e.toString()).toList();
     final correctIdx = 0; // per schema: first = correct
     final ok = pickedIndex == correctIdx;
     setState(() {
@@ -82,7 +81,7 @@ class _SpeedQuizGameState extends State<SpeedQuizGame> {
         final r = GameResult(
           score: _correct.toDouble(),
           max: total.toDouble(),
-          note: _lives <= 0 ? 'Out of lives' : null,
+          note: _lives <= 0 ? context.t('auto.out_of_lives') : null,
         );
         setState(() => _result = r);
         widget.onAnswer(isCorrect: _correct == total, score: r.score, answerJson: {});
@@ -103,14 +102,14 @@ class _SpeedQuizGameState extends State<SpeedQuizGame> {
 
     if (_questions.isEmpty) {
       return GameShell(
-        icon: '⚡', label: 'Speed Quiz', title: '',
-        theme: theme, child: const Text('No questions configured'),
+        icon: '⚡', label: context.t('auto.speed_quiz'), title: '',
+        theme: theme, child: Text(context.t('auto.no_questions_configured')),
       );
     }
 
     if (_result != null) {
       return GameShell(
-        icon: '⚡', label: 'Speed Quiz',
+        icon: '⚡', label: context.t('auto.speed_quiz'),
         title: (widget.payload['title'] ?? '').toString(),
         theme: theme, result: _result,
         child: Center(
@@ -130,8 +129,8 @@ class _SpeedQuizGameState extends State<SpeedQuizGame> {
       theme: theme,
       stats: [
         GameStat(label: 'Q', value: '${_idx + 1}/${_questions.length}'),
-        GameStat(label: 'Lives', value: '❤ $_lives'),
-        GameStat(label: 'Time', value: '${_secondsLeft}s'),
+        GameStat(label: context.t('auto.lives'), value: '❤ $_lives'),
+        GameStat(label: context.t('game.time'), value: '${_secondsLeft}s'),
       ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -160,7 +159,7 @@ class _SpeedQuizGameState extends State<SpeedQuizGame> {
                           ? (options.indexOf(opt) == 0 ? TileState.ok : TileState.bad)
                           : (options.indexOf(opt) == 0 ? TileState.miss : TileState.idle)),
                   theme: theme,
-                  disabled: _picked != null,
+                  disabled: _picked != null || widget.locked,
                   onTap: () => _submit(options.indexOf(opt)),
                   padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
                   child: Text(opt, style: const TextStyle(fontSize: 16)),

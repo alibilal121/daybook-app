@@ -7,8 +7,10 @@ import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/config/app_config.dart';
+import '../../core/i18n/l10n.dart';
 import '../../core/upload/upload_service.dart';
 import '../chat/chat_avatar.dart';
+import '../db/db.dart';
 
 class AvatarUploader extends StatefulWidget {
   const AvatarUploader({
@@ -17,6 +19,7 @@ class AvatarUploader extends StatefulWidget {
     required this.username,
     this.size = 90,
     this.onUploaded,
+    this.showChangeLabel = true,
   });
 
   final String? currentUrl;
@@ -24,13 +27,18 @@ class AvatarUploader extends StatefulWidget {
   final double size;
   final void Function(String url)? onUploaded;
 
+  /// Whether to show the "Change photo" text button below the avatar.
+  /// Turn off when the avatar already sits in a context (e.g. a profile
+  /// header overlapping a banner) where the edit badge alone is enough
+  /// of an affordance and a caption below would be redundant.
+  final bool showChangeLabel;
+
   @override
   State<AvatarUploader> createState() => _AvatarUploaderState();
 }
 
 class _AvatarUploaderState extends State<AvatarUploader> {
   bool _uploading = false;
-  double _progress = 0;
   String? _preview;
 
   Future<void> _pick() async {
@@ -49,27 +57,20 @@ class _AvatarUploaderState extends State<AvatarUploader> {
   }
 
   Future<void> _upload(String path) async {
-    setState(() {
-      _uploading = true;
-      _progress = 0;
-    });
+    final api = context.read<ApiClient>();
+    final notSignedInMsg = context.t('auto.not_signed_in');
+    final uploadFailedMsg = context.t('auto.upload_failed');
+    setState(() => _uploading = true);
     try {
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString(AppConfig.tokenKey) ?? '';
-      if (token.isEmpty) throw Exception('Not signed in');
+      if (token.isEmpty) throw Exception(notSignedInMsg);
 
-      final res = await UploadService.upload(
-        path: path,
-        token: token,
-        onProgress: (sent, total) {
-          if (total > 0 && mounted) setState(() => _progress = sent / total);
-        },
-      );
+      final res = await UploadService.upload(path: path, token: token);
       if (!res.ok || res.url == null) {
-        throw Exception(res.error ?? 'Upload failed');
+        throw Exception(res.error ?? uploadFailedMsg);
       }
 
-      final api = context.read<ApiClient>();
       await api.put('/users/me', data: {'avatar': res.url});
 
       // Update local user JSON in prefs
@@ -85,7 +86,7 @@ class _AvatarUploaderState extends State<AvatarUploader> {
       if (mounted) {
         setState(() => _preview = res.url);
         widget.onUploaded?.call(res.url!);
-        _snack('Avatar updated');
+        _snack(context.t('profile.avatarUpdated'));
       }
     } catch (e) {
       if (mounted) _snack('Upload failed: $e');
@@ -100,46 +101,68 @@ class _AvatarUploaderState extends State<AvatarUploader> {
 
   @override
   Widget build(BuildContext context) {
+    final c = DbColors.of(context);
     final url = _preview ?? widget.currentUrl;
+    // Edit badge sits in the corner of the avatar circle, proportional
+    // to its size, so the photo itself stays fully visible at rest —
+    // only a small discoverable affordance overlaps it, not a wash.
+    final badgeSize = (widget.size * 0.28).clamp(20.0, 32.0);
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         GestureDetector(
           onTap: _uploading ? null : _pick,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              ChatAvatar(
-                name: widget.username,
-                avatarUrl: url,
-                size: widget.size,
-              ),
-              Container(
-                width: widget.size,
-                height: widget.size,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.black.withValues(alpha: 0.4),
+          child: SizedBox(
+            width: widget.size,
+            height: widget.size,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                ChatAvatar(
+                  name: widget.username,
+                  avatarUrl: url,
+                  size: widget.size,
                 ),
-                child: _uploading
-                    ? Center(
-                        child: SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: DbInlineShimmer(width: 24, height: 24),
-                        ),
-                      )
-                    : const Icon(LucideIcons.camera,
-                        color: Colors.white, size: 24),
-              ),
-            ],
+                Positioned(
+                  right: -badgeSize * 0.08,
+                  bottom: -badgeSize * 0.08,
+                  child: Container(
+                    width: badgeSize,
+                    height: badgeSize,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: c.surface,
+                      border: Border.all(color: c.border, width: 1.5),
+                      boxShadow: DbShadow.soft,
+                    ),
+                    alignment: Alignment.center,
+                    child: _uploading
+                        ? Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: DbInlineShimmer(
+                              width: badgeSize - 8,
+                              height: badgeSize - 8,
+                            ),
+                          )
+                        : Icon(
+                            LucideIcons.camera,
+                            color: c.primary,
+                            size: badgeSize * 0.55,
+                          ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        const SizedBox(height: 8),
-        TextButton(
-          onPressed: _uploading ? null : _pick,
-          child: Text(_uploading ? 'Uploading…' : 'Change photo'),
-        ),
+        if (widget.showChangeLabel) ...[
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: _uploading ? null : _pick,
+            child: Text(_uploading ? context.t('auto.uploading') : context.t('auto.change_photo')),
+          ),
+        ],
       ],
     );
   }

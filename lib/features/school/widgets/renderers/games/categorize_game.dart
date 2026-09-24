@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../gamekit/game_kit.dart';
+import '../../../../../core/i18n/l10n.dart';
 import '../../../../../theme/app_theme.dart';
 
 class CategorizeGame extends StatefulWidget {
@@ -42,7 +43,7 @@ class _CategorizeGameState extends State<CategorizeGame> {
   }
 
   void _dropToGroup(String groupName) {
-    if (_selected == null) return;
+    if (widget.locked || _result != null || _selected == null) return;
     setState(() {
       _bank.remove(_selected);
       _placed.putIfAbsent(groupName, () => []).add(_selected!);
@@ -59,6 +60,7 @@ class _CategorizeGameState extends State<CategorizeGame> {
   }
 
   void _check() {
+    if (widget.locked || _result != null) return;
     var correct = 0;
     var total = 0;
     for (final g in _groups) {
@@ -93,12 +95,12 @@ class _CategorizeGameState extends State<CategorizeGame> {
     final theme = themeForCategory('logic');
     final title = (widget.payload['title'] ?? '').toString();
     if (_groups.isEmpty) {
-      return GameShell(icon: '🗂️', label: 'Group Sort', title: '',
-          theme: theme, child: const Text('No groups configured'));
+      return GameShell(icon: '🗂️', label: context.t('auto.group_sort'), title: '',
+          theme: theme, child: Text(context.t('auto.no_groups_configured')));
     }
 
     return GameShell(
-      icon: '🗂️', label: 'Group Sort', title: title, theme: theme,
+      icon: '🗂️', label: context.t('auto.group_sort'), title: title, theme: theme,
       result: _result,
       onRetry: widget.locked ? null : _retry,
       footer: _placed.values.any((l) => l.isNotEmpty) && _result == null
@@ -110,14 +112,14 @@ class _CategorizeGameState extends State<CategorizeGame> {
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
-                child: const Text('Check', style: TextStyle(fontWeight: FontWeight.w800)),
+                child: Text(context.t('lesson.check'), style: const TextStyle(fontWeight: FontWeight.w800)),
               )),
             ])
           : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Tap an item, then tap a group',
+          Text(context.t('auto.tap_an_item_then_tap_a_group'),
               style: TextStyle(fontSize: 13, color: p.slate)),
           const SizedBox(height: 10),
           Container(
@@ -163,7 +165,7 @@ class _CategorizeGameState extends State<CategorizeGame> {
                           style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: theme.dark)),
                       const SizedBox(height: 8),
                       if (items.isEmpty)
-                        Text('Tap to drop here',
+                        Text(context.t('auto.tap_to_drop_here'),
                             style: TextStyle(fontSize: 12, color: p.slate, fontStyle: FontStyle.italic))
                       else
                         Wrap(

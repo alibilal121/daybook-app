@@ -7,6 +7,10 @@ import 'materials.dart';
 import 'broomrider/br_painter.dart';
 import 'broomrider/br_variants.dart';
 import 'math_utils.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../widgets/adventure_backdrop.dart';
+import '../widgets/adventure_app_bar.dart';
+import '../../../core/i18n/l10n.dart';
 
 /// Ported from `src/pages/adventure/ChooseStage.jsx`.
 ///
@@ -19,12 +23,23 @@ class ChooseStageScreen extends StatefulWidget {
     super.key,
     this.baseCode = 'boy',
     required this.locations,
+    this.initialSelectedId,
+    this.rider,
     this.onComplete,
     this.onCancel,
   });
 
   final String baseCode;
   final List<ChooseBook> locations;
+
+  /// id of the currently focused book. Pre-selects and highlights it
+  /// so the student sees what they're already on.
+  final String? initialSelectedId;
+
+  /// Fully-built rider variant from the caller. If provided, it takes
+  /// precedence over the base-code + stored variant, so the rider here
+  /// matches the world and Avatar Customize exactly.
+  final RiderVariant? rider;
   final void Function(String bookId)? onComplete;
   final VoidCallback? onCancel;
 
@@ -61,6 +76,9 @@ class _ChooseStageScreenState extends State<ChooseStageScreen>
   double _flyProgress = 0;
   Offset? _flyFrom;
 
+  // Rider picked from the RiderPicker; overrides the base-code default.
+  String? _storedRider;
+
   // Cached hit regions — {x, y, r} per crystal, updated each frame.
   final List<_Hit> _hits = [];
 
@@ -70,8 +88,18 @@ class _ChooseStageScreenState extends State<ChooseStageScreen>
   @override
   void initState() {
     super.initState();
+    _pickedId = widget.initialSelectedId;
     _stars = _buildStars();
     _ticker = createTicker(_onTick)..start();
+    _loadStoredRider();
+  }
+
+  Future<void> _loadStoredRider() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final v = prefs.getString('adventure_rider');
+      if (mounted && v != null) setState(() => _storedRider = v);
+    } catch (_) {}
   }
 
   List<_Star> _buildStars() {
@@ -160,7 +188,20 @@ class _ChooseStageScreenState extends State<ChooseStageScreen>
       opacity: _confirmed ? 0.0 : 1.0,
       duration: const Duration(milliseconds: 550),
       child: Scaffold(
-        backgroundColor: const Color(0xFF05060F),
+        backgroundColor: const Color(0xFF8FB8D8),
+        extendBodyBehindAppBar: true,
+        appBar: AdventureAppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () {
+              if (widget.onCancel != null) {
+                widget.onCancel!();
+              } else {
+                Navigator.of(context).maybePop();
+              }
+            },
+          ),
+        ),
         body: LayoutBuilder(
           builder: (context, constraints) {
             final size = Size(constraints.maxWidth, constraints.maxHeight);
@@ -170,7 +211,9 @@ class _ChooseStageScreenState extends State<ChooseStageScreen>
                 behavior: HitTestBehavior.opaque,
                 onTapUp: (d) => _onTapUp(d, size),
                 child: Stack(
+                  fit: StackFit.expand,
                   children: [
+                    const Positioned.fill(child: AdventureBackdrop()),
                     Positioned.fill(
                       child: CustomPaint(
                         painter: _ChooseStagePainter(
@@ -182,6 +225,8 @@ class _ChooseStageScreenState extends State<ChooseStageScreen>
                           flyFrom: _flyFrom,
                           stars: _stars,
                           baseCode: widget.baseCode,
+                          storedRider: _storedRider,
+                          riderOverride: widget.rider,
                           onHits: (hits) {
                             _hits
                               ..clear()
@@ -192,16 +237,7 @@ class _ChooseStageScreenState extends State<ChooseStageScreen>
                     ),
 
                     // Cancel button
-                    if (widget.onCancel != null && !_confirmed)
-                      Positioned(
-                        top: 24,
-                        left: isAr ? 24 : null,
-                        right: isAr ? null : 24,
-                        child: _RoundIconBtn(
-                          onTap: widget.onCancel!,
-                          child: const Text('×', style: TextStyle(fontSize: 22)),
-                        ),
-                      ),
+
 
                     // Title + dynamic subtitle
                     Positioned(
@@ -212,7 +248,7 @@ class _ChooseStageScreenState extends State<ChooseStageScreen>
                         child: Column(
                           children: [
                             Text(
-                              isAr ? 'اختر جوهرتك' : 'Choose Your Focus',
+                              isAr ? 'اختر جوهرتك' : context.t('auto.choose_your_focus'),
                               style: TextStyle(
                                 fontSize: 46,
                                 fontWeight: FontWeight.w600,
@@ -232,10 +268,10 @@ class _ChooseStageScreenState extends State<ChooseStageScreen>
                               height: 20,
                               child: Text(
                                 displayBook == null
-                                    ? 'A gem orbits the rider. Choose one.'
+                                    ? context.t('adv.gemOrbits')
                                     : _pickedId != null
                                         ? '${displayBook.titleEn ?? ''} · ${displayBook.titleAr ?? ''}'
-                                        : '${displayBook.titleEn ?? ''} ${displayBook.titleAr ?? ''}',
+                                        : (displayBook.titleEn ?? ''),
                                 style: const TextStyle(
                                   fontSize: 12,
                                   letterSpacing: 2,
@@ -258,8 +294,8 @@ class _ChooseStageScreenState extends State<ChooseStageScreen>
                         child: _EnterButton(
                           enabled: _pickedId != null,
                           label: _pickedId != null
-                              ? (isAr ? 'ادخل الأطلس' : 'Enter the Atlas')
-                              : (isAr ? 'اختر جوهرة' : 'Pick a gem'),
+                              ? (isAr ? 'ادخل الأطلس' : context.t('adv.enterAtlas'))
+                              : (isAr ? 'اختر جوهرة' : context.t('auto.pick_a_gem')),
                           onTap: _enter,
                         ),
                       ),
@@ -299,6 +335,8 @@ class _ChooseStagePainter extends CustomPainter {
     required this.flyFrom,
     required this.stars,
     required this.baseCode,
+    required this.storedRider,
+    this.riderOverride,
     required this.onHits,
   });
 
@@ -310,6 +348,12 @@ class _ChooseStagePainter extends CustomPainter {
   final Offset? flyFrom;
   final List<_Star> stars;
   final String baseCode;
+  final String? storedRider;
+
+  /// Fully-built variant passed by the caller. If present, overrides
+  /// base-code + storedRider so the crystal-picker rider matches the
+  /// world and Avatar Customize.
+  final RiderVariant? riderOverride;
   final void Function(List<_Hit>) onHits;
 
   @override
@@ -330,28 +374,7 @@ class _ChooseStagePainter extends CustomPainter {
     final cx = W / 2;
     final cy = H * 0.52;
 
-    // ── Backdrop ───────────────────────────────────────────────
-    final bgRect = Rect.fromLTWH(0, 0, W, H);
-    final bg = RadialGradient(
-      center: Alignment(cx / W * 2 - 1, cy * 0.9 / H * 2 - 1),
-      radius: math.max(W, H) * 0.9 / math.max(W, H),
-      colors: const [
-        Color(0xFF2C1442),
-        Color(0xFF0C0B22),
-        Color(0xFF05060F),
-      ],
-      stops: const [0.0, 0.5, 1.0],
-    ).createShader(bgRect);
-    canvas.drawRect(bgRect, Paint()..shader = bg);
-
-    // ── Stars ──────────────────────────────────────────────────
-    for (final s in stars) {
-      final tw = 0.35 + 0.65 * (0.5 + 0.5 * math.sin(t * 1.6 + s.phase));
-      canvas.drawRect(
-        Rect.fromLTWH(s.x * W, s.y * H, 1, 1),
-        Paint()..color = const Color(0xFFFFF6E0).withValues(alpha: 0.5 * tw),
-      );
-    }
+    // Backdrop + stars handled by AdventureBackdrop()
 
     // ── Orbit ring ─────────────────────────────────────────────
     final count = math.max(books.length, 1);
@@ -392,7 +415,7 @@ class _ChooseStagePainter extends CustomPainter {
       final mx = cx + math.cos(ang) * rx;
       final my = cy + math.sin(ang) * ry;
 
-      var x = mx, y = my, sc = 2.0, rot = 0.0;
+      var x = mx, y = my, sc = 1.0, rot = 0.0;
       if (pickedId == book.id) {
         final p = flyProgress.clamp(0.0, 1.0);
         final e = 1 - math.pow(1 - p, 3).toDouble();
@@ -402,7 +425,7 @@ class _ChooseStagePainter extends CustomPainter {
         final fy = flyFrom?.dy ?? my;
         x = fx + (tx - fx) * e;
         y = fy + (ty - fy) * e - math.sin(p * math.pi) * 60;
-        sc = 2.0 + e * 0.6;
+        sc = 1.0 + e * 0.55;
         rot = e * 3.5;
       }
 
@@ -419,7 +442,28 @@ class _ChooseStagePainter extends CustomPainter {
       );
       canvas.restore();
 
-      hits.add(_Hit(id: book.id, x: x, y: y, r: 42 * sc));
+      hits.add(_Hit(id: book.id, x: x, y: y, r: 26 * sc));
+
+      // Book name label under the crystal
+      final label = (book.titleEn ?? book.titleAr ?? '').trim();
+      if (label.isNotEmpty) {
+        final tp = TextPainter(
+          text: TextSpan(
+            text: label.length > 18 ? label.substring(0, 18) : label,
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF3A3542),
+              shadows: [
+                Shadow(color: Color(0xCCFDF6E3), blurRadius: 4),
+              ],
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+          textAlign: TextAlign.center,
+        )..layout(maxWidth: 110);
+        tp.paint(canvas, Offset(x - tp.width / 2, y + 30 * sc));
+      }
     }
     onHits(hits);
 
@@ -457,7 +501,8 @@ class _ChooseStagePainter extends CustomPainter {
       t,
       0,
       0.08,
-      variant: resolveVariant(code: baseCode),
+      variant: riderOverride ??
+          resolveVariant(variantKey: storedRider, code: baseCode),
       trail: trail,
     );
     canvas.restore();
@@ -470,40 +515,6 @@ class _ChooseStagePainter extends CustomPainter {
 // ═══════════════════════════════════════════════════════════════════
 //  UI pieces
 // ═══════════════════════════════════════════════════════════════════
-class _RoundIconBtn extends StatelessWidget {
-  const _RoundIconBtn({required this.onTap, required this.child});
-  final VoidCallback onTap;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white.withValues(alpha: 0.06),
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: Container(
-          width: 44,
-          height: 44,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: const Color(0x6BE8C87A)),
-          ),
-          child: DefaultTextStyle(
-            style: const TextStyle(
-              color: Color(0xFFF7E3B0),
-              fontFamily: 'serif',
-            ),
-            child: child,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _EnterButton extends StatelessWidget {
   const _EnterButton({
     required this.enabled,

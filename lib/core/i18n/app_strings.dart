@@ -1,3 +1,11 @@
+import 'package:flutter/foundation.dart';
+
+/// Global set of every key the app has asked for but the server didn't
+/// return. Populated only in debug builds. Cleared on hot restart.
+/// Use this to find translation gaps — the list at the end of a session
+/// is exactly what needs to be added server-side.
+final Set<String> kMissingI18nKeys = <String>{};
+
 /// Holds all translation strings for the current locale.
 /// Loaded once from the backend when the app starts or the locale changes.
 class AppStrings {
@@ -33,27 +41,31 @@ class AppStrings {
   );
 
   /// Get a translated string by key.
-  /// Falls back to the raw key if not found (helps debugging).
-  /// Optional params: t('greeting', {'name': 'Ali'}) — replaces {name} in value.
+  ///
+  /// Falls back to the raw key if not found — and, in debug builds, logs
+  /// the miss once so translation gaps are visible during development.
+  /// All misses for the session are collected in [kMissingI18nKeys].
   String t(String key, [Map<String, String>? params]) {
-    var value = _strings[key] ?? key;
-    if (params != null && params.isNotEmpty) {
-      for (final entry in params.entries) {
-        value = value.replaceAll('{${entry.key}}', entry.value);
-      }
+    final value = _strings[key];
+    if (value == null) {
+      assert(() {
+        if (kMissingI18nKeys.add(key)) {
+          debugPrint('[i18n MISSING] $key ($langCode)');
+        }
+        return true;
+      }());
+      return key;
     }
-    return value;
+    if (params == null || params.isEmpty) return value;
+    var out = value;
+    for (final entry in params.entries) {
+      out = out.replaceAll('{${entry.key}}', entry.value);
+    }
+    return out;
   }
 
-  /// Shorthand for template with params.
-  /// Usage: strings.tp('greeting', {'name': 'Ali'}) — 'Hello {name}'
-  String tp(String key, Map<String, String> params) {
-    var value = _strings[key] ?? key;
-    for (final entry in params.entries) {
-      value = value.replaceAll('{${entry.key}}', entry.value);
-    }
-    return value;
-  }
+  /// Shorthand for a template with params.
+  String tp(String key, Map<String, String> params) => t(key, params);
 
   /// Check if a translation exists.
   bool has(String key) => _strings.containsKey(key);

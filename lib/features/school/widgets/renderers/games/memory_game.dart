@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../gamekit/game_kit.dart';
+import '../../../../../core/i18n/l10n.dart';
 import '../../../../../theme/app_theme.dart';
 
 class MemoryGame extends StatefulWidget {
@@ -95,13 +96,13 @@ class _MemoryGameState extends State<MemoryGame> {
     final theme = themeForCategory('logic');
     final title = (widget.payload['title'] ?? '').toString();
     if (_cards.isEmpty) {
-      return GameShell(icon: '🃏', label: 'Memory Match', title: '',
-          theme: theme, child: const Text('No pairs configured'));
+      return GameShell(icon: '🃏', label: context.t('auto.memory_match'), title: '',
+          theme: theme, child: Text(context.t('auto.no_pairs_configured')));
     }
 
     return GameShell(
-      icon: '🃏', label: 'Memory Match', title: title, theme: theme,
-      stats: [GameStat(label: 'Pairs', value: '${_matched.length ~/ 2} / ${_cards.length ~/ 2}')],
+      icon: '🃏', label: context.t('auto.memory_match'), title: title, theme: theme,
+      stats: [GameStat(label: context.t('game.pairs'), value: '${_matched.length ~/ 2} / ${_cards.length ~/ 2}')],
       result: _result,
       onRetry: widget.locked ? null : _retry,
       child: GridView.builder(

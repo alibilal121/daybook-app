@@ -24,8 +24,6 @@ class MultipleChoiceExercise extends StatelessWidget {
     if (options.isEmpty) return const SizedBox.shrink();
 
     final showFeedback = lastCorrect != null;
-    final showImageGrid = exercise.imageUrl == null &&
-        options.any((o) => o.length <= 4); // heuristic: images are short/emojis
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -10,13 +10,17 @@ class ProfileProvider extends ChangeNotifier {
   ProfileStats _stats = ProfileStats.empty;
   List<StreakDay> _calendar = [];
   List<ActivityItem> _activity = [];
+  List<Map<String, dynamic>> _wins = [];
   bool _loading = false;
   bool _loaded = false;
+  bool _statsFailed = false;
 
   ProfileStats get stats => _stats;
   List<StreakDay> get calendar => _calendar;
   List<ActivityItem> get activity => _activity;
+  List<Map<String, dynamic>> get wins => _wins;
   bool get loading => _loading;
+  bool get statsFailed => _statsFailed;
 
   Future<void> loadAll({bool force = false}) async {
     if (_loaded && !force) return;
@@ -27,6 +31,7 @@ class ProfileProvider extends ChangeNotifier {
         _loadStats(),
         _loadCalendar(),
         _loadActivity(),
+        _loadWins(),
       ]);
       _loaded = true;
     } finally {
@@ -39,8 +44,10 @@ class ProfileProvider extends ChangeNotifier {
     try {
       final res = await api.get('/learning/profile/stats');
       _stats = ProfileStats.fromJson(res.data as Map<String, dynamic>);
+      _statsFailed = false;
     } catch (e) {
       debugPrint('loadStats: $e');
+      _statsFailed = true;
     }
   }
 
@@ -67,6 +74,18 @@ class ProfileProvider extends ChangeNotifier {
           .toList();
     } catch (e) {
       debugPrint('loadActivity: $e');
+    }
+  }
+
+  Future<void> _loadWins() async {
+    try {
+      final res = await api.get('/wins');
+      _wins = (res.data as List)
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    } catch (e) {
+      debugPrint('loadWins: $e');
     }
   }
 }

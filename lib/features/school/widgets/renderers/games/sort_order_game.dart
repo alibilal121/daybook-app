@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../gamekit/game_kit.dart';
-import '../../../../../theme/app_theme.dart';
 
+import '../../../../../core/i18n/l10n.dart';
 class SortOrderGame extends StatefulWidget {
   const SortOrderGame({
     super.key, required this.payload, required this.rtl,
@@ -57,17 +57,16 @@ class _SortOrderGameState extends State<SortOrderGame> {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
     final theme = themeForCategory('logic');
     final title = (widget.payload['title'] ?? '').toString();
     final instruction = (widget.payload['instruction'] ?? 'Put in the correct order').toString();
     if (_correct.isEmpty) {
-      return GameShell(icon: '🔢', label: 'Put in Order', title: '',
-          theme: theme, child: const Text('No items configured'));
+      return GameShell(icon: '🔢', label: context.t('auto.put_in_order'), title: '',
+          theme: theme, child: Text(context.t('auto.no_items_configured')));
     }
 
     return GameShell(
-      icon: '🔢', label: 'Put in Order', title: title, theme: theme,
+      icon: '🔢', label: context.t('auto.put_in_order'), title: title, theme: theme,
       result: _result,
       onRetry: widget.locked ? null : _retry,
       footer: _result == null
@@ -79,7 +78,7 @@ class _SortOrderGameState extends State<SortOrderGame> {
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
-                child: const Text('Check', style: TextStyle(fontWeight: FontWeight.w800)),
+                child: Text(context.t('lesson.check'), style: const TextStyle(fontWeight: FontWeight.w800)),
               )),
             ])
           : null,

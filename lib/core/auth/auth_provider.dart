@@ -5,11 +5,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/user.dart';
 import '../api/api_client.dart';
+import '../api/api_exception.dart';
 import 'social_auth_service.dart';
 import 'two_fa_service.dart';
 
+/// Why a 2FA verification attempt failed, so the UI can show a message that
+/// actually matches the cause instead of one generic string for everything.
+enum TwoFAErrorKind { invalidCode, network }
+
 class AuthProvider extends ChangeNotifier {
   AuthProvider(this._api, this._prefs) {
+    _api.onUnauthorized = _handleUnauthorized;
     _loadUser();
   }
   final ApiClient _api;
@@ -17,11 +23,25 @@ class AuthProvider extends ChangeNotifier {
   User? _user;
   bool _isLoading = false;
   String? _pending2FAToken;
+  TwoFAErrorKind? _last2FAError;
 
   User? get user => _user;
   bool get isAuthenticated => _user != null;
   bool get isLoading => _isLoading;
   String? get pending2FAToken => _pending2FAToken;
+  TwoFAErrorKind? get last2FAError => _last2FAError;
+
+  /// Called by [ApiClient] whenever a request comes back 401 and the cached
+  /// token/user have just been cleared. If we still think we're logged in,
+  /// drop that stale in-memory state too so the AuthGate redirects to the
+  /// login screen instead of leaving a broken authenticated-looking UI up
+  /// with a token that no longer works.
+  void _handleUnauthorized() {
+    if (_user == null) return;
+    _user = null;
+    _pending2FAToken = null;
+    notifyListeners();
+  }
 
   void _loadUser() {
     try {
@@ -156,10 +176,19 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  void logout() async {
+  Future<void> logout() async {
     await _prefs.remove('token');
     await _prefs.remove('user');
     _user = null;
+    _pending2FAToken = null;
+    notifyListeners();
+  }
+
+  /// Replace the local user object + persist. Used after account actions
+  /// (e.g. cancel pending deletion) so the UI updates without a full reload.
+  Future<void> updateUser(User user) async {
+    _user = user;
+    await _prefs.setString('user', json.encode(user.toJson()));
     notifyListeners();
   }
 
@@ -200,7 +229,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  bool _persistAuthFromResponse(dynamic data) {
+  Future<bool> _persistAuthFromResponse(dynamic data) async {
     if (data is! Map) {
       _isLoading = false;
       notifyListeners();
@@ -214,8 +243,10 @@ class AuthProvider extends ChangeNotifier {
       return false;
     }
     final newUser = User.fromJson(Map<String, dynamic>.from(user));
-    _prefs.setString('token', token);
-    _prefs.setString('user', json.encode(newUser.toJson()));
+    // Persist before flipping _user/notifying so the very next API call
+    // reads a token that's actually there (see verify2FA for the same fix).
+    await _prefs.setString('token', token);
+    await _prefs.setString('user', json.encode(newUser.toJson()));
     _user = newUser;
     _isLoading = false;
     notifyListeners();
@@ -225,10 +256,15 @@ class AuthProvider extends ChangeNotifier {
   late final TwoFAService _twoFA = TwoFAService(_api);
 
   /// Called after login() returns and pending2FAToken is set.
+  ///
+  /// On failure, [last2FAError] is set so the caller can tell a rejected
+  /// code apart from a network/server failure instead of showing one
+  /// generic message for both.
   Future<bool> verify2FA(String code, {bool useBackup = false}) async {
     final tempToken = _pending2FAToken;
     if (tempToken == null) return false;
     _isLoading = true;
+    _last2FAError = null;
     notifyListeners();
     try {
       final data = await _twoFA.verifyLogin(
@@ -237,6 +273,7 @@ class AuthProvider extends ChangeNotifier {
         useBackup: useBackup,
       );
       if (data == null) {
+        _last2FAError = TwoFAErrorKind.invalidCode;
         _isLoading = false;
         notifyListeners();
         return false;
@@ -244,20 +281,31 @@ class AuthProvider extends ChangeNotifier {
       final token = data['token'];
       final user = data['user'];
       if (token is! String || user is! Map) {
+        _last2FAError = TwoFAErrorKind.invalidCode;
         _isLoading = false;
         notifyListeners();
         return false;
       }
       final u = User.fromJson(Map<String, dynamic>.from(user));
-      _prefs.setString('token', token);
-      _prefs.setString('user', json.encode(u.toJson()));
+      // Persist before flipping _user/notifying so the very next API call
+      // (dashboard load, sync, etc.) reads a token that's actually there.
+      await _prefs.setString('token', token);
+      await _prefs.setString('user', json.encode(u.toJson()));
       _user = u;
       _pending2FAToken = null;
       _isLoading = false;
       notifyListeners();
       return true;
+    } on ApiException catch (e) {
+      debugPrint('verify2FA: $e');
+      _last2FAError =
+          e.isNetwork ? TwoFAErrorKind.network : TwoFAErrorKind.invalidCode;
+      _isLoading = false;
+      notifyListeners();
+      return false;
     } catch (e) {
       debugPrint('verify2FA: $e');
+      _last2FAError = TwoFAErrorKind.network;
       _isLoading = false;
       notifyListeners();
       return false;

@@ -3,6 +3,7 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/i18n/l10n.dart';
 import '../../providers/legal_provider.dart';
 import '../../providers/locale_provider.dart';
 import '../../widgets/db/db.dart';
@@ -45,7 +46,7 @@ class _LegalScreenState extends State<LegalScreen> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: Text(_page?.title(lang) ?? 'Loading...'),
+        title: Text(_page?.title(lang) ?? context.t('common.loading')),
         backgroundColor: c.surface,
       ),
       body: AnimatedSwitcher(
@@ -70,9 +71,9 @@ class _LegalScreenState extends State<LegalScreen> {
                 ? DbEmptyState(
                     key: const ValueKey('error'),
                     icon: LucideIcons.fileQuestion,
-                    title: 'Page not found',
-                    body: "We couldn't find that page.",
-                    actionLabel: 'Retry',
+                    title: context.t('auto.page_not_found'),
+                    body: context.t('auto.we_couldnt_find_that_page'),
+                    actionLabel: context.t('common.retry'),
                     onAction: _load,
                   )
                 : SingleChildScrollView(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:daybook_app/core/i18n/l10n.dart';
 import 'renderer_registry.dart';
 
 class FillBlankRenderer extends StatefulWidget {
@@ -91,7 +92,7 @@ class _FillBlankRendererState extends State<FillBlankRenderer> {
                   backgroundColor: const Color(0xFF059669),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
-                child: const Text('Check', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                child: Text(context.t('lesson.check'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
               ),
             ),
           ),

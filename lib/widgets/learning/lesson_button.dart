@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/audio/sound_service.dart';
+import '../../core/i18n/l10n.dart';
 import '../../theme/tokens.dart';
 
 /// Duolingo-style winding path lesson node.
@@ -163,7 +164,7 @@ class _StartBubble extends StatelessWidget {
             border: Border.all(color: c.border, width: 2),
           ),
           child: Text(
-            'START',
+            context.t('learn.start').toUpperCase(),
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w800,

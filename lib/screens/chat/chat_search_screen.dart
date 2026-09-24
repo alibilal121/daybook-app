@@ -4,6 +4,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/i18n/l10n.dart';
+import '../../core/network/connectivity_service.dart';
 import '../../models/chat.dart';
 import '../../providers/chat_provider.dart';
 import '../../widgets/chat/chat_avatar.dart';
@@ -21,6 +23,7 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
   List<MessageSearchHit> _hits = [];
   bool _loading = false;
   bool _searched = false;
+  int _searchSeq = 0;
 
   @override
   void dispose() {
@@ -31,39 +34,53 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
 
   void _onSearch(String q) {
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 350), () async {
-      if (q.trim().length < 2) {
-        setState(() {
-          _hits = [];
-          _searched = false;
-        });
-        return;
-      }
-      setState(() => _loading = true);
-      final chat = context.read<ChatProvider>();
-      final r = await chat.searchMessages(q);
-      if (mounted) {
-        setState(() {
-          _hits = r;
-          _loading = false;
-          _searched = true;
-        });
-      }
-    });
+    if (q.trim().length < 2) {
+      _searchSeq++;
+      setState(() {
+        _hits = [];
+        _searched = false;
+        _loading = false;
+      });
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 350), () => _runSearch(q));
+  }
+
+  Future<void> _runSearch(String q) async {
+    final seq = ++_searchSeq;
+    setState(() => _loading = true);
+    final chat = context.read<ChatProvider>();
+    final r = await chat.searchMessages(q);
+    // Drop stale responses: a faster later request may have already
+    // landed while this one was still in flight.
+    if (mounted && seq == _searchSeq) {
+      setState(() {
+        _hits = r;
+        _loading = false;
+        _searched = true;
+      });
+    }
+  }
+
+  void _retry() {
+    _debounce?.cancel();
+    final q = _controller.text;
+    if (q.trim().length < 2) return;
+    _runSearch(q);
   }
 
   String _attachmentLabel(String? type) {
     switch (type) {
       case 'image':
-        return 'Photo';
+        return context.t('auto.photo');
       case 'audio':
-        return 'Voice message';
+        return context.t('auto.voice_message');
       case 'result':
-        return 'Shared result';
+        return context.t('auto.shared_result');
       case 'file':
-        return 'File';
+        return context.t('auto.file');
       default:
-        return 'Message';
+        return context.t('auto.message');
     }
   }
 
@@ -87,7 +104,7 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
             autofocus: true,
             style: DbType.body.copyWith(color: c.text),
             decoration: InputDecoration(
-              hintText: 'Search messages…',
+              hintText: context.t('chat.searchPlaceholder'),
               hintStyle: DbType.body.copyWith(color: c.textFaint),
               prefixIcon: Icon(LucideIcons.search, size: 19, color: c.textMuted),
               border: InputBorder.none,
@@ -109,21 +126,29 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
             child: !_searched
                 ? DbEmptyState(
               icon: LucideIcons.search,
-              title: 'Search your messages',
-              body: 'Type at least 2 characters to look across every chat.',
+              title: context.t('chat.searchYourMessages'),
+              body: context.t('auto.type_at_least_2_characters_to_look_across_every_chat'),
             )
                 : _hits.isEmpty
+                ? (context.watch<ConnectivityService>().isOnline
                 ? DbEmptyState(
               icon: LucideIcons.searchX,
-              title: 'No messages found',
-              body: 'Try a different word or phrase.',
+              title: context.t('chat.noMessagesFound'),
+              body: context.t('auto.try_a_different_word_or_phrase'),
             )
+                : DbEmptyState(
+              icon: LucideIcons.cloudOff,
+              title: context.t('auto.couldnt_search'),
+              body: context.t('auto.check_your_connection_and_try_again'),
+              actionLabel: context.t('common.retry'),
+              onAction: _retry,
+            ))
                 : ListView.separated(
               itemCount: _hits.length,
               separatorBuilder: (_, __) => Divider(height: 1, color: c.border),
               itemBuilder: (context, i) {
                 final h = _hits[i];
-                final name = h.conversationTitle ?? 'Chat';
+                final name = h.conversationTitle ?? context.t('chat.title');
                 return Material(
                   color: Colors.transparent,
                   child: InkWell(

@@ -3,6 +3,28 @@ import 'dart:ui';
 
 import 'math_utils.dart';
 
+/// A single gate on a book's journey road. Populated by the screen after
+/// merging the `/adventure/world-tree` payload by subject_id.
+class WorldGate {
+  final String lessonId;
+  final int index; // 1-based display index
+  final String titleEn;
+  final String titleAr;
+  final bool passed;
+  final bool unlocked;
+  final Map<String, dynamic>? blockedBy;
+
+  const WorldGate({
+    required this.lessonId,
+    required this.index,
+    required this.titleEn,
+    required this.titleAr,
+    required this.passed,
+    required this.unlocked,
+    this.blockedBy,
+  });
+}
+
 /// Ported from `engine/world.js`. Shapes match the JS structures exactly
 /// so the painter can walk them identically.
 class WorldBook {
@@ -17,7 +39,17 @@ class WorldBook {
   final String? title;
   final String? code;
 
-  const WorldBook({
+  /// Gates are attached after the world is built; empty until then.
+  List<WorldGate> gates;
+
+  /// Current gate lesson id — set together with [gates].
+  String? currentGateId;
+
+  /// Per-frame proximity state (0..1). Mutated by the screen's tick.
+  double hot;
+  double glow;
+
+  WorldBook({
     required this.id,
     required this.index,
     required this.x,
@@ -28,7 +60,11 @@ class WorldBook {
     required this.accent,
     this.title,
     this.code,
-  });
+    List<WorldGate>? gates,
+    this.currentGateId,
+    this.hot = 0,
+    this.glow = 0,
+  }) : gates = gates ?? <WorldGate>[];
 }
 
 class CloudLobe {

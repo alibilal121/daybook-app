@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:daybook_app/theme/tokens.dart';
-import 'package:daybook_app/widgets/db/db_skeleton.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../core/auth/auth_provider.dart';
-import '../../widgets/auth/social_buttons.dart';
+import '../../core/i18n/app_strings.dart';
+import '../../core/i18n/l10n.dart';
 import '../../providers/locale_provider.dart';
+import '../../widgets/auth/social_buttons.dart';
 import 'two_fa_challenge_sheet.dart';
 
 /// Daybook — sign in. Responsive across phone, tablet, web and desktop.
@@ -66,19 +66,28 @@ class _LoginScreenState extends State<LoginScreen>
     super.dispose();
   }
 
+  /// Translate [key], guarding against the raw-key-as-text fallback for
+  /// strings (like visible errors) where that would look bad before the
+  /// backend has a translation for it.
+  String _tf(AppStrings strings, String key, String fallback) =>
+      strings.has(key) ? strings.t(key) : fallback;
+
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
+    final strings = context.read<LocaleProvider>().strings;
 
     final email = _emailController.text.trim();
     final password = _passwordController.text.trim();
 
     if (email.isEmpty) {
-      setState(() => _error = 'Enter the email you signed up with.');
+      setState(() => _error = _tf(strings, 'auth.emailRequired',
+          'Enter the email you signed up with.'));
       _emailFocus.requestFocus();
       return;
     }
     if (password.isEmpty) {
-      setState(() => _error = 'Enter your password.');
+      setState(() => _error =
+          _tf(strings, 'auth.passwordRequired', 'Enter your password.'));
       _passwordFocus.requestFocus();
       return;
     }
@@ -101,14 +110,17 @@ class _LoginScreenState extends State<LoginScreen>
     }
 
     // Real credential failure.
-    setState(() => _error =
-        "That email and password don't match. Check them and try again.");
+    setState(() => _error = _tf(
+        strings,
+        'auth.invalidCredentials',
+        "That email and password don't match. Check them and try again."));
   }
 
   @override
   Widget build(BuildContext context) {
-    final strings = context.watch<LocaleProvider>().strings;
     final p = _Palette.of(context);
+    final strings = context.watch<LocaleProvider>().strings;
+    final isRtl = context.watch<LocaleProvider>().isRtl;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: p.isDark
@@ -118,18 +130,23 @@ class _LoginScreenState extends State<LoginScreen>
               .copyWith(statusBarColor: Colors.transparent),
       child: Scaffold(
         backgroundColor: p.paper,
-        body: LayoutBuilder(
-          builder: (context, constraints) {
-            final wide = constraints.maxWidth >= 900;
-            return wide ? _wideLayout(p) : _compactLayout(p);
-          },
+        body: Directionality(
+          textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final wide = constraints.maxWidth >= 900;
+              return wide
+                  ? _wideLayout(p, strings)
+                  : _compactLayout(p, strings);
+            },
+          ),
         ),
       ),
     );
   }
 
   // ── Phone / narrow window ────────────────────────────────────────────────
-  Widget _compactLayout(_Palette p) {
+  Widget _compactLayout(_Palette p, AppStrings strings) {
     return SafeArea(
       child: LayoutBuilder(
         builder: (context, constraints) => SingleChildScrollView(
@@ -148,7 +165,11 @@ class _LoginScreenState extends State<LoginScreen>
                       parent: _intro,
                       begin: 0.00,
                       end: 0.45,
-                      child: _Masthead(palette: p, wordmarkSize: 46),
+                      child: _Masthead(
+                        palette: p,
+                        wordmarkSize: 46,
+                        wordmark: strings.t('auto.daybook'),
+                      ),
                     ),
                     const SizedBox(height: 28),
                     _Reveal(
@@ -163,7 +184,7 @@ class _LoginScreenState extends State<LoginScreen>
                       begin: 0.34,
                       end: 0.80,
                       child: Text(
-                        'Sign in to pick up today.',
+                        strings.t('auth.signInTagline'),
                         style: TextStyle(
                             fontSize: 15, height: 1.4, color: p.slate),
                       ),
@@ -173,7 +194,7 @@ class _LoginScreenState extends State<LoginScreen>
                       parent: _intro,
                       begin: 0.40,
                       end: 0.92,
-                      child: _buildForm(p),
+                      child: _buildForm(p, strings),
                     ),
                   ],
                 ),
@@ -186,7 +207,7 @@ class _LoginScreenState extends State<LoginScreen>
   }
 
   // ── Tablet / web / desktop ───────────────────────────────────────────────
-  Widget _wideLayout(_Palette p) {
+  Widget _wideLayout(_Palette p, AppStrings strings) {
     return Row(
       children: [
         // The page: brand panel, given room to breathe.
@@ -196,7 +217,9 @@ class _LoginScreenState extends State<LoginScreen>
             color: p.surface,
             padding: const EdgeInsets.symmetric(horizontal: 72, vertical: 56),
             child: Align(
-              alignment: Alignment.centerRight,
+              // Direction-aware: hugs the divider next to the form panel,
+              // whichever physical side that lands on for LTR vs RTL.
+              alignment: AlignmentDirectional.centerEnd,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 480),
                 child: Column(
@@ -207,7 +230,11 @@ class _LoginScreenState extends State<LoginScreen>
                       parent: _intro,
                       begin: 0.00,
                       end: 0.45,
-                      child: _Masthead(palette: p, wordmarkSize: 60),
+                      child: _Masthead(
+                        palette: p,
+                        wordmarkSize: 60,
+                        wordmark: strings.t('auto.daybook'),
+                      ),
                     ),
                     const SizedBox(height: 44),
                     _Reveal(
@@ -247,7 +274,7 @@ class _LoginScreenState extends State<LoginScreen>
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          'Sign in to pick up today.',
+                          strings.t('auth.signInTagline'),
                           style: TextStyle(
                             fontSize: 17,
                             height: 1.4,
@@ -256,7 +283,7 @@ class _LoginScreenState extends State<LoginScreen>
                           ),
                         ),
                         const SizedBox(height: 24),
-                        _buildForm(p),
+                        _buildForm(p, strings),
                       ],
                     ),
                   ),
@@ -270,7 +297,7 @@ class _LoginScreenState extends State<LoginScreen>
   }
 
   // ── Shared form ──────────────────────────────────────────────────────────
-  Widget _buildForm(_Palette p) {
+  Widget _buildForm(_Palette p, AppStrings strings) {
     final isLoading = context.watch<AuthProvider>().isLoading;
 
     return AutofillGroup(
@@ -287,7 +314,7 @@ class _LoginScreenState extends State<LoginScreen>
             autofillHints: const [AutofillHints.email],
             style: TextStyle(fontSize: 16, color: p.ink),
             cursorColor: p.pine,
-            decoration: _fieldDecoration(p, 'Email'),
+            decoration: _fieldDecoration(p, strings.t('auth.email')),
             onSubmitted: (_) => _passwordFocus.requestFocus(),
           ),
           const SizedBox(height: 14),
@@ -300,9 +327,11 @@ class _LoginScreenState extends State<LoginScreen>
             autofillHints: const [AutofillHints.password],
             style: TextStyle(fontSize: 16, color: p.ink),
             cursorColor: p.pine,
-            decoration: _fieldDecoration(p, 'Password').copyWith(
+            decoration: _fieldDecoration(p, strings.t('auth.password')).copyWith(
               suffixIcon: IconButton(
-                tooltip: _obscurePassword ? 'Show password' : 'Hide password',
+                tooltip: _obscurePassword
+                    ? strings.t('auth.showPassword')
+                    : strings.t('auth.hidePassword'),
                 icon: Icon(
                   _obscurePassword
                       ? LucideIcons.eye
@@ -329,8 +358,8 @@ class _LoginScreenState extends State<LoginScreen>
           ),
           const SizedBox(height: 22),
           _PrimaryButton(
-            label: 'Open my day',
-            loadingLabel: 'Opening your day',
+            label: strings.t('auth.signInCta'),
+            loadingLabel: strings.t('auth.signingIn'),
             isLoading: isLoading,
             palette: p,
             onPressed: isLoading ? null : _submit,
@@ -347,7 +376,7 @@ class _LoginScreenState extends State<LoginScreen>
             children: [
               Flexible(
                 child: Text(
-                  'New here?',
+                  strings.t('auth.newHere'),
                   style: TextStyle(fontSize: 14.5, color: p.slate),
                 ),
               ),
@@ -362,9 +391,10 @@ class _LoginScreenState extends State<LoginScreen>
                   minimumSize: const Size(0, 44),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                child: const Text(
-                  'Create an account',
-                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+                child: Text(
+                  strings.t('auth.createAccountCta'),
+                  style: const TextStyle(
+                      fontSize: 14.5, fontWeight: FontWeight.w600),
                 ),
               ),
             ],
@@ -433,10 +463,15 @@ String daybookDateLine() {
 }
 
 class _Masthead extends StatelessWidget {
-  const _Masthead({required this.palette, required this.wordmarkSize});
+  const _Masthead({
+    required this.palette,
+    required this.wordmarkSize,
+    required this.wordmark,
+  });
 
   final _Palette palette;
   final double wordmarkSize;
+  final String wordmark;
 
   @override
   Widget build(BuildContext context) {
@@ -454,7 +489,7 @@ class _Masthead extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         Text(
-          'Daybook',
+          wordmark,
           style: TextStyle(
             fontSize: wordmarkSize,
             height: 1.0,
@@ -495,7 +530,7 @@ class _DayStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Daybook tracks: learn, work, health, move.',
+      label: context.t('auto.daybook_tracks_learn_work_health_move'),
       excludeSemantics: true,
       child: Column(
         children: List.generate(_tracks.length, (i) {
@@ -608,7 +643,10 @@ class _PrimaryButton extends StatelessWidget {
                       SizedBox(
                         height: 18,
                         width: 18,
-                        child: const DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(palette.onPine),
+                        ),
                       ),
                       const SizedBox(width: 12),
                       Text(

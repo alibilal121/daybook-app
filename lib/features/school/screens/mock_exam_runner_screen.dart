@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
+import '../../../core/i18n/l10n.dart';
 import '../../../providers/locale_provider.dart';
 import '../../../widgets/db/db.dart';
 import '../providers/school_provider.dart';
@@ -9,8 +10,16 @@ import '../widgets/renderers/renderer_registry.dart';
 import 'mock_exam_result_screen.dart';
 
 class MockExamRunnerScreen extends StatefulWidget {
-  const MockExamRunnerScreen({super.key, required this.assessmentId});
+  const MockExamRunnerScreen({
+    super.key,
+    required this.assessmentId,
+    this.durationMinutes,
+  });
   final String assessmentId;
+  /// Time limit for this exam, as shown on the exam list. Falls back to 60
+  /// minutes if not supplied (e.g. deep-linked without going through the
+  /// list screen).
+  final int? durationMinutes;
   @override
   State<MockExamRunnerScreen> createState() => _MockExamRunnerScreenState();
 }
@@ -20,12 +29,18 @@ class _MockExamRunnerScreenState extends State<MockExamRunnerScreen> {
   int _index = 0;
   final Map<String, Map<String, dynamic>> _answers = {};
   Timer? _timer;
-  int _remaining = 3600;
+  // Set in initState — must not read `widget` from a field initializer,
+  // since `widget` isn't attached to the State yet at that point.
+  late int _totalSeconds;
+  late int _remaining;
+  late DateTime _deadline;
   bool _submitting = false;
 
   @override
   void initState() {
     super.initState();
+    _totalSeconds = (widget.durationMinutes ?? 60) * 60;
+    _remaining = _totalSeconds;
     _load();
   }
 
@@ -35,6 +50,19 @@ class _MockExamRunnerScreenState extends State<MockExamRunnerScreen> {
     super.dispose();
   }
 
+  /// Anchors the countdown to a wall-clock deadline (rather than merely
+  /// decrementing a counter once per tick) so it stays correct even if the
+  /// periodic callback is suspended while the app is backgrounded.
+  void _startTimer() {
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      final left = _deadline.difference(DateTime.now()).inSeconds;
+      setState(() => _remaining = left.clamp(0, _totalSeconds));
+      if (_remaining <= 0) _submit(auto: true);
+    });
+  }
+
   Future<void> _load() async {
     final lang = context.read<LocaleProvider>().locale.languageCode;
     final sp = context.read<SchoolProvider>();
@@ -42,16 +70,12 @@ class _MockExamRunnerScreenState extends State<MockExamRunnerScreen> {
       final started = await sp.startAssessment(widget.assessmentId);
       final attempt = await sp.getAttempt(started['attempt_id'] as String, lang);
       if (!mounted) return;
+      _deadline = DateTime.now().add(Duration(seconds: _totalSeconds));
       setState(() {
         _attempt = attempt;
-        _remaining = 3600;
+        _remaining = _totalSeconds;
       });
-      _timer?.cancel();
-      _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (!mounted) return;
-        setState(() => _remaining = (_remaining - 1).clamp(0, 3600));
-        if (_remaining <= 0) _submit(auto: true);
-      });
+      _startTimer();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Load failed: $e')));
@@ -69,17 +93,18 @@ class _MockExamRunnerScreenState extends State<MockExamRunnerScreen> {
         final ok = await showDialog<bool>(
           context: context,
           builder: (_) => AlertDialog(
-            title: const Text('Submit anyway?'),
+            title: Text(context.t('auto.submit_anyway')),
             content: Text('You have $unanswered unanswered question(s).'),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep going')),
-              TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Submit')),
+              TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.t('auto.keep_going'))),
+              TextButton(onPressed: () => Navigator.pop(context, true), child: Text(context.t('auto.submit'))),
             ],
           ),
         );
-        if (ok != true) return;
+        if (ok != true || !mounted) return;
       }
     }
+    _timer?.cancel();
     setState(() => _submitting = true);
     final sp = context.read<SchoolProvider>();
     final items = (_attempt!['items'] as List).cast<Map>();
@@ -103,6 +128,9 @@ class _MockExamRunnerScreenState extends State<MockExamRunnerScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Submit failed: $e')));
         setState(() => _submitting = false);
+        // Submit didn't go through — resume the clock so a manual retry
+        // (or the auto-submit at 0:00) can still happen.
+        if (_remaining > 0) _startTimer();
       }
     }
   }
@@ -121,8 +149,8 @@ class _MockExamRunnerScreenState extends State<MockExamRunnerScreen> {
     }
     final items = (_attempt!['items'] as List).cast<Map>();
     if (items.isEmpty) {
-      return const Scaffold(
-        body: DbEmptyState(icon: LucideIcons.inbox, title: 'No items'),
+      return Scaffold(
+        body: DbEmptyState(icon: LucideIcons.inbox, title: context.t('auto.no_items')),
       );
     }
     final item = items[_index];
@@ -225,7 +253,7 @@ class _MockExamRunnerScreenState extends State<MockExamRunnerScreen> {
               top: false,
               child: Row(children: [
                 DbButton(
-                  label: 'Prev',
+                  label: context.t('auto.prev'),
                   icon: LucideIcons.arrowLeft,
                   variant: DbButtonVariant.secondary,
                   onPressed: _index == 0 ? null : () => setState(() => _index -= 1),
@@ -233,7 +261,7 @@ class _MockExamRunnerScreenState extends State<MockExamRunnerScreen> {
                 const SizedBox(width: DbSpace.x2),
                 Expanded(
                   child: DbButton(
-                    label: isLast ? 'Submit exam' : 'Next',
+                    label: isLast ? context.t('auto.submit_exam') : context.t('common.next'),
                     icon: isLast ? null : LucideIcons.arrowRight,
                     expand: true,
                     loading: _submitting,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
+import '../../../core/i18n/l10n.dart';
 import '../../../providers/locale_provider.dart';
 import '../../../widgets/db/db.dart';
 import '../providers/school_provider.dart';
@@ -62,16 +63,16 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(vertical: DbSpace.x3),
           child: Text(
-            'Pick your grade to start studying for the ministerial exams.',
+            context.t('auto.pick_your_grade_to_start_studying_for_the_ministerial_exams'),
             style: DbType.body.copyWith(color: c.textMuted),
           ),
         ),
         const SizedBox(height: DbSpace.x2),
         if (p.grades.isEmpty)
-          const DbEmptyState(
+          DbEmptyState(
             icon: LucideIcons.graduationCap,
-            title: 'No grades available',
-            body: 'Curriculum content isn\'t published yet.',
+            title: context.t('auto.no_grades_available'),
+            body: context.t('auto.curriculum_content_isnt_published_yet'),
           )
         else
           ...p.grades.map((g) => Padding(
@@ -89,7 +90,7 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (g.isExamYear) ...[
-                          DbPill(label: 'Exam year', color: c.accent),
+                          DbPill(label: context.t('auto.exam_year'), color: c.accent),
                           const SizedBox(width: DbSpace.x2),
                         ],
                         Icon(LucideIcons.chevronRight, size: 18, color: c.textFaint),
@@ -134,12 +135,12 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Mock exams',
+                      context.t('page.mockExams'),
                       style: DbType.titleLg.copyWith(color: Colors.white),
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      'Timed exams like the ministerial format',
+                      context.t('auto.timed_exams_like_the_ministerial_format'),
                       style: DbType.caption
                           .copyWith(color: Colors.white.withValues(alpha: 0.8)),
                     ),
@@ -147,6 +148,42 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
                 ),
               ),
               const Icon(LucideIcons.arrowRight, color: Colors.white, size: 20),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: DbSpace.x3),
+        DbCard(
+          padding: const EdgeInsets.all(DbSpace.x4),
+          onTap: () => Navigator.pushNamed(context, '/school/downloads'),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: c.surfaceAlt,
+                  borderRadius: DbRadius.rLg,
+                ),
+                alignment: Alignment.center,
+                child: Icon(LucideIcons.cloudDownload, color: c.textMuted, size: 22),
+              ),
+              const SizedBox(width: DbSpace.x4),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(context.t('auto.downloads'), style: DbType.title.copyWith(color: c.text)),
+                    const SizedBox(height: 3),
+                    Text(
+                      context.t('auto.lessons_saved_for_offline_use'),
+                      style: DbType.caption.copyWith(color: c.textMuted),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(LucideIcons.chevronRight, size: 18, color: c.textFaint),
             ],
           ),
         ),
@@ -183,7 +220,7 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        'Keep mastered skills sharp',
+                        context.t('auto.keep_mastered_skills_sharp'),
                         style: DbType.caption.copyWith(color: c.textMuted),
                       ),
                     ],
@@ -196,18 +233,18 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
         ],
 
         DbSectionHeader(
-          title: 'Subjects',
-          actionLabel: 'My mastery',
+          title: context.t('auto.subjects'),
+          actionLabel: context.t('auto.my_mastery'),
           onAction: () => Navigator.push(
             context,
             MaterialPageRoute(builder: (_) => const MasteryScreen()),
           ),
         ),
         if (p.subjects.isEmpty)
-          const DbEmptyState(
+          DbEmptyState(
             icon: LucideIcons.bookOpen,
-            title: 'No subjects yet',
-            body: 'No published content for your grade yet.',
+            title: context.t('auto.no_subjects_yet'),
+            body: context.t('auto.no_published_content_for_your_grade_yet'),
           )
         else
           ...p.subjects.map((s) => Padding(

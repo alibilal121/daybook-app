@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
 import 'package:daybook_app/widgets/db/db.dart';
+import '../../core/i18n/l10n.dart';
 
 class RoleplaySummaryScreen extends StatefulWidget {
   const RoleplaySummaryScreen({super.key});
@@ -28,6 +29,12 @@ class _RoleplaySummaryScreenState extends State<RoleplaySummaryScreen> {
   }
 
   Future<void> _boot() async {
+    if (mounted) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     final args = ModalRoute.of(context)?.settings.arguments;
     final map =
         args is Map ? Map<String, dynamic>.from(args) : <String, dynamic>{};
@@ -121,9 +128,9 @@ class _RoleplaySummaryScreenState extends State<RoleplaySummaryScreen> {
       backgroundColor: c.bg,
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        title: const Text('Session summary'),
+        title: Text(context.t('auto.session_summary')),
         actions: [
-          IconButton(icon: const Icon(LucideIcons.x), tooltip: 'Close', onPressed: _close),
+          IconButton(icon: const Icon(LucideIcons.x), tooltip: context.t('common.close'), onPressed: _close),
           const SizedBox(width: 4),
         ],
       ),
@@ -138,7 +145,11 @@ class _RoleplaySummaryScreenState extends State<RoleplaySummaryScreen> {
                 child: DbListSkeleton(rows: 5),
               )
             : _error != null
-                ? _ErrorView(key: const ValueKey('error'), message: _error!)
+                ? _ErrorView(
+                    key: const ValueKey('error'),
+                    message: _error!,
+                    onRetry: _sessionId != null ? _boot : null,
+                  )
                 : ListView(
                     key: const ValueKey('loaded'),
                     padding: const EdgeInsets.fromLTRB(
@@ -183,7 +194,7 @@ class _RoleplaySummaryScreenState extends State<RoleplaySummaryScreen> {
                   children: [
                     Expanded(
                       child: DbButton(
-                        label: 'Try again',
+                        label: context.t('practice.tryAgain'),
                         icon: LucideIcons.refreshCw,
                         variant: DbButtonVariant.secondary,
                         onPressed: _retry,
@@ -192,7 +203,7 @@ class _RoleplaySummaryScreenState extends State<RoleplaySummaryScreen> {
                     const SizedBox(width: DbSpace.x2 + 2),
                     Expanded(
                       child: DbButton(
-                        label: 'Done',
+                        label: context.t('common.done'),
                         icon: LucideIcons.check,
                         variant: DbButtonVariant.primary,
                         onPressed: _close,
@@ -230,7 +241,7 @@ class _HeroCard extends StatelessWidget {
     final c = DbColors.of(context);
     final charName = (scenario['characterName'] ?? '').toString();
     final charAvatar = (scenario['characterAvatar'] ?? '🎭').toString();
-    final title = (scenario['title'] ?? 'Roleplay').toString();
+    final title = (scenario['title'] ?? context.t('practice.roleplay')).toString();
 
     return DbCard(
       padding: const EdgeInsets.all(DbSpace.x5),
@@ -268,7 +279,7 @@ class _HeroCard extends StatelessWidget {
                 child: _Metric(
                   icon: LucideIcons.messageSquare,
                   iconColor: c.primary,
-                  label: 'MESSAGES',
+                  label: context.t('game.messages').toUpperCase(),
                   value: '$messageCount',
                 ),
               ),
@@ -374,15 +385,25 @@ class _TranscriptBubble extends StatelessWidget {
 }
 
 class _ErrorView extends StatelessWidget {
-  const _ErrorView({super.key, required this.message});
+  const _ErrorView({super.key, required this.message, this.onRetry});
   final String message;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
+    if (onRetry != null) {
+      return DbEmptyState(
+        icon: LucideIcons.wifiOff,
+        title: message,
+        body: 'Check your connection and try again.',
+        actionLabel: context.t('common.retry'),
+        onAction: onRetry,
+      );
+    }
     return DbEmptyState(
       icon: LucideIcons.alertCircle,
       title: message,
-      actionLabel: 'Back',
+      actionLabel: context.t('common.back'),
       onAction: () => Navigator.of(context).popUntil((r) => r.isFirst),
     );
   }

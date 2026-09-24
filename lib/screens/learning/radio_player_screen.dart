@@ -7,6 +7,7 @@ import '../../core/audio/sound_service.dart';
 import '../../models/radio.dart';
 import '../../providers/radio_provider.dart';
 import '../../widgets/media/duo_image.dart';
+import '../../core/i18n/l10n.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
 class RadioPlayerScreen extends StatefulWidget {
@@ -21,21 +22,30 @@ class _RadioPlayerScreenState extends State<RadioPlayerScreen> {
   final _player = AudioPlayer();
   int _current = 0;
   bool _playing = false;
+  bool _loadFailed = false;
+  bool _finishing = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final d =
-          await context.read<RadioProvider>().loadDetail(widget.episodeId);
-      if (d != null && mounted) {
-        setState(() {
-          _current = d.lastLineIndex.clamp(0, d.lines.length - 1);
-        });
-      }
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadEpisode());
     _player.playerStateStream.listen((s) {
       if (mounted) setState(() => _playing = s.playing);
+    });
+  }
+
+  Future<void> _loadEpisode({bool force = false}) async {
+    if (mounted) setState(() => _loadFailed = false);
+    final d = await context
+        .read<RadioProvider>()
+        .loadDetail(widget.episodeId, force: force);
+    if (!mounted) return;
+    if (d == null) {
+      setState(() => _loadFailed = true);
+      return;
+    }
+    setState(() {
+      _current = d.lastLineIndex.clamp(0, d.lines.length - 1);
     });
   }
 
@@ -92,19 +102,22 @@ class _RadioPlayerScreenState extends State<RadioPlayerScreen> {
   }
 
   Future<void> _finish(RadioDetail d) async {
+    if (_finishing) return;
+    setState(() => _finishing = true);
     sfx('finish');
     final xp = await context.read<RadioProvider>().complete(widget.episodeId);
     if (!mounted) return;
+    setState(() => _finishing = false);
 
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        title: const Text('🎉 Episode complete!'),
+        title: Text(context.t('auto.episode_complete')),
         content: Text(
           xp > 0
               ? 'You earned $xp XP for finishing this episode.'
-              : 'You already completed this episode.',
+              : context.t('auto.you_already_completed_this_episode'),
         ),
         actions: [
           TextButton(
@@ -112,7 +125,7 @@ class _RadioPlayerScreenState extends State<RadioPlayerScreen> {
               Navigator.pop(ctx);
               Navigator.pop(context);
             },
-            child: const Text('Done'),
+            child: Text(context.t('common.done')),
           ),
         ],
       ),
@@ -130,6 +143,15 @@ class _RadioPlayerScreenState extends State<RadioPlayerScreen> {
           builder: (context, rp, _) {
             final d = rp.detailFor(widget.episodeId);
             if (d == null) {
+              if (_loadFailed) {
+                return DbEmptyState(
+                  icon: LucideIcons.wifiOff,
+                  title: context.t('auto.couldnt_load_episode'),
+                  body: context.t('auto.check_your_connection_and_try_again'),
+                  actionLabel: context.t('common.retry'),
+                  onAction: () => _loadEpisode(force: true),
+                );
+              }
               return const Padding(
                 padding: EdgeInsets.all(DbSpace.x5),
                 child: DbListSkeleton(rows: 4, showAvatar: false),
@@ -138,7 +160,7 @@ class _RadioPlayerScreenState extends State<RadioPlayerScreen> {
             if (d.lines.isEmpty) {
               return DbEmptyState(
                 icon: LucideIcons.radio,
-                title: 'No lines in this episode.',
+                title: context.t('auto.no_lines_in_this_episode'),
               );
             }
 
@@ -311,7 +333,7 @@ class _RadioPlayerScreenState extends State<RadioPlayerScreen> {
                                 ),
                                 const SizedBox(height: DbSpace.x2 + 2),
                                 Text(
-                                  _playing ? 'Playing…' : 'Tap to play',
+                                  _playing ? context.t('auto.playing') : context.t('auto.tap_to_play'),
                                   style: DbType.caption.copyWith(color: c.textMuted),
                                 ),
 
@@ -397,7 +419,7 @@ class _RadioPlayerScreenState extends State<RadioPlayerScreen> {
                         children: [
                           Expanded(
                             child: DbButton(
-                              label: 'Previous',
+                              label: context.t('auto.previous'),
                               onPressed: _current > 0 ? _prev : null,
                               variant: DbButtonVariant.secondary,
                               size: DbButtonSize.lg,
@@ -408,8 +430,10 @@ class _RadioPlayerScreenState extends State<RadioPlayerScreen> {
                           Expanded(
                             flex: 2,
                             child: DbButton(
-                              label: _current < d.lines.length - 1 ? 'Next' : 'Finish',
-                              onPressed: () => _next(d),
+                              label: _current < d.lines.length - 1
+                                  ? context.t('learn.next')
+                                  : (_finishing ? context.t('auto.finishing') : context.t('learn.finish')),
+                              onPressed: _finishing ? null : () => _next(d),
                               variant: DbButtonVariant.primary,
                               size: DbButtonSize.lg,
                               expand: true,

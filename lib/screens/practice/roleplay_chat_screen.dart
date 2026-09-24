@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/i18n/l10n.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
 /// Roleplay chat — matches backend at /practice/roleplay/sessions/*
@@ -52,7 +53,7 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
     if (scenarioId == null) {
       setState(() {
         _loading = false;
-        _error = 'Missing scenario id';
+        _error = context.t('auto.missing_scenario_id');
       });
       return;
     }
@@ -100,11 +101,11 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
       final resp = (e as dynamic).response;
       final code = resp?.statusCode;
       final body = resp?.data;
-      String msg = 'Could not start session';
+      String msg = context.t('auto.could_not_start_session');
       if (code == 403 && body is Map) {
-        msg = (body['message'] ?? 'Access denied').toString();
+        msg = (body['message'] ?? context.t('auto.access_denied')).toString();
       } else if (code == 429 && body is Map) {
-        msg = (body['message'] ?? 'Daily limit reached').toString();
+        msg = (body['message'] ?? context.t('auto.daily_limit_reached')).toString();
       }
       if (!mounted) return;
       setState(() {
@@ -118,7 +119,7 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
     final text = _msgCtrl.text.trim();
     if (text.isEmpty || _busy || _sessionId == null) return;
     if (_messageCount >= maxMessages) {
-      _snack('Session limit reached. Tap Finish.');
+      _snack(context.t('auto.session_limit_reached_tap_finish_2'));
       return;
     }
 
@@ -162,31 +163,31 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
   Future<void> _finish() async {
     if (_sessionId == null || _finishing) return;
     if (_messageCount < 2) {
-      _snack('Say a few things before finishing.');
+      _snack(context.t('auto.say_a_few_things_before_finishing'));
       return;
     }
     final c = DbColors.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Finish session?'),
-        content: const Text(
-          'You will claim your XP reward now. You can start another session later.',
+        title: Text(context.t('auto.finish_session')),
+        content: Text(
+          context.t('auto.you_will_claim_your_xp_reward_now_you_can_start_another_sess'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Keep chatting'),
+            child: Text(context.t('auto.keep_chatting')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: c.primary),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Finish'),
+            child: Text(context.t('practice.finish')),
           ),
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !mounted) return;
 
     setState(() => _finishing = true);
     try {
@@ -206,14 +207,14 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
     } catch (e) {
       if (!mounted) return;
       if (mounted) setState(() => _finishing = false);
-      _snack('Could not finish — try again');
+      _snack(context.t('auto.could_not_finish_try_again'));
     }
   }
 
   void _showRewardSheet(Map<String, dynamic> data) {
     final c = DbColors.of(context);
     final xp = (data['xpEarned'] as num?)?.toInt() ?? 0;
-    final tier = (data['tierName'] ?? 'Complete').toString();
+    final tier = (data['tierName'] ?? context.t('dashboard.complete')).toString();
     final msgs = (data['messageCount'] as num?)?.toInt() ?? _messageCount;
     final next = data['nextTier'];
 
@@ -231,7 +232,7 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
               const Center(child: Text('🎉', style: TextStyle(fontSize: 56))),
               const SizedBox(height: DbSpace.x2),
               Center(
-                child: Text('Session complete!', style: DbType.titleLg.copyWith(color: c.text, fontSize: 20)),
+                child: Text(context.t('auto.session_complete'), style: DbType.titleLg.copyWith(color: c.text, fontSize: 20)),
               ),
               const SizedBox(height: DbSpace.x5),
               Container(
@@ -296,7 +297,7 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
               ],
               const SizedBox(height: DbSpace.x5),
               DbButton(
-                label: 'Done',
+                label: context.t('common.done'),
                 expand: true,
                 onPressed: () {
                   Navigator.pop(ctx);
@@ -348,9 +349,9 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
             (ModalRoute.of(context)?.settings.arguments is Map
                 ? (ModalRoute.of(context)!.settings.arguments as Map)['title']
                 : null) ??
-            'Roleplay')
+            context.t('practice.roleplay'))
         .toString();
-    final charName = (_scenario['characterName'] ?? 'Character').toString();
+    final charName = (_scenario['characterName'] ?? context.t('adv.character')).toString();
     final charAvatar = (_scenario['characterAvatar'] ?? '🎭').toString();
     final setting = (_scenario['settingDescription'] ?? '').toString();
 
@@ -401,10 +402,13 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
                   ? SizedBox(
                       width: 14,
                       height: 14,
-                      child: const DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(c.primary),
+                      ),
                     )
                   : const Icon(LucideIcons.flag, size: 16),
-              label: const Text('Finish'),
+              label: Text(context.t('practice.finish')),
               style: TextButton.styleFrom(foregroundColor: c.primary),
             ),
           const SizedBox(width: DbSpace.x1),
@@ -666,7 +670,7 @@ class _Composer extends StatelessWidget {
                 child: Text(
                   remaining > 0
                       ? '$remaining messages left'
-                      : 'Session limit reached — tap Finish',
+                      : context.t('auto.session_limit_reached_tap_finish'),
                   style: DbType.label.copyWith(
                     color: remaining > 0 ? c.textMuted : c.warning,
                     fontSize: 11,
@@ -687,7 +691,7 @@ class _Composer extends StatelessWidget {
                       LengthLimitingTextInputFormatter(500),
                     ],
                     decoration: InputDecoration(
-                      hintText: enabled ? 'Type your reply...' : 'Session paused',
+                      hintText: enabled ? context.t('auto.type_your_reply') : context.t('auto.session_paused'),
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: DbSpace.x4,
                         vertical: DbSpace.x3,
@@ -732,9 +736,9 @@ class _ErrorView extends StatelessWidget {
   Widget build(BuildContext context) {
     return DbEmptyState(
       icon: LucideIcons.lock,
-      title: 'Cannot start session',
+      title: context.t('auto.cannot_start_session'),
       body: message,
-      actionLabel: 'Back to scenarios',
+      actionLabel: context.t('auto.back_to_scenarios'),
       onAction: onBack,
     );
   }

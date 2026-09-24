@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/i18n/l10n.dart';
 import '../../models/social.dart';
 import '../../providers/social_provider.dart';
 import '../../providers/locale_provider.dart';
@@ -35,7 +36,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
         actions: [
           IconButton(
             icon: const Icon(LucideIcons.userPlus),
-            tooltip: 'Add friend',
+            tooltip: strings.t('auto.add_friend'),
             onPressed: () => Navigator.pushNamed(context, '/social/add'),
           ),
         ],
@@ -103,13 +104,22 @@ class _FriendsScreenState extends State<FriendsScreen> {
                                       padding: EdgeInsets.symmetric(vertical: DbSpace.x2),
                                       child: DbListSkeleton(rows: 5, showAvatar: true),
                                     )
-                                  : social.friends.isEmpty
+                                  : (social.error != null && social.friends.isEmpty)
+                                      ? DbEmptyState(
+                                          key: const ValueKey('error'),
+                                          icon: LucideIcons.wifiOff,
+                                          title: "Couldn't load friends",
+                                          body: social.error,
+                                          actionLabel: strings.t('common.retry'),
+                                          onAction: () => social.loadAll(),
+                                        )
+                                      : social.friends.isEmpty
                                       ? DbEmptyState(
                                           key: const ValueKey('empty'),
                                           icon: LucideIcons.users,
-                                          title: 'No friends yet',
-                                          body: 'Add friends to compare progress and stay motivated.',
-                                          actionLabel: 'Add a friend',
+                                          title: strings.t('auto.no_friends_yet'),
+                                          body: strings.t('auto.add_friends_to_compare_progress_and_stay_motivated'),
+                                          actionLabel: strings.t('auto.add_a_friend'),
                                           onAction: () => Navigator.pushNamed(context, '/social/add'),
                                         )
                                       : Column(
@@ -146,7 +156,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
           children: [
             ListTile(
               leading: Icon(LucideIcons.arrowLeftRight, color: c.primary),
-              title: const Text('Compare progress'),
+              title: Text(context.t('auto.compare_progress')),
               onTap: () {
                 Navigator.pop(context);
                 Navigator.pushNamed(
@@ -158,22 +168,22 @@ class _FriendsScreenState extends State<FriendsScreen> {
             ),
             ListTile(
               leading: Icon(LucideIcons.userMinus, color: c.danger),
-              title: Text('Remove friend', style: TextStyle(color: c.danger)),
+              title: Text(context.t('auto.remove_friend'), style: TextStyle(color: c.danger)),
               onTap: () async {
                 Navigator.pop(context);
                 final confirm = await showDialog<bool>(
                   context: context,
                   builder: (_) => AlertDialog(
-                    title: const Text('Remove friend?'),
+                    title: Text(context.t('auto.remove_friend_2')),
                     content: Text('Remove ${f.username} from your friends?'),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(context, false),
-                        child: const Text('Cancel'),
+                        child: Text(context.t('common.cancel')),
                       ),
                       TextButton(
                         onPressed: () => Navigator.pop(context, true),
-                        child: Text('Remove', style: TextStyle(color: c.danger)),
+                        child: Text(context.t('common.remove'), style: TextStyle(color: c.danger)),
                       ),
                     ],
                   ),

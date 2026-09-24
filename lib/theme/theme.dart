@@ -9,12 +9,26 @@ import 'tokens.dart';
 /// Reads `Localizations.localeOf(context)` at the top of the widget tree
 /// (in `MaterialApp`'s `theme`/`darkTheme` callbacks) so the choice can't
 /// drift per widget.
-TextTheme _textThemeFor(String langCode) {
+///
+/// IMPORTANT: `GoogleFonts.nunitoTextTheme()` defaults to
+/// `ThemeData.light().textTheme` when no base is given, which bakes in
+/// near-black (`Colors.black54`/`black87`) text colors. Because
+/// `ThemeData`'s constructor merges this *on top of* the brightness-aware
+/// default text theme (`defaultTextTheme.merge(textTheme)`), and every
+/// field in the Google Fonts theme is non-null, those black colors always
+/// win — even in dark mode. Any widget relying on the ambient text theme
+/// (a bare `Text('…')`, an `AppBar` title, etc.) then rendered black text
+/// on a dark background. Passing the brightness-correct base
+/// (`Typography.material2021().black`/`.white`) fixes that.
+TextTheme _textThemeFor(String langCode, Brightness brightness) {
   if (langCode == 'ar' || langCode == 'ku') {
     // Rubik is bundled as an asset; the family is picked up automatically.
     return const TextTheme(); // inherits 'Rubik' from ThemeData.fontFamily
   }
-  return GoogleFonts.nunitoTextTheme();
+  final base = brightness == Brightness.dark
+      ? Typography.material2021().white
+      : Typography.material2021().black;
+  return GoogleFonts.nunitoTextTheme(base);
 }
 
 ThemeData buildDbTheme(
@@ -52,7 +66,7 @@ ThemeData buildDbTheme(
     // Rubik covers Latin + Arabic today. When langCode is Latin we
     // override with Nunito below.
     fontFamily: 'Rubik',
-    textTheme: _textThemeFor(langCode),
+    textTheme: _textThemeFor(langCode, brightness),
 
     // ── AppBar ──
     appBarTheme: AppBarTheme(

@@ -59,7 +59,14 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   final name = MarketplaceApi.localized(cat, 'name', lang);
                   return DbCard(
                     padding: EdgeInsets.zero,
-                    onTap: () => Navigator.pushNamed(context, '/marketplace'),
+                    // NOTE: '/marketplace/books' (MarketplaceHomeScreen) is the
+                    // book catalog; it does not yet read a category/grade filter
+                    // from route arguments (app.dart builds it with no args), so
+                    // tapping a category opens the full catalog rather than a
+                    // filtered one. Wiring the filter through requires a route
+                    // table change, which is out of scope here.
+                    onTap: () =>
+                        Navigator.pushNamed(context, '/marketplace/books'),
                     child: DbListRow(
                       title: name,
                       trailing: Icon(LucideIcons.chevronRight, color: DbColors.of(context).textFaint),

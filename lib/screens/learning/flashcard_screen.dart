@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../widgets/db/db.dart';
+import '../../core/i18n/l10n.dart';
 
 class FlashcardScreen extends StatefulWidget {
   const FlashcardScreen({
@@ -117,7 +118,7 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
                                     ),
                                     const SizedBox(height: DbSpace.x5),
                                     Text(
-                                      _flipped ? 'Tap to flip back' : 'Tap to reveal',
+                                      _flipped ? context.t('auto.tap_to_flip_back') : context.t('auto.tap_to_reveal'),
                                       style: DbType.caption.copyWith(color: c.textMuted),
                                     ),
                                   ],
@@ -132,7 +133,7 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
                         children: [
                           Expanded(
                             child: DbButton(
-                              label: 'Previous',
+                              label: context.t('auto.previous'),
                               variant: DbButtonVariant.secondary,
                               onPressed: _index > 0
                                   ? () => setState(() {
@@ -145,7 +146,9 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
                           const SizedBox(width: DbSpace.x3),
                           Expanded(
                             child: DbButton(
-                              label: _index < _cards.length - 1 ? 'Next' : 'Done',
+                              label: _index < _cards.length - 1
+                                  ? context.t('learn.next')
+                                  : context.t('common.done'),
                               onPressed: () {
                                 if (_index < _cards.length - 1) {
                                   setState(() {

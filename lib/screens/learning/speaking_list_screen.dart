@@ -5,6 +5,8 @@ import '../../models/speaking.dart';
 import '../../providers/speaking_provider.dart';
 import '../../widgets/media/duo_image.dart';
 import 'package:daybook_app/widgets/db/db.dart';
+import '../../core/rewards/rewards_service.dart';
+import '../../core/i18n/l10n.dart';
 
 class SpeakingListScreen extends StatefulWidget {
   const SpeakingListScreen({super.key});
@@ -29,11 +31,11 @@ class _SpeakingListScreenState extends State<SpeakingListScreen> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        title: const Text('Speaking'),
+        title: Text(context.t('practice.speaking')),
         actions: [
           IconButton(
             icon: const Icon(LucideIcons.history),
-            tooltip: 'Past submissions',
+            tooltip: context.t('auto.past_submissions'),
             onPressed: () =>
                 Navigator.pushNamed(context, '/speaking/review'),
           ),
@@ -57,7 +59,7 @@ class _SpeakingListScreenState extends State<SpeakingListScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Record yourself. Get scored by our team.',
+                          context.t('auto.record_yourself_get_scored_by_our_team'),
                           style: DbType.body.copyWith(color: c.textMuted),
                         ),
                         const SizedBox(height: DbSpace.x6),
@@ -72,14 +74,22 @@ class _SpeakingListScreenState extends State<SpeakingListScreen> {
                                   child: DbListSkeleton(rows: 4, showAvatar: true),
                                 )
                               : sp.prompts.isEmpty
-                                  ? const Padding(
-                                      key: ValueKey('empty'),
-                                      padding: EdgeInsets.symmetric(vertical: DbSpace.x8),
-                                      child: DbEmptyState(
-                                        icon: LucideIcons.mic,
-                                        title: 'No speaking prompts yet',
-                                        body: 'New prompts will appear as you progress.',
-                                      ),
+                                  ? Padding(
+                                      key: const ValueKey('empty'),
+                                      padding: const EdgeInsets.symmetric(vertical: DbSpace.x8),
+                                      child: sp.promptsFailed
+                                          ? DbEmptyState(
+                                              icon: LucideIcons.wifiOff,
+                                              title: context.t('auto.couldnt_load_prompts'),
+                                              body: context.t('auto.check_your_connection_and_try_again'),
+                                              actionLabel: context.t('common.retry'),
+                                              onAction: () => sp.loadPrompts(force: true),
+                                            )
+                                          : DbEmptyState(
+                                              icon: LucideIcons.mic,
+                                              title: context.t('auto.no_speaking_prompts_yet'),
+                                              body: context.t('auto.new_prompts_will_appear_as_you_progress'),
+                                            ),
                                     )
                                   : Column(
                                       key: const ValueKey('loaded'),
@@ -199,7 +209,7 @@ class _PromptCard extends StatelessWidget {
                     else
                       DbPill(
                         icon: LucideIcons.star,
-                        label: '+${prompt.xpReward} XP',
+                        label: '+${RewardsService.instance.get('speaking_grade_base', prompt.xpReward)} XP',
                         color: c.warning,
                       ),
                   ],

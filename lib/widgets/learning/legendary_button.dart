@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/extra_api.dart';
+import '../../core/i18n/l10n.dart';
 
 class LegendaryButton extends StatefulWidget {
   const LegendaryButton({super.key, required this.lessonId});
@@ -23,7 +24,7 @@ class _LegendaryButtonState extends State<LegendaryButton> {
       if (!mounted) return;
       if (data == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Legendary mode not available yet')),
+          SnackBar(content: Text(context.t('auto.legendary_mode_not_available_yet'))),
         );
         return;
       }
@@ -33,7 +34,7 @@ class _LegendaryButtonState extends State<LegendaryButton> {
         '/exercise',
         arguments: {
           'lessonId': widget.lessonId,
-          'lessonTitle': data['title'] ?? 'Legendary lesson',
+          'lessonTitle': data['title'] ?? context.t('auto.legendary_lesson'),
           'unitTitle': data['unit_title'],
           'legendary': true,
         },
@@ -47,7 +48,7 @@ class _LegendaryButtonState extends State<LegendaryButton> {
   Widget build(BuildContext context) {
     return OutlinedButton.icon(
       icon: const Icon(LucideIcons.sparkles, size: 18),
-      label: Text(_busy ? 'Loading...' : 'Legendary mode'),
+      label: Text(_busy ? context.t('common.loading') : context.t('auto.legendary_mode')),
       style: OutlinedButton.styleFrom(
         foregroundColor: Colors.purple.shade700,
         side: BorderSide(color: Colors.purple.shade200),

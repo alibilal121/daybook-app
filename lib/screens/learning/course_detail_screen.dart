@@ -90,7 +90,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
       body: _units.isEmpty
           ? DbEmptyState(
               icon: LucideIcons.bookOpen,
-              title: 'No units yet',
+              title: t.t('auto.no_units_yet'),
               body: description.isNotEmpty ? description : null,
             )
           : ListView(

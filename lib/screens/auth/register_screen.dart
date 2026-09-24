@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:daybook_app/theme/tokens.dart';
-import 'package:daybook_app/widgets/db/db_skeleton.dart';
 import 'package:provider/provider.dart';
 import '../../core/auth/auth_provider.dart';
 import '../../providers/locale_provider.dart';
@@ -32,9 +30,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'Create Account',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              Text(
+                strings.t('auto.create_account'),
+                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 40),
@@ -86,10 +84,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           _emailController.text.trim(),
                           _passwordController.text.trim(),
                         );
-                        if (!success && mounted) {
+                        if (!context.mounted) return;
+                        if (!success) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                                content: Text('Registration failed')),
+                            SnackBar(
+                                content: Text(strings.t('auth.failedRegister'))),
                           );
                         }
                       },
@@ -102,7 +101,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ? const SizedBox(
                         height: 24,
                         width: 24,
-                        child: DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                        ),
                       )
                     : Text(strings.t('auth.register'),
                         style: TextStyle(fontSize: 16)),
@@ -112,7 +114,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 onPressed: () {
                   Navigator.pushNamed(context, '/login');
                 },
-                child: const Text('Already have an account? Login'),
+                child: Text(strings.t('auto.already_have_an_account_login')),
               ),
             ],
           ),

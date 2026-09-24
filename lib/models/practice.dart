@@ -62,11 +62,11 @@ class MistakeItem {
   factory MistakeItem.fromJson(Map<String, dynamic> j) {
     final opts = j['options'];
     return MistakeItem(
-      id: (j['id'] as num).toInt(),
+      id: (j['id'] as num?)?.toInt() ?? 0,
       exerciseId: j['exercise_id']?.toString() ?? '',
       lessonId: j['lesson_id']?.toString() ?? '',
       courseId: j['course_id']?.toString() ?? '',
-      userAnswer: j['user_answer'],
+      userAnswer: j['user_answer']?.toString(),
       correctAnswer:
           (j['exercise_correct_answer'] ?? j['correct_answer'])?.toString(),
       wrongCount: (j['wrong_count'] as num?)?.toInt() ?? 1,
@@ -74,9 +74,9 @@ class MistakeItem {
       exerciseType: j['exercise_type']?.toString() ?? 'multiple-choice',
       question: j['question']?.toString() ?? '',
       options: opts is List ? opts.map((e) => e.toString()).toList() : [],
-      hint: j['hint'],
-      imageUrl: j['image_url'],
-      audioUrl: j['audio_url'],
+      hint: j['hint']?.toString(),
+      imageUrl: j['image_url']?.toString(),
+      audioUrl: j['audio_url']?.toString(),
       lessonTitle: j['lesson_title']?.toString() ?? '',
       unitTitle: j['unit_title']?.toString() ?? '',
     );
@@ -101,12 +101,12 @@ class Guidebook {
   });
 
   factory Guidebook.fromJson(Map<String, dynamic> j) => Guidebook(
-        id: j['id'],
-        unitId: j['unitId'] ?? '',
-        title: j['title'] ?? '',
-        grammarNotes: j['grammarNotes'] ?? '',
-        keyPhrases: j['keyPhrases'] ?? '',
-        tips: j['tips'] ?? '',
+        id: j['id']?.toString(),
+        unitId: j['unitId']?.toString() ?? '',
+        title: j['title']?.toString() ?? '',
+        grammarNotes: j['grammarNotes']?.toString() ?? '',
+        keyPhrases: j['keyPhrases']?.toString() ?? '',
+        tips: j['tips']?.toString() ?? '',
       );
 }
 

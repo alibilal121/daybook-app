@@ -10,23 +10,28 @@ class RadioProvider extends ChangeNotifier {
   List<RadioEpisode> _episodes = [];
   final Map<String, RadioDetail> _details = {};
   bool _loading = false;
+  bool _episodesError = false;
 
   List<RadioEpisode> get episodes => _episodes;
   bool get loading => _loading;
+  bool get episodesFailed => _episodesError;
 
   RadioDetail? detailFor(String id) => _details[id];
 
   Future<void> loadEpisodes({bool force = false}) async {
     if (_episodes.isNotEmpty && !force) return;
     _loading = true;
+    _episodesError = false;
     notifyListeners();
     try {
       final res = await api.get('/learning/radio/episodes');
       _episodes = (res.data as List)
           .map((j) => RadioEpisode.fromJson(j as Map<String, dynamic>))
           .toList();
+      _episodesError = false;
     } catch (e) {
       debugPrint('loadEpisodes: $e');
+      _episodesError = true;
     } finally {
       _loading = false;
       notifyListeners();

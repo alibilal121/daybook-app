@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:daybook_app/theme/tokens.dart';
 import 'package:daybook_app/widgets/db/db_skeleton.dart';
 import 'package:provider/provider.dart';
 import '../../../core/api/api_client.dart';
+import '../../../core/i18n/l10n.dart';
 import '../services/adventure_api.dart';
+import '../widgets/adventure_scaffold.dart';
+import '../widgets/adventure_app_bar.dart';
 
 class AvatarSelectScreen extends StatefulWidget {
   const AvatarSelectScreen({super.key});
@@ -49,17 +51,48 @@ class _AvatarSelectScreenState extends State<AvatarSelectScreen> {
   @override
   Widget build(BuildContext context) {
     if (_bases == null) {
-      return const Scaffold(body: Center(child: DbSkeletonBox(width: 24, height: 24, radius: DbRadius.sm)));
+      return AdventureScaffold(
+        appBar: AdventureAppBar(title: Text(context.t('auto.choose_your_explorer'))),
+        body: Padding(
+          padding: const EdgeInsets.all(20),
+          child: DbShimmer(
+            child: Column(
+              children: [
+                const DbSkeletonBox(width: 260, height: 14),
+                const SizedBox(height: 8),
+                const DbSkeletonBox(width: 160, height: 14),
+                const SizedBox(height: 24),
+                Expanded(
+                  child: GridView.count(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 16,
+                    mainAxisSpacing: 16,
+                    children: List.generate(
+                      4,
+                      (_) => const DbSkeletonBox(
+                        height: double.infinity,
+                        radius: 24,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                const DbSkeletonBox(height: 52, radius: 16),
+              ],
+            ),
+          ),
+        ),
+      );
     }
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('🧭 Choose your explorer')),
+    return AdventureScaffold(
+      appBar: AdventureAppBar(title: Text(context.t('auto.choose_your_explorer'))),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-            const Text(
-              'Pick a boy or girl — you can customize your look later.',
+            Text(
+              context.t('auto.pick_a_boy_or_girl_you_can_customize_your_look_later'),
               style: TextStyle(color: Colors.grey, fontSize: 14),
               textAlign: TextAlign.center,
             ),
@@ -76,11 +109,18 @@ class _AvatarSelectScreenState extends State<AvatarSelectScreen> {
                     borderRadius: BorderRadius.circular(24),
                     child: Container(
                       decoration: BoxDecoration(
-                        color: isSelected ? const Color(0xFFDCEBE5) : Colors.white,
+                        color: isSelected
+                            ? const Color(0x59E8C87A)
+                            : (Theme.of(context).brightness ==
+                                    Brightness.dark
+                                ? const Color(0x8C0A081A)
+                                : const Color(0x73FBF3DE)),
                         borderRadius: BorderRadius.circular(24),
                         border: Border.all(
-                          color: isSelected ? const Color(0xFF2B6E63) : const Color(0xFFDDE4DF),
-                          width: 3,
+                          color: isSelected
+                              ? const Color(0xFFE8C87A)
+                              : const Color(0x59B8862F),
+                          width: 2.5,
                         ),
                       ),
                       child: Column(
@@ -96,10 +136,18 @@ class _AvatarSelectScreenState extends State<AvatarSelectScreen> {
                             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                           ),
                           if (isSelected)
-                            const Padding(
-                              padding: EdgeInsets.only(top: 8),
-                              child: Text('✓ Selected',
-                                  style: TextStyle(color: Color(0xFF1F544B), fontWeight: FontWeight.bold)),
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: Text(
+                                '✓ ${context.t('game.selected')}',
+                                style: TextStyle(
+                                  color: Theme.of(context).brightness ==
+                                          Brightness.dark
+                                      ? const Color(0xFFF2E8D2)
+                                      : const Color(0xFF5A3A1E),
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                             ),
                         ],
                       ),
@@ -119,7 +167,7 @@ class _AvatarSelectScreenState extends State<AvatarSelectScreen> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 ),
                 child: Text(
-                  _saving ? 'Saving…' : 'Start my journey →',
+                  _saving ? context.t('work.saving') : context.t('auto.start_my_journey'),
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white),
                 ),
               ),

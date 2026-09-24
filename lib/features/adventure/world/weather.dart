@@ -46,6 +46,7 @@ List<_RainDrop> _initRain() {
 }
 
 void drawWeather(Canvas ctx, double w, double h, double t, WeatherKind kind) {
+  if (w <= 0 || h <= 0) return;
   switch (kind) {
     case WeatherKind.clear:
       return;
@@ -59,6 +60,7 @@ void drawWeather(Canvas ctx, double w, double h, double t, WeatherKind kind) {
 }
 
 void _drawMist(Canvas ctx, double w, double h, double t) {
+  if (w <= 0 || h <= 0) return;
   ctx.save();
 
   final bands = [
@@ -103,6 +105,7 @@ class _MistBand {
 }
 
 void _drawRain(Canvas ctx, double w, double h, double t) {
+  if (w <= 0 || h <= 0) return;
   final drops = _initRain();
 
   ctx.save();

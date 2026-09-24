@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../providers/learning_provider.dart';
 import '../../widgets/db/db.dart';
+import '../../core/i18n/l10n.dart';
 
 class AchievementsScreen extends StatefulWidget {
   const AchievementsScreen({super.key});
@@ -11,33 +13,57 @@ class AchievementsScreen extends StatefulWidget {
 }
 
 class _AchievementsScreenState extends State<AchievementsScreen> {
+  // `LearningProvider.loadAchievements()` swallows its own errors, so it
+  // never rethrows — we track our own loading flag by awaiting the future
+  // rather than relying on the list staying empty (which would otherwise
+  // look identical to "still loading" forever after a failed request).
+  bool _loading = true;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<LearningProvider>().loadAchievements();
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  Future<void> _load() async {
+    if (mounted) setState(() => _loading = true);
+    await context.read<LearningProvider>().loadAchievements();
+    if (mounted) setState(() => _loading = false);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Achievements')),
+      appBar: AppBar(title: Text(context.t('learn.achievements'))),
       body: Consumer<LearningProvider>(
         builder: (context, lp, _) {
           final list = lp.achievements;
+
+          Widget child;
+          if (_loading && list.isEmpty) {
+            child = const Padding(
+              key: ValueKey('loading'),
+              padding: EdgeInsets.all(DbSpace.x5),
+              child: DbStatGridSkeleton(count: 4, height: 140),
+            );
+          } else if (list.isEmpty) {
+            child = DbEmptyState(
+              key: const ValueKey('empty'),
+              icon: LucideIcons.trophy,
+              title: context.t('auto.no_achievements_yet'),
+              body: context.t('auto.keep_learning_to_unlock_badges'),
+              actionLabel: context.t('common.retry'),
+              onAction: _load,
+            );
+          } else {
+            child = _AchievementsBody(key: const ValueKey('loaded'), list: list);
+          }
 
           return AnimatedSwitcher(
             duration: DbMotion.base,
             switchInCurve: DbMotion.easeOut,
             switchOutCurve: DbMotion.easeIn,
-            child: list.isEmpty
-                ? const Padding(
-                    key: ValueKey('loading'),
-                    padding: EdgeInsets.all(DbSpace.x5),
-                    child: DbStatGridSkeleton(count: 4, height: 140),
-                  )
-                : _AchievementsBody(key: const ValueKey('loaded'), list: list),
+            child: child,
           );
         },
       ),
@@ -63,7 +89,7 @@ class _AchievementsBody extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Your badges', style: DbType.caption.copyWith(color: Colors.white.withValues(alpha: 0.75))),
+              Text(context.t('dashboard.yourBadges'), style: DbType.caption.copyWith(color: Colors.white.withValues(alpha: 0.75))),
               const SizedBox(height: DbSpace.x1),
               Text(
                 '$unlocked / ${list.length} unlocked',
@@ -109,7 +135,7 @@ class _AchievementsBody extends StatelessWidget {
                     ),
                     const SizedBox(height: DbSpace.x1),
                     Text(
-                      locked ? 'Locked' : 'Unlocked',
+                      locked ? context.t('learn.locked') : context.t('auto.unlocked'),
                       style: DbType.label.copyWith(
                         fontSize: 10,
                         color: locked ? c.textFaint : c.primary,

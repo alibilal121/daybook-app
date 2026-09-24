@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/api/extra_api.dart';
 import '../../providers/gamification_provider.dart';
+import '../../core/i18n/l10n.dart';
 
 class StreakRepairCard extends StatefulWidget {
   const StreakRepairCard({super.key});
@@ -20,7 +21,7 @@ class _StreakRepairCardState extends State<StreakRepairCard> {
       final ok = await context.read<ExtraApi>().repairStreak();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(ok ? 'Streak repaired' : 'Could not repair')),
+        SnackBar(content: Text(ok ? context.t('auto.streak_repaired') : context.t('auto.could_not_repair'))),
       );
       if (ok) {
         context.read<GamificationProvider>().loadSummary(force: true);
@@ -36,7 +37,7 @@ class _StreakRepairCardState extends State<StreakRepairCard> {
       final ok = await context.read<ExtraApi>().freezeStreak();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(ok ? 'Streak frozen' : 'Could not freeze')),
+        SnackBar(content: Text(ok ? context.t('auto.streak_frozen') : context.t('auto.could_not_freeze'))),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -56,14 +57,14 @@ class _StreakRepairCardState extends State<StreakRepairCard> {
               children: [
                 Icon(LucideIcons.snowflake, color: Colors.blue.shade400),
                 const SizedBox(width: 8),
-                const Text('Streak protection',
+                Text(context.t('auto.streak_protection'),
                     style:
-                        TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                        const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               ],
             ),
             const SizedBox(height: 8),
             Text(
-              'Use a freeze to save your streak for one day, or repair a broken streak with XP.',
+              context.t('auto.use_a_freeze_to_save_your_streak_for_one_day_or_repair_a_bro'),
               style: TextStyle(fontSize: 12, color: theme.disabledColor),
             ),
             const SizedBox(height: 14),
@@ -72,7 +73,7 @@ class _StreakRepairCardState extends State<StreakRepairCard> {
                 Expanded(
                   child: OutlinedButton.icon(
                     icon: const Icon(LucideIcons.snowflake, size: 16),
-                    label: const Text('Freeze'),
+                    label: Text(context.t('auto.freeze')),
                     onPressed: _busy ? null : _freeze,
                   ),
                 ),
@@ -80,7 +81,7 @@ class _StreakRepairCardState extends State<StreakRepairCard> {
                 Expanded(
                   child: FilledButton.icon(
                     icon: const Icon(LucideIcons.wrench, size: 16),
-                    label: const Text('Repair'),
+                    label: Text(context.t('auto.repair')),
                     onPressed: _busy ? null : _repair,
                   ),
                 ),

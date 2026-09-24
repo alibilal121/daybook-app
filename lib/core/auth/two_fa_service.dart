@@ -44,21 +44,25 @@ class TwoFAService {
     }
   }
 
-  /// Complete login with 2FA. Returns full token+user or null.
+  /// Complete login with 2FA. Returns full token+user, or null if the
+  /// server responded but not with the expected shape.
+  ///
+  /// Deliberately does NOT catch here: a rejected/expired code and a
+  /// network failure both throw (as [ApiException] and other errors
+  /// respectively), and the caller (AuthProvider.verify2FA) needs to tell
+  /// them apart to show the right message instead of one generic error.
   Future<Map<String, dynamic>?> verifyLogin(
     String tempToken,
     String code, {
     bool useBackup = false,
   }) async {
-    try {
-      final r = await _api.post('/users/login/verify-2fa', data: {
-        'tempToken': tempToken,
-        'code': code,
-        'useBackup': useBackup,
-      });
-      return Map<String, dynamic>.from(r.data as Map);
-    } catch (_) {
-      return null;
-    }
+    final r = await _api.post('/users/login/verify-2fa', data: {
+      'tempToken': tempToken,
+      'code': code,
+      'useBackup': useBackup,
+    });
+    final data = r.data;
+    if (data is! Map) return null;
+    return Map<String, dynamic>.from(data);
   }
 }

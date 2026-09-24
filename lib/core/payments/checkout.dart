@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../providers/payment_provider.dart';
+import '../i18n/l10n.dart';
 
 Future<bool> startCourseCheckout(
   BuildContext context, {
@@ -19,7 +20,7 @@ Future<bool> startCourseCheckout(
   if (url == null) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not start checkout')),
+        SnackBar(content: Text(context.t('auto.could_not_start_checkout'))),
       );
     }
     return false;
@@ -30,7 +31,7 @@ Future<bool> startCourseCheckout(
   }
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Could not open checkout')),
+      SnackBar(content: Text(context.t('auto.could_not_open_checkout'))),
     );
   }
   return false;

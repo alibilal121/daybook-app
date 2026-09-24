@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../core/api/api_client.dart';
 import '../../core/audio/sound_service.dart';
+import '../../core/i18n/l10n.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
 class MatchMadnessScreen extends StatefulWidget {
@@ -206,9 +207,9 @@ class _MatchMadnessScreenState extends State<MatchMadnessScreen> {
       return DbEmptyState(
         icon: LucideIcons.bookOpenText,
         title: _state == 'empty'
-            ? 'No vocabulary to match yet.'
-            : 'Something went wrong.',
-        actionLabel: 'Go back',
+            ? context.t('auto.no_vocabulary_to_match_yet')
+            : context.t('auto.something_went_wrong'),
+        actionLabel: context.t('auto.go_back'),
         onAction: () => Navigator.pop(context),
       );
     }
@@ -238,12 +239,12 @@ class _MatchMadnessScreenState extends State<MatchMadnessScreen> {
                     splashRadius: 22,
                   ),
                   const Spacer(),
-                  _Stat(label: 'TIME', value: '${sec}s', color: c.info),
+                  _Stat(label: context.t('game.time').toUpperCase(), value: '${sec}s', color: c.info),
                   const SizedBox(width: DbSpace.x4),
-                  _Stat(label: 'SCORE', value: '$_score', color: c.warning),
+                  _Stat(label: context.t('game.score').toUpperCase(), value: '$_score', color: c.warning),
                   const SizedBox(width: DbSpace.x4),
                   if (_combo >= 2)
-                    _Stat(label: 'COMBO', value: 'x$_combo', color: c.danger),
+                    _Stat(label: context.t('game.combo').toUpperCase(), value: 'x$_combo', color: c.danger),
                 ],
               ),
             ),
@@ -253,7 +254,7 @@ class _MatchMadnessScreenState extends State<MatchMadnessScreen> {
               padding: const EdgeInsets.symmetric(horizontal: DbSpace.x6),
               child: Row(
                 children: [
-                  Text('MATCH MADNESS', style: DbType.label.copyWith(color: c.textMuted)),
+                  Text(context.t('practice.matchMadness').toUpperCase(), style: DbType.label.copyWith(color: c.textMuted)),
                   const Spacer(),
                   Text(
                     '$_matched / ${_pairs.length}',
@@ -345,13 +346,13 @@ class _MatchMadnessScreenState extends State<MatchMadnessScreen> {
               const SizedBox(height: DbSpace.x5),
               const Text('🎉', style: TextStyle(fontSize: 80)),
               const SizedBox(height: DbSpace.x4),
-              Text('All matched!', style: DbType.display.copyWith(color: c.text, fontSize: 32)),
+              Text(context.t('auto.all_matched'), style: DbType.display.copyWith(color: c.text, fontSize: 32)),
               const SizedBox(height: DbSpace.x8),
               Row(
                 children: [
-                  Expanded(child: _FinishStat(label: 'SCORE', value: '$_score', color: c.warning)),
+                  Expanded(child: _FinishStat(label: context.t('game.score').toUpperCase(), value: '$_score', color: c.warning)),
                   const SizedBox(width: DbSpace.x3),
-                  Expanded(child: _FinishStat(label: 'TIME', value: '${sec}s', color: c.info)),
+                  Expanded(child: _FinishStat(label: context.t('game.time').toUpperCase(), value: '${sec}s', color: c.info)),
                 ],
               ),
               const SizedBox(height: DbSpace.x3),
@@ -359,12 +360,12 @@ class _MatchMadnessScreenState extends State<MatchMadnessScreen> {
                 children: [
                   Expanded(child: _FinishStat(label: 'BEST COMBO', value: 'x$_bestCombo', color: c.danger)),
                   const SizedBox(width: DbSpace.x3),
-                  Expanded(child: _FinishStat(label: 'ACCURACY', value: '$accuracy%', color: c.success)),
+                  Expanded(child: _FinishStat(label: context.t('lesson.accuracy').toUpperCase(), value: '$accuracy%', color: c.success)),
                 ],
               ),
               const SizedBox(height: DbSpace.x10),
               DbButton(
-                label: 'Play again',
+                label: context.t('game.playAgain'),
                 onPressed: _restart,
                 variant: DbButtonVariant.secondary,
                 size: DbButtonSize.lg,
@@ -372,7 +373,7 @@ class _MatchMadnessScreenState extends State<MatchMadnessScreen> {
               ),
               const SizedBox(height: DbSpace.x2 + 2),
               DbButton(
-                label: 'Back',
+                label: context.t('common.back'),
                 onPressed: () => Navigator.pop(context),
                 variant: DbButtonVariant.ghost,
                 size: DbButtonSize.lg,

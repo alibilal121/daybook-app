@@ -8,7 +8,7 @@ import '../core/i18n/language.dart';
 
 class LocaleProvider extends ChangeNotifier {
   static const _prefsKey = 'ui_locale_code';
-  static const _cachePrefix = 'i18n_cache_v1_';
+  static const _cachePrefix = 'i18n_cache_v6_';
 
   final ApiClient api;
   final SharedPreferences prefs;
@@ -38,11 +38,34 @@ class LocaleProvider extends ChangeNotifier {
       if (saved != null) {
         final cached = _readCache(saved);
         if (cached != null && cached.isNotEmpty) {
+          final savedIsRtl = saved == 'ar' || saved == 'ku';
           _strings = AppStrings(
             strings: cached,
             langCode: saved,
-            isRtl: saved == 'ar' || saved == 'ku',
+            isRtl: savedIsRtl,
           );
+          // Keep `_current`/`_languages` in sync with what's actually being
+          // shown. Without this, `_current` stays `Language.defaultLanguage`
+          // (English/LTR) until the `/i18n/languages` fetch below succeeds —
+          // if that fetch fails (offline, timeout, etc.), the app would be
+          // stuck showing cached non-English strings while `locale`/`isRtl`
+          // (which read off `_current`) still report English/LTR, and the
+          // language picker would show only English as a choice even though
+          // a different language is actually selected and cached.
+          if (saved != _current.code) {
+            final placeholder = Language(
+              code: saved,
+              name: saved,
+              nativeName: saved,
+              flag: '🌐',
+              direction: savedIsRtl ? 'rtl' : 'ltr',
+              isDefault: false,
+            );
+            _current = placeholder;
+            if (!_languages.any((l) => l.code == saved)) {
+              _languages = [..._languages, placeholder];
+            }
+          }
           _loading = false;
           notifyListeners();
         }

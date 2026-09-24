@@ -23,7 +23,7 @@ class Order {
         id: (j['id'] ?? 0).toString(),
         courseId: (j['course_id'] ?? j['courseId'] ?? '').toString(),
         courseTitle: (j['course_title'] ?? j['courseTitle'])?.toString(),
-        amountCents: (j['amount_cents'] as int?) ??
+        amountCents: (j['amount_cents'] as num?)?.toInt() ??
             ((j['amount'] as num?)?.toInt() ?? 0),
         currency: (j['currency'] ?? 'USD').toString(),
         status: (j['status'] ?? 'pending').toString(),

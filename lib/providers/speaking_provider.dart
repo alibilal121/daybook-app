@@ -10,22 +10,33 @@ class SpeakingProvider extends ChangeNotifier {
   List<SpeakingPrompt> _prompts = [];
   List<SpeakingSubmission> _submissions = [];
   bool _loading = false;
+  bool _promptsError = false;
+  bool _loadingSubmissions = false;
+  bool _submissionsError = false;
+  bool _submissionsLoaded = false;
 
   List<SpeakingPrompt> get prompts => _prompts;
   List<SpeakingSubmission> get submissions => _submissions;
   bool get loading => _loading;
+  bool get promptsFailed => _promptsError;
+  bool get loadingSubmissions => _loadingSubmissions;
+  bool get submissionsFailed => _submissionsError;
+  bool get submissionsLoaded => _submissionsLoaded;
 
   Future<void> loadPrompts({bool force = false}) async {
     if (_prompts.isNotEmpty && !force) return;
     _loading = true;
+    _promptsError = false;
     notifyListeners();
     try {
       final res = await api.get('/learning/speaking/prompts');
       _prompts = (res.data as List)
           .map((j) => SpeakingPrompt.fromJson(j as Map<String, dynamic>))
           .toList();
+      _promptsError = false;
     } catch (e) {
       debugPrint('loadPrompts: $e');
+      _promptsError = true;
     } finally {
       _loading = false;
       notifyListeners();
@@ -73,14 +84,21 @@ class SpeakingProvider extends ChangeNotifier {
   }
 
   Future<void> loadAllMySubmissions() async {
+    _loadingSubmissions = true;
+    _submissionsError = false;
+    notifyListeners();
     try {
       final res = await api.get('/learning/speaking/submissions');
       _submissions = (res.data as List)
           .map((j) => SpeakingSubmission.fromJson(j as Map<String, dynamic>))
           .toList();
-      notifyListeners();
+      _submissionsLoaded = true;
     } catch (e) {
       debugPrint('loadAllMySubmissions: $e');
+      _submissionsError = true;
+    } finally {
+      _loadingSubmissions = false;
+      notifyListeners();
     }
   }
 }

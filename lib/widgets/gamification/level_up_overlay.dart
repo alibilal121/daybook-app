@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../theme/daybook_theme.dart';
+import '../../core/i18n/l10n.dart';
 import 'confetti.dart';
 
 /// Fullscreen celebration shown when user levels up.
@@ -131,7 +132,7 @@ class _LevelUpOverlayState extends State<LevelUpOverlay>
                     ),
                     const SizedBox(height: 40),
                     DaybookPrimaryButton(
-                      label: 'Awesome!',
+                      label: context.t('auto.awesome'),
                       onPressed: widget.onContinue,
                       color: DaybookTracks.amber,
                     ),

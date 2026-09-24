@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/auth/auth_provider.dart';
+import '../../core/i18n/l10n.dart';
 import '../../widgets/db/db.dart';
 
 /// Modal that collects a TOTP or backup code after the server says 2FA
@@ -49,14 +50,16 @@ class _TwoFAChallengeSheetState extends State<_TwoFAChallengeSheet> {
   }
 
   Future<void> _submit() async {
+    if (_busy) return;
     final code = _controller.text.trim();
     if (code.isEmpty) {
-      setState(() => _error =
-          _useBackup ? 'Enter a backup code' : 'Enter the 6-digit code');
+      setState(() => _error = _useBackup
+          ? context.t('auto.enter_a_backup_code')
+          : context.t('profile.enter6Digit'));
       return;
     }
     if (!_useBackup && code.length != 6) {
-      setState(() => _error = 'The code is 6 digits');
+      setState(() => _error = context.t('auto.the_code_is_6_digits'));
       return;
     }
 
@@ -72,11 +75,18 @@ class _TwoFAChallengeSheetState extends State<_TwoFAChallengeSheet> {
     if (ok) {
       Navigator.of(context).pop(true);
     } else {
+      final isNetworkError = auth.last2FAError == TwoFAErrorKind.network;
       setState(() {
         _busy = false;
-        _error = 'That code did not work. Try again.';
+        _error = isNetworkError
+            ? context.t('auto.could_not_reach_the_server_check_your_connection_and_try_aga')
+            : (_useBackup
+                ? context.t('auto.that_backup_code_is_invalid_or_has_already_been_used')
+                : context.t('auto.that_code_did_not_work_try_again'));
       });
-      _controller.clear();
+      // Network failures aren't the user's fault — keep what they typed so
+      // they can just retry instead of re-entering the code.
+      if (!isNetworkError) _controller.clear();
       _focus.requestFocus();
     }
   }
@@ -121,7 +131,7 @@ class _TwoFAChallengeSheetState extends State<_TwoFAChallengeSheet> {
                   Icon(LucideIcons.shieldCheck, size: 22, color: c.primary),
                   const SizedBox(width: DbSpace.x2 + 2),
                   Text(
-                    'Two-factor verification',
+                    context.t('auto.two_factor_verification'),
                     style: DbType.titleLg.copyWith(color: c.text),
                   ),
                 ],
@@ -129,8 +139,8 @@ class _TwoFAChallengeSheetState extends State<_TwoFAChallengeSheet> {
               const SizedBox(height: DbSpace.x2),
               Text(
                 _useBackup
-                    ? 'Enter one of the backup codes you saved when you enabled 2FA.'
-                    : 'Enter the 6-digit code from your authenticator app.',
+                    ? context.t('auto.enter_one_of_the_backup_codes_you_saved_when_you_enabled_2fa')
+                    : context.t('auto.enter_the_6_digit_code_from_your_authenticator_app'),
                 style: DbType.body.copyWith(color: c.textMuted, height: 1.4),
               ),
               const SizedBox(height: DbSpace.x5),
@@ -219,7 +229,7 @@ class _TwoFAChallengeSheetState extends State<_TwoFAChallengeSheet> {
 
               // Submit
               DbButton(
-                label: _busy ? 'Verifying…' : 'Verify',
+                label: _busy ? 'Verifying…' : context.t('auto.verify'),
                 expand: true,
                 loading: _busy,
                 onPressed: _busy ? null : _submit,
@@ -255,7 +265,7 @@ class _TwoFAChallengeSheetState extends State<_TwoFAChallengeSheet> {
                     ? null
                     : () => Navigator.of(context).pop(false),
                 child: Text(
-                  'Cancel',
+                  context.t('common.cancel'),
                   style: DbType.caption.copyWith(color: c.textMuted),
                 ),
               ),

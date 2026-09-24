@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/i18n/l10n.dart';
 import '../../models/social.dart';
 import '../../providers/social_provider.dart';
 import '../../widgets/db/db.dart';
@@ -28,7 +29,7 @@ class _FeedScreenState extends State<FeedScreen> {
 
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: const Text('Activity')),
+      appBar: AppBar(title: Text(context.t('auto.activity'))),
       body: SafeArea(
         child: Consumer<SocialProvider>(
           builder: (context, social, _) {
@@ -52,7 +53,7 @@ class _FeedScreenState extends State<FeedScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Recent progress from you and your friends.',
+                              context.t('auto.recent_progress_from_you_and_your_friends'),
                               style: DbType.body.copyWith(color: c.textMuted),
                             ),
                             const SizedBox(height: DbSpace.x5),
@@ -66,12 +67,21 @@ class _FeedScreenState extends State<FeedScreen> {
                                       padding: EdgeInsets.symmetric(vertical: DbSpace.x2),
                                       child: DbListSkeleton(rows: 5, showAvatar: true),
                                     )
-                                  : social.feed.isEmpty
-                                      ? const DbEmptyState(
-                                          key: ValueKey('empty'),
+                                  : (social.error != null && social.feed.isEmpty)
+                                      ? DbEmptyState(
+                                          key: const ValueKey('error'),
+                                          icon: LucideIcons.wifiOff,
+                                          title: context.t('auto.couldnt_load_activity'),
+                                          body: social.error,
+                                          actionLabel: context.t('common.retry'),
+                                          onAction: () => social.loadAll(),
+                                        )
+                                      : social.feed.isEmpty
+                                      ? DbEmptyState(
+                                          key: const ValueKey('empty'),
                                           icon: LucideIcons.messageSquare,
-                                          title: 'Nothing here yet',
-                                          body: 'Complete a lesson to appear in the feed.',
+                                          title: context.t('auto.nothing_here_yet'),
+                                          body: context.t('auto.complete_a_lesson_to_appear_in_the_feed'),
                                         )
                                       : Column(
                                           key: const ValueKey('loaded'),
@@ -165,7 +175,7 @@ class _FeedScreenState extends State<FeedScreen> {
     try {
       final t = DateTime.parse(iso).toLocal();
       final diff = DateTime.now().difference(t);
-      if (diff.inMinutes < 1) return 'Just now';
+      if (diff.inMinutes < 1) return context.t('auto.just_now');
       if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
       if (diff.inHours < 24) return '${diff.inHours}h ago';
       if (diff.inDays < 7) return '${diff.inDays}d ago';
