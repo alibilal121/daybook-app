@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
 
@@ -13,16 +13,47 @@ import '../models/chat.dart';
 
 const String _socketBase = 'https://realtime.erydu.com';
 
-class ChatProvider extends ChangeNotifier {
+/// Socket event payloads carry ids the server round-trips from whatever
+/// type the sending client used — a JS number, a double, or (as seen from
+/// React, whose route param is always a string) a numeric string. A raw
+/// `as int?`/`as num?` cast throws on the string case, and that throw was
+/// silently swallowed by the empty `catch (_) {}` around every listener
+/// below — which is exactly what broke React→Flutter typing. This accepts
+/// any of the three instead of assuming the server always sends a number.
+int? _toInt(dynamic v) {
+  if (v is num) return v.toInt();
+  if (v is String) return int.tryParse(v);
+  return null;
+}
+
+class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
   ChatProvider(this._api, this._prefs, this._connectivity) {
     _wasOnline = _connectivity.isOnline;
     _connectivity.addListener(_onConnectivityChanged);
+    // "Online" should mean the app is actually open and in the foreground
+    // (how WhatsApp/Telegram/Messenger all do it), not just "the socket
+    // happens to still be connected" — a backgrounded app's socket can
+    // stay alive for a while and would otherwise show as online long
+    // after the person actually left.
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    emitActive(state == AppLifecycleState.resumed);
   }
 
   final ApiClient _api;
 
   /// Public accessor so screens can hit chat endpoints directly.
   ApiClient get api => _api;
+
+  /// The chat socket also carries the generic `notifications:*` events
+  /// (both ride the same `user:<id>` room — see backend notificationService
+  /// .setIo). NotificationProvider has no socket of its own, so whoever
+  /// wires up the provider tree (see app.dart) sets this to bridge the two
+  /// — otherwise the notification bell only ever updates on a cold start.
+  void Function()? onNotification;
   final SharedPreferences _prefs;
   final ConnectivityService _connectivity;
   late bool _wasOnline;
@@ -37,6 +68,12 @@ class ChatProvider extends ChangeNotifier {
   final Map<int, Set<int>> _typingByConv = {};
   final Set<int> _onlineUserIds = {};
   int _unreadCount = 0;
+
+  /// Bumped on every `chat:pin` event for a conversation. `ChatProvider`
+  /// doesn't cache pinned-message state itself (that's loaded on demand via
+  /// [loadPinned]), so this is just a cheap signal the open thread screen
+  /// can compare against to know when to re-fetch.
+  final Map<int, int> _pinVersion = {};
 
   bool _loadingList = false;
   bool _loadingThread = false;
@@ -76,6 +113,9 @@ class ChatProvider extends ChangeNotifier {
   /// `chat:presence` socket events). Only reflects users we share a
   /// conversation with — the server only broadcasts presence for those.
   bool isUserOnline(int userId) => _onlineUserIds.contains(userId);
+
+  /// See [_pinVersion].
+  int pinVersion(int convId) => _pinVersion[convId] ?? 0;
 
   Conversation? conversationById(int id) {
     for (final c in _conversations) {
@@ -144,44 +184,112 @@ class ChatProvider extends ChangeNotifier {
   }
 
   // ── Socket ───────────────────────────────────────
+  /// Timestamped so lines can be lined up against server access logs, which
+  /// is how the last round of debugging actually found the real bug.
+  void _socketLog(String msg) {
+    final t = DateTime.now().toIso8601String().substring(11, 23);
+    debugPrint('SOCKET[$t]: $msg');
+  }
+
+  int _reconnectAttempt = 0;
+
   void _connectSocket() {
-    if (_socket != null) return;
-    final token = _prefs.getString(AppConfig.tokenKey);
-    if (token == null || token.isEmpty) return;
+    _socketLog('_connectSocket CALLED');
+    if (_socket != null) {
+      _socketLog('already exists, skip (connected=$_connected)');
+      return;
+    }
+    // Check the token exists before connecting — but DON'T capture it into
+    // a local. On reconnect, socket_io_client calls the auth function again,
+    // so passing setAuthFn means every attempt re-reads the current token
+    // from prefs. That survives JWT rotation, the case where the old token
+    // expired overnight and the client would otherwise keep resending the
+    // dead one forever.
+    final initialToken = _prefs.getString(AppConfig.tokenKey);
+    _socketLog('token present = ${initialToken != null && initialToken.isNotEmpty}'
+        '${initialToken != null && initialToken.length >= 10 ? ' (${initialToken.substring(0, 10)}...)' : ''}');
+    if (initialToken == null || initialToken.isEmpty) return;
+
+    const path = '/api/chat/socket';
+    const transports = ['websocket', 'polling'];
+    _socketLog('connecting to $_socketBase path=$path transports=$transports');
 
     _socket = io.io(
       _socketBase,
       io.OptionBuilder()
-          .setPath('/api/chat/socket')
-          .setTransports(['polling', 'websocket'])
-          .setAuth({'token': token})
+          .setPath(path)
+          .setTransports(transports)
+          .setAuthFn((cb) => cb({'token': _prefs.getString(AppConfig.tokenKey)}))
           .enableReconnection()
           .setReconnectionAttempts(20)
           .setReconnectionDelay(1500)
           .build(),
     );
 
+    // socket_io_client 3.x dropped the separate `connecting`/`reconnecting`/
+    // `connect_timeout` events (and their onX convenience methods) — a
+    // handshake timeout now just surfaces through `connect_error` below.
     _socket!.onConnect((_) async {
+      final transport = _socket?.io.engine?.transport?.name;
+      _socketLog('CONNECTED id=${_socket!.id} transport=$transport');
+      _reconnectAttempt = 0;
       _connected = true;
       notifyListeners();
+      // A (re)connect can happen while backgrounded (e.g. the network
+      // dropped and came back while the app was still in the background)
+      // — tell the server the real current state instead of letting it
+      // assume "active" by default.
+      final lifecycle = WidgetsBinding.instance.lifecycleState;
+      emitActive(lifecycle == null || lifecycle == AppLifecycleState.resumed);
       await _drainPending();
       unawaited(loadConversations());
     });
 
-    _socket!.onDisconnect((_) {
+    _socket!.onDisconnect((reason) {
+      _socketLog('DISCONNECTED reason=$reason');
       _connected = false;
       notifyListeners();
     });
 
-    _socket!.onConnectError((_) {
+    // `connect_error` fires per attempt (including the very first one) and
+    // is where a handshake timeout / TLS / transport failure shows up.
+    _socket!.onConnectError((err) {
+      _socketLog('CONNECT_ERROR (attempt #$_reconnectAttempt) = $err '
+          '[${err?.runtimeType}]');
       _connected = false;
       notifyListeners();
+    });
+
+    _socket!.onError((err) {
+      _socketLog('ERROR = $err [${err?.runtimeType}]');
+    });
+
+    // ── Reconnection lifecycle (manager-level events) ──
+    _socket!.onReconnectAttempt((attempt) {
+      _reconnectAttempt = attempt is int ? attempt : _reconnectAttempt + 1;
+      _socketLog('RECONNECT_ATTEMPT #$_reconnectAttempt');
+    });
+
+    _socket!.onReconnect((attempt) {
+      _socketLog('RECONNECTED after attempt #$attempt');
+    });
+
+    _socket!.onReconnectError((err) {
+      _socketLog('RECONNECT_ERROR (attempt #$_reconnectAttempt) = $err '
+          '[${err?.runtimeType}]');
+    });
+
+    _socket!.onReconnectFailed((_) {
+      _socketLog('RECONNECT_FAILED — giving up after $_reconnectAttempt attempts. '
+          'Call ChatProvider.reconnectSocket() to retry manually.');
     });
 
     _socket!.on('chat:message', (data) async {
+      debugPrint('SOCKET: chat:message received = $data');
       try {
-        final msg =
-            ChatMessage.fromJson(Map<String, dynamic>.from(data as Map));
+        final msg = ChatMessage.fromJson(
+            Map<String, dynamic>.from(data as Map),
+            myUserId: _myUserId);
         await _persistMessage(msg);
         await _bumpConversationPreview(msg);
         notifyListeners();
@@ -194,10 +302,17 @@ class ChatProvider extends ChangeNotifier {
       unawaited(loadConversations());
     });
 
+    // General notifications (achievements, social, admin, etc. — not
+    // chat, which was deliberately taken out of this feed). See
+    // [onNotification] for why this lives here instead of on
+    // NotificationProvider directly.
+    _socket!.on('notifications:new', (_) => onNotification?.call());
+    _socket!.on('notifications:changed', (_) => onNotification?.call());
+
     _socket!.on('chat:presence', (data) {
       try {
         final map = Map<String, dynamic>.from(data as Map);
-        final userId = map['userId'] as int?;
+        final userId = _toInt(map['userId']);
         final online = map['online'] == true;
         if (userId == null) return;
         if (online) {
@@ -209,11 +324,32 @@ class ChatProvider extends ChangeNotifier {
       } catch (_) {}
     });
 
+    // Sent once, right after this socket connects: who's already online.
+    // `chat:presence` broadcasts only reach sockets that were already
+    // connected at the moment they fired, so without this a freshly
+    // connected/reconnected socket (app restart, token refresh, network
+    // drop) starts with an empty online set and wrongly shows everyone
+    // offline until their connection state happens to change again.
+    _socket!.on('chat:presence:sync', (data) {
+      try {
+        final map = Map<String, dynamic>.from(data as Map);
+        final ids = (map['onlineUserIds'] as List?)
+                ?.map(_toInt)
+                .whereType<int>()
+                .toSet() ??
+            const <int>{};
+        _onlineUserIds
+          ..clear()
+          ..addAll(ids);
+        notifyListeners();
+      } catch (_) {}
+    });
+
     _socket!.on('chat:typing', (data) {
       try {
         final map = Map<String, dynamic>.from(data as Map);
-        final convId = map['conversationId'] as int?;
-        final userId = map['userId'] as int?;
+        final convId = _toInt(map['conversationId']);
+        final userId = _toInt(map['userId']);
         final isTyping = map['isTyping'] == true;
         if (convId == null || userId == null) return;
         final set = _typingByConv.putIfAbsent(convId, () => {});
@@ -229,14 +365,20 @@ class ChatProvider extends ChangeNotifier {
     _socket!.on('chat:read', (data) async {
       try {
         final map = Map<String, dynamic>.from(data as Map);
-        final convId = map['conversationId'] as int?;
-        final userId = map['userId'] as int?;
-        final messageId = map['messageId'] as int?;
+        final convId = _toInt(map['conversationId']);
+        final userId = _toInt(map['userId']);
+        final messageId = _toInt(map['messageId']);
         if (convId == null || userId == null || messageId == null) return;
         final list = _messagesByConv[convId];
         if (list == null) return;
+        // The server marks every message up to `messageId` as read for this
+        // user in one shot (`id <= ? AND sender_id != ?`), not just the one
+        // message — matching that here instead of an exact-id match is
+        // what makes the blue double-check catch up on all of them, not
+        // just the newest one.
         for (var i = 0; i < list.length; i++) {
-          if (list[i].id == messageId &&
+          if (list[i].id <= messageId &&
+              list[i].senderId != userId &&
               !list[i].readByUserIds.contains(userId)) {
             final newRead = [...list[i].readByUserIds, userId];
             list[i] = list[i].copyWith(readByUserIds: newRead);
@@ -250,7 +392,7 @@ class ChatProvider extends ChangeNotifier {
     _socket!.on('chat:reaction', (data) async {
       try {
         final map = Map<String, dynamic>.from(data as Map);
-        final messageId = map['messageId'] as int?;
+        final messageId = _toInt(map['messageId']);
         if (messageId == null) return;
         final reactions = map['reactions'];
         for (final entry in _messagesByConv.entries) {
@@ -276,14 +418,82 @@ class ChatProvider extends ChangeNotifier {
         notifyListeners();
       } catch (_) {}
     });
+
+    // Pin/unpin a message. Payload: {messageId, conversationId, pinned}.
+    // No pinned-message cache lives here (see [loadPinned]) — just bump a
+    // version counter the open thread screen polls against to know when
+    // to re-fetch its pinned strip.
+    _socket!.on('chat:pin', (data) {
+      try {
+        final map = Map<String, dynamic>.from(data as Map);
+        final convId = _toInt(map['conversationId']);
+        if (convId == null) return;
+        _pinVersion[convId] = (_pinVersion[convId] ?? 0) + 1;
+        notifyListeners();
+      } catch (_) {}
+    });
+
+    // Someone added me to a group. Payload: {conversationId}. Simplest safe
+    // handling is a full resync so the new conversation (with its full
+    // participant list, title, etc.) appears in the list.
+    _socket!.on('chat:conversation-added', (_) {
+      unawaited(loadConversations());
+    });
+
+    // Conversation metadata changed — rename, avatar, membership, role.
+    // Payload shape varies by which of those it was; rather than branch on
+    // it, just resync from REST like chat:notification already does.
+    _socket!.on('chat:conversation-updated', (_) {
+      unawaited(loadConversations());
+    });
+
+    // A conversation was deleted (group deleted for everyone, or a direct
+    // chat hidden for just me). Payload: {conversationId}.
+    _socket!.on('chat:conversation-deleted', (data) {
+      try {
+        final map = Map<String, dynamic>.from(data as Map);
+        final convId = _toInt(map['conversationId']);
+        if (convId == null) return;
+        _conversations.removeWhere((c) => c.id == convId);
+        _messagesByConv.remove(convId);
+        _recalcUnread();
+        notifyListeners();
+      } catch (_) {}
+    });
+  }
+
+  /// Number of reconnect attempts made since the last successful connect —
+  /// exposed so a debug UI can show it without reading logs.
+  int get reconnectAttempt => _reconnectAttempt;
+
+  /// Tears down the current socket (if any) and opens a fresh one. Safe to
+  /// call after `RECONNECT_FAILED` (the automatic retry loop gives up after
+  /// 20 attempts) or any time a manual "retry connection" affordance is
+  /// wanted, e.g. from a debug screen or a "can't connect" banner.
+  void reconnectSocket() {
+    _socketLog('reconnectSocket() — tearing down and reconnecting');
+    _socket?.dispose();
+    _socket = null;
+    _connected = false;
+    _reconnectAttempt = 0;
+    notifyListeners();
+    _connectSocket();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _connectivity.removeListener(_onConnectivityChanged);
     _socket?.dispose();
     _db?.close();
     super.dispose();
+  }
+
+  /// Tells the server whether the app is currently in the foreground.
+  /// The socket itself stays connected either way (so messages/push still
+  /// arrive in the background) — only the presence signal changes.
+  void emitActive(bool active) {
+    _socket?.emit('chat:active', {'active': active});
   }
 
   // ── Connectivity ─────────────────────────────────
@@ -385,7 +595,8 @@ class ChatProvider extends ChangeNotifier {
       final res = await _api.get('/chat/conversations/$convId/messages',
           queryParams: query);
       final list = (res.data as List)
-          .map((j) => ChatMessage.fromJson(j as Map<String, dynamic>))
+          .map((j) => ChatMessage.fromJson(j as Map<String, dynamic>,
+              myUserId: _myUserId))
           .toList();
 
       // Merge pending sends that aren't in the server list yet
@@ -411,8 +622,27 @@ class ChatProvider extends ChangeNotifier {
     final idx = list.indexWhere((m) => m.id == msg.id && msg.id != 0);
     if (idx >= 0) {
       list[idx] = msg;
-    } else if (!list.any((m) => m.id == msg.id && msg.id != 0)) {
-      list.add(msg);
+    } else {
+      // Sending goes over REST, but the server also broadcasts the new
+      // message to the whole room (including the sender) over the socket —
+      // and that broadcast can land before the REST response does. Without
+      // this, it doesn't match the optimistic 'pending' row [sendMessage]
+      // added (that one carries a temporary negative id, this one the real
+      // id) and gets appended as a second copy; [_attemptSend]'s later
+      // REST-response reconciliation then has nothing left to replace,
+      // since this loop already consumed the pending row. A full reload
+      // dedupes by real id, which is why refreshing "fixes" it.
+      final pendingIdx = msg.isMe
+          ? list.indexWhere(
+              (m) => m.status == 'pending' && m.body == msg.body)
+          : -1;
+      if (pendingIdx >= 0) {
+        final localId = list[pendingIdx].localId;
+        list[pendingIdx] = msg;
+        if (localId != null) await _db?.removePending(localId);
+      } else if (!list.any((m) => m.id == msg.id && msg.id != 0)) {
+        list.add(msg);
+      }
     }
     await _db?.upsertMessage(msg);
   }
@@ -530,7 +760,8 @@ class ChatProvider extends ChangeNotifier {
         '/chat/conversations/${pending.conversationId}/messages',
         data: payload,
       );
-      final real = ChatMessage.fromJson(res.data as Map<String, dynamic>);
+      final real = ChatMessage.fromJson(res.data as Map<String, dynamic>,
+          myUserId: _myUserId);
 
       // Replace the pending entry
       final list = _messagesByConv[pending.conversationId]!;

@@ -40,7 +40,10 @@ class _TypingIndicatorBubbleState extends State<TypingIndicatorBubble>
     return Padding(
       padding: const EdgeInsetsDirectional.only(
         top: DbSpace.x1,
-        bottom: DbSpace.x1,
+        // Extra breathing room below — this is the last item in the list,
+        // sitting right above the composer, and the default x1 (4px) left
+        // it looking cramped/half-hidden against the composer's top edge.
+        bottom: DbSpace.x3,
         end: 60,
         start: DbSpace.x1,
       ),
@@ -79,7 +82,7 @@ class _TypingIndicatorBubbleState extends State<TypingIndicatorBubble>
                           width: 6,
                           height: 6,
                           decoration: BoxDecoration(
-                            color: c.textMuted,
+                            color: c.primary,
                             shape: BoxShape.circle,
                           ),
                         ),

@@ -4,8 +4,18 @@ import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../core/api/api_client.dart';
+import '../../models/lesson.dart';
 import '../../providers/locale_provider.dart';
+import '../../providers/learning_provider.dart';
+import '../../widgets/learning/lesson_path.dart';
 
+/// Native port of React's CourseDetail.jsx.
+///
+/// App bar: back · flag emoji · 🌐 · title  (matches React's shared AppBar
+/// with `icon: course.icon` and a `titleTrailing` globe).
+///
+/// Body: one `UnitSection` per unit — emerald banner + winding lesson
+/// path. Replaces the older flat `DbListRow` layout.
 class CourseDetailScreen extends StatefulWidget {
   const CourseDetailScreen({super.key, required this.courseId});
   final String courseId;
@@ -37,6 +47,12 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         _units = (r2.data as List).cast<Map<String, dynamic>>();
         _loading = false;
       });
+      // Persist for the next cold start — mirrors React's setLearningCourseId.
+      if (mounted) {
+        context
+            .read<LearningProvider>()
+            .setLearningCourseId(widget.courseId);
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -52,6 +68,27 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
       if (v != null && v.toString().isNotEmpty) return v.toString();
     }
     return fallback;
+  }
+
+  /// Converts one raw lesson map from the units payload into a `Lesson`.
+  /// The API returns lessons nested inside each unit (`unit.lessons`),
+  /// and `Lesson.fromJson` already understands the server's field names.
+  Lesson _toLesson(Map<String, dynamic> raw) {
+    try {
+      return Lesson.fromJson(Map<String, dynamic>.from(raw));
+    } catch (_) {
+      // Defensive fallback — should not happen in normal traffic.
+      return Lesson(
+        id: raw['id']?.toString() ?? '',
+        unitId: raw['unit_id']?.toString() ?? '',
+        title: raw['title']?.toString() ?? '',
+        description: raw['description']?.toString() ?? '',
+        orderNumber: (raw['order_number'] as num?)?.toInt() ?? 0,
+        type: raw['type']?.toString() ?? 'lesson',
+        xpReward: (raw['xp_reward'] as num?)?.toInt() ?? 0,
+        estimatedTime: (raw['estimated_time'] as num?)?.toInt() ?? 0,
+      );
+    }
   }
 
   @override
@@ -83,72 +120,124 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     final course = _course!;
     final title = _str(course, ['title', 'name', 'title_ar'], t.t('page.course'));
     final description = _str(course, ['description', 'summary', 'description_ar']);
+    final flagEmoji = _str(course, ['icon']);
 
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: Row(
+          children: [
+            // Language flag — matches React's course.icon next to the title.
+            if (flagEmoji.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: Text(
+                  flagEmoji,
+                  style: const TextStyle(fontSize: 20, height: 1.0),
+                ),
+              ),
+            // Globe — the "All courses" escape hatch.
+            // Routes to /learn with {browse: true}, which tells CoursesScreen
+            // to skip the redirect and show the catalog. pushNamedAndRemoveUntil
+            // clears the stack so back from the catalog goes home, not the
+            // course we just left. Matches React's `/learn?browse=1`.
+            IconButton(
+              icon: const Icon(LucideIcons.globe, size: 20),
+              tooltip: t.t('learn.allCourses').isNotEmpty
+                  ? t.t('learn.allCourses')
+                  : 'All courses',
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+              onPressed: () {
+                Navigator.of(context).pushNamedAndRemoveUntil(
+                  '/learn',
+                  (route) => false,
+                  arguments: {'browse': true},
+                );
+              },
+            ),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Text(
+                title,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ),
       body: _units.isEmpty
           ? DbEmptyState(
               icon: LucideIcons.bookOpen,
               title: t.t('auto.no_units_yet'),
               body: description.isNotEmpty ? description : null,
             )
-          : ListView(
-              padding: const EdgeInsets.all(DbSpace.x4),
-              children: [
-                if (description.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: DbSpace.x4),
-                    child: Text(
-                      description,
-                      style: DbType.body.copyWith(color: c.textMuted, height: 1.5),
-                    ),
+          : Consumer<LearningProvider>(
+              builder: (context, lp, _) {
+                return ListView(
+                  padding: const EdgeInsets.only(
+                    top: DbSpace.x6,
+                    bottom: DbSpace.x8,
                   ),
-                ..._units.map((u) => _unitCard(u, t, c)),
-                const SizedBox(height: DbSpace.x6),
-              ],
+                  children: [
+                    if (description.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          DbSpace.x4,
+                          0,
+                          DbSpace.x4,
+                          DbSpace.x4,
+                        ),
+                        child: Text(
+                          description,
+                          style: DbType.body
+                              .copyWith(color: c.textMuted, height: 1.5),
+                        ),
+                      ),
+                    for (var i = 0; i < _units.length; i++)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: DbSpace.x8),
+                        child: CourseUnitSection(
+                          unitIndex: i + 1,
+                          unitTitle: _str(
+                            _units[i],
+                            ['title', 'name', 'title_ar'],
+                            'Unit ${i + 1}',
+                          ),
+                          unitDescription: _strOrNull(
+                            _units[i],
+                            ['description', 'summary'],
+                          ),
+                          lessons: ((_units[i]['lessons'] as List?) ?? [])
+                              .cast<Map>()
+                              .map((m) =>
+                                  _toLesson(Map<String, dynamic>.from(m)))
+                              .toList(),
+                          isCompleted: (id) => lp.isLessonCompleted(id),
+                          onLessonTap: (lesson) {
+                            Navigator.pushNamed(context, '/exercise',
+                                arguments: {
+                                  'lessonId': lesson.id,
+                                  'lessonTitle': lesson.title,
+                                  'unitTitle': _str(
+                                    _units[i],
+                                    ['title', 'name'],
+                                    '',
+                                  ),
+                                });
+                          },
+                        ),
+                      ),
+                  ],
+                );
+              },
             ),
     );
   }
 
-  Widget _unitCard(Map<String, dynamic> u, dynamic t, DbColors c) {
-    final lessons = ((u['lessons'] as List?) ?? []).cast<Map>();
-    final title = _str(Map<String, dynamic>.from(u), ['title', 'name', 'title_ar']);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: DbSpace.x4),
-      child: DbCard(
-        padding: EdgeInsets.zero,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(DbSpace.x4),
-              child: Text(title, style: DbType.titleLg.copyWith(color: c.text)),
-            ),
-            Divider(height: 1, color: c.border),
-            for (var i = 0; i < lessons.length; i++) ...[
-              Builder(builder: (context) {
-                final m = Map<String, dynamic>.from(lessons[i]);
-                final lt = _str(m, ['title', 'name', 'title_ar']);
-                final id = _str(m, ['id']);
-                return DbListRow(
-                  title: lt,
-                  trailing: Icon(LucideIcons.chevronRight, size: 18, color: c.textFaint),
-                  onTap: () {
-                    Navigator.pushNamed(context, '/exercise', arguments: {
-                      'lessonId': id,
-                      'lessonTitle': lt,
-                      'unitTitle': title,
-                    });
-                  },
-                );
-              }),
-              if (i < lessons.length - 1)
-                Divider(height: 1, color: c.border, indent: DbSpace.x4, endIndent: DbSpace.x4),
-            ],
-          ],
-        ),
-      ),
-    );
+  String? _strOrNull(Map<String, dynamic> m, List<String> keys) {
+    final v = _str(m, keys);
+    return v.isEmpty ? null : v;
   }
 }

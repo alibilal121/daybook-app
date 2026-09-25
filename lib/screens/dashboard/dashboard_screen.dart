@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/i18n/l10n.dart';
 import '../../providers/app_settings_provider.dart';
+import '../../providers/chat_provider.dart';
 
 import '../../widgets/notifications/notification_bell.dart';
 import '../../widgets/notifications/push_prompt.dart';
@@ -566,7 +567,9 @@ class _MobileNav extends StatelessWidget {
                             child: const DbRibbon.horizontal(),
                           ),
                         ),
-                        Icon(icon, size: 22, color: color),
+                        tab.route == '/chat'
+                            ? _ChatTabIcon(icon: icon, color: color)
+                            : Icon(icon, size: 22, color: color),
                         const SizedBox(height: 3),
                         Text(
                           tab.label,
@@ -587,6 +590,48 @@ class _MobileNav extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Chat tab icon with an unread-message badge — mirrors [NotificationBell]'s
+/// badge so the two read as the same visual language.
+class _ChatTabIcon extends StatelessWidget {
+  const _ChatTabIcon({required this.icon, required this.color});
+
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = context.select<ChatProvider, int>((c) => c.unreadCount);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Icon(icon, size: 22, color: color),
+        if (count > 0)
+          Positioned(
+            right: -6,
+            top: -3,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+              constraints: const BoxConstraints(minWidth: 16),
+              decoration: BoxDecoration(
+                color: Colors.red,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                count > 99 ? '99+' : '$count',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

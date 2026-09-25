@@ -11,7 +11,11 @@ import 'services/course_download_manager.dart';
 import '../../core/i18n/l10n.dart';
 
 class CoursesScreen extends StatefulWidget {
-  const CoursesScreen({super.key});
+  const CoursesScreen({super.key, this.browse = false});
+
+  /// When true, always show the catalog — do not auto-open the user's
+  /// last course. Mirrors React's `/learn?browse=1`.
+  final bool browse;
 
   @override
   State<CoursesScreen> createState() => _CoursesScreenState();
@@ -21,9 +25,26 @@ class _CoursesScreenState extends State<CoursesScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       final lp = context.read<LearningProvider>();
       final gp = context.read<GamificationProvider>();
+
+      // Hydrate the persisted language + course choice from disk.
+      await lp.hydratePersistedChoice();
+      if (!mounted) return;
+
+      // Auto-open the last course the user was in — unless they
+      // explicitly asked to browse (tapped the globe).
+      // Mirrors React's `<Navigate to={/learn/${id}} replace />`.
+      final String? savedId = lp.learningCourseId;
+      if (!widget.browse && savedId != null && savedId.isNotEmpty) {
+        Navigator.of(context).pushReplacementNamed(
+          '/learn/course',
+          arguments: {'courseId': savedId, 'courseName': ''},
+        );
+        return;
+      }
+
       lp.loadCourses();
       lp.loadProgress();
       lp.loadDailyGoal();
@@ -40,10 +61,11 @@ class _CoursesScreenState extends State<CoursesScreen> {
     await gp.loadSummary(force: true);
   }
 
-  void _onCourseTap(course) {
+  void _onCourseTap(dynamic course) {
+    // Winding path — CourseDetailScreen, not the older flat UnitsScreen.
     Navigator.pushNamed(
       context,
-      '/units',
+      '/learn/course',
       arguments: {'courseId': course.id, 'courseName': course.name},
     );
   }

@@ -37,6 +37,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _whoCanSearch = 'everyone';
   bool _showInSearch = true;
   String _showStats = 'everyone';
+  bool _showOnlineStatus = true;
   String _step = 'grade';
   String? _pendingGrade;
   bool _changingGrade = false;
@@ -61,6 +62,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _whoCanSearch  = (s['privacy_who_can_search']  as String?) ?? 'everyone';
       _showInSearch  = (s['privacy_show_in_search'] as bool?) ?? true;
       _showStats     = (s['privacy_who_can_see_stats'] as String?) ?? 'everyone';
+      _showOnlineStatus = (s['privacy_show_online_status'] as bool?) ?? true;
       // SoundService is the actual gate every sfx() call in the app checks
       // before playing. It has its own local-only persisted flag, separate
       // from this server-backed setting, so without this sync a user could
@@ -361,6 +363,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
               _section(t.t('settings.appearance'), c, [
                 _themeGrid(c, settings),
+                _rowWithAction(
+                  c,
+                  icon: LucideIcons.clock,
+                  label: 'Time format',
+                  sub: 'How message times are displayed',
+                  trailing: DropdownButton<String>(
+                    value: settings.timeFormat,
+                    underline: const SizedBox.shrink(),
+                    style: TextStyle(
+                        fontSize: 13, fontWeight: FontWeight.w600, color: c.text),
+                    items: const [
+                      DropdownMenuItem(value: '24h', child: Text('24-hour')),
+                      DropdownMenuItem(value: '12h', child: Text('12-hour')),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) settings.setTimeFormat(v);
+                    },
+                  ),
+                ),
               ]),
 
               _privacySection(c),
@@ -442,6 +463,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
         onChanged: (v) {
           setState(() => _showInSearch = v);
           _savePrivacy('privacy_show_in_search', v);
+        },
+      ),
+      _toggleRow(
+        c,
+        icon: LucideIcons.circleDot,
+        label: 'Show online status',
+        sub: 'Let others see when you\'re online and your last seen time',
+        value: _showOnlineStatus,
+        onChanged: (v) {
+          setState(() => _showOnlineStatus = v);
+          _savePrivacy('privacy_show_online_status', v);
         },
       ),
       _rowWithAction(

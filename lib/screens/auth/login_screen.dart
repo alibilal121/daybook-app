@@ -98,8 +98,16 @@ class _LoginScreenState extends State<LoginScreen>
     final success = await auth.login(email, password);
     if (!mounted) return;
 
-    // Server-side credentials accepted — an AuthGate handles navigation.
-    if (success) return;
+    // Server-side credentials accepted — the root AuthGate reactively swaps
+    // to the dashboard, but only for the widget at the bottom of the
+    // navigator stack. If this LoginScreen was reached via a push (e.g.
+    // from the "already have an account?" link on RegisterScreen), that
+    // pushed route stays on top and hides it — pop back to the root so the
+    // swap is actually visible.
+    if (success) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      return;
+    }
 
     // Did the server require 2FA?
     if (auth.pending2FAToken != null) {
@@ -367,7 +375,7 @@ class _LoginScreenState extends State<LoginScreen>
           const SizedBox(height: 8),
           SocialButtons(
             onSuccess: () {
-              Navigator.pushReplacementNamed(context, '/dashboard');
+              Navigator.of(context).popUntil((route) => route.isFirst);
             },
           ),
           const SizedBox(height: 10),

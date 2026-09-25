@@ -8,6 +8,7 @@ class AppSettingsProvider extends ChangeNotifier {
   static const _kSound = 'settings_sound_enabled';
   static const _kNotif = 'settings_notifications_enabled';
   static const _kGoal = 'settings_daily_goal_minutes';
+  static const _kTimeFormat = 'settings_chat_time_format';
 
   final SharedPreferences _prefs;
 
@@ -16,17 +17,23 @@ class AppSettingsProvider extends ChangeNotifier {
     _soundEnabled = _prefs.getBool(_kSound) ?? true;
     _notificationsEnabled = _prefs.getBool(_kNotif) ?? true;
     _dailyGoalMinutes = _prefs.getInt(_kGoal) ?? 10;
+    // '12h' or '24h'. A per-device display preference (like theme mode),
+    // not something that needs to sync across a user's devices.
+    _timeFormat = _prefs.getString(_kTimeFormat) ?? '24h';
   }
 
   late ThemeMode _themeMode;
   late bool _soundEnabled;
   late bool _notificationsEnabled;
   late int _dailyGoalMinutes;
+  late String _timeFormat;
 
   ThemeMode get themeMode => _themeMode;
   bool get soundEnabled => _soundEnabled;
   bool get notificationsEnabled => _notificationsEnabled;
   int get dailyGoalMinutes => _dailyGoalMinutes;
+  String get timeFormat => _timeFormat;
+  bool get is24HourTime => _timeFormat != '12h';
 
   ThemeMode _readThemeMode() {
     final raw = _prefs.getString(_kTheme);
@@ -77,6 +84,14 @@ class AppSettingsProvider extends ChangeNotifier {
     if (minutes == _dailyGoalMinutes) return;
     _dailyGoalMinutes = minutes;
     await _prefs.setInt(_kGoal, minutes);
+    notifyListeners();
+  }
+
+  /// [format] is '12h' or '24h'.
+  Future<void> setTimeFormat(String format) async {
+    if (format == _timeFormat) return;
+    _timeFormat = format;
+    await _prefs.setString(_kTimeFormat, format);
     notifyListeners();
   }
 }

@@ -85,12 +85,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           _passwordController.text.trim(),
                         );
                         if (!context.mounted) return;
-                        if (!success) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                                content: Text(strings.t('auth.failedRegister'))),
-                          );
+                        if (success) {
+                          // RegisterScreen is reached via a push on top of
+                          // LoginScreen. The root AuthGate reacts to the new
+                          // user and swaps to the dashboard underneath, but
+                          // this pushed route stays on top and hides it.
+                          Navigator.of(context)
+                              .popUntil((route) => route.isFirst);
+                          return;
                         }
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                              content: Text(strings.t('auth.failedRegister'))),
+                        );
                       },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF2B6E63),

@@ -1,0 +1,411 @@
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../models/lesson.dart';
+
+/// Ported from React's LessonNode + UnitSection in CourseDetail.jsx.
+///
+/// Winding path — offsets `[0, 40, 0, -40]` cycle. Each node is a 72px
+/// circle with a 5px dark bottom edge (Tailwind's `border-b-[5px]`) giving
+/// the "raised button" look. Current node sits darker with a bouncing
+/// START bubble above it, plus an XP hint below.
+const _emerald500 = Color(0xFF10B981);
+const _emerald600 = Color(0xFF059669);
+const _emerald700 = Color(0xFF047857);
+const _emerald800 = Color(0xFF065F46);
+const _zinc200 = Color(0xFFE4E4E7);
+const _zinc300 = Color(0xFFD4D4D8);
+const _zinc400 = Color(0xFFA1A1AA);
+const _zinc600 = Color(0xFF52525B);
+
+/// One full unit — banner + winding lesson list. Matches React's
+/// `UnitSection` structure: emerald banner with UNIT N / X/Y / title /
+/// description / progress bar, then the offset path of LessonNodes.
+class CourseUnitSection extends StatelessWidget {
+  const CourseUnitSection({
+    super.key,
+    required this.unitTitle,
+    this.unitDescription,
+    required this.unitIndex,
+    required this.lessons,
+    required this.isCompleted,
+    required this.onLessonTap,
+  });
+
+  final String unitTitle;
+  final String? unitDescription;
+  final int unitIndex;         // 1-based, shown as "UNIT {n}"
+  final List<Lesson> lessons;
+  final bool Function(String lessonId) isCompleted;
+  final void Function(Lesson lesson) onLessonTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final completedCount = lessons.where((l) => isCompleted(l.id)).length;
+    final total = lessons.length;
+
+    // React: currentIdx = lessons.findIndex(l => !l.completed)
+    final currentIdx = lessons.indexWhere((l) => !isCompleted(l.id));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // ── Unit banner ─────────────────────────────────────────
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 448),
+              child: Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: _emerald600,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x0F000000),
+                      blurRadius: 6,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          'UNIT $unitIndex',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            letterSpacing: 1.65,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xCCFFFFFF),
+                          ),
+                        ),
+                        const Spacer(),
+                        if (total > 0)
+                          Text(
+                            '$completedCount / $total',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xCCFFFFFF),
+                              fontFeatures: [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      unitTitle,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.2,
+                        height: 1.2,
+                        color: Colors.white,
+                      ),
+                    ),
+                    if (unitDescription != null &&
+                        unitDescription!.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        unitDescription!,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          height: 1.5,
+                          color: Color(0xE6FFFFFF),
+                        ),
+                      ),
+                    ],
+                    if (total > 0) ...[
+                      const SizedBox(height: 12),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: Container(
+                          height: 6,
+                          color: const Color(0x33FFFFFF),
+                          child: FractionallySizedBox(
+                            alignment: AlignmentDirectional.centerStart,
+                            widthFactor: total > 0 ? completedCount / total : 0,
+                            child: Container(color: Colors.white),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+
+        const SizedBox(height: 32),
+
+        // ── Winding path ────────────────────────────────────────
+        if (lessons.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 32),
+            child: Center(
+              child: Text(
+                'No lessons yet',
+                style: TextStyle(color: _zinc400, fontSize: 14),
+              ),
+            ),
+          )
+        else
+          Column(
+            children: [
+              for (var i = 0; i < lessons.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: _LessonNode(
+                    lesson: lessons[i],
+                    index: i,
+                    isCurrent: i == currentIdx,
+                    isLast: i == lessons.length - 1,
+                    completed: isCompleted(lessons[i].id),
+                    onTap: () => onLessonTap(lessons[i]),
+                  ),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  One node — matches React's <LessonNode> shape 1:1
+// ═══════════════════════════════════════════════════════════════════
+class _LessonNode extends StatelessWidget {
+  const _LessonNode({
+    required this.lesson,
+    required this.index,
+    required this.isCurrent,
+    required this.isLast,
+    required this.completed,
+    required this.onTap,
+  });
+
+  final Lesson lesson;
+  final int index;
+  final bool isCurrent;
+  final bool isLast;
+  final bool completed;
+  final VoidCallback onTap;
+
+  static const _offsets = <double>[0, 40, 0, -40];
+
+  @override
+  Widget build(BuildContext context) {
+    final offset = _offsets[index % 4];
+    final locked = !completed && !isCurrent;
+
+    // Matches React's colour logic exactly.
+    final Color bg = completed
+        ? _emerald500
+        : isCurrent
+            ? _emerald600
+            : _zinc200;
+    final Color bottomEdge = completed
+        ? _emerald700
+        : isCurrent
+            ? _emerald800
+            : _zinc300;
+    final Color iconColor = locked ? _zinc400 : Colors.white;
+
+    final IconData iconData = completed
+        ? LucideIcons.check
+        : isLast
+            ? LucideIcons.crown
+            : LucideIcons.star;
+
+    return Transform.translate(
+      offset: Offset(offset, 0),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // ── START bubble for the current node ───────────────
+          if (isCurrent)
+            _StartBubble(label: 'START'),
+
+          // ── The raised circular button ──────────────────────
+          // Tailwind's `border-b-[5px]` gives a flat darker edge on the
+          // bottom of the circle. Flutter emulation: a stack with a
+          // darker circle offset down 5px peeking out from behind the
+          // main circle.
+          SizedBox(
+            width: 72,
+            height: 77,
+            child: Stack(
+              children: [
+                Positioned(
+                  top: 5,
+                  left: 0,
+                  child: Container(
+                    width: 72,
+                    height: 72,
+                    decoration: BoxDecoration(
+                      color: bottomEdge,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  child: GestureDetector(
+                    onTap: locked ? null : onTap,
+                    child: Container(
+                      width: 72,
+                      height: 72,
+                      decoration: BoxDecoration(
+                        color: bg,
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        iconData,
+                        size: 30,
+                        color: iconColor,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // ── Lesson title ────────────────────────────────────
+          const SizedBox(height: 8),
+          SizedBox(
+            width: 130,
+            child: Text(
+              lesson.title,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: locked ? _zinc400 : _zinc600,
+                height: 1.35,
+              ),
+            ),
+          ),
+
+          // ── XP hint for the current lesson ──────────────────
+          if (isCurrent && lesson.xpReward > 0) ...[
+            const SizedBox(height: 2),
+            Text(
+              '+${lesson.xpReward} XP',
+              style: const TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: _emerald600,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  START bubble — bouncing chevron pointer above the current node
+// ═══════════════════════════════════════════════════════════════════
+class _StartBubble extends StatefulWidget {
+  const _StartBubble({required this.label});
+  final String label;
+
+  @override
+  State<_StartBubble> createState() => _StartBubbleState();
+}
+
+class _StartBubbleState extends State<_StartBubble>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: AnimatedBuilder(
+        animation: _ctrl,
+        builder: (context, child) {
+          // Tailwind's animate-bounce lifts 25% and back.
+          final dy = -8 * Curves.easeOut.transform(_ctrl.value);
+          return Transform.translate(offset: Offset(0, dy), child: child);
+        },
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.bottomCenter,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: Border.all(color: const Color(0xFFA7F3D0), width: 2),
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x0D000000),
+                    blurRadius: 4,
+                    offset: Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Text(
+                widget.label.toUpperCase(),
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8,
+                  color: _emerald700,
+                ),
+              ),
+            ),
+            // The little pointer triangle below the bubble.
+            Positioned(
+              bottom: -5,
+              child: Transform.rotate(
+                angle: 0.785398, // 45°
+                child: Container(
+                  width: 10,
+                  height: 10,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    border: Border(
+                      right: BorderSide(color: Color(0xFFA7F3D0), width: 2),
+                      bottom: BorderSide(color: Color(0xFFA7F3D0), width: 2),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

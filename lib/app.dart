@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'screens/splash/splash_screen.dart';
 import 'theme/theme.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +19,9 @@ import 'package:provider/provider.dart';
 import 'core/auth/auth_provider.dart';
 import 'providers/prefs_provider.dart';
 import 'providers/push_provider.dart';
+import 'core/push/app_badge_service.dart';
+import 'providers/chat_provider.dart';
+import 'providers/notification_provider.dart';
 import 'providers/locale_provider.dart';
 import 'providers/app_settings_provider.dart';
 import 'core/api/api_client.dart';
@@ -157,9 +162,15 @@ class DaybookApp extends StatelessWidget {
             GlobalCupertinoLocalizations.delegate,
           ],
 
-          home: _BootGate(child: Consumer<AuthProvider>(
+          home: Consumer<AuthProvider>(
             builder: (context, auth, _) {
+              debugPrint('AUTHGATE: Consumer<AuthProvider> rebuilt — '
+                  'isLoading=${auth.isLoading} isAuthenticated=${auth.isAuthenticated}');
+              return _BootGate(
+                child: Builder(
+                  builder: (context) {
               if (auth.isLoading) {
+                debugPrint('AUTHGATE: showing loading spinner');
                 return Scaffold(
                   body: Center(
                     child: DbShimmer(
@@ -173,8 +184,11 @@ class DaybookApp extends StatelessWidget {
                 );
               }
               if (auth.isAuthenticated) {
+                debugPrint('AUTHGATE: authenticated branch — building PrefsProvider consumer');
                 return Consumer<PrefsProvider>(
                   builder: (context, prefs, _) {
+                    debugPrint('AUTHGATE: Consumer<PrefsProvider> rebuilt — '
+                        'loaded=${prefs.loaded} needsOnboarding=${prefs.loaded ? prefs.needsOnboarding : "n/a"}');
                     if (!prefs.loaded) {
                       WidgetsBinding.instance.addPostFrameCallback((_) {
                         if (!prefs.loaded) prefs.load();
@@ -203,6 +217,16 @@ class DaybookApp extends StatelessWidget {
                         }
                       } catch (_) {}
                     });
+                    // Connect chat socket on app launch (not on chat-list
+                    // mount) so live messages arrive even if the user never
+                    // opens the chat tab this session. ChatProvider.init()
+                    // guards on `_initialized`, so this is safe to call on
+                    // every rebuild.
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      try {
+                        context.read<ChatProvider>().init();
+                      } catch (_) {}
+                    });
                     // Trigger offline sync
                     WidgetsBinding.instance.addPostFrameCallback((_) async {
                       try {
@@ -223,13 +247,18 @@ class DaybookApp extends StatelessWidget {
                         await AdventureSyncRunner.instance.syncPending();
                       } catch (_) {}
                     });
+                    debugPrint('AUTHGATE: returning DashboardScreen');
                     return const DashboardScreen();
                   },
                 );
               }
+              debugPrint('AUTHGATE: unauthenticated branch — returning LoginScreen');
               return const LoginScreen();
+                  },
+                ),
+              );
             },
-          )),
+          ),
           onGenerateRoute: (settings) {
             // ── React-parity path aliases ──────────────────────────
             const reactPathAliases = <String, String>{
@@ -429,8 +458,12 @@ class DaybookApp extends StatelessWidget {
                     builder: (_) => const GemStoreScreen());
 
               case '/learn':
+                final args = Map<String, dynamic>.from(
+                    settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
-                    builder: (_) => const LearnPathScreen());
+                  builder: (_) =>
+                      CoursesScreen(browse: args['browse'] == true),
+                );
               case '/courses-picker':
                 return MaterialPageRoute(
                   builder: (_) =>
@@ -765,6 +798,24 @@ class _BootGateState extends State<_BootGate> {
       if (!_initCalled && mounted) {
         _initCalled = true;
         context.read<LocaleProvider>().init();
+        // The chat socket carries general notification events too (see
+        // ChatProvider.onNotification) — bridge it to the bell's provider
+        // so the unread count updates live instead of only on cold start.
+        final chat = context.read<ChatProvider>();
+        final notifications = context.read<NotificationProvider>();
+        chat.onNotification = () => notifications.refreshCount();
+
+        // Home-screen icon badge — total of chat unread + general
+        // notifications, kept in sync with both providers for the rest of
+        // the app's lifetime (this widget lives as long as the app does).
+        void updateBadge() {
+          unawaited(AppBadgeService.update(
+              chat.unreadCount + notifications.unreadCount));
+        }
+
+        chat.addListener(updateBadge);
+        notifications.addListener(updateBadge);
+        updateBadge();
       }
     });
   }
@@ -773,6 +824,7 @@ class _BootGateState extends State<_BootGate> {
   Widget build(BuildContext context) {
     final locale = context.watch<LocaleProvider>();
     final ready = !locale.loading;
+    debugPrint('AUTHGATE: _BootGateState.build() — splashDone=$_splashDone ready=$ready');
 
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 500),

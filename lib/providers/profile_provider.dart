@@ -22,8 +22,15 @@ class ProfileProvider extends ChangeNotifier {
   bool get loading => _loading;
   bool get statsFailed => _statsFailed;
 
+  DateTime? _lastFetched;
+  static const _cacheWindow = Duration(seconds: 30);
+
   Future<void> loadAll({bool force = false}) async {
-    if (_loaded && !force) return;
+    if (_loading) return;
+    if (_loaded && !force && _lastFetched != null &&
+        DateTime.now().difference(_lastFetched!) < _cacheWindow) {
+      return;
+    }
     _loading = true;
     notifyListeners();
     try {
@@ -34,6 +41,7 @@ class ProfileProvider extends ChangeNotifier {
         _loadWins(),
       ]);
       _loaded = true;
+      _lastFetched = DateTime.now();
     } finally {
       _loading = false;
       notifyListeners();

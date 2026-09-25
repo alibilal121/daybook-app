@@ -5,6 +5,14 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
+/// Why [VoiceService.start] didn't end up recording — distinct from a
+/// clean permission refusal so the composer can show a message that
+/// actually matches the cause instead of blaming "permission denied" for
+/// every failure (a disposed recorder, a busy mic, etc. all used to funnel
+/// into the same generic message, which made this class of bug look like
+/// a permissions issue when it wasn't).
+enum VoiceStartResult { ok, permissionDenied, error }
+
 /// Records voice clips to a temp file and returns the path.
 class VoiceService {
   VoiceService._();
@@ -20,9 +28,12 @@ class VoiceService {
   static int get seconds => _seconds;
 
   /// Start recording. [onTick] is called every second with the elapsed time.
-  static Future<bool> start({void Function(int seconds)? onTick}) async {
+  static Future<VoiceStartResult> start(
+      {void Function(int seconds)? onTick}) async {
     try {
-      if (!await _recorder.hasPermission()) return false;
+      if (!await _recorder.hasPermission()) {
+        return VoiceStartResult.permissionDenied;
+      }
 
       final dir = await getTemporaryDirectory();
       final path =
@@ -46,10 +57,11 @@ class VoiceService {
         _seconds++;
         _onTick?.call(_seconds);
       });
-      return true;
+      return VoiceStartResult.ok;
     } catch (e) {
       debugPrint('voice start error: $e');
-      return false;
+      _startedAt = null;
+      return VoiceStartResult.error;
     }
   }
 

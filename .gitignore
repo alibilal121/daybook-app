@@ -28,3 +28,8 @@ macos/Flutter/GeneratedPluginRegistrant.swift
 # Duplicate/OS files
 *.dupe
 .DS_Store
+
+# One-off scratch patch scripts and notes from interactive debugging
+# sessions — not part of the app, kept locally but never committed.
+/_*.py
+/*.txt

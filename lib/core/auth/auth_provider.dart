@@ -83,10 +83,13 @@ class AuthProvider extends ChangeNotifier {
 
       final data = response.data;
 
+      debugPrint('LOGIN: response keys = ${data is Map ? data.keys.toList() : data.runtimeType}, '
+          'bodyBytes=${response.headers.value('content-length')}');
+
       // Safe check for token
       final token = data['token'];
       if (token == null || token is! String || token.isEmpty) {
-        debugPrint('Login failed: no token in response');
+        debugPrint('Login failed: no token in response (token type=${token.runtimeType})');
         _isLoading = false;
         notifyListeners();
         return false;
@@ -95,14 +98,18 @@ class AuthProvider extends ChangeNotifier {
       // Safe check for user
       final userData = data['user'];
       if (userData == null || userData is! Map) {
-        debugPrint('Login failed: no user in response');
+        debugPrint('Login failed: no user in response (user type=${userData.runtimeType})');
         _isLoading = false;
         notifyListeners();
         return false;
       }
+      debugPrint('LOGIN: user keys/types = '
+          '${userData.map((k, v) => MapEntry(k, v.runtimeType))}');
 
       // Store token first
+      debugPrint('LOGIN_MID: about to save token');
       await _prefs.setString('token', token);
+      debugPrint('LOGIN_MID: token saved');
 
       // Create user (email is optional, add it if provided)
       final userMap = Map<String, dynamic>.from(userData);
@@ -110,11 +117,15 @@ class AuthProvider extends ChangeNotifier {
         userMap['email'] = email; // Use the email from login
       }
 
+      debugPrint('LOGIN_MID: about to save user');
       await _prefs.setString('user', json.encode(userMap));
+      debugPrint('LOGIN_MID: user saved');
 
       _user = User.fromJson(userMap);
       _isLoading = false;
+      debugPrint('LOGIN_TAIL: _user=$_user, isAuth=$isAuthenticated, isLoading=$_isLoading');
       notifyListeners();
+      debugPrint('LOGIN_TAIL: notify returned');
       return true;
     } catch (e) {
       debugPrint('Login error: $e');
@@ -155,18 +166,25 @@ class AuthProvider extends ChangeNotifier {
         return false;
       }
 
+      debugPrint('LOGIN_MID: about to save token');
       await _prefs.setString('token', token);
+      debugPrint('LOGIN_MID: token saved');
 
       final userMap = Map<String, dynamic>.from(userData);
       if (!userMap.containsKey('email') || userMap['email'] == null) {
         userMap['email'] = email;
       }
 
+      debugPrint('LOGIN_MID: about to save user');
       await _prefs.setString('user', json.encode(userMap));
+      debugPrint('LOGIN_MID: user saved');
 
       _user = User.fromJson(userMap);
       _isLoading = false;
+      debugPrint('LOGIN: about to notifyListeners() — '
+          'isAuthenticated will be ${_user != null}');
       notifyListeners();
+      debugPrint('LOGIN: notifyListeners() returned');
       return true;
     } catch (e) {
       debugPrint('Register error: $e');
@@ -289,7 +307,9 @@ class AuthProvider extends ChangeNotifier {
       final u = User.fromJson(Map<String, dynamic>.from(user));
       // Persist before flipping _user/notifying so the very next API call
       // (dashboard load, sync, etc.) reads a token that's actually there.
+      debugPrint('LOGIN_MID: about to save token');
       await _prefs.setString('token', token);
+      debugPrint('LOGIN_MID: token saved');
       await _prefs.setString('user', json.encode(u.toJson()));
       _user = u;
       _pending2FAToken = null;

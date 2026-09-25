@@ -193,7 +193,12 @@ class ChatMessage {
     this.status = 'sent',
   });
 
-  factory ChatMessage.fromJson(Map<String, dynamic> json) {
+  /// [myUserId], when provided, computes `isMe` locally from `senderId`
+  /// instead of trusting the server's `isMe` field. A single socket
+  /// broadcast reaches every participant's device with the same payload,
+  /// so a server-computed `isMe` can only be correct for one side —
+  /// deriving it per-viewer here is required for the socket path.
+  factory ChatMessage.fromJson(Map<String, dynamic> json, {int? myUserId}) {
     final Map<String, List<int>> reactions = {};
     final rawReactions = json['reactions'];
     if (rawReactions is Map) {
@@ -206,10 +211,15 @@ class ChatMessage {
       });
     }
 
+    final senderId = (json['senderId'] as num?)?.toInt() ?? 0;
+    final isMe = myUserId != null
+        ? senderId == myUserId
+        : (json['isMe'] as bool? ?? false);
+
     return ChatMessage(
-      id: json['id'] as int? ?? 0,
-      conversationId: json['conversationId'] as int? ?? 0,
-      senderId: json['senderId'] as int? ?? 0,
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      conversationId: (json['conversationId'] as num?)?.toInt() ?? 0,
+      senderId: senderId,
       senderUsername: json['senderUsername'] as String? ?? '',
       body: json['body'] as String? ?? '',
       attachmentUrl: json['attachmentUrl'] as String?,
@@ -217,10 +227,11 @@ class ChatMessage {
       metadata: json['metadata'] is Map
           ? Map<String, dynamic>.from(json['metadata'] as Map)
           : null,
-      replyToId: json['replyToId'] as int?,
+      replyToId: (json['replyToId'] as num?)?.toInt(),
       replyTo: json['replyTo'] != null && json['replyTo'] is Map
           ? ChatMessage.fromJson(
-              Map<String, dynamic>.from(json['replyTo'] as Map))
+              Map<String, dynamic>.from(json['replyTo'] as Map),
+              myUserId: myUserId)
           : null,
       reactions: reactions,
       readByUserIds: (json['readByUserIds'] as List?)
@@ -230,7 +241,7 @@ class ChatMessage {
       createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? '') ??
           DateTime.now(),
       deleted: json['deleted'] == true,
-      isMe: json['isMe'] == true,
+      isMe: isMe,
       pinnedAt: json['pinnedAt'] != null
           ? DateTime.tryParse(json['pinnedAt'].toString())
           : null,

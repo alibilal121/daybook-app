@@ -17,48 +17,10 @@ class ChatListScreen extends StatefulWidget {
 
 class _ChatListScreenState extends State<ChatListScreen> {
   String _tab = 'all';
-  String _search = '';
-  List<Map<String, dynamic>> _messageHits = [];
-  bool _searchingMessages = false;
-
-  Future<void> _runMessageSearch(String q) async {
-    if (q.trim().length < 2) {
-      setState(() {
-        _messageHits = [];
-        _searchingMessages = false;
-      });
-      return;
-    }
-    setState(() => _searchingMessages = true);
-    try {
-      final api = context.read<ChatProvider>().api;
-      final res = await api
-          .get('/chat/search', queryParams: {'q': q.trim(), 'limit': 30});
-      if (!mounted) return;
-      setState(() {
-        _messageHits = (res.data as List?)?.cast<Map<String, dynamic>>() ?? [];
-        _searchingMessages = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _messageHits = [];
-        _searchingMessages = false;
-      });
-    }
-  }
-
-  void _onSearchChanged(String v) {
-    setState(() => _search = v);
-    _runMessageSearch(v);
-  }
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<ChatProvider>().init();
-    });
   }
 
   String _timeAgo(DateTime? dt) {
@@ -74,111 +36,22 @@ class _ChatListScreenState extends State<ChatListScreen> {
   @override
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
-    return Column(
+    return Stack(
       children: [
-        // Screen-specific actions live here, in the screen, rather than
-        // stacked into the shared app bar — Search and New chat are the
-        // two things people reach for often; Starred sits behind the
-        // overflow since it's used far less.
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            DbSpace.x5,
-            DbSpace.x4,
-            DbSpace.x2,
-            DbSpace.x3,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(context.t('auto.chats'),
-                    style: DbType.heading.copyWith(color: c.text)),
-              ),
-              IconButton(
-                icon: const Icon(LucideIcons.search, size: 22),
-                color: c.textMuted,
-                tooltip: context.t('auto.search_chats'),
-                onPressed: () => Navigator.pushNamed(context, '/chat/search'),
-              ),
-              IconButton(
-                icon: const Icon(LucideIcons.squarePen, size: 22),
-                color: c.textMuted,
-                tooltip: context.t('auto.new_chat'),
-                onPressed: () => Navigator.pushNamed(context, '/chat/new'),
-              ),
-              PopupMenuButton<void>(
-                tooltip: context.t('auto.more'),
-                icon: Icon(LucideIcons.moreVertical,
-                    size: 22, color: c.textMuted),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12.0)),
-                itemBuilder: (context) => [
-                  PopupMenuItem(
-                    onTap: () => Navigator.pushNamed(context, '/chat/starred'),
-                    child: Row(
-                      children: [
-                        Icon(LucideIcons.star, size: 18, color: c.textMuted),
-                        const SizedBox(width: DbSpace.x3),
-                        Text(context.t('chat.starredMessages')),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            DbSpace.x5,
-            0,
-            DbSpace.x5,
-            DbSpace.x3,
-          ),
-          child: Container(
-            decoration: BoxDecoration(
-              color: c.surfaceAlt,
-              borderRadius: DbRadius.rPill,
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: DbSpace.x4),
-            child: Row(
-              children: [
-                Icon(LucideIcons.search, size: 18, color: c.textMuted),
-                const SizedBox(width: DbSpace.x2),
-                Expanded(
-                  child: TextField(
-                    onChanged: _onSearchChanged,
-                    style: DbType.body.copyWith(color: c.text),
-                    decoration: InputDecoration(
-                      hintText: context.t('chat.searchChats'),
-                      hintStyle: DbType.body.copyWith(color: c.textFaint),
-                      border: InputBorder.none,
-                      isDense: true,
-                      contentPadding:
-                          const EdgeInsets.symmetric(vertical: DbSpace.x3),
-                    ),
-                  ),
-                ),
-                if (_search.isNotEmpty)
-                  IconButton(
-                    icon: Icon(LucideIcons.x, size: 16, color: c.textMuted),
-                    onPressed: () {
-                      setState(() {
-                        _search = '';
-                        _messageHits = [];
-                      });
-                      FocusScope.of(context).unfocus();
-                    },
-                  ),
-              ],
-            ),
-          ),
-        ),
+        Column(
+          children: [
         Consumer<ChatProvider>(
           builder: (context, chatProv, _) {
             final convs = chatProv.conversations;
             return _ChatTabsRow(
               active: _tab,
-              onChanged: (t) => setState(() => _tab = t),
+              onChanged: (t) {
+                if (t == 'starred') {
+                  Navigator.pushNamed(context, '/chat/starred');
+                  return;
+                }
+                setState(() => _tab = t);
+              },
               counts: {
                 'all': convs.where((c) => !c.isArchived).length,
                 'unread': convs
@@ -199,9 +72,23 @@ class _ChatListScreenState extends State<ChatListScreen> {
           child: _ChatListBody(
             timeAgo: _timeAgo,
             tab: _tab,
-            search: _search,
-            messageHits: _messageHits,
-            searchingMessages: _searchingMessages,
+          ),
+        ),
+          ],
+        ),
+        PositionedDirectional(
+          end: DbSpace.x5,
+          bottom: DbSpace.x5,
+          child: FloatingActionButton(
+            heroTag: 'chat_new_fab',
+            onPressed: () => Navigator.pushNamed(context, '/chat/new'),
+            backgroundColor: c.primary,
+            foregroundColor: c.primaryFg,
+            elevation: 4,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: const Icon(LucideIcons.squarePen, size: 22),
           ),
         ),
       ],
@@ -433,7 +320,7 @@ class _MessageHitsSection extends StatelessWidget {
               children: [
                 Text(
                   context.t('chat.messages'),
-                  style: DbType.label.copyWith(color: c.textMuted),
+                  style: DbType.label.copyWith(color: c.primary),
                 ),
                 if (loading) ...[
                   const SizedBox(width: DbSpace.x2),
@@ -552,15 +439,22 @@ class _ChatRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        onLongPress: onLongPress,
-        child: Padding(
-          padding: const EdgeInsetsDirectional.only(
-              start: 16, top: 14, bottom: 14, end: 48),
+    return Container(
+      // A soft wash across the whole row, not just a ring around the
+      // avatar, so an unread chat reads as "lit up" at a glance.
+      color: hasUnread
+          ? c.primary.withValues(alpha: isDark ? 0.08 : 0.05)
+          : Colors.transparent,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          onLongPress: onLongPress,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(
+                start: 16, top: 14, bottom: 14, end: 48),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -599,7 +493,7 @@ class _ChatRow extends StatelessWidget {
                         ],
                         if (isFavorite) ...[
                           Icon(LucideIcons.star,
-                              size: 12,
+                              size: 13,
                               color: const Color(0xFFF59E0B),
                               fill: 1),
                           const SizedBox(width: 4),
@@ -691,6 +585,7 @@ class _ChatRow extends StatelessWidget {
             ],
           ),
         ),
+        ),
       ),
     );
   }
@@ -710,17 +605,28 @@ Future<void> _showRowMenu(
 
   await showModalBottomSheet<void>(
     context: context,
-    backgroundColor: c.surface,
-    showDragHandle: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
+    backgroundColor: Colors.transparent,
+    barrierColor: Colors.black54,
     builder: (ctx) {
       return SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+          child: Container(
+            decoration: BoxDecoration(
+              color: c.surface,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x22000000),
+                  blurRadius: 12,
+                  offset: Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(
                   DbSpace.x5, 0, DbSpace.x5, DbSpace.x2),
@@ -897,7 +803,9 @@ Future<void> _showRowMenu(
               },
             ),
             const SizedBox(height: DbSpace.x3),
-          ],
+              ],
+            ),
+          ),
         ),
       );
     },
@@ -987,6 +895,7 @@ class _ChatTabsRow extends StatelessWidget {
       ['all', context.t('chat.tabs.all')],
       ['unread', context.t('chat.tabs.unread')],
       ['favorites', context.t('chat.tabs.favorites')],
+      ['starred', context.t('chat.starredMessages')],
       ['groups', context.t('chat.tabs.groups')],
       ['archived', context.t('chat.tabs.archived')],
     ];
@@ -1010,13 +919,11 @@ class _ChatTabsRow extends StatelessWidget {
               height: 32,
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 14),
+              // Filled solid when active so selection reads as a clear
+              // choice; inactive tabs keep a quiet neutral fill instead of
+              // an outline, so they still read as tappable chips.
               decoration: BoxDecoration(
-                color: isActive
-                    ? c.primary.withValues(alpha: 0.12)
-                    : Colors.transparent,
-                border: Border.all(
-                  color: isActive ? c.primary.withValues(alpha: 0.4) : c.border,
-                ),
+                color: isActive ? c.primary : c.surfaceAlt,
                 borderRadius: DbRadius.rPill,
               ),
               child: Row(
@@ -1025,7 +932,7 @@ class _ChatTabsRow extends StatelessWidget {
                   Text(
                     label,
                     style: DbType.label.copyWith(
-                      color: isActive ? c.primary : c.textMuted,
+                      color: isActive ? c.primaryFg : c.textMuted,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 0,
@@ -1036,7 +943,9 @@ class _ChatTabsRow extends StatelessWidget {
                     Text(
                       count > 99 ? '99+' : '$count',
                       style: DbType.label.copyWith(
-                        color: isActive ? c.primary : c.textFaint,
+                        color: isActive
+                            ? c.primaryFg.withValues(alpha: 0.8)
+                            : c.textFaint,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                       ),

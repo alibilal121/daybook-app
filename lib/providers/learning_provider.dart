@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api/api_client.dart';
 import '../core/cache/lesson_cache.dart';
@@ -30,6 +31,67 @@ class LearningProvider extends ChangeNotifier {
   // Loading flags
   bool _loadingCourses = false;
   bool _loadingProgress = false;
+
+  // ── Persisted choice — mirrors React's LocaleContext localStorage keys
+  //   learning_lang         — 'Chinese', 'Spanish', …
+  //   learning_course_id    — id of the last-opened course
+  String? _learningLang;
+  String? _learningCourseId;
+
+  String? get learningLang => _learningLang;
+  String? get learningCourseId => _learningCourseId;
+  bool get needsOnboarding => _learningLang == null;
+
+  /// Reads the persisted choice once at app boot.
+  Future<void> hydratePersistedChoice() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _learningLang = prefs.getString('learning_lang');
+      _learningCourseId = prefs.getString('learning_course_id');
+      notifyListeners();
+    } catch (e) {
+      debugPrint('hydratePersistedChoice error: $e');
+    }
+  }
+
+  /// Called from the course screen after a successful load.
+  Future<void> setLearningCourseId(String? id) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (id == null || id.isEmpty) {
+        await prefs.remove('learning_course_id');
+        _learningCourseId = null;
+      } else {
+        await prefs.setString('learning_course_id', id);
+        _learningCourseId = id;
+      }
+      notifyListeners();
+    } catch (e) {
+      debugPrint('setLearningCourseId error: $e');
+    }
+  }
+
+  /// Called from the language picker. Clears the cached course id —
+  /// the next course that opens will set it.
+  Future<void> setLearningLang(String? code) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (code == null || code.isEmpty) {
+        await prefs.remove('learning_lang');
+        await prefs.remove('learning_course_id');
+        _learningLang = null;
+        _learningCourseId = null;
+      } else {
+        await prefs.setString('learning_lang', code);
+        await prefs.remove('learning_course_id');
+        _learningLang = code;
+        _learningCourseId = null;
+      }
+      notifyListeners();
+    } catch (e) {
+      debugPrint('setLearningLang error: $e');
+    }
+  }
 
   // Getters
   List<Course> get courses => _courses;

@@ -12,6 +12,11 @@ class SocialAuthService {
   SocialAuthService(this._api);
   final ApiClient _api;
 
+  // google_sign_in 7.x replaced the old per-call `GoogleSignIn(...)`
+  // constructor + `.signIn()` with a process-wide singleton that must be
+  // `initialize()`d exactly once before `.authenticate()` is ever called.
+  bool _googleInitialized = false;
+
   // ── Google ───────────────────────────────────────
   /// Sign in with Google. Returns the ID token from Google.
   Future<String> getGoogleIdToken() async {
@@ -22,20 +27,24 @@ class SocialAuthService {
       throw Exception('Google sign-in not configured');
     }
 
-    final googleSignIn = GoogleSignIn(
-      scopes: const ['email', 'profile'],
-      serverClientId: clientId,
-    );
-
-    final account = await googleSignIn.signIn();
-    if (account == null) throw Exception('Sign-in cancelled');
-
-    final auth = await account.authentication;
-    final idToken = auth.idToken;
-    if (idToken == null || idToken.isEmpty) {
-      throw Exception('Google did not return an ID token');
+    if (!_googleInitialized) {
+      await GoogleSignIn.instance.initialize(serverClientId: clientId);
+      _googleInitialized = true;
     }
-    return idToken;
+
+    try {
+      final account = await GoogleSignIn.instance.authenticate();
+      final idToken = account.authentication.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        throw Exception('Google did not return an ID token');
+      }
+      return idToken;
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) {
+        throw Exception('Sign-in cancelled');
+      }
+      rethrow;
+    }
   }
 
   // ── Apple ────────────────────────────────────────

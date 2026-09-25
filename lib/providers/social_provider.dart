@@ -25,7 +25,19 @@ class SocialProvider extends ChangeNotifier {
   bool get loading => _loading;
   String? get error => _error;
 
-  Future<void> loadAll() async {
+  // Cache window — re-fetching the same 4 endpoints every time a
+  // social screen opens blew through the server rate limit. 30s is
+  // long enough that the 3 social screens share one fetch, short
+  // enough that pull-to-refresh always feels fresh.
+  DateTime? _lastFetched;
+  static const _cacheWindow = Duration(seconds: 30);
+
+  Future<void> loadAll({bool force = false}) async {
+    if (_loading) return; // in-flight guard: prevent double-fire
+    if (!force && _lastFetched != null &&
+        DateTime.now().difference(_lastFetched!) < _cacheWindow) {
+      return; // cached, still fresh
+    }
     _loading = true;
     _error = null;
     notifyListeners();
@@ -36,6 +48,7 @@ class SocialProvider extends ChangeNotifier {
         api.get('/social/stats'),
         api.get('/social/feed?limit=30'),
       ]);
+      _lastFetched = DateTime.now();
 
       _friends = (results[0].data as List)
           .map((j) => Friend.fromJson(j as Map<String, dynamic>))
@@ -93,7 +106,7 @@ class SocialProvider extends ChangeNotifier {
         'toUserId': toUserId,
         if (message != null && message.isNotEmpty) 'message': message,
       });
-      await loadAll();
+      await loadAll(force: true);
       return true;
     } catch (e) {
       debugPrint('sendRequest: $e');
@@ -104,7 +117,7 @@ class SocialProvider extends ChangeNotifier {
   Future<bool> acceptRequest(int requestId) async {
     try {
       await api.post('/social/requests/$requestId/accept');
-      await loadAll();
+      await loadAll(force: true);
       return true;
     } catch (e) {
       debugPrint('acceptRequest: $e');
@@ -115,7 +128,7 @@ class SocialProvider extends ChangeNotifier {
   Future<bool> rejectRequest(int requestId) async {
     try {
       await api.post('/social/requests/$requestId/reject');
-      await loadAll();
+      await loadAll(force: true);
       return true;
     } catch (e) {
       debugPrint('rejectRequest: $e');
@@ -126,7 +139,7 @@ class SocialProvider extends ChangeNotifier {
   Future<bool> cancelRequest(int requestId) async {
     try {
       await api.delete('/social/requests/$requestId');
-      await loadAll();
+      await loadAll(force: true);
       return true;
     } catch (e) {
       debugPrint('cancelRequest: $e');
@@ -137,7 +150,7 @@ class SocialProvider extends ChangeNotifier {
   Future<bool> removeFriend(int friendId) async {
     try {
       await api.delete('/social/friends/$friendId');
-      await loadAll();
+      await loadAll(force: true);
       return true;
     } catch (e) {
       debugPrint('removeFriend: $e');
