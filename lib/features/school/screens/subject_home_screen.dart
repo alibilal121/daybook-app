@@ -600,13 +600,15 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            u.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: DbType.title.copyWith(color: c.text, fontSize: 14),
-                          ),
-                          const SizedBox(height: 4),
+                          if (u.title.isNotEmpty) ...[
+                            Text(
+                              u.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: DbType.title.copyWith(color: c.text, fontSize: 14),
+                            ),
+                            const SizedBox(height: 4),
+                          ],
                           Wrap(
                             spacing: DbSpace.x2 + 2,
                             children: [

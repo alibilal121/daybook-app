@@ -132,11 +132,30 @@ class SchoolTerm {
   final String name;
   final List<SchoolUnit> units;
   SchoolTerm({required this.id, required this.name, required this.units});
-  factory SchoolTerm.fromJson(Map<String, dynamic> j) => SchoolTerm(
-    id: j['id'] as String,
-    name: j['name'] as String? ?? j['code'] as String? ?? '',
-    units: ((j['units'] as List?) ?? []).map((x) => SchoolUnit.fromJson(x as Map<String, dynamic>)).toList(),
-  );
+  factory SchoolTerm.fromJson(Map<String, dynamic> j) {
+    final units = ((j['units'] as List?) ?? [])
+        .map((x) => SchoolUnit.fromJson(x as Map<String, dynamic>))
+        .toList();
+    // Lessons attached straight to the term, no unit in between (e.g. G1
+    // Islamic Education) — the API returns them separately as
+    // `direct_lessons`, so fold them in as a synthetic unit-less bucket.
+    final direct = ((j['direct_lessons'] as List?) ?? [])
+        .map((x) => SchoolLesson.fromJson(x as Map<String, dynamic>))
+        .toList();
+    if (direct.isNotEmpty) {
+      units.insert(0, SchoolUnit(
+        id: '${j['id']}-direct',
+        code: '',
+        title: '',
+        lessons: direct,
+      ));
+    }
+    return SchoolTerm(
+      id: j['id'] as String,
+      name: j['name'] as String? ?? j['code'] as String? ?? '',
+      units: units,
+    );
+  }
 }
 
 class SchoolItem {
