@@ -253,6 +253,15 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
       return false;
     }
+    // Google/Apple account with 2FA on: the server answers 202 with a
+    // temp token, exactly like password login. The caller shows the
+    // 2FA sheet when pending2FAToken is set.
+    if (data['requires2FA'] == true) {
+      _pending2FAToken = data['tempToken']?.toString();
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
     final token = data['token'];
     final user = data['user'];
     if (token is! String || token.isEmpty || user is! Map) {
