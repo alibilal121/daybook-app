@@ -282,7 +282,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ],
       );
 
-  /// Which body to render for a given route — mirrors React's <Outlet />.
+  /// Which body to render for a given route — mirrors React's `<Outlet />`.
   /// Top-level sections stay inside the shell (sidebar + appbar + bottomnav).
   /// Deeper routes (chat thread, course detail, etc.) still push fullscreen.
   Widget _bodyForRoute(String route) {

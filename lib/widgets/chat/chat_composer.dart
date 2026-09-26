@@ -831,7 +831,7 @@ Widget _pop(Widget child, Animation<double> animation) => FadeTransition(
 /// Grows up out of the input row as it appears, sinks back as it leaves.
 Widget _reveal(Widget child, Animation<double> animation) => SizeTransition(
   sizeFactor: animation,
-  axisAlignment: 1,
+  alignment: Alignment.bottomLeft,
   child: FadeTransition(opacity: animation, child: child),
 );
 

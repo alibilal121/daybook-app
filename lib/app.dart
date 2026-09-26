@@ -42,7 +42,6 @@ import 'screens/learning/courses_screen.dart';
 import 'screens/learning/downloads_screen.dart';
 import 'screens/learning/exercise_screen.dart';
 import 'screens/learning/language_picker_screen.dart';
-import 'screens/learning/learn_path_screen.dart';
 import 'screens/learning/lesson_screen.dart';
 import 'screens/learning/progress_screen.dart';
 import 'screens/learning/result_screen.dart';
