@@ -678,7 +678,7 @@ class _Sidebar extends StatefulWidget {
 
 class _SidebarState extends State<_Sidebar> {
   static const _prefsKey = 'daybook:nav-groups';
-  Set<String> _open = {'learn', 'school'};
+  Set<String> _open = {'learning'};
 
   @override
   void initState() {
