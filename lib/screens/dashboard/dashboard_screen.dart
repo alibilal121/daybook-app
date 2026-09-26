@@ -46,9 +46,6 @@ class _NavLink {
   final String route;
 }
 
-
-
-
 // ── Navigation model (mirrors React navModel.js) ──────────────────────────
 
 class _NavGroup {
@@ -79,72 +76,116 @@ _NavLink _link(String label, IconData icon, String route) =>
 // every destination appears once. Folded-in routes (/school/review,
 // /practice/mistakes, /learn/review) still resolve — see app.dart.
 List<_NavGroup> _navGroups(BuildContext context) => [
-  _NavGroup(
-    id: 'learning', label: _tr(context, 'nav.learning', 'Learning'), icon: LucideIcons.library,
-    items: [
-      _link(_tr(context, 'nav.languages', 'Languages'), LucideIcons.bookOpen, '/learn'),
-      _link(context.t('nav.school'), LucideIcons.graduationCap, '/school'),
-      _link(context.t('page.review'), LucideIcons.rotateCcw, '/review'),
-      _link(_tr(context, 'nav.hearIt', 'Hear it'), LucideIcons.ear, '/learn/hear-it'),
-      _link(context.t('auto.vocabulary'), LucideIcons.languages, '/learn/vocabulary'),
-      _link(context.t('auto.stories'), LucideIcons.bookMarked, '/learn/stories'),
-      _link(context.t('page.mockExams'), LucideIcons.clipboardList, '/school/mock-exams'),
-      _link(context.t('page.mastery'), LucideIcons.target, '/school/mastery'),
-    ],
-  ),
-  _NavGroup(
-    id: 'practice', label: context.t('nav.practice'), icon: LucideIcons.dumbbell,
-    items: [
-      _link(_tr(context, 'nav.allPractice', 'All practice'), LucideIcons.layoutList, '/practice'),
-      _link(context.t('auto.speaking'), LucideIcons.mic, '/practice/speaking'),
-      _link(context.t('page.roleplay'), LucideIcons.drama, '/practice/roleplay'),
-      _link(context.t('page.match'), LucideIcons.shuffle, '/practice/match'),
-      _link(context.t('page.radio'), LucideIcons.radio, '/practice/radio'),
-      _link(_tr(context, 'nav.challenges', 'Challenges'), LucideIcons.flag, '/practice/quests'),
-    ],
-  ),
-  _NavGroup(
-    id: 'play', label: context.t('nav.play'), icon: LucideIcons.gamepad2,
-    items: [
-      _link(context.t('nav.adventure'), LucideIcons.compass, '/adventure'),
-      _link(_tr(context, 'nav.adventureQuests', 'Adventure quests'), LucideIcons.swords, '/adventure/quests'),
-      _link(context.t('page.inventory'), LucideIcons.backpack, '/adventure/inventory'),
-      _link(context.t('page.passport'), LucideIcons.stamp, '/adventure/passport'),
-    ],
-  ),
-  _NavGroup(
-    id: 'progress', label: _tr(context, 'nav.progress', 'Progress'), icon: LucideIcons.trendingUp,
-    items: [
-      _link(_tr(context, 'nav.dailyQuests', 'Daily quests'), LucideIcons.listChecks, '/gamification/quests'),
-      _link(context.t('nav.achievements'), LucideIcons.medal, '/learn/achievements'),
-      _link(context.t('nav.leaderboard'), LucideIcons.trophy, '/gamification/leaderboard'),
-      _link(context.t('nav.shop'), LucideIcons.gem, '/gamification/shop'),
-    ],
-  ),
-  _NavGroup(
-    id: 'life', label: context.t('nav.life'), icon: LucideIcons.layoutGrid,
-    items: [
-      _link(context.t('page.body'), LucideIcons.heartPulse, '/body'),
-      _link(context.t('page.ledger'), LucideIcons.wallet, '/ledger'),
-      _link(context.t('nav.work'), LucideIcons.briefcase, '/work'),
-      _link(context.t('page.widgets'), LucideIcons.layoutDashboard, '/widgets'),
-    ],
-  ),
-  _NavGroup(
-    id: 'people', label: context.t('nav.people'), icon: LucideIcons.users,
-    items: [
-      _link(_tr(context, 'nav.community', 'Community'), LucideIcons.heartHandshake, '/social'),
-      _link(context.t('auto.friends'), LucideIcons.userPlus, '/social/friends'),
-      _link(context.t('page.feed'), LucideIcons.rss, '/social/feed'),
-    ],
-  ),
-];
+      _NavGroup(
+        id: 'learning',
+        label: _tr(context, 'nav.learning', 'Learning'),
+        icon: LucideIcons.library,
+        items: [
+          _link(_tr(context, 'nav.languages', 'Languages'),
+              LucideIcons.bookOpen, '/learn'),
+          _link(context.t('nav.school'), LucideIcons.graduationCap, '/school'),
+          _link(context.t('page.review'), LucideIcons.rotateCcw, '/review'),
+          _link(_tr(context, 'nav.hearIt', 'Hear it'), LucideIcons.ear,
+              '/learn/hear-it'),
+          _link(context.t('auto.vocabulary'), LucideIcons.languages,
+              '/learn/vocabulary'),
+          _link(context.t('auto.stories'), LucideIcons.bookMarked,
+              '/learn/stories'),
+          _link(context.t('page.mockExams'), LucideIcons.clipboardList,
+              '/school/mock-exams'),
+          _link(
+              context.t('page.mastery'), LucideIcons.target, '/school/mastery'),
+        ],
+      ),
+      _NavGroup(
+        id: 'practice',
+        label: context.t('nav.practice'),
+        icon: LucideIcons.dumbbell,
+        items: [
+          _link(_tr(context, 'nav.allPractice', 'All practice'),
+              LucideIcons.layoutList, '/practice'),
+          _link(context.t('auto.speaking'), LucideIcons.mic,
+              '/practice/speaking'),
+          _link(context.t('page.roleplay'), LucideIcons.drama,
+              '/practice/roleplay'),
+          _link(
+              context.t('page.match'), LucideIcons.shuffle, '/practice/match'),
+          _link(context.t('page.radio'), LucideIcons.radio, '/practice/radio'),
+          _link(_tr(context, 'nav.challenges', 'Challenges'), LucideIcons.flag,
+              '/practice/quests'),
+        ],
+      ),
+      _NavGroup(
+        id: 'play',
+        label: context.t('nav.play'),
+        icon: LucideIcons.gamepad2,
+        items: [
+          _link(context.t('nav.adventure'), LucideIcons.compass, '/adventure'),
+          _link(_tr(context, 'nav.adventureQuests', 'Adventure quests'),
+              LucideIcons.swords, '/adventure/quests'),
+          _link(context.t('page.inventory'), LucideIcons.backpack,
+              '/adventure/inventory'),
+          _link(context.t('page.passport'), LucideIcons.stamp,
+              '/adventure/passport'),
+        ],
+      ),
+      _NavGroup(
+        id: 'progress',
+        label: _tr(context, 'nav.progress', 'Progress'),
+        icon: LucideIcons.trendingUp,
+        items: [
+          _link(_tr(context, 'nav.dailyQuests', 'Daily quests'),
+              LucideIcons.listChecks, '/gamification/quests'),
+          _link(context.t('nav.achievements'), LucideIcons.medal,
+              '/learn/achievements'),
+          _link(context.t('nav.leaderboard'), LucideIcons.trophy,
+              '/gamification/leaderboard'),
+          _link(context.t('nav.shop'), LucideIcons.gem, '/gamification/shop'),
+        ],
+      ),
+      _NavGroup(
+        id: 'life',
+        label: context.t('nav.life'),
+        icon: LucideIcons.layoutGrid,
+        items: [
+          _link(context.t('page.body'), LucideIcons.heartPulse, '/body'),
+          _link(context.t('page.ledger'), LucideIcons.wallet, '/ledger'),
+          _link(context.t('nav.work'), LucideIcons.briefcase, '/work'),
+          _link(context.t('page.widgets'), LucideIcons.layoutDashboard,
+              '/widgets'),
+        ],
+      ),
+      _NavGroup(
+        id: 'people',
+        label: context.t('nav.people'),
+        icon: LucideIcons.users,
+        items: [
+          _link(_tr(context, 'nav.community', 'Community'),
+              LucideIcons.heartHandshake, '/social'),
+          _link(context.t('auto.friends'), LucideIcons.userPlus,
+              '/social/friends'),
+          _link(context.t('page.feed'), LucideIcons.rss, '/social/feed'),
+        ],
+      ),
+    ];
 
 List<_NavLink> _standaloneLinks(BuildContext context) => [
-  _NavLink(label: context.t('nav.chat'),     icon: LucideIcons.messageCircle, activeIcon: LucideIcons.messageCircle, route: '/chat'),
-  _NavLink(label: context.t('nav.profile'),  icon: LucideIcons.userCircle,      activeIcon: LucideIcons.userCircle,      route: '/profile'),
-  _NavLink(label: context.t('nav.settings'), icon: LucideIcons.settings,   activeIcon: LucideIcons.settings,    route: '/settings'),
-];
+      _NavLink(
+          label: context.t('nav.chat'),
+          icon: LucideIcons.messageCircle,
+          activeIcon: LucideIcons.messageCircle,
+          route: '/chat'),
+      _NavLink(
+          label: context.t('nav.profile'),
+          icon: LucideIcons.userCircle,
+          activeIcon: LucideIcons.userCircle,
+          route: '/profile'),
+      _NavLink(
+          label: context.t('nav.settings'),
+          icon: LucideIcons.settings,
+          activeIcon: LucideIcons.settings,
+          route: '/settings'),
+    ];
 
 /// Routes that live inside the persistent dashboard shell (sidebar/appbar/
 /// bottomnav stay mounted, only the body swaps) rather than being pushed as
@@ -152,50 +193,68 @@ List<_NavLink> _standaloneLinks(BuildContext context) => [
 /// `_MobileDrawer` so both navigate identically — a route must always
 /// resolve to the same content regardless of which one triggered it.
 const _shellSections = <String>{
-  '/learn', '/school', '/review', '/chat', '/profile',
-  '/body', '/ledger', '/work', '/widgets',
+  '/learn',
+  '/school',
+  '/review',
+  '/chat',
+  '/profile',
+  '/body',
+  '/ledger',
+  '/work',
+  '/widgets',
   '/dashboard',
 };
 
 List<_NavLink> _legalLinks(BuildContext context) => [
-  _NavLink(label: context.t('legal.privacy'),   icon: LucideIcons.shieldCheck, activeIcon: LucideIcons.shieldCheck, route: '/legal/privacy'),
-  _NavLink(label: context.t('legal.terms'), icon: LucideIcons.fileText,    activeIcon: LucideIcons.fileText,    route: '/legal/terms'),
-  _NavLink(label: context.t('legal.cookies'),    icon: LucideIcons.cookie,      activeIcon: LucideIcons.cookie,      route: '/legal/cookies'),
-];
-
+      _NavLink(
+          label: context.t('legal.privacy'),
+          icon: LucideIcons.shieldCheck,
+          activeIcon: LucideIcons.shieldCheck,
+          route: '/legal/privacy'),
+      _NavLink(
+          label: context.t('legal.terms'),
+          icon: LucideIcons.fileText,
+          activeIcon: LucideIcons.fileText,
+          route: '/legal/terms'),
+      _NavLink(
+          label: context.t('legal.cookies'),
+          icon: LucideIcons.cookie,
+          activeIcon: LucideIcons.cookie,
+          route: '/legal/cookies'),
+    ];
 
 List<_NavLink> _mobileTabs(BuildContext context) => [
-  _NavLink(
-    label: context.t('nav.home'),
-    icon: LucideIcons.calendar,
-    activeIcon: LucideIcons.calendarCheck,
-    route: '/dashboard',
-  ),
-  _NavLink(
-    label: _tr(context, 'nav.learning', 'Learning'),
-    icon: LucideIcons.bookOpen,
-    activeIcon: LucideIcons.bookOpen,
-    route: '/learn',
-  ),
-  _NavLink(
-    label: context.t('nav.school'),
-    icon: LucideIcons.graduationCap,
-    activeIcon: LucideIcons.graduationCap,
-    route: '/school',
-  ),
-  _NavLink(
-    label: context.t('nav.chat'),
-    icon: LucideIcons.messageCircle,
-    activeIcon: LucideIcons.messageCircle,
-    route: '/chat',
-  ),
-  _NavLink(
-    label: context.t('auto.you'),
-    icon: LucideIcons.userCircle,
-    activeIcon: LucideIcons.userCircle,
-    route: '/profile',
-  ),
-];
+      _NavLink(
+        label: context.t('nav.home'),
+        icon: LucideIcons.calendar,
+        activeIcon: LucideIcons.calendarCheck,
+        route: '/dashboard',
+      ),
+      _NavLink(
+        label: _tr(context, 'nav.learning', 'Learning'),
+        icon: LucideIcons.bookOpen,
+        activeIcon: LucideIcons.bookOpen,
+        route: '/learn',
+      ),
+      _NavLink(
+        label: context.t('nav.school'),
+        icon: LucideIcons.graduationCap,
+        activeIcon: LucideIcons.graduationCap,
+        route: '/school',
+      ),
+      _NavLink(
+        label: context.t('nav.chat'),
+        icon: LucideIcons.messageCircle,
+        activeIcon: LucideIcons.messageCircle,
+        route: '/chat',
+      ),
+      _NavLink(
+        label: context.t('auto.you'),
+        icon: LucideIcons.userCircle,
+        activeIcon: LucideIcons.userCircle,
+        route: '/profile',
+      ),
+    ];
 
 // ═══════════════════════════════════════════════════════════════════════════
 // DashboardScreen — app shell
@@ -243,14 +302,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   int get _selectedTrackIndex {
     switch (_currentRoute) {
-      case '/body':    return 1;
-      case '/ledger':  return 2;
-      case '/work':    return 3;
-      case '/widgets': return 4;
-      default:         return 0;
+      case '/body':
+        return 1;
+      case '/ledger':
+        return 2;
+      case '/work':
+        return 3;
+      case '/widgets':
+        return 4;
+      default:
+        return 0;
     }
   }
-
 
   void _selectRoute(String route) {
     if (_isTouchPlatform) HapticFeedback.selectionClick();
@@ -288,34 +351,53 @@ class _DashboardScreenState extends State<DashboardScreen> {
   /// Deeper routes (chat thread, course detail, etc.) still push fullscreen.
   Widget _bodyForRoute(String route) {
     switch (route) {
-      case '/dashboard': return _tabStack;
+      case '/dashboard':
+        return _tabStack;
       case '/body':
       case '/ledger':
       case '/work':
-      case '/widgets':    return _tabStack;
-      case '/learn':      return const CoursesScreen();
-      case '/school':     return const SchoolHomeScreen();
-      case '/review':     return const ReviewHub();
-      case '/chat':       return const ChatListScreen();
-      case '/profile':    return const ProfileScreen();
-      default:            return _tabStack;
+      case '/widgets':
+        return _tabStack;
+      case '/learn':
+        return const CoursesScreen();
+      case '/school':
+        return const SchoolHomeScreen();
+      case '/review':
+        return const ReviewHub();
+      case '/chat':
+        return const ChatListScreen();
+      case '/profile':
+        return const ProfileScreen();
+      default:
+        return _tabStack;
     }
   }
 
   /// Label for the AppBar — matches the sidebar/bottomnav label for the route.
   String get _routeTitle {
     switch (_currentRoute) {
-      case '/dashboard': return context.t('nav.home');
-      case '/body':      return context.t('page.body');
-      case '/ledger':    return context.t('page.ledger');
-      case '/work':      return context.t('page.work');
-      case '/widgets':   return context.t('page.widgets');
-      case '/learn':     return context.t('page.learn');
-      case '/school':    return context.t('nav.school');
-      case '/review':    return context.t('page.review');
-      case '/chat':      return context.t('chat.title');
-      case '/profile':   return context.t('page.profile');
-      default:           return 'Daybook';
+      case '/dashboard':
+        return context.t('nav.home');
+      case '/body':
+        return context.t('page.body');
+      case '/ledger':
+        return context.t('page.ledger');
+      case '/work':
+        return context.t('page.work');
+      case '/widgets':
+        return context.t('page.widgets');
+      case '/learn':
+        return context.t('page.learn');
+      case '/school':
+        return context.t('nav.school');
+      case '/review':
+        return context.t('page.review');
+      case '/chat':
+        return context.t('chat.title');
+      case '/profile':
+        return context.t('page.profile');
+      default:
+        return 'Daybook';
     }
   }
 
@@ -430,8 +512,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     );
   }
-
-
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -482,49 +562,49 @@ class _DashAppBar extends StatelessWidget implements PreferredSizeWidget {
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 28),
           child: Row(
-        children: [
-          if (compact) ...[
-            Builder(
-              builder: (ctx) => Transform.translate(
-                offset: const Offset(-4, 0),
-                child: IconButton(
-                  icon: const Icon(LucideIcons.menu, size: 22),
-                  color: palette.slate,
-                  onPressed: () => Scaffold.of(ctx).openDrawer(),
-                ),
-              ),
-            ),
-          ],
-          Expanded(
-            child: Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: compact ? 18 : 20,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.5,
-                      color: palette.ink,
+            children: [
+              if (compact) ...[
+                Builder(
+                  builder: (ctx) => Transform.translate(
+                    offset: const Offset(-4, 0),
+                    child: IconButton(
+                      icon: const Icon(LucideIcons.menu, size: 22),
+                      color: palette.slate,
+                      onPressed: () => Scaffold.of(ctx).openDrawer(),
                     ),
                   ),
                 ),
-                if (showDateChip) ...[
-                  const SizedBox(width: 10),
-                  _DateChip(palette: palette),
-                ],
               ],
-            ),
-          ),
-          if (compact)
-            IconButton(
-              icon: const Icon(LucideIcons.search, size: 20),
-              color: palette.slate,
-              onPressed: () => Navigator.pushNamed(context, '/search'),
-            ),
-          const NotificationBell(),
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: compact ? 18 : 20,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.5,
+                          color: palette.ink,
+                        ),
+                      ),
+                    ),
+                    if (showDateChip) ...[
+                      const SizedBox(width: 10),
+                      _DateChip(palette: palette),
+                    ],
+                  ],
+                ),
+              ),
+              if (compact)
+                IconButton(
+                  icon: const Icon(LucideIcons.search, size: 20),
+                  color: palette.slate,
+                  onPressed: () => Navigator.pushNamed(context, '/search'),
+                ),
+              const NotificationBell(),
             ],
           ),
         ),
@@ -555,12 +635,14 @@ class _MobileNav extends StatelessWidget {
           child: Container(
             height: 64,
             decoration: BoxDecoration(
-              color: palette.surface.withValues(alpha: palette.isDark ? 0.78 : 0.86),
+              color: palette.surface
+                  .withValues(alpha: palette.isDark ? 0.78 : 0.86),
               borderRadius: BorderRadius.circular(28),
               border: Border.all(color: palette.line.withValues(alpha: 0.6)),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: palette.isDark ? 0.35 : 0.08),
+                  color: Colors.black
+                      .withValues(alpha: palette.isDark ? 0.35 : 0.08),
                   blurRadius: 20,
                   offset: const Offset(0, 6),
                 ),
@@ -570,8 +652,13 @@ class _MobileNav extends StatelessWidget {
               children: _mobileTabs(context).map((tab) {
                 final isActive = tab.route == currentRoute ||
                     (tab.route == '/dashboard' &&
-                        const ['/dashboard', '/body', '/ledger', '/work', '/widgets']
-                            .contains(currentRoute));
+                        const [
+                          '/dashboard',
+                          '/body',
+                          '/ledger',
+                          '/work',
+                          '/widgets'
+                        ].contains(currentRoute));
                 final color = isActive ? palette.primary : palette.slate;
                 final icon = isActive ? tab.activeIcon : tab.icon;
 
@@ -584,47 +671,32 @@ class _MobileNav extends StatelessWidget {
                       borderRadius: BorderRadius.circular(20),
                       onTap: () => onSelect(tab.route),
                       splashColor: palette.slate.withValues(alpha: 0.08),
-                      child: Center(
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 220),
-                          curve: Curves.easeOut,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: isActive ? palette.primaryBg : Colors.transparent,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              tab.route == '/chat'
-                                  ? _ChatTabIcon(icon: icon, color: color)
-                                  : Icon(icon, size: 22, color: color),
-                              // The label only takes up space once selected —
-                              // an icon-only bar that grows a name under the
-                              // active tab, the way iOS's newer floating tab
-                              // bar and Instagram's pill indicator both do.
-                              AnimatedSize(
-                                duration: const Duration(milliseconds: 220),
-                                curve: Curves.easeOut,
-                                child: isActive
-                                    ? Padding(
-                                        padding:
-                                            const EdgeInsets.only(left: 7),
-                                        child: Text(
-                                          tab.label,
-                                          style: TextStyle(
-                                            fontSize: 12.5,
-                                            letterSpacing: 0.1,
-                                            fontWeight: FontWeight.w700,
-                                            color: color,
-                                          ),
-                                        ),
-                                      )
-                                    : const SizedBox(height: 22),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            // Real iOS tab bars tint the selected icon+label
+                            // rather than adding a pill behind it — that's a
+                            // Material/Android pattern, not Apple's. Every
+                            // tab keeps its label all the time; only color
+                            // and icon variant (outline vs. filled) change.
+                            tab.route == '/chat'
+                                ? _ChatTabIcon(icon: icon, color: color)
+                                : Icon(icon, size: 24, color: color),
+                            const SizedBox(height: 2),
+                            Text(
+                              tab.label,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                letterSpacing: 0.05,
+                                fontWeight: isActive
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                                color: color,
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -749,7 +821,13 @@ class _SidebarState extends State<_Sidebar> {
   bool _isActive(String route) {
     if (route == widget.currentRoute) return true;
     if (route == '/dashboard') {
-      const lifeRoutes = ['/dashboard', '/body', '/ledger', '/work', '/widgets'];
+      const lifeRoutes = [
+        '/dashboard',
+        '/body',
+        '/ledger',
+        '/work',
+        '/widgets'
+      ];
       return lifeRoutes.contains(widget.currentRoute);
     }
     return false;
@@ -849,8 +927,7 @@ class _SidebarState extends State<_Sidebar> {
                       borderRadius: BorderRadius.circular(10),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(10),
-                        onTap: () =>
-                            Navigator.pushNamed(context, '/search'),
+                        onTap: () => Navigator.pushNamed(context, '/search'),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 10, vertical: 8),
@@ -860,7 +937,8 @@ class _SidebarState extends State<_Sidebar> {
                           ),
                           child: Row(
                             children: [
-                              Icon(LucideIcons.search, size: 15, color: p.slate),
+                              Icon(LucideIcons.search,
+                                  size: 15, color: p.slate),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
@@ -916,8 +994,7 @@ class _SidebarState extends State<_Sidebar> {
                     ...g.items.map((item) {
                       final swapInShell = _shellSections.contains(item.route);
                       return Padding(
-                        padding:
-                            const EdgeInsetsDirectional.only(start: 14),
+                        padding: const EdgeInsetsDirectional.only(start: 14),
                         child: _SidebarItem(
                           label: item.label,
                           icon: item.icon,
@@ -1178,9 +1255,8 @@ class _SidebarItem extends StatelessWidget {
                         Icon(
                           isActive ? activeIcon : icon,
                           size: 18,
-                          color: isActive
-                              ? palette.primaryHover
-                              : palette.slate,
+                          color:
+                              isActive ? palette.primaryHover : palette.slate,
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -1190,12 +1266,10 @@ class _SidebarItem extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 13.5,
-                              fontWeight: isActive
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
-                              color: isActive
-                                  ? palette.primaryInk
-                                  : palette.ink,
+                              fontWeight:
+                                  isActive ? FontWeight.w600 : FontWeight.w500,
+                              color:
+                                  isActive ? palette.primaryInk : palette.ink,
                             ),
                           ),
                         ),
@@ -1205,8 +1279,7 @@ class _SidebarItem extends StatelessWidget {
                       child: Icon(
                         isActive ? activeIcon : icon,
                         size: 20,
-                        color:
-                            isActive ? palette.primaryHover : palette.slate,
+                        color: isActive ? palette.primaryHover : palette.slate,
                       ),
                     ),
             ),
@@ -1248,10 +1321,19 @@ class _ThemeToggleState extends State<_ThemeToggle> {
   int _mode = 2; // 0=light, 1=dark, 2=system
 
   List<_ThemeItem> _items(BuildContext context) => [
-    _ThemeItem(id: 0, icon: LucideIcons.sun, label: context.t('settings.themeLight')),
-    _ThemeItem(id: 1, icon: LucideIcons.moon, label: context.t('settings.themeDark')),
-    _ThemeItem(id: 2, icon: LucideIcons.monitor, label: context.t('settings.themeSystem')),
-  ];
+        _ThemeItem(
+            id: 0,
+            icon: LucideIcons.sun,
+            label: context.t('settings.themeLight')),
+        _ThemeItem(
+            id: 1,
+            icon: LucideIcons.moon,
+            label: context.t('settings.themeDark')),
+        _ThemeItem(
+            id: 2,
+            icon: LucideIcons.monitor,
+            label: context.t('settings.themeSystem')),
+      ];
 
   @override
   Widget build(BuildContext context) {
@@ -1300,8 +1382,8 @@ class _ThemeToggleState extends State<_ThemeToggle> {
               child: _IconGhostButton(
                 icon: _items(context)[_mode].icon,
                 palette: p,
-                onTap: () =>
-                    setState(() => _mode = (_mode + 1) % _items(context).length),
+                onTap: () => setState(
+                    () => _mode = (_mode + 1) % _items(context).length),
                 tooltip: 'Theme: ${_items(context)[_mode].label}',
               ),
             ),
@@ -1328,7 +1410,6 @@ class _ThemeItem {
 // Palette — React zinc + emerald tokens
 // ═══════════════════════════════════════════════════════════════════════════
 
-
 /// Small pine-tinted date chip shown in the AppBar on the Today track only.
 class _DateChip extends StatelessWidget {
   const _DateChip({required this.palette});
@@ -1337,8 +1418,18 @@ class _DateChip extends StatelessWidget {
   String _label() {
     const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     final now = DateTime.now();
     return '${days[now.weekday - 1]} · ${now.day} ${months[now.month - 1]}';
@@ -1425,7 +1516,6 @@ class _Palette {
 // ═══════════════════════════════════════════════════════════════════════════
 
 /// Compact date for AppBar — "Wed · 12 Sep" (matches React AppBar.jsx)
-
 
 /// Long uppercase date — kept for any screen that imported it.
 String daybookDateLine() {
@@ -1533,13 +1623,15 @@ class _MobileDrawerState extends State<_MobileDrawer> {
               child: Row(
                 children: [
                   Container(
-                    width: 32, height: 32,
+                    width: 32,
+                    height: 32,
                     decoration: BoxDecoration(
                       color: palette.primary,
                       borderRadius: BorderRadius.circular(11),
                     ),
                     alignment: Alignment.center,
-                    child: const Icon(LucideIcons.bookmark, size: 15, color: Colors.white),
+                    child: const Icon(LucideIcons.bookmark,
+                        size: 15, color: Colors.white),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -1577,18 +1669,21 @@ class _MobileDrawerState extends State<_MobileDrawer> {
                     Navigator.pushNamed(context, '/search');
                   },
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 10),
                     decoration: BoxDecoration(
                       border: Border.all(color: palette.line),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
                       children: [
-                        Icon(LucideIcons.search, size: 16, color: palette.slate),
+                        Icon(LucideIcons.search,
+                            size: 16, color: palette.slate),
                         const SizedBox(width: 8),
                         Text(context.t('nav.search'),
                             style: TextStyle(
-                                fontSize: 14, fontWeight: FontWeight.w600,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
                                 color: palette.slate)),
                       ],
                     ),
@@ -1605,8 +1700,10 @@ class _MobileDrawerState extends State<_MobileDrawer> {
                   // Home
                   _DrawerRow(
                     link: _NavLink(
-                      label: context.t('nav.home'), icon: LucideIcons.calendar,
-                      activeIcon: LucideIcons.calendarCheck, route: '/dashboard',
+                      label: context.t('nav.home'),
+                      icon: LucideIcons.calendar,
+                      activeIcon: LucideIcons.calendarCheck,
+                      route: '/dashboard',
                     ),
                     palette: palette,
                     onNavigate: onNavigate,
@@ -1742,8 +1839,8 @@ class _DrawerRow extends StatelessWidget {
           }
         },
         child: Padding(
-          padding: EdgeInsets.symmetric(
-              horizontal: nested ? 12 : 12, vertical: 10),
+          padding:
+              EdgeInsets.symmetric(horizontal: nested ? 12 : 12, vertical: 10),
           child: Row(
             children: [
               Icon(link.icon, size: 19, color: palette.slate),
@@ -1797,7 +1894,9 @@ class _ThemeToggleRowState extends State<_ThemeToggleRow> {
               ),
               const SizedBox(width: 12),
               Text(
-                isDark ? context.t('settings.lightMode') : context.t('settings.darkMode'),
+                isDark
+                    ? context.t('settings.lightMode')
+                    : context.t('settings.darkMode'),
                 style: TextStyle(
                   fontSize: 14.5,
                   fontWeight: FontWeight.w600,
@@ -1811,4 +1910,3 @@ class _ThemeToggleRowState extends State<_ThemeToggleRow> {
     );
   }
 }
-
