@@ -165,7 +165,7 @@ class _ContactInfoScreenState extends State<ContactInfoScreen> {
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(
-                        '${counts['members'] ?? 0} ${context.t('chat.members')}',
+                        context.t('chat.members', {'n': '${counts['members'] ?? 0}'}),
                         style: DbType.caption.copyWith(color: c.textMuted),
                       ),
                     ),

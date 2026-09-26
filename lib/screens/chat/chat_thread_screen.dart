@@ -998,7 +998,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     final style = DbType.caption.copyWith(fontSize: 13);
     if (isGroup) {
       return Text(
-        '${conv?.participants.length ?? 0} ${context.t('chat.members')}',
+        context.t('chat.members', {'n': '${conv?.participants.length ?? 0}'}),
         style: style.copyWith(color: c.textMuted),
       );
     }
