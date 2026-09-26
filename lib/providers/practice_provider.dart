@@ -71,6 +71,30 @@ class PracticeProvider extends ChangeNotifier {
     }
   }
 
+  /// Records a wrong answer against `POST /practice/mistakes` so it shows up
+  /// in the practice hub's mistake-review list. Mounted at the router root
+  /// in erydu-api (routes/practiceRoutes.js), not under `/learning` like the
+  /// list/summary endpoints — verified against the actual route handler.
+  Future<void> recordMistake({
+    required String exerciseId,
+    required String lessonId,
+    String? courseId,
+    String? userAnswer,
+    String? correctAnswer,
+  }) async {
+    try {
+      await api.post('/practice/mistakes', data: {
+        'exerciseId': exerciseId,
+        'lessonId': lessonId,
+        if (courseId != null && courseId.isNotEmpty) 'courseId': courseId,
+        if (userAnswer != null) 'userAnswer': userAnswer,
+        if (correctAnswer != null) 'correctAnswer': correctAnswer,
+      });
+    } catch (e) {
+      debugPrint('recordMistake: $e');
+    }
+  }
+
   Future<Guidebook?> loadGuidebook(String unitId) async {
     if (_guidebooks.containsKey(unitId)) return _guidebooks[unitId];
     _guidebookLoading.add(unitId);
