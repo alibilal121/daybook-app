@@ -77,6 +77,19 @@ class _ManageMembersScreenState extends State<ManageMembersScreen> {
         content: Text(ok ? context.t('auto.member_added') : context.t('auto.couldnt_add_member_try_again'))));
   }
 
+  Future<void> _setRole(int userId, String role) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final chat = context.read<ChatProvider>();
+    final ok = await chat.setParticipantRole(widget.conversationId, userId, role);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (!ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.t('chat.failed'))));
+    }
+  }
+
   Future<void> _remove(int userId) async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -279,10 +292,43 @@ class _ManageMembersScreenState extends State<ManageMembersScreen> {
                               ],
                             ),
                           ),
+                          // Role changes are owner-only on the backend —
+                          // an admin can still remove a plain member (but
+                          // not promote/demote), so the menu's contents
+                          // are gated per-action, not all-or-nothing.
                           if (canManage && !isOwner && m.id != myId)
-                            IconButton(
-                              icon: Icon(LucideIcons.userMinus, color: c.danger, size: 20),
-                              onPressed: _busy ? null : () => _remove(m.id),
+                            PopupMenuButton<String>(
+                              enabled: !_busy,
+                              icon: Icon(LucideIcons.moreVertical,
+                                  color: c.textMuted, size: 20),
+                              onSelected: (action) {
+                                if (action == 'promote') {
+                                  _setRole(m.id, 'admin');
+                                } else if (action == 'demote') {
+                                  _setRole(m.id, 'member');
+                                } else if (action == 'remove') {
+                                  _remove(m.id);
+                                }
+                              },
+                              itemBuilder: (ctx) => [
+                                if (myRole == 'owner' && !isAdmin)
+                                  const PopupMenuItem(
+                                    value: 'promote',
+                                    child: Text('Make admin'),
+                                  ),
+                                if (myRole == 'owner' && isAdmin)
+                                  const PopupMenuItem(
+                                    value: 'demote',
+                                    child: Text('Remove as admin'),
+                                  ),
+                                PopupMenuItem(
+                                  value: 'remove',
+                                  child: Text(
+                                    context.t('common.remove'),
+                                    style: TextStyle(color: c.danger),
+                                  ),
+                                ),
+                              ],
                             ),
                         ],
                       ),

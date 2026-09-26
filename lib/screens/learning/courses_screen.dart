@@ -35,10 +35,20 @@ class _CoursesScreenState extends State<CoursesScreen> {
 
       // Auto-open the last course the user was in — unless they
       // explicitly asked to browse (tapped the globe).
-      // Mirrors React's `<Navigate to={/learn/${id}} replace />`.
+      //
+      // React's `<Navigate replace />` only replaces an entry in the
+      // nested route outlet — the surrounding app shell/layout stays put
+      // either way. This screen is the shell's embedded '/learn' tab body,
+      // not a pushed route of its own, so the equivalent here is NOT
+      // `pushReplacementNamed`: that replaces the current top of the
+      // *root* navigator stack, which is the dashboard shell itself —
+      // leaving the course screen as a dead end with no way back to home.
+      // A plain push keeps the shell underneath, giving a working back
+      // button, and doesn't risk a redirect loop since this only runs
+      // once in initState.
       final String? savedId = lp.learningCourseId;
       if (!widget.browse && savedId != null && savedId.isNotEmpty) {
-        Navigator.of(context).pushReplacementNamed(
+        Navigator.of(context).pushNamed(
           '/learn/course',
           arguments: {'courseId': savedId, 'courseName': ''},
         );

@@ -75,9 +75,6 @@ flutter:
         - asset: assets/fonts/Nunito/Nunito-VariableFont_wght.ttf
   assets:
     - assets/lesson_shell/
-    - assets/images/
-    - assets/icons/
     - assets/sounds/
-    - assets/i18n/
     - assets/branding/
 

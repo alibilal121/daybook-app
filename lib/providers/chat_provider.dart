@@ -1007,6 +1007,23 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// [role] must be 'admin' or 'member' — the backend restricts this to
+  /// the group owner and never allows promoting anyone to 'owner' through
+  /// this endpoint.
+  Future<bool> setParticipantRole(int convId, int userId, String role) async {
+    try {
+      await _api.put(
+        '/chat/conversations/$convId/participants/$userId/role',
+        data: {'role': role},
+      );
+      await loadConversations();
+      return true;
+    } catch (e) {
+      debugPrint('setParticipantRole: $e');
+      return false;
+    }
+  }
+
   // ── Pin / Star / Search ──────────────────────────
   Future<List<PinnedMessage>> loadPinned(int convId) async {
     try {

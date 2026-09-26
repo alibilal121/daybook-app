@@ -17,6 +17,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import 'core/auth/auth_provider.dart';
+import 'core/i18n/l10n.dart';
 import 'providers/prefs_provider.dart';
 import 'providers/push_provider.dart';
 import 'core/push/app_badge_service.dart';
@@ -461,8 +462,16 @@ class DaybookApp extends StatelessWidget {
                 final args = Map<String, dynamic>.from(
                     settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
-                  builder: (_) =>
-                      CoursesScreen(browse: args['browse'] == true),
+                  // CoursesScreen has no Scaffold/AppBar of its own — inside
+                  // DashboardScreen's shell (the bottom-nav "Learn" tab) it
+                  // relies on the shell's Scaffold for that. Reached directly
+                  // as a pushed route (e.g. CourseDetailScreen's "All
+                  // courses" globe button), it needs its own, or it renders
+                  // bare with no app bar/back button.
+                  builder: (context) => Scaffold(
+                    appBar: AppBar(title: Text(context.t('learn.courses'))),
+                    body: CoursesScreen(browse: args['browse'] == true),
+                  ),
                 );
               case '/courses-picker':
                 return MaterialPageRoute(

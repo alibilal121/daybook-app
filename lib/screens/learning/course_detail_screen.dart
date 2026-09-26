@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../core/api/api_client.dart';
-import '../../models/lesson.dart';
 import '../../providers/locale_provider.dart';
 import '../../providers/learning_provider.dart';
 import '../../widgets/learning/lesson_path.dart';
@@ -42,16 +41,28 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
       final r1 = await api.get('/learning/courses/${widget.courseId}');
       final r2 = await api.get('/learning/courses/${widget.courseId}/units');
       if (!mounted) return;
+      final units = (r2.data as List).cast<Map<String, dynamic>>();
       setState(() {
         _course = Map<String, dynamic>.from(r1.data as Map);
-        _units = (r2.data as List).cast<Map<String, dynamic>>();
+        _units = units;
         _loading = false;
       });
-      // Persist for the next cold start — mirrors React's setLearningCourseId.
       if (mounted) {
-        context
-            .read<LearningProvider>()
-            .setLearningCourseId(widget.courseId);
+        final lp = context.read<LearningProvider>();
+        // Persist for the next cold start — mirrors React's setLearningCourseId.
+        lp.setLearningCourseId(widget.courseId);
+        // The units payload never embeds lessons (`GET .../units` is a bare
+        // `SELECT * FROM units`) — React's <UnitSection> fetches each
+        // unit's lessons itself via `/learning/units/:id/lessons`. Mirror
+        // that here instead of reading a non-existent `unit['lessons']`,
+        // which silently produced an empty path for every course that
+        // actually has units (e.g. Chinese).
+        for (final u in units) {
+          final unitId = u['id']?.toString();
+          if (unitId != null && unitId.isNotEmpty) {
+            lp.loadLessons(unitId);
+          }
+        }
       }
     } catch (e) {
       if (!mounted) return;
@@ -62,33 +73,22 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     }
   }
 
+  /// Duolingo-style progression gating: a unit only unlocks once every
+  /// lesson in the one before it is complete — not just lesson-by-lesson
+  /// within a single unit, which is all the per-unit `currentIdx` logic in
+  /// [CourseUnitSection] already enforced on its own.
+  bool _isUnitComplete(LearningProvider lp, Map<String, dynamic> unit) {
+    final lessons = lp.lessonsFor(unit['id']?.toString() ?? '');
+    if (lessons.isEmpty) return false;
+    return lessons.every((l) => lp.isLessonCompleted(l.id));
+  }
+
   String _str(Map<String, dynamic> m, List<String> keys, [String fallback = '']) {
     for (final k in keys) {
       final v = m[k];
       if (v != null && v.toString().isNotEmpty) return v.toString();
     }
     return fallback;
-  }
-
-  /// Converts one raw lesson map from the units payload into a `Lesson`.
-  /// The API returns lessons nested inside each unit (`unit.lessons`),
-  /// and `Lesson.fromJson` already understands the server's field names.
-  Lesson _toLesson(Map<String, dynamic> raw) {
-    try {
-      return Lesson.fromJson(Map<String, dynamic>.from(raw));
-    } catch (_) {
-      // Defensive fallback — should not happen in normal traffic.
-      return Lesson(
-        id: raw['id']?.toString() ?? '',
-        unitId: raw['unit_id']?.toString() ?? '',
-        title: raw['title']?.toString() ?? '',
-        description: raw['description']?.toString() ?? '',
-        orderNumber: (raw['order_number'] as num?)?.toInt() ?? 0,
-        type: raw['type']?.toString() ?? 'lesson',
-        xpReward: (raw['xp_reward'] as num?)?.toInt() ?? 0,
-        estimatedTime: (raw['estimated_time'] as num?)?.toInt() ?? 0,
-      );
-    }
   }
 
   @override
@@ -139,9 +139,10 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
               ),
             // Globe — the "All courses" escape hatch.
             // Routes to /learn with {browse: true}, which tells CoursesScreen
-            // to skip the redirect and show the catalog. pushNamedAndRemoveUntil
-            // clears the stack so back from the catalog goes home, not the
-            // course we just left. Matches React's `/learn?browse=1`.
+            // to skip the redirect and show the catalog. A normal push (not
+            // pushNamedAndRemoveUntil) keeps the stack intact, so the catalog
+            // gets a working back button that returns here. Matches React's
+            // `/learn?browse=1`.
             IconButton(
               icon: const Icon(LucideIcons.globe, size: 20),
               tooltip: t.t('learn.allCourses').isNotEmpty
@@ -150,9 +151,8 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
               onPressed: () {
-                Navigator.of(context).pushNamedAndRemoveUntil(
+                Navigator.of(context).pushNamed(
                   '/learn',
-                  (route) => false,
                   arguments: {'browse': true},
                 );
               },
@@ -209,12 +209,10 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                             _units[i],
                             ['description', 'summary'],
                           ),
-                          lessons: ((_units[i]['lessons'] as List?) ?? [])
-                              .cast<Map>()
-                              .map((m) =>
-                                  _toLesson(Map<String, dynamic>.from(m)))
-                              .toList(),
+                          lessons: lp.lessonsFor(
+                              _units[i]['id']?.toString() ?? ''),
                           isCompleted: (id) => lp.isLessonCompleted(id),
+                          locked: i > 0 && !_isUnitComplete(lp, _units[i - 1]),
                           onLessonTap: (lesson) {
                             Navigator.pushNamed(context, '/exercise',
                                 arguments: {

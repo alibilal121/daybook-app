@@ -43,28 +43,44 @@ class _ChatListScreenState extends State<ChatListScreen> {
         Consumer<ChatProvider>(
           builder: (context, chatProv, _) {
             final convs = chatProv.conversations;
-            return _ChatTabsRow(
-              active: _tab,
-              onChanged: (t) {
-                if (t == 'starred') {
-                  Navigator.pushNamed(context, '/chat/starred');
-                  return;
-                }
-                setState(() => _tab = t);
-              },
-              counts: {
-                'all': convs.where((c) => !c.isArchived).length,
-                'unread': convs
-                    .where((c) =>
-                        (c.unreadCount > 0 || c.markedUnread) &&
-                        !c.isArchived)
-                    .length,
-                'favorites':
-                    convs.where((c) => c.isFavorite && !c.isArchived).length,
-                'groups':
-                    convs.where((c) => c.isGroup && !c.isArchived).length,
-                'archived': convs.where((c) => c.isArchived).length,
-              },
+            return Row(
+              children: [
+                Expanded(
+                  child: _ChatTabsRow(
+                    active: _tab,
+                    onChanged: (t) => setState(() => _tab = t),
+                    counts: {
+                      'all': convs.where((c) => !c.isArchived).length,
+                      'unread': convs
+                          .where((c) =>
+                              (c.unreadCount > 0 || c.markedUnread) &&
+                              !c.isArchived)
+                          .length,
+                      'favorites': convs
+                          .where((c) => c.isFavorite && !c.isArchived)
+                          .length,
+                      'groups':
+                          convs.where((c) => c.isGroup && !c.isArchived).length,
+                      'archived': convs.where((c) => c.isArchived).length,
+                    },
+                  ),
+                ),
+                // Starred messages is its own screen, not a filter over this
+                // list (a message, not a conversation, is what gets
+                // starred) — a fixed icon here rather than a pill in the
+                // scrolling tab row makes that distinction clear instead of
+                // looking like a sixth tab that behaves differently from
+                // the other five.
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: IconButton(
+                    icon: const Icon(LucideIcons.star, size: 20),
+                    tooltip: context.t('chat.starredMessages'),
+                    onPressed: () =>
+                        Navigator.pushNamed(context, '/chat/starred'),
+                  ),
+                ),
+              ],
             );
           },
         ),
@@ -895,7 +911,6 @@ class _ChatTabsRow extends StatelessWidget {
       ['all', context.t('chat.tabs.all')],
       ['unread', context.t('chat.tabs.unread')],
       ['favorites', context.t('chat.tabs.favorites')],
-      ['starred', context.t('chat.starredMessages')],
       ['groups', context.t('chat.tabs.groups')],
       ['archived', context.t('chat.tabs.archived')],
     ];

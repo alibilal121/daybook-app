@@ -604,13 +604,24 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
       context: context,
       backgroundColor: c.surface,
       showDragHandle: true,
+      // This menu's row count varies a lot with role/conversation type (up
+      // to ~11 rows for a group owner) — without isScrollControlled + a
+      // height cap, a plain non-scrolling Column here overflows past the
+      // bottom of the screen on anything but a tall phone, showing
+      // Flutter's yellow/black hazard-stripe render error.
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(18.0)),
       ),
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(ctx).size.height * 0.85,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
             // ── Contact info ──
             _MenuRow(
               icon: LucideIcons.info,
@@ -912,7 +923,9 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                 },
               ),
             const SizedBox(height: DbSpace.x1),
-          ],
+              ],
+            ),
+          ),
         ),
       ),
     );

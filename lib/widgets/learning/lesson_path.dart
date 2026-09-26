@@ -30,6 +30,7 @@ class CourseUnitSection extends StatelessWidget {
     required this.lessons,
     required this.isCompleted,
     required this.onLessonTap,
+    this.locked = false,
   });
 
   final String unitTitle;
@@ -39,13 +40,23 @@ class CourseUnitSection extends StatelessWidget {
   final bool Function(String lessonId) isCompleted;
   final void Function(Lesson lesson) onLessonTap;
 
+  /// True when a prior unit isn't fully complete yet — Duolingo-style
+  /// progression gating: units unlock in order, not lesson-by-lesson
+  /// across the whole course. No lesson in this unit is reachable while
+  /// it's locked, including what would otherwise be the "current" one.
+  final bool locked;
+
   @override
   Widget build(BuildContext context) {
     final completedCount = lessons.where((l) => isCompleted(l.id)).length;
     final total = lessons.length;
 
     // React: currentIdx = lessons.findIndex(l => !l.completed)
-    final currentIdx = lessons.indexWhere((l) => !isCompleted(l.id));
+    // — but never while the unit itself is locked, or its first lesson
+    // would show as the reachable "current" node before the prior unit
+    // is even done.
+    final currentIdx =
+        locked ? -1 : lessons.indexWhere((l) => !isCompleted(l.id));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -59,7 +70,7 @@ class CourseUnitSection extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: _emerald600,
+                  color: locked ? _zinc300 : _emerald600,
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: const [
                     BoxShadow(
@@ -74,24 +85,29 @@ class CourseUnitSection extends StatelessWidget {
                   children: [
                     Row(
                       children: [
+                        if (locked) ...[
+                          const Icon(LucideIcons.lock,
+                              size: 12, color: _zinc600),
+                          const SizedBox(width: 5),
+                        ],
                         Text(
                           'UNIT $unitIndex',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             letterSpacing: 1.65,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xCCFFFFFF),
+                            color: locked ? _zinc600 : const Color(0xCCFFFFFF),
                           ),
                         ),
                         const Spacer(),
                         if (total > 0)
                           Text(
                             '$completedCount / $total',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xCCFFFFFF),
-                              fontFeatures: [
+                              color: locked ? _zinc600 : const Color(0xCCFFFFFF),
+                              fontFeatures: const [
                                 FontFeature.tabularFigures(),
                               ],
                             ),
@@ -101,12 +117,12 @@ class CourseUnitSection extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       unitTitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.2,
                         height: 1.2,
-                        color: Colors.white,
+                        color: locked ? _zinc600 : Colors.white,
                       ),
                     ),
                     if (unitDescription != null &&
@@ -114,10 +130,10 @@ class CourseUnitSection extends StatelessWidget {
                       const SizedBox(height: 6),
                       Text(
                         unitDescription!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           height: 1.5,
-                          color: Color(0xE6FFFFFF),
+                          color: locked ? _zinc600 : const Color(0xE6FFFFFF),
                         ),
                       ),
                     ],
@@ -127,11 +143,12 @@ class CourseUnitSection extends StatelessWidget {
                         borderRadius: BorderRadius.circular(999),
                         child: Container(
                           height: 6,
-                          color: const Color(0x33FFFFFF),
+                          color: locked ? _zinc400 : const Color(0x33FFFFFF),
                           child: FractionallySizedBox(
                             alignment: AlignmentDirectional.centerStart,
                             widthFactor: total > 0 ? completedCount / total : 0,
-                            child: Container(color: Colors.white),
+                            child: Container(
+                                color: locked ? _zinc600 : Colors.white),
                           ),
                         ),
                       ),
