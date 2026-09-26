@@ -177,10 +177,10 @@ List<_NavLink> _mobileTabs(BuildContext context) => [
     route: '/learn',
   ),
   _NavLink(
-    label: context.t('page.review'),
-    icon: LucideIcons.rotateCcw,
-    activeIcon: LucideIcons.rotateCcw,
-    route: '/review',
+    label: context.t('nav.school'),
+    icon: LucideIcons.graduationCap,
+    activeIcon: LucideIcons.graduationCap,
+    route: '/school',
   ),
   _NavLink(
     label: context.t('nav.chat'),
@@ -556,7 +556,6 @@ class _MobileNav extends StatelessWidget {
           child: Row(
             children: _mobileTabs(context).map((tab) {
               final isActive = tab.route == currentRoute ||
-                  (tab.route == '/learn' && currentRoute == '/school') ||
                   (tab.route == '/dashboard' &&
                       const ['/dashboard', '/body', '/ledger', '/work', '/widgets']
                           .contains(currentRoute));
