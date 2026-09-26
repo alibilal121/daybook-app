@@ -1433,10 +1433,60 @@ String daybookDateLine() {
 // _MobileDrawer — mirrors React MobileDrawer.jsx
 // ═══════════════════════════════════════════════════════════════════════════
 
-class _MobileDrawer extends StatelessWidget {
+class _MobileDrawer extends StatefulWidget {
   const _MobileDrawer({required this.palette, required this.onNavigate});
   final _Palette palette;
   final ValueChanged<String> onNavigate;
+
+  @override
+  State<_MobileDrawer> createState() => _MobileDrawerState();
+}
+
+class _MobileDrawerState extends State<_MobileDrawer> {
+  // Same key React's Sidebar and this app's own desktop _Sidebar persist
+  // under — collapsed/expanded state is meant to feel like one continuous
+  // menu, not something that resets depending on which one you happen to
+  // be looking at.
+  static const _prefsKey = 'daybook:nav-groups';
+  Set<String> _open = {'learning'};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadOpen();
+  }
+
+  Future<void> _loadOpen() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_prefsKey);
+      if (raw != null && mounted) {
+        final list = (jsonDecode(raw) as List).cast<String>();
+        setState(() => _open = list.toSet());
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _saveOpen() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefsKey, jsonEncode(_open.toList()));
+    } catch (_) {}
+  }
+
+  void _toggle(String id) {
+    setState(() {
+      if (_open.contains(id)) {
+        _open.remove(id);
+      } else {
+        _open.add(id);
+      }
+    });
+    _saveOpen();
+  }
+
+  _Palette get palette => widget.palette;
+  ValueChanged<String> get onNavigate => widget.onNavigate;
 
   @override
   Widget build(BuildContext context) {
@@ -1534,31 +1584,74 @@ class _MobileDrawer extends StatelessWidget {
                     onNavigate: onNavigate,
                   ),
 
-                  // Groups
-                  ..._navGroups(context).map((g) => Padding(
-                    padding: const EdgeInsets.only(top: 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(left: 12, bottom: 4),
-                          child: Text(g.label,
-                              style: TextStyle(
-                                  fontSize: 11, fontWeight: FontWeight.w700,
-                                  color: palette.slate)),
-                        ),
-                        ...g.items.map((item) => Padding(
-                          padding: const EdgeInsets.only(left: 12),
-                          child: _DrawerRow(
-                            link: item,
-                            palette: palette,
-                            onNavigate: onNavigate,
-                            nested: true,
+                  // Groups — same collapsible accordion as the desktop
+                  // sidebar and React's Sidebar.jsx, not always-expanded.
+                  ..._navGroups(context).map((g) {
+                    final open = _open.contains(g.id);
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Material(
+                            color: Colors.transparent,
+                            borderRadius: BorderRadius.circular(12),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: () => _toggle(g.id),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 8),
+                                child: Row(
+                                  children: [
+                                    Icon(g.icon,
+                                        size: 16, color: palette.slate),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(g.label,
+                                          style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                              color: palette.slate)),
+                                    ),
+                                    AnimatedRotation(
+                                      turns: open ? 0.5 : 0,
+                                      duration:
+                                          const Duration(milliseconds: 200),
+                                      child: Icon(LucideIcons.chevronDown,
+                                          size: 16, color: palette.slate),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
                           ),
-                        )),
-                      ],
-                    ),
-                  )),
+                          AnimatedCrossFade(
+                            duration: const Duration(milliseconds: 200),
+                            crossFadeState: open
+                                ? CrossFadeState.showFirst
+                                : CrossFadeState.showSecond,
+                            firstChild: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: g.items
+                                  .map((item) => Padding(
+                                        padding:
+                                            const EdgeInsets.only(left: 12),
+                                        child: _DrawerRow(
+                                          link: item,
+                                          palette: palette,
+                                          onNavigate: onNavigate,
+                                          nested: true,
+                                        ),
+                                      ))
+                                  .toList(),
+                            ),
+                            secondChild: const SizedBox(width: double.infinity),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
 
                   // Standalone links
                   Padding(

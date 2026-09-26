@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/i18n/l10n.dart';
 import '../../providers/chat_provider.dart';
+import '../../widgets/chat/chat_action_sheet.dart';
 import '../../widgets/chat/chat_avatar.dart';
 import '../../widgets/db/db.dart';
 
@@ -297,38 +298,37 @@ class _ManageMembersScreenState extends State<ManageMembersScreen> {
                           // not promote/demote), so the menu's contents
                           // are gated per-action, not all-or-nothing.
                           if (canManage && !isOwner && m.id != myId)
-                            PopupMenuButton<String>(
-                              enabled: !_busy,
+                            IconButton(
                               icon: Icon(LucideIcons.moreVertical,
                                   color: c.textMuted, size: 20),
-                              onSelected: (action) {
-                                if (action == 'promote') {
-                                  _setRole(m.id, 'admin');
-                                } else if (action == 'demote') {
-                                  _setRole(m.id, 'member');
-                                } else if (action == 'remove') {
-                                  _remove(m.id);
-                                }
-                              },
-                              itemBuilder: (ctx) => [
-                                if (myRole == 'owner' && !isAdmin)
-                                  const PopupMenuItem(
-                                    value: 'promote',
-                                    child: Text('Make admin'),
-                                  ),
-                                if (myRole == 'owner' && isAdmin)
-                                  const PopupMenuItem(
-                                    value: 'demote',
-                                    child: Text('Remove as admin'),
-                                  ),
-                                PopupMenuItem(
-                                  value: 'remove',
-                                  child: Text(
-                                    context.t('common.remove'),
-                                    style: TextStyle(color: c.danger),
-                                  ),
-                                ),
-                              ],
+                              onPressed: _busy
+                                  ? null
+                                  : () => showChatActionSheet(
+                                        context,
+                                        title: m.username,
+                                        actions: [
+                                          if (myRole == 'owner' && !isAdmin)
+                                            ChatAction(
+                                              icon: LucideIcons.shieldPlus,
+                                              label: 'Make admin',
+                                              onTap: () =>
+                                                  _setRole(m.id, 'admin'),
+                                            ),
+                                          if (myRole == 'owner' && isAdmin)
+                                            ChatAction(
+                                              icon: LucideIcons.shieldMinus,
+                                              label: 'Remove as admin',
+                                              onTap: () =>
+                                                  _setRole(m.id, 'member'),
+                                            ),
+                                          ChatAction(
+                                            icon: LucideIcons.userX,
+                                            label: context.t('common.remove'),
+                                            destructive: true,
+                                            onTap: () => _remove(m.id),
+                                          ),
+                                        ],
+                                      ),
                             ),
                         ],
                       ),
