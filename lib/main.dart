@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -45,6 +46,9 @@ import 'core/push/firebase_service.dart' as fb_service;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // debugPrint still writes to the device log in release builds, and many
+  // calls log API payloads and chat messages. Silence it outside debug.
+  if (kReleaseMode) debugPrint = (String? message, {int? wrapWidth}) {};
 
   // Initialize Firebase with options from plist
   try {
