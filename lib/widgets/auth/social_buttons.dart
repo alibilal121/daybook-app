@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../core/api/api_client.dart';
 import '../../core/auth/auth_provider.dart';
 import '../../core/i18n/l10n.dart';
+import '../../screens/auth/two_fa_challenge_sheet.dart';
 
 /// Renders "Sign in with Google" + "Sign in with Apple" buttons,
 /// but only if the admin panel has them enabled.
@@ -61,6 +62,15 @@ class _SocialButtonsState extends State<SocialButtons> {
       setState(() => _busy = false);
       if (ok) {
         widget.onSuccess?.call();
+      } else if (auth.pending2FAToken != null) {
+        // Account has 2FA: ask for the code, same sheet as password login.
+        final verified = await showTwoFAChallenge(context);
+        if (!mounted) return;
+        if (verified) {
+          widget.onSuccess?.call();
+        } else {
+          auth.cancel2FA();
+        }
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(context.t('auto.google_sign_in_failed'))),
@@ -78,6 +88,15 @@ class _SocialButtonsState extends State<SocialButtons> {
       setState(() => _busy = false);
       if (ok) {
         widget.onSuccess?.call();
+      } else if (auth.pending2FAToken != null) {
+        // Account has 2FA: ask for the code, same sheet as password login.
+        final verified = await showTwoFAChallenge(context);
+        if (!mounted) return;
+        if (verified) {
+          widget.onSuccess?.call();
+        } else {
+          auth.cancel2FA();
+        }
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(context.t('auto.apple_sign_in_failed'))),
