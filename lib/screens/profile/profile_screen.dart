@@ -82,7 +82,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child = SingleChildScrollView(
             key: const ValueKey('loaded'),
             padding: const EdgeInsets.fromLTRB(
-              DbSpace.x6, DbSpace.x6, DbSpace.x6, DbSpace.x12,
+              DbSpace.x4, DbSpace.x5, DbSpace.x4, DbSpace.x12,
             ),
             child: Center(
               child: ConstrainedBox(
@@ -105,8 +105,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const SizedBox(height: DbSpace.x5),
                       _winsCard(context, pp.wins),
                     ],
-                    const SizedBox(height: DbSpace.x5),
-                    _extraStats(context, s),
                     const SizedBox(height: DbSpace.x5),
                     _detailStats(context, s),
                     const SizedBox(height: DbSpace.x5),
@@ -627,33 +625,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _extraStats(BuildContext context, ProfileStats s) {
-    final c = DbColors.of(context);
-    return _sectionCard(
-      context,
-      title: context.t('profile.stats'),
-      icon: LucideIcons.barChart2,
-      child: Row(
-        children: [
-          Expanded(
-            child: _miniStat(context, c, LucideIcons.radio,
-                '${s.radioCompleted}', 'Radio'),
-          ),
-          const SizedBox(width: DbSpace.x2),
-          Expanded(
-            child: _miniStat(context, c, LucideIcons.trophy,
-                '${s.legendaryCompleted}', 'Legendary'),
-          ),
-          const SizedBox(width: DbSpace.x2),
-          Expanded(
-            child: _miniStat(context, c, LucideIcons.snowflake,
-                '${s.streakFreezes}', 'Freezes'),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _miniStat(BuildContext context, DbColors c, IconData icon,
       String value, String label) {
     return Column(
@@ -681,7 +652,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _detailStats(BuildContext context, dynamic s) {
+  // One "Statistics" card, not two — this used to be split across two
+  // separately-titled sections that both said "Statistics", which read as
+  // a duplicated/leftover block rather than one coherent summary.
+  Widget _detailStats(BuildContext context, ProfileStats s) {
     final c = DbColors.of(context);
     final items = [
       _DetailData(LucideIcons.graduationCap, '${s.lessonsCompleted}', context.t('profile.lessons').toUpperCase()),
@@ -690,6 +664,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _DetailData(LucideIcons.award, '${s.achievementsUnlocked}', context.t('profile.achievements').toUpperCase()),
       _DetailData(LucideIcons.flame, '${s.longestStreak}', context.t('profile.longestStreak').toUpperCase()),
       _DetailData(LucideIcons.calendar, '${s.activeDays}', context.t('profile.activeDays').toUpperCase()),
+      _DetailData(LucideIcons.radio, '${s.radioCompleted}', 'RADIO'),
+      _DetailData(LucideIcons.trophy, '${s.legendaryCompleted}', 'LEGENDARY'),
+      _DetailData(LucideIcons.snowflake, '${s.streakFreezes}', 'FREEZES'),
     ];
 
     return DbCard(
@@ -718,21 +695,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
             builder: (context, constraints) {
               final wide = constraints.maxWidth >= 640;
               final cols = wide ? 3 : 2;
-              final rows = wide ? 2 : 3;
+              final rows = (items.length / cols).ceil();
               return Column(
                 children: [
                   for (int r = 0; r < rows; r++)
                     Row(
                       children: [
                         for (int col = 0; col < cols; col++)
-                          Expanded(
-                            child: _detailTile(
-                              context,
-                              items[r * cols + col],
-                              showRight: col < cols - 1,
-                              showBottom: r < rows - 1,
-                            ),
-                          ),
+                          if (r * cols + col < items.length)
+                            Expanded(
+                              child: _detailTile(
+                                context,
+                                items[r * cols + col],
+                                showRight: col < cols - 1 &&
+                                    r * cols + col + 1 < items.length,
+                                showBottom: r < rows - 1,
+                              ),
+                            )
+                          else
+                            const Expanded(child: SizedBox()),
                       ],
                     ),
                 ],
