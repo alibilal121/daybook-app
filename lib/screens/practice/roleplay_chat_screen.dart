@@ -152,7 +152,7 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
       setState(() {
         _messages.add(_Msg(
           role: 'assistant',
-          content: '（发送失败，请重试）\n(Failed to send — try again.)',
+          content: context.t('auto.n_failed_to_send_try_again'),
         ));
         _busy = false;
       });
