@@ -184,46 +184,65 @@ class _SearchPaletteScreenState extends State<SearchPaletteScreen> {
     final showMessages = query.isNotEmpty && _messages.isNotEmpty;
     final showNav = navResults.isNotEmpty;
     final hasAnything = showRecent || showPeople || showMessages || showNav;
-    final total = navResults.length + _people.length + _messages.length;
 
     return Scaffold(
       backgroundColor: p.paper,
       appBar: AppBar(
         backgroundColor: p.surface,
         elevation: 0,
-        titleSpacing: 0,
-        title: TextField(
-          controller: _ctl,
-          focusNode: _focus,
-          autofocus: true,
-          onChanged: _onChanged,
-          decoration: InputDecoration(
-            hintText: context.t('auto.search'),
-            border: InputBorder.none,
-            prefixIcon: Icon(LucideIcons.search, color: p.slate),
-            suffixIcon: _ctl.text.isEmpty
-                ? null
-                : IconButton(
-                    icon: Icon(LucideIcons.x, color: p.slate),
-                    onPressed: () {
-                      _debounce?.cancel();
-                      _seq++;
-                      setState(() {
-                        _ctl.clear();
-                        _people = [];
-                        _messages = [];
-                        _loading = false;
-                      });
-                    },
-                  ),
+        scrolledUnderElevation: 0,
+        titleSpacing: 12,
+        title: Container(
+          height: 42,
+          decoration: BoxDecoration(
+            color: p.paper,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: p.line),
           ),
-          style: TextStyle(fontSize: 16, color: p.ink),
+          child: TextField(
+            controller: _ctl,
+            focusNode: _focus,
+            autofocus: true,
+            onChanged: _onChanged,
+            textAlignVertical: TextAlignVertical.center,
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: context.t('auto.search'),
+              hintStyle: TextStyle(color: p.slate, fontSize: 15),
+              border: InputBorder.none,
+              contentPadding: const EdgeInsets.symmetric(vertical: 10),
+              prefixIcon: Icon(LucideIcons.search, color: p.slate, size: 19),
+              prefixIconConstraints:
+                  const BoxConstraints(minWidth: 40, minHeight: 20),
+              suffixIcon: _ctl.text.isEmpty
+                  ? null
+                  : IconButton(
+                      icon: Icon(LucideIcons.x, color: p.slate, size: 17),
+                      splashRadius: 16,
+                      onPressed: () {
+                        _debounce?.cancel();
+                        _seq++;
+                        setState(() {
+                          _ctl.clear();
+                          _people = [];
+                          _messages = [];
+                          _loading = false;
+                        });
+                      },
+                    ),
+            ),
+            style: TextStyle(fontSize: 15.5, color: p.ink),
+          ),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(context.t('common.close'),
-                style: TextStyle(color: p.primary)),
+          Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(context.t('common.close'),
+                  style: TextStyle(
+                      color: p.primary, fontWeight: FontWeight.w600)),
+            ),
           ),
         ],
       ),
@@ -241,12 +260,28 @@ class _SearchPaletteScreenState extends State<SearchPaletteScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(LucideIcons.searchX, size: 48, color: p.slate),
-                        const SizedBox(height: 12),
+                        Container(
+                          width: 64,
+                          height: 64,
+                          decoration: BoxDecoration(
+                            color: p.surface,
+                            shape: BoxShape.circle,
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(LucideIcons.searchX,
+                              size: 28, color: p.slate),
+                        ),
+                        const SizedBox(height: 16),
                         Text(
-                            context.t('search.noResults',
-                                {'q': _ctl.text}),
-                            style: TextStyle(color: p.slate)),
+                          query.isEmpty
+                              ? context.t('auto.search')
+                              : context.t(
+                                  'search.noResults', {'q': _ctl.text}),
+                          style: TextStyle(
+                              color: p.slate,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w500),
+                        ),
                       ],
                     ),
                   )
@@ -318,16 +353,6 @@ class _SearchPaletteScreenState extends State<SearchPaletteScreen> {
                   ),
           ),
         ],
-      ),
-      bottomNavigationBar: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-        decoration: BoxDecoration(
-          color: p.surface,
-          border: Border(top: BorderSide(color: p.line)),
-        ),
-        child: Text(
-            context.t('search.resultsCount', {'n': '$total'}),
-            style: TextStyle(fontSize: 11.5, color: p.slate)),
       ),
     );
   }
