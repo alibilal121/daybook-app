@@ -50,6 +50,7 @@ import 'screens/learning/stories_screen.dart';
 import 'screens/learning/story_reader_screen.dart';
 import 'screens/learning/units_screen.dart';
 import 'screens/learning/vocabulary_screen.dart';
+import 'screens/learning/vocab_review_screen.dart';
 import 'screens/learning/practice_hub_screen.dart';
 import 'screens/learning/mistakes_review_screen.dart';
 import 'screens/learning/guidebook_screen.dart';
@@ -485,6 +486,14 @@ class DaybookApp extends StatelessWidget {
               case '/vocabulary':
                 return MaterialPageRoute(
                     builder: (_) => const VocabularyScreen());
+              case '/learn/review':
+                final reviewArgs =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
+                return MaterialPageRoute(
+                  builder: (_) => VocabReviewScreen(
+                      courseId: reviewArgs['courseId']?.toString()),
+                  settings: settings,
+                );
               case '/practice/roleplay/summary':
                 return MaterialPageRoute(
                   builder: (_) => const RoleplaySummaryScreen(),

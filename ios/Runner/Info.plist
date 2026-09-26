@@ -30,6 +30,8 @@
 		<string>Daybook uses the camera to take photos you can send in chats and set as your avatar.</string>
 		<key>NSMicrophoneUsageDescription</key>
 		<string>Daybook uses the microphone to record voice messages in chats and to practice speaking exercises.</string>
+		<key>NSSpeechRecognitionUsageDescription</key>
+		<string>Daybook uses speech recognition to check your pronunciation in speaking exercises.</string>
 		<key>NSPhotoLibraryAddUsageDescription</key>
 		<string>Daybook saves photos you download from chats and courses to your library.</string>
 		<key>NSPhotoLibraryUsageDescription</key>

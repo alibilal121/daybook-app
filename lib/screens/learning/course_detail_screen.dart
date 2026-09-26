@@ -29,6 +29,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
   List<Map<String, dynamic>> _units = [];
   bool _loading = true;
   String? _error;
+  int _reviewDue = 0;
 
   @override
   void initState() {
@@ -47,6 +48,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         _units = (r2.data as List).cast<Map<String, dynamic>>();
         _loading = false;
       });
+      _loadReviewDue();
       // Persist for the next cold start — mirrors React's setLearningCourseId.
       if (mounted) {
         context
@@ -60,6 +62,16 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         _loading = false;
       });
     }
+  }
+
+  // Spaced-repetition words due in this course (0 when none / not signed in).
+  Future<void> _loadReviewDue() async {
+    try {
+      final r = await context.read<ApiClient>().get('/learning/review/count',
+          queryParams: {'courseId': widget.courseId});
+      final n = r.data is Map ? (r.data['due'] as num?)?.toInt() ?? 0 : 0;
+      if (mounted) setState(() => _reviewDue = n);
+    } catch (_) {}
   }
 
   String _str(Map<String, dynamic> m, List<String> keys, [String fallback = '']) {
@@ -181,6 +193,35 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                     bottom: DbSpace.x8,
                   ),
                   children: [
+                    if (_reviewDue > 0)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                            DbSpace.x4, 0, DbSpace.x4, DbSpace.x4),
+                        child: Material(
+                          color: c.info.withValues(alpha: 0.08),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: DbRadius.rXl,
+                            side: BorderSide(
+                                color: c.info.withValues(alpha: 0.3), width: 2),
+                          ),
+                          child: ListTile(
+                            leading: Icon(LucideIcons.rotateCcw, color: c.info),
+                            title: Text(
+                              t.t('review.words') == 'review.words'
+                                  ? 'Word review'
+                                  : t.t('review.words'),
+                              style: DbType.titleLg
+                                  .copyWith(color: c.info, fontSize: 16),
+                            ),
+                            trailing: DbPill(label: '$_reviewDue'),
+                            onTap: () async {
+                              await Navigator.pushNamed(context, '/learn/review',
+                                  arguments: {'courseId': widget.courseId});
+                              _loadReviewDue();
+                            },
+                          ),
+                        ),
+                      ),
                     if (description.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(
