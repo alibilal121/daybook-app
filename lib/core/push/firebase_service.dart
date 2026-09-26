@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
@@ -60,6 +62,19 @@ class FirebaseService {
       if (settings.authorizationStatus == AuthorizationStatus.denied) {
         debugPrint('Notification permission denied');
         return null;
+      }
+
+      // On iOS, requestPermission() being granted doesn't mean the device's
+      // APNs token has actually arrived yet — that's a separate async round
+      // trip to Apple's push service. Calling getToken() before it lands
+      // throws apns-token-not-set. Poll briefly for it; on the Simulator
+      // (which never gets a real APNs token) this just times out and falls
+      // through, same as before.
+      if (!kIsWeb && Platform.isIOS) {
+        for (var i = 0; i < 10; i++) {
+          if (await messaging.getAPNSToken() != null) break;
+          await Future.delayed(const Duration(milliseconds: 500));
+        }
       }
 
       // For web: get the FCM token using the VAPID key
