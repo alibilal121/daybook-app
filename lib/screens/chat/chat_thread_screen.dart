@@ -192,7 +192,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
       } catch (_) {}
       await chat.loadMessages(widget.conversationId);
       _refreshPinned();
-      _scrollToBottom();
+      _scrollToBottom(animate: false);
       final msgs = chat.messagesFor(widget.conversationId);
       // Seed starred state from the server — without this, stars only
       // reflect whatever was toggled during the current session and
@@ -248,14 +248,21 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     if (mounted) setState(() => _pinned = list);
   }
 
-  void _scrollToBottom() {
+  // Animated by default — right for a message you just sent or one that
+  // just arrived live. Opening the thread needs the opposite: land on the
+  // bottom already there, the way every well-known chat app does it, not
+  // visibly fly down through the whole history first.
+  void _scrollToBottom({bool animate = true}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) {
+      if (!_scroll.hasClients) return;
+      if (animate) {
         _scroll.animateTo(
           _scroll.position.maxScrollExtent,
           duration: DbMotion.base,
           curve: DbMotion.easeOut,
         );
+      } else {
+        _scroll.jumpTo(_scroll.position.maxScrollExtent);
       }
     });
   }
