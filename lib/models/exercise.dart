@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+const _typeAliases = {'match': 'matching', 'speaking': 'speak'};
+
 class Exercise {
   Exercise({
     required this.id,
@@ -55,7 +57,10 @@ class Exercise {
     return Exercise(
       id: pick(['id']),
       lessonId: pick(['lessonId', 'lesson_id']),
-      type: pick(['type'], 'multiple-choice'),
+      // Lesson Studio saves 'match' and 'speaking'; the lesson widgets know
+      // them as 'matching' and 'speak'.
+      type: _typeAliases[pick(['type'], 'multiple-choice').toLowerCase()] ??
+          pick(['type'], 'multiple-choice'),
       question: pick(['question']),
       options: options,
       correctAnswer: pick(['correctAnswer', 'correct_answer']),
