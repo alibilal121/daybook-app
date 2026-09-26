@@ -4,8 +4,10 @@ import 'package:daybook_app/models/user.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const String testEmail = 'admin@yourdomain.com';
-const String testPassword = 'admin123';
+// Live-API tests are skipped by default. To run them against a LOCAL or
+// staging API only: flutter test --dart-define=TEST_EMAIL=… --dart-define=TEST_PASSWORD=…
+const String testEmail = String.fromEnvironment('TEST_EMAIL');
+const String testPassword = String.fromEnvironment('TEST_PASSWORD');
 const String baseUrl = 'https://realtime.erydu.com/api';
 
 Future<ApiClient> _getApiClient() async {
@@ -116,7 +118,7 @@ void main() {
         expect(e.toString(), contains('400'));
       }
     });
-  });
+  }, skip: 'live API — creates real accounts; run manually against a local API only');
 
   // ========================================
   // 3. TEST: AUTH PROVIDER
