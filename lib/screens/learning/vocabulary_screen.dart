@@ -7,6 +7,8 @@ import '../../providers/content_provider.dart';
 import '../../providers/learn_path_provider.dart';
 import '../../widgets/media/duo_image.dart';
 import 'package:daybook_app/widgets/db/db.dart';
+import '../../features/hear_it/hear_it_button.dart';
+import '../../providers/learning_provider.dart';
 import '../../core/i18n/l10n.dart';
 
 class VocabularyScreen extends StatefulWidget {
@@ -201,6 +203,11 @@ class _VocabTile extends StatelessWidget {
               onPressed: onPlay,
               icon: Icon(LucideIcons.volume2, color: c.primary),
             ),
+          HearItButton(
+            word: item.word,
+            lang: context.read<LearningProvider>().learningLang,
+            iconOnly: true,
+          ),
         ],
       ),
     );

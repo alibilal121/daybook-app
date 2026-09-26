@@ -7,6 +7,8 @@ import '../../core/api/api_client.dart';
 import '../../core/audio/sound_service.dart';
 import '../../core/i18n/l10n.dart';
 import '../../widgets/db/db.dart';
+import '../../features/hear_it/hear_it_button.dart';
+import '../../providers/learning_provider.dart';
 import '../../widgets/lesson/challenge.dart';
 
 /// Spaced-repetition review of course vocabulary.
@@ -220,6 +222,15 @@ class _VocabReviewPanelState extends State<VocabReviewPanel> {
                   '${card['pronunciation'] != null ? ' (${card['pronunciation']})' : ''}',
                   textAlign: TextAlign.center,
                   style: DbType.body.copyWith(color: c.danger),
+                ),
+              ],
+              if (_status != null) ...[
+                const SizedBox(height: DbSpace.x3),
+                Center(
+                  child: HearItButton(
+                    word: card['word']?.toString() ?? '',
+                    lang: context.read<LearningProvider>().learningLang,
+                  ),
                 ),
               ],
               const SizedBox(height: DbSpace.x6),

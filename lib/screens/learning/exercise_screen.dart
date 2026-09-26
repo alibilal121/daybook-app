@@ -22,6 +22,9 @@ import 'exercises/fill_blank.dart';
 import 'exercises/listening.dart';
 import 'exercises/matching.dart';
 import 'exercises/speak.dart';
+import '../../features/hear_it/clip_models.dart';
+import '../../features/hear_it/clip_player.dart';
+import '../../features/hear_it/hear_it_button.dart';
 import 'exercises/true_false.dart';
 
 /// Exercise runner — matches React pages/learning/Lesson.jsx flow.
@@ -58,6 +61,14 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   bool _submitting = false;
   bool _error = false;
   final AudioPlayer _audio = AudioPlayer();
+
+  // The admin Lesson Studio saves some types under older names; render them
+  // with the same widgets ('match' = 'matching', 'speaking' = 'speak').
+  static const _typeAliases = {'match': 'matching', 'speaking': 'speak'};
+  String _typeOf(Exercise ex) {
+    final t = ex.type.toLowerCase();
+    return _typeAliases[t] ?? t;
+  }
 
   @override
   void dispose() {
@@ -144,7 +155,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   // ── Submit answer ─────────────────────────────────────────────────────
   Future<void> _submit() async {
     final ex = _exercises[_index];
-    final isWordOrder = ex.type.toLowerCase() == 'word-order';
+    final isWordOrder = _typeOf(ex) == 'word-order';
 
     if (isWordOrder) {
       if (_wordBankAnswer.isEmpty || _submitting) return;
@@ -422,7 +433,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
 
   // ── Exercise body — routing per type ──────────────────────────────────
   Widget _buildExerciseBody(Exercise ex) {
-    final type = ex.type.toLowerCase();
+    final type = _typeOf(ex);
 
     switch (type) {
       case 'multiple-choice':
@@ -468,6 +479,17 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
           // "Can't speak now": move on with no XP and no heart lost.
           onSkip: _advance,
           disabled: _lastCorrect != null,
+        );
+
+      case 'clip':
+        final clip = ex.metadata['clip'];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (clip is Map) _ClipExercise(clip: Map<String, dynamic>.from(clip), revealed: _lastCorrect != null),
+            const SizedBox(height: DbSpace.x4),
+            _challengeFrom(ex),
+          ],
         );
 
       case 'word-order':
@@ -531,13 +553,13 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     if (_submitting) return true;
     if (_lastCorrect != null) return false;
 
-    final isWordOrder = ex.type.toLowerCase() == 'word-order';
+    final isWordOrder = _typeOf(ex) == 'word-order';
     if (isWordOrder) return _wordBankAnswer.isEmpty;
 
     // Matching auto-advances — footer hidden for that type anyway
-    if (ex.type.toLowerCase() == 'matching') return true;
+    if (_typeOf(ex) == 'matching') return true;
     // Speak grades itself; Continue appears once it reports.
-    if (ex.type.toLowerCase() == 'speak') return true;
+    if (_typeOf(ex) == 'speak') return true;
 
     return _selected == null;
   }
@@ -578,7 +600,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     }
 
     final ex = _exercises[_index];
-    final isMatching = ex.type.toLowerCase() == 'matching';
+    final isMatching = _typeOf(ex) == 'matching';
     final isLast = _index == _exercises.length - 1;
     final percent =
         ((_index + (_lastCorrect == true ? 1 : 0)) / _exercises.length) * 100;
@@ -641,7 +663,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                           children: [
                             // Question bubble (hidden for matching + word order)
                             if (!isMatching &&
-                                ex.type.toLowerCase() != 'word-order')
+                                _typeOf(ex) != 'word-order')
                               QuestionBubble(question: ex.question),
 
                             // Optional audio (Play / Slow)
@@ -685,6 +707,24 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                                     ),
                                   ],
                                 ),
+                              ),
+                            ],
+
+                            // "Hear it" chips for the words this exercise practises.
+                            if (_lastCorrect != null && ex.metadata['words'] is List) ...[
+                              const SizedBox(height: DbSpace.x4),
+                              Wrap(
+                                alignment: WrapAlignment.center,
+                                spacing: DbSpace.x2,
+                                runSpacing: DbSpace.x2,
+                                children: [
+                                  for (final w in (ex.metadata['words'] as List).take(4))
+                                    HearItButton(
+                                      word: w.toString(),
+                                      lang: (ex.metadata['clip'] is Map ? (ex.metadata['clip'] as Map)['lang']?.toString() : null) ??
+                                          context.read<LearningProvider>().learningLang,
+                                    ),
+                                ],
                               ),
                             ],
 
@@ -739,6 +779,56 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+
+/// "Video clip" exercise body: plays the stored real-speech clip
+/// (metadata.clip snapshot); the line is revealed after answering.
+class _ClipExercise extends StatefulWidget {
+  const _ClipExercise({required this.clip, required this.revealed});
+  final Map<String, dynamic> clip;
+  final bool revealed;
+
+  @override
+  State<_ClipExercise> createState() => _ClipExerciseState();
+}
+
+class _ClipExerciseState extends State<_ClipExercise> {
+  final _player = ClipPlayerController();
+  bool _slow = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = DbColors.of(context);
+    final hit = ClipHit.fromJson(widget.clip);
+    final rtl = rtlLangs.contains(widget.clip['lang']?.toString());
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ClipPlayer(video: hit.video, startMs: hit.startMs, endMs: hit.endMs, controller: _player, rate: _slow ? 0.75 : 1),
+        const SizedBox(height: DbSpace.x2),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          OutlinedButton.icon(onPressed: _player.replay, icon: const Icon(LucideIcons.rotateCcw, size: 16), label: const Text('Replay')),
+          const SizedBox(width: DbSpace.x2),
+          OutlinedButton.icon(
+            onPressed: () => setState(() => _slow = !_slow),
+            icon: const Icon(LucideIcons.turtle, size: 16),
+            label: const Text('0.75×'),
+            style: OutlinedButton.styleFrom(backgroundColor: _slow ? c.info.withValues(alpha: 0.1) : null),
+          ),
+        ]),
+        if (widget.revealed) ...[
+          const SizedBox(height: DbSpace.x3),
+          Text(hit.text, textAlign: TextAlign.center, textDirection: rtl ? TextDirection.rtl : null,
+              style: DbType.titleLg.copyWith(color: c.text, fontSize: 18)),
+          if (hit.romanization != null)
+            Text(hit.romanization!, textAlign: TextAlign.center, style: DbType.body.copyWith(color: c.textMuted)),
+          if (hit.translation != null)
+            Text(hit.translation!, textAlign: TextAlign.center, style: DbType.body.copyWith(color: c.primary, fontWeight: FontWeight.w700)),
+        ],
+      ],
     );
   }
 }
