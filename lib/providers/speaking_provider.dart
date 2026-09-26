@@ -59,9 +59,12 @@ class SpeakingProvider extends ChangeNotifier {
     required int durationMs,
   }) async {
     try {
+      // Field names the API reads (routes/learning-aliases.js); the old
+      // camelCase body had no prompt_id, so every submit got a 400.
       await api.post('/learning/speaking/submissions', data: {
-        'audioUrl': audioUrl,
-        'durationMs': durationMs,
+        'prompt_id': promptId,
+        'audio_url': audioUrl,
+        'duration_ms': durationMs,
       });
       await loadPrompts(force: true);
       return true;
