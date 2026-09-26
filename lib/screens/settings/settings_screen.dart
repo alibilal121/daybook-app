@@ -205,8 +205,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       context.read<AuthProvider>().logout();
     } catch (_) {}
+    // Don't push a bare '/login' route — that removes the root AuthGate
+    // from the tree entirely, so a later successful login has nothing left
+    // listening to AuthProvider and never navigates anywhere (fixed forward
+    // this way once already for the register-screen link; same root cause).
+    // Pop to the root instead — the AuthGate is already showing LoginScreen
+    // reactively since logout() fired notifyListeners() above.
     if (mounted) {
-      Navigator.of(context).pushNamedAndRemoveUntil('/login', (r) => false);
+      Navigator.of(context).popUntil((route) => route.isFirst);
     }
   }
 
