@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:flutter/material.dart';
@@ -544,66 +545,93 @@ class _MobileNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: palette.surface,
-        border: Border(top: BorderSide(color: palette.line, width: 1)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 62,
-          child: Row(
-            children: _mobileTabs(context).map((tab) {
-              final isActive = tab.route == currentRoute ||
-                  (tab.route == '/dashboard' &&
-                      const ['/dashboard', '/body', '/ledger', '/work', '/widgets']
-                          .contains(currentRoute));
-              final color = isActive ? palette.ink : palette.slate;
-              final icon = isActive ? tab.activeIcon : tab.icon;
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+          child: Container(
+            height: 64,
+            decoration: BoxDecoration(
+              color: palette.surface.withValues(alpha: palette.isDark ? 0.78 : 0.86),
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: palette.line.withValues(alpha: 0.6)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: palette.isDark ? 0.35 : 0.08),
+                  blurRadius: 20,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Row(
+              children: _mobileTabs(context).map((tab) {
+                final isActive = tab.route == currentRoute ||
+                    (tab.route == '/dashboard' &&
+                        const ['/dashboard', '/body', '/ledger', '/work', '/widgets']
+                            .contains(currentRoute));
+                final color = isActive ? palette.primary : palette.slate;
+                final icon = isActive ? tab.activeIcon : tab.icon;
 
-              return Expanded(
-                child: Semantics(
-                  selected: isActive,
-                  button: true,
-                  label: tab.label,
-                  child: InkWell(
-                    onTap: () => onSelect(tab.route),
-                    splashColor: palette.slate.withValues(alpha: 0.08),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        // Ribbon indicator slot — always reserves 3px + 4px
-                        // gap so layout doesn't jump when the ribbon moves.
-                        SizedBox(
-                          height: 7,
-                          child: AnimatedOpacity(
-                            opacity: isActive ? 1 : 0,
-                            duration: const Duration(milliseconds: 180),
-                            curve: Curves.easeOutBack,
-                            child: const DbRibbon.horizontal(),
+                return Expanded(
+                  child: Semantics(
+                    selected: isActive,
+                    button: true,
+                    label: tab.label,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: () => onSelect(tab.route),
+                      splashColor: palette.slate.withValues(alpha: 0.08),
+                      child: Center(
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOut,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: isActive ? palette.primaryBg : Colors.transparent,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              tab.route == '/chat'
+                                  ? _ChatTabIcon(icon: icon, color: color)
+                                  : Icon(icon, size: 22, color: color),
+                              // The label only takes up space once selected —
+                              // an icon-only bar that grows a name under the
+                              // active tab, the way iOS's newer floating tab
+                              // bar and Instagram's pill indicator both do.
+                              AnimatedSize(
+                                duration: const Duration(milliseconds: 220),
+                                curve: Curves.easeOut,
+                                child: isActive
+                                    ? Padding(
+                                        padding:
+                                            const EdgeInsets.only(left: 7),
+                                        child: Text(
+                                          tab.label,
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            letterSpacing: 0.1,
+                                            fontWeight: FontWeight.w700,
+                                            color: color,
+                                          ),
+                                        ),
+                                      )
+                                    : const SizedBox(height: 22),
+                              ),
+                            ],
                           ),
                         ),
-                        tab.route == '/chat'
-                            ? _ChatTabIcon(icon: icon, color: color)
-                            : Icon(icon, size: 22, color: color),
-                        const SizedBox(height: 3),
-                        Text(
-                          tab.label,
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            letterSpacing: 0.1,
-                            fontWeight:
-                                isActive ? FontWeight.w700 : FontWeight.w500,
-                            color: color,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
-                ),
-              );
-            }).toList(),
+                );
+              }).toList(),
+            ),
           ),
         ),
       ),
