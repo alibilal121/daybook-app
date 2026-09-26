@@ -184,10 +184,10 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
       // the unread-messages divider knows where to land.
       try {
         final res =
-        await chat.api.get('/chat/conversations/${widget.conversationId}');
+            await chat.api.get('/chat/conversations/${widget.conversationId}');
         if (mounted) {
           setState(
-                  () => _lastReadMessageId = res.data['lastReadMessageId'] as int?);
+              () => _lastReadMessageId = res.data['lastReadMessageId'] as int?);
         }
       } catch (_) {}
       await chat.loadMessages(widget.conversationId);
@@ -275,7 +275,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     _draftTimer?.cancel();
     _draftTimer = Timer(
       const Duration(milliseconds: 400),
-          () => _persistDraft(_controller.text),
+      () => _persistDraft(_controller.text),
     );
 
     // Typing signal: refresh "typing" at most every 2s while the burst
@@ -495,7 +495,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape:
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.0)),
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.0)),
         title: Text(title),
         content: Text(body),
         actions: [
@@ -581,7 +581,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape:
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.0)),
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.0)),
         title: const Text('Delete message?'),
         actions: [
           TextButton(
@@ -629,307 +629,310 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-            // ── Contact info ──
-            _MenuRow(
-              icon: LucideIcons.info,
-              label: context.t('chat.menu.contactInfo'),
-              palette: c,
-              onTap: () {
-                Navigator.pop(ctx);
-                Navigator.pushNamed(
-                  context,
-                  '/chat/info',
-                  arguments: {'chatId': conv.id},
-                );
-              },
-            ),
-            // ── Search in chat ── (opens the same search bar as the
-            // AppBar's search icon; this is just a second way to reach it)
-            _MenuRow(
-              icon: LucideIcons.search,
-              label: context.t('chat.menu.search'),
-              palette: c,
-              onTap: () {
-                Navigator.pop(ctx);
-                setState(() => _searchOpen = true);
-              },
-            ),
-            // ── Select messages ──
-            _MenuRow(
-              icon: LucideIcons.checkSquare,
-              label: context.t('chat.menu.selectMessages'),
-              palette: c,
-              onTap: () {
-                Navigator.pop(ctx);
-                _enterSelectMode();
-              },
-            ),
-            // ── Mute / unmute ──
-            _MenuRow(
-              icon: conv.muted ? LucideIcons.bellRing : LucideIcons.bellOff,
-              label: conv.muted
-                  ? context.t('chat.menu.unmute')
-                  : context.t('chat.menu.muteNotifications'),
-              palette: c,
-              onTap: () async {
-                final chat = context.read<ChatProvider>();
-                if (conv.muted) {
-                  Navigator.pop(ctx);
-                  await chat.muteConversation(conv.id, false);
-                  if (mounted) _snack(context.t('chat.conversationUnmuted'));
-                } else {
-                  // Show duration submenu
-                  Navigator.pop(ctx);
-                  await showModalBottomSheet<void>(
-                    context: context,
-                    backgroundColor: c.surface,
-                    showDragHandle: true,
-                    shape: const RoundedRectangleBorder(
-                      borderRadius:
-                      BorderRadius.vertical(top: Radius.circular(18.0)),
-                    ),
-                    builder: (subCtx) => SafeArea(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _MenuRow(
-                            icon: LucideIcons.clock,
-                            label: context.t('chat.menu.mute8h'),
-                            palette: c,
-                            onTap: () async {
-                              Navigator.pop(subCtx);
-                              await chat.muteConversation(conv.id, true,
-                                  duration: '8h');
-                              if (mounted) {
-                                _snack(context.t('chat.conversationMuted'));
-                              }
-                            },
+                // ── Contact info ──
+                _MenuRow(
+                  icon: LucideIcons.info,
+                  label: context.t('chat.menu.contactInfo'),
+                  palette: c,
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    Navigator.pushNamed(
+                      context,
+                      '/chat/info',
+                      arguments: {'chatId': conv.id},
+                    );
+                  },
+                ),
+                // ── Search in chat ── (opens the same search bar as the
+                // AppBar's search icon; this is just a second way to reach it)
+                _MenuRow(
+                  icon: LucideIcons.search,
+                  label: context.t('chat.menu.search'),
+                  palette: c,
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    setState(() => _searchOpen = true);
+                  },
+                ),
+                // ── Select messages ──
+                _MenuRow(
+                  icon: LucideIcons.checkSquare,
+                  label: context.t('chat.menu.selectMessages'),
+                  palette: c,
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _enterSelectMode();
+                  },
+                ),
+                // ── Mute / unmute ──
+                _MenuRow(
+                  icon: conv.muted ? LucideIcons.bellRing : LucideIcons.bellOff,
+                  label: conv.muted
+                      ? context.t('chat.menu.unmute')
+                      : context.t('chat.menu.muteNotifications'),
+                  palette: c,
+                  onTap: () async {
+                    final chat = context.read<ChatProvider>();
+                    if (conv.muted) {
+                      Navigator.pop(ctx);
+                      await chat.muteConversation(conv.id, false);
+                      if (mounted)
+                        _snack(context.t('chat.conversationUnmuted'));
+                    } else {
+                      // Show duration submenu
+                      Navigator.pop(ctx);
+                      await showModalBottomSheet<void>(
+                        context: context,
+                        backgroundColor: c.surface,
+                        showDragHandle: true,
+                        shape: const RoundedRectangleBorder(
+                          borderRadius:
+                              BorderRadius.vertical(top: Radius.circular(18.0)),
+                        ),
+                        builder: (subCtx) => SafeArea(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _MenuRow(
+                                icon: LucideIcons.clock,
+                                label: context.t('chat.menu.mute8h'),
+                                palette: c,
+                                onTap: () async {
+                                  Navigator.pop(subCtx);
+                                  await chat.muteConversation(conv.id, true,
+                                      duration: '8h');
+                                  if (mounted) {
+                                    _snack(context.t('chat.conversationMuted'));
+                                  }
+                                },
+                              ),
+                              _MenuRow(
+                                icon: LucideIcons.calendar,
+                                label: context.t('chat.menu.mute1w'),
+                                palette: c,
+                                onTap: () async {
+                                  Navigator.pop(subCtx);
+                                  await chat.muteConversation(conv.id, true,
+                                      duration: '1w');
+                                  if (mounted) {
+                                    _snack(context.t('chat.conversationMuted'));
+                                  }
+                                },
+                              ),
+                              _MenuRow(
+                                icon: LucideIcons.bellOff,
+                                label: context.t('chat.menu.muteAlways'),
+                                palette: c,
+                                onTap: () async {
+                                  Navigator.pop(subCtx);
+                                  await chat.muteConversation(conv.id, true,
+                                      duration: 'always');
+                                  if (mounted) {
+                                    _snack(context.t('chat.conversationMuted'));
+                                  }
+                                },
+                              ),
+                              const SizedBox(height: DbSpace.x2),
+                            ],
                           ),
-                          _MenuRow(
-                            icon: LucideIcons.calendar,
-                            label: context.t('chat.menu.mute1w'),
-                            palette: c,
-                            onTap: () async {
-                              Navigator.pop(subCtx);
-                              await chat.muteConversation(conv.id, true,
-                                  duration: '1w');
-                              if (mounted) {
-                                _snack(context.t('chat.conversationMuted'));
-                              }
-                            },
-                          ),
-                          _MenuRow(
-                            icon: LucideIcons.bellOff,
-                            label: context.t('chat.menu.muteAlways'),
-                            palette: c,
-                            onTap: () async {
-                              Navigator.pop(subCtx);
-                              await chat.muteConversation(conv.id, true,
-                                  duration: 'always');
-                              if (mounted) {
-                                _snack(context.t('chat.conversationMuted'));
-                              }
-                            },
-                          ),
-                          const SizedBox(height: DbSpace.x2),
-                        ],
-                      ),
-                    ),
-                  );
-                }
-              },
-            ),
-            // ── Favorite ──
-            _MenuRow(
-              icon: LucideIcons.star,
-              label: conv.isFavorite
-                  ? context.t('chat.menu.removeFavorite')
-                  : context.t('chat.menu.addFavorite'),
-              palette: c,
-              onTap: () async {
-                Navigator.pop(ctx);
-                final chat = context.read<ChatProvider>();
-                final wasFavorite = conv.isFavorite;
-                final ok =
-                await chat.favoriteConversation(conv.id, !wasFavorite);
-                if (ok && mounted) {
-                  _snack(wasFavorite
-                      ? context.t('chat.menu.removedFavorite')
-                      : context.t('chat.menu.addedFavorite'));
-                }
-              },
-            ),
-            // ── Export chat ──
-            _MenuRow(
-              icon: LucideIcons.download,
-              label: context.t('chat.menu.exportChat'),
-              palette: c,
-              onTap: () async {
-                Navigator.pop(ctx);
-                final chat = context.read<ChatProvider>();
-                try {
-                  final res = await chat.api.get(
-                      '/chat/conversations/${conv.id}/export',
-                      queryParams: {
-                        '_': DateTime.now().millisecondsSinceEpoch
-                      });
-                  // Save to file
-                  final dir = await getApplicationDocumentsDirectory();
-                  final fname =
-                      'chat-${conv.id}-${DateTime.now().toIso8601String().substring(0, 10)}.txt';
-                  final file = File('${dir.path}/$fname');
-                  final body = res.data is String
-                      ? res.data as String
-                      : res.data.toString();
-                  await file.writeAsString(body);
-                  if (mounted) {
-                    _snack('${context.t('chat.menu.exportDone')}: $fname');
-                  }
-                } catch (e) {
-                  if (mounted) _snack(context.t('chat.failed'));
-                }
-              },
-            ),
-            if (isGroup && isAdmin)
-              _MenuRow(
-                icon: LucideIcons.pencil,
-                label: context.t('auto.rename_group'),
-                palette: c,
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _renameGroup(conv);
-                },
-              ),
-            if (isGroup)
-              _MenuRow(
-                icon: LucideIcons.users,
-                label: context.t('auto.manage_members'),
-                palette: c,
-                onTap: () {
-                  Navigator.pop(ctx);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          ManageMembersScreen(conversationId: conv.id),
-                    ),
-                  ).then((_) => _refreshPinned());
-                },
-              ),
-            if (isGroup && !isOwner)
-              _MenuRow(
-                icon: LucideIcons.logOut,
-                label: context.t('auto.leave_group'),
-                destructive: true,
-                palette: c,
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  final confirmed = await _confirm(
-                    context.t('auto.leave_group_2'),
-                    context.t(
-                        'auto.you_will_stop_receiving_messages_from_this_group'),
-                    context.t('auto.leave'),
-                  );
-                  if (confirmed != true || !mounted) return;
-                  final chat = context.read<ChatProvider>();
-                  final ok = await chat.leaveConversation(conv.id);
-                  if (ok && mounted) Navigator.pop(context);
-                },
-              ),
-            if (isGroup && isOwner)
-              _MenuRow(
-                icon: LucideIcons.trash2,
-                label: context.t('auto.delete_group'),
-                destructive: true,
-                palette: c,
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  final confirmed = await _confirm(
-                    context.t('auto.delete_group_2'),
-                    context.t(
-                        'auto.this_deletes_the_group_for_everyone_this_cannot_be_undone'),
-                    context.t('auto.delete'),
-                  );
-                  if (confirmed != true || !mounted) return;
-                  final chat = context.read<ChatProvider>();
-                  final ok = await chat.deleteConversation(conv.id);
-                  if (ok && mounted) Navigator.pop(context);
-                },
-              ),
-            // ── Block (direct only) ──
-            if (!isGroup)
-              _MenuRow(
-                icon: LucideIcons.ban,
-                label: context.t('chat.menu.block'),
-                destructive: true,
-                palette: c,
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  final me = context.read<ChatProvider>().myUserId;
-                  final other = conv.otherParticipant(myId: me);
-                  if (other == null) return;
-                  final confirmed = await _confirm(
-                    context.t('chat.menu.block'),
-                    context.t('chat.menu.blockConfirm'),
-                    context.t('chat.menu.block'),
-                  );
-                  if (confirmed != true || !mounted) return;
-                  final chat = context.read<ChatProvider>();
-                  final ok = await chat.blockUser(other.id);
-                  if (ok && mounted) _snack(context.t('chat.menu.blockedUser'));
-                },
-              ),
-            // ── Report ──
-            _MenuRow(
-              icon: LucideIcons.flag,
-              label: context.t('chat.menu.report'),
-              palette: c,
-              onTap: () async {
-                Navigator.pop(ctx);
-                final confirmed = await _confirm(
-                  context.t('chat.menu.report'),
-                  context.t('chat.menu.reportConfirm'),
-                  context.t('chat.menu.report'),
-                );
-                if (confirmed != true || !mounted) return;
-                final chat = context.read<ChatProvider>();
-                final ok = await chat.reportConversation(conv.id);
-                if (ok && mounted) _snack(context.t('chat.menu.reported'));
-              },
-            ),
-            // ── Clear chat ──
-            _MenuRow(
-              icon: LucideIcons.eraser,
-              label: context.t('chat.menu.clearChat'),
-              destructive: true,
-              palette: c,
-              onTap: () async {
-                Navigator.pop(ctx);
-                final confirmed = await _confirm(
-                  context.t('chat.menu.clearChat'),
-                  context.t('chat.menu.clearedConfirm'),
-                  context.t('chat.menu.clearChat'),
-                );
-                if (confirmed != true || !mounted) return;
-                final chat = context.read<ChatProvider>();
-                final ok = await chat.clearConversation(conv.id);
-                if (ok && mounted) _snack(context.t('chat.menu.clearedChat'));
-              },
-            ),
-            if (!isGroup)
-              _MenuRow(
-                icon: LucideIcons.trash2,
-                label: context.t('auto.delete_chat'),
-                destructive: true,
-                palette: c,
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  final chat = context.read<ChatProvider>();
-                  final ok = await chat.deleteConversation(conv.id);
-                  if (ok && mounted) Navigator.pop(context);
-                },
-              ),
-            const SizedBox(height: DbSpace.x1),
+                        ),
+                      );
+                    }
+                  },
+                ),
+                // ── Favorite ──
+                _MenuRow(
+                  icon: LucideIcons.star,
+                  label: conv.isFavorite
+                      ? context.t('chat.menu.removeFavorite')
+                      : context.t('chat.menu.addFavorite'),
+                  palette: c,
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    final chat = context.read<ChatProvider>();
+                    final wasFavorite = conv.isFavorite;
+                    final ok =
+                        await chat.favoriteConversation(conv.id, !wasFavorite);
+                    if (ok && mounted) {
+                      _snack(wasFavorite
+                          ? context.t('chat.menu.removedFavorite')
+                          : context.t('chat.menu.addedFavorite'));
+                    }
+                  },
+                ),
+                // ── Export chat ──
+                _MenuRow(
+                  icon: LucideIcons.download,
+                  label: context.t('chat.menu.exportChat'),
+                  palette: c,
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    final chat = context.read<ChatProvider>();
+                    try {
+                      final res = await chat.api.get(
+                          '/chat/conversations/${conv.id}/export',
+                          queryParams: {
+                            '_': DateTime.now().millisecondsSinceEpoch
+                          });
+                      // Save to file
+                      final dir = await getApplicationDocumentsDirectory();
+                      final fname =
+                          'chat-${conv.id}-${DateTime.now().toIso8601String().substring(0, 10)}.txt';
+                      final file = File('${dir.path}/$fname');
+                      final body = res.data is String
+                          ? res.data as String
+                          : res.data.toString();
+                      await file.writeAsString(body);
+                      if (mounted) {
+                        _snack('${context.t('chat.menu.exportDone')}: $fname');
+                      }
+                    } catch (e) {
+                      if (mounted) _snack(context.t('chat.failed'));
+                    }
+                  },
+                ),
+                if (isGroup && isAdmin)
+                  _MenuRow(
+                    icon: LucideIcons.pencil,
+                    label: context.t('auto.rename_group'),
+                    palette: c,
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      _renameGroup(conv);
+                    },
+                  ),
+                if (isGroup)
+                  _MenuRow(
+                    icon: LucideIcons.users,
+                    label: context.t('auto.manage_members'),
+                    palette: c,
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              ManageMembersScreen(conversationId: conv.id),
+                        ),
+                      ).then((_) => _refreshPinned());
+                    },
+                  ),
+                if (isGroup && !isOwner)
+                  _MenuRow(
+                    icon: LucideIcons.logOut,
+                    label: context.t('auto.leave_group'),
+                    destructive: true,
+                    palette: c,
+                    onTap: () async {
+                      Navigator.pop(ctx);
+                      final confirmed = await _confirm(
+                        context.t('auto.leave_group_2'),
+                        context.t(
+                            'auto.you_will_stop_receiving_messages_from_this_group'),
+                        context.t('auto.leave'),
+                      );
+                      if (confirmed != true || !mounted) return;
+                      final chat = context.read<ChatProvider>();
+                      final ok = await chat.leaveConversation(conv.id);
+                      if (ok && mounted) Navigator.pop(context);
+                    },
+                  ),
+                if (isGroup && isOwner)
+                  _MenuRow(
+                    icon: LucideIcons.trash2,
+                    label: context.t('auto.delete_group'),
+                    destructive: true,
+                    palette: c,
+                    onTap: () async {
+                      Navigator.pop(ctx);
+                      final confirmed = await _confirm(
+                        context.t('auto.delete_group_2'),
+                        context.t(
+                            'auto.this_deletes_the_group_for_everyone_this_cannot_be_undone'),
+                        context.t('auto.delete'),
+                      );
+                      if (confirmed != true || !mounted) return;
+                      final chat = context.read<ChatProvider>();
+                      final ok = await chat.deleteConversation(conv.id);
+                      if (ok && mounted) Navigator.pop(context);
+                    },
+                  ),
+                // ── Block (direct only) ──
+                if (!isGroup)
+                  _MenuRow(
+                    icon: LucideIcons.ban,
+                    label: context.t('chat.menu.block'),
+                    destructive: true,
+                    palette: c,
+                    onTap: () async {
+                      Navigator.pop(ctx);
+                      final me = context.read<ChatProvider>().myUserId;
+                      final other = conv.otherParticipant(myId: me);
+                      if (other == null) return;
+                      final confirmed = await _confirm(
+                        context.t('chat.menu.block'),
+                        context.t('chat.menu.blockConfirm'),
+                        context.t('chat.menu.block'),
+                      );
+                      if (confirmed != true || !mounted) return;
+                      final chat = context.read<ChatProvider>();
+                      final ok = await chat.blockUser(other.id);
+                      if (ok && mounted)
+                        _snack(context.t('chat.menu.blockedUser'));
+                    },
+                  ),
+                // ── Report ──
+                _MenuRow(
+                  icon: LucideIcons.flag,
+                  label: context.t('chat.menu.report'),
+                  palette: c,
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    final confirmed = await _confirm(
+                      context.t('chat.menu.report'),
+                      context.t('chat.menu.reportConfirm'),
+                      context.t('chat.menu.report'),
+                    );
+                    if (confirmed != true || !mounted) return;
+                    final chat = context.read<ChatProvider>();
+                    final ok = await chat.reportConversation(conv.id);
+                    if (ok && mounted) _snack(context.t('chat.menu.reported'));
+                  },
+                ),
+                // ── Clear chat ──
+                _MenuRow(
+                  icon: LucideIcons.eraser,
+                  label: context.t('chat.menu.clearChat'),
+                  destructive: true,
+                  palette: c,
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    final confirmed = await _confirm(
+                      context.t('chat.menu.clearChat'),
+                      context.t('chat.menu.clearedConfirm'),
+                      context.t('chat.menu.clearChat'),
+                    );
+                    if (confirmed != true || !mounted) return;
+                    final chat = context.read<ChatProvider>();
+                    final ok = await chat.clearConversation(conv.id);
+                    if (ok && mounted)
+                      _snack(context.t('chat.menu.clearedChat'));
+                  },
+                ),
+                if (!isGroup)
+                  _MenuRow(
+                    icon: LucideIcons.trash2,
+                    label: context.t('auto.delete_chat'),
+                    destructive: true,
+                    palette: c,
+                    onTap: () async {
+                      Navigator.pop(ctx);
+                      final chat = context.read<ChatProvider>();
+                      final ok = await chat.deleteConversation(conv.id);
+                      if (ok && mounted) Navigator.pop(context);
+                    },
+                  ),
+                const SizedBox(height: DbSpace.x1),
               ],
             ),
           ),
@@ -944,7 +947,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape:
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.0)),
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.0)),
         title: const Text('Rename group'),
         content: TextField(
           controller: ctrl,
@@ -997,11 +1000,11 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
   //  normal status line instead of oddly wide-tracked chip text.
   // ═══════════════════════════════════════════════════════════════════
   Widget _buildStatusLine(
-      DbColors c,
-      Conversation? conv,
-      ChatProvider chat,
-      bool isGroup,
-      ) {
+    DbColors c,
+    Conversation? conv,
+    ChatProvider chat,
+    bool isGroup,
+  ) {
     final style = DbType.caption.copyWith(fontSize: 13);
     if (isGroup) {
       return Text(
@@ -1020,7 +1023,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
             decoration: BoxDecoration(color: c.primary, shape: BoxShape.circle),
           ),
           const SizedBox(width: 5),
-          Text(context.t('chat.online'), style: style.copyWith(color: c.primary)),
+          Text(context.t('chat.online'),
+              style: style.copyWith(color: c.primary)),
         ],
       );
     }
@@ -1074,8 +1078,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
           _lastSeenPinVersion = pinVersion;
         } else if (pinVersion != _lastSeenPinVersion) {
           _lastSeenPinVersion = pinVersion;
-          WidgetsBinding.instance
-              .addPostFrameCallback((_) => _refreshPinned());
+          WidgetsBinding.instance.addPostFrameCallback((_) => _refreshPinned());
         }
         final messages = chat.messagesFor(widget.conversationId);
         // Sending already calls _scrollToBottom() explicitly, but a
@@ -1101,8 +1104,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
           // someone scrolled up reading older messages shouldn't get
           // yanked down just because the other person started typing.
           final atBottom = !_scroll.hasClients ||
-              _scroll.position.pixels >=
-                  _scroll.position.maxScrollExtent - 80;
+              _scroll.position.pixels >= _scroll.position.maxScrollExtent - 80;
           if (atBottom) _scrollToBottom();
         }
         _wasTyping = isTyping;
@@ -1122,181 +1124,181 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
           backgroundColor: c.bg,
           appBar: _selectMode
               ? AppBar(
-            backgroundColor: c.surface,
-            elevation: 0,
-            leading: IconButton(
-              icon: Icon(LucideIcons.x, color: c.text),
-              onPressed: _exitSelectMode,
-            ),
-            title: Text(
-              _selectedIds.isEmpty
-                  ? context.t('chat.select.none')
-                  : '${_selectedIds.length} ${context.t('chat.select.selected')}',
-              style: DbType.titleLg.copyWith(color: c.text),
-            ),
-            actions: [
-              IconButton(
-                icon: Icon(LucideIcons.checkSquare, color: c.text),
-                tooltip: context.t('chat.select.all'),
-                onPressed: _selectAllMessages,
-              ),
-              IconButton(
-                icon: Icon(LucideIcons.copy, color: c.text),
-                tooltip: context.t('chat.select.copy'),
-                onPressed: _selectedIds.isEmpty ? null : _bulkCopy,
-              ),
-              IconButton(
-                icon: Icon(LucideIcons.star, color: c.text),
-                tooltip: context.t('chat.select.star'),
-                onPressed: _selectedIds.isEmpty ? null : _bulkStar,
-              ),
-              IconButton(
-                icon: Icon(LucideIcons.trash2, color: c.danger),
-                tooltip: context.t('chat.select.delete'),
-                onPressed: _selectedIds.isEmpty ? null : _bulkDelete,
-              ),
-            ],
-          )
-              : AppBar(
-            toolbarHeight: 56,
-            backgroundColor: c.surface,
-            surfaceTintColor: Colors.transparent,
-            elevation: 0,
-            scrolledUnderElevation: 0,
-            titleSpacing: 0,
-            bottom: _searchOpen
-                ? PreferredSize(
-              preferredSize: const Size.fromHeight(56),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: DbSpace.x3, vertical: DbSpace.x2),
-                decoration: BoxDecoration(
-                  color: c.surface,
-                  border:
-                  Border(bottom: BorderSide(color: c.border)),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: c.surfaceAlt,
-                          borderRadius: DbRadius.rPill,
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: DbSpace.x4),
-                        child: TextField(
-                          controller: _searchController,
-                          autofocus: true,
-                          onChanged: (v) =>
-                              setState(() => _searchQuery = v),
-                          style:
-                          DbType.body.copyWith(color: c.text),
-                          decoration: InputDecoration(
-                            hintText: context
-                                .t('chat.inChatSearchPlaceholder'),
-                            hintStyle: DbType.body
-                                .copyWith(color: c.textFaint),
-                            border: InputBorder.none,
-                            isDense: true,
-                            contentPadding:
-                            const EdgeInsets.symmetric(
-                                vertical: DbSpace.x3),
-                          ),
-                        ),
-                      ),
+                  backgroundColor: c.surface,
+                  elevation: 0,
+                  leading: IconButton(
+                    icon: Icon(LucideIcons.x, color: c.text),
+                    onPressed: _exitSelectMode,
+                  ),
+                  title: Text(
+                    _selectedIds.isEmpty
+                        ? context.t('chat.select.none')
+                        : '${_selectedIds.length} ${context.t('chat.select.selected')}',
+                    style: DbType.titleLg.copyWith(color: c.text),
+                  ),
+                  actions: [
+                    IconButton(
+                      icon: Icon(LucideIcons.checkSquare, color: c.text),
+                      tooltip: context.t('chat.select.all'),
+                      onPressed: _selectAllMessages,
                     ),
-                    if (_searchQuery.trim().isNotEmpty) ...[
-                      const SizedBox(width: DbSpace.x2),
-                      Text(
-                        '${messages.where((m) => !m.deleted && m.body.toLowerCase().contains(_searchQuery.trim().toLowerCase())).length}',
-                        style: DbType.label
-                            .copyWith(color: c.textMuted),
-                      ),
-                    ],
-                    const SizedBox(width: DbSpace.x2),
-                    TextButton(
-                      onPressed: () => setState(() {
-                        _searchOpen = false;
-                        _searchQuery = '';
-                        _searchController.clear();
-                      }),
-                      child: Text(
-                        context.t('common.cancel'),
-                        style:
-                        DbType.label.copyWith(color: c.primary),
-                      ),
+                    IconButton(
+                      icon: Icon(LucideIcons.copy, color: c.text),
+                      tooltip: context.t('chat.select.copy'),
+                      onPressed: _selectedIds.isEmpty ? null : _bulkCopy,
+                    ),
+                    IconButton(
+                      icon: Icon(LucideIcons.star, color: c.text),
+                      tooltip: context.t('chat.select.star'),
+                      onPressed: _selectedIds.isEmpty ? null : _bulkStar,
+                    ),
+                    IconButton(
+                      icon: Icon(LucideIcons.trash2, color: c.danger),
+                      tooltip: context.t('chat.select.delete'),
+                      onPressed: _selectedIds.isEmpty ? null : _bulkDelete,
                     ),
                   ],
-                ),
-              ),
-            )
-            // App-wide elevation is 0, so without this the header
-            // has nothing separating it from the wallpaper once
-            // the thread scrolls under it.
-                : PreferredSize(
-              preferredSize: const Size.fromHeight(1),
-              child: Container(height: 1, color: c.border),
-            ),
-            title: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: conv == null
-                  ? null
-                  : () => Navigator.pushNamed(
-                context,
-                '/chat/info',
-                arguments: {'chatId': conv.id},
-              ),
-              child: Row(
-                children: [
-                  ChatAvatar(
-                    name: name,
-                    isGroup: isGroup,
-                    avatarUrl: conv?.avatar,
-                    size: 40,
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
+                )
+              : AppBar(
+                  toolbarHeight: 56,
+                  backgroundColor: c.surface,
+                  surfaceTintColor: Colors.transparent,
+                  elevation: 0,
+                  scrolledUnderElevation: 0,
+                  titleSpacing: 0,
+                  bottom: _searchOpen
+                      ? PreferredSize(
+                          preferredSize: const Size.fromHeight(56),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: DbSpace.x3, vertical: DbSpace.x2),
+                            decoration: BoxDecoration(
+                              color: c.surface,
+                              border:
+                                  Border(bottom: BorderSide(color: c.border)),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: c.surfaceAlt,
+                                      borderRadius: DbRadius.rPill,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: DbSpace.x4),
+                                    child: TextField(
+                                      controller: _searchController,
+                                      autofocus: true,
+                                      onChanged: (v) =>
+                                          setState(() => _searchQuery = v),
+                                      style:
+                                          DbType.body.copyWith(color: c.text),
+                                      decoration: InputDecoration(
+                                        hintText: context
+                                            .t('chat.inChatSearchPlaceholder'),
+                                        hintStyle: DbType.body
+                                            .copyWith(color: c.textFaint),
+                                        border: InputBorder.none,
+                                        isDense: true,
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                                vertical: DbSpace.x3),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                if (_searchQuery.trim().isNotEmpty) ...[
+                                  const SizedBox(width: DbSpace.x2),
+                                  Text(
+                                    '${messages.where((m) => !m.deleted && m.body.toLowerCase().contains(_searchQuery.trim().toLowerCase())).length}',
+                                    style: DbType.label
+                                        .copyWith(color: c.textMuted),
+                                  ),
+                                ],
+                                const SizedBox(width: DbSpace.x2),
+                                TextButton(
+                                  onPressed: () => setState(() {
+                                    _searchOpen = false;
+                                    _searchQuery = '';
+                                    _searchController.clear();
+                                  }),
+                                  child: Text(
+                                    context.t('common.cancel'),
+                                    style:
+                                        DbType.label.copyWith(color: c.primary),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      // App-wide elevation is 0, so without this the header
+                      // has nothing separating it from the wallpaper once
+                      // the thread scrolls under it.
+                      : PreferredSize(
+                          preferredSize: const Size.fromHeight(1),
+                          child: Container(height: 1, color: c.border),
+                        ),
+                  title: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: conv == null
+                        ? null
+                        : () => Navigator.pushNamed(
+                              context,
+                              '/chat/info',
+                              arguments: {'chatId': conv.id},
+                            ),
+                    child: Row(
                       children: [
-                        Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: DbType.title.copyWith(
-                            color: c.text,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
+                        ChatAvatar(
+                          name: name,
+                          isGroup: isGroup,
+                          avatarUrl: conv?.avatar,
+                          size: 40,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: DbType.title.copyWith(
+                                  color: c.text,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              _buildStatusLine(c, conv, chat, isGroup),
+                            ],
                           ),
                         ),
-                        _buildStatusLine(c, conv, chat, isGroup),
                       ],
                     ),
                   ),
-                ],
-              ),
-            ),
-            actions: [
-              IconButton(
-                padding: EdgeInsets.zero,
-                constraints:
-                const BoxConstraints.tightFor(width: 40, height: 40),
-                icon: const Icon(LucideIcons.search, size: 22),
-                onPressed: () =>
-                    setState(() => _searchOpen = !_searchOpen),
-              ),
-              const SizedBox(width: 4),
-              IconButton(
-                padding: EdgeInsets.zero,
-                constraints:
-                const BoxConstraints.tightFor(width: 40, height: 40),
-                icon: const Icon(LucideIcons.moreVertical, size: 22),
-                onPressed: () => _showConversationMenu(conv),
-              ),
-            ],
-          ),
+                  actions: [
+                    IconButton(
+                      padding: EdgeInsets.zero,
+                      constraints:
+                          const BoxConstraints.tightFor(width: 40, height: 40),
+                      icon: const Icon(LucideIcons.search, size: 22),
+                      onPressed: () =>
+                          setState(() => _searchOpen = !_searchOpen),
+                    ),
+                    const SizedBox(width: 4),
+                    IconButton(
+                      padding: EdgeInsets.zero,
+                      constraints:
+                          const BoxConstraints.tightFor(width: 40, height: 40),
+                      icon: const Icon(LucideIcons.moreVertical, size: 22),
+                      onPressed: () => _showConversationMenu(conv),
+                    ),
+                  ],
+                ),
           body: JournalWallpaper(
             child: Column(
               children: [
@@ -1309,209 +1311,243 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                   child: Stack(
                     children: [
                       Positioned.fill(
-                        child: chat.loadingThread && messages.isEmpty
-                            ? const Padding(
-                          padding: EdgeInsets.all(DbSpace.x5),
-                          child: DbListSkeleton(rows: 6, showAvatar: true),
-                        )
-                            : messages.isEmpty
-                            ? DbEmptyState(
-                          icon: LucideIcons.hand,
-                          title: context.t('chat.sayHello'),
-                          body:
-                          'Send the first message to start the chat.',
-                        )
-                            : ListView.builder(
-                          controller: _scroll,
-                          padding: const EdgeInsets.fromLTRB(
-                            DbSpace.x3, // 12  horizontal
-                            DbSpace.x2, //  8  top
-                            DbSpace.x3, // 12  horizontal
-                            DbSpace.x4, // 16  bottom
-                          ),
-                          itemCount:
-                          dayKeys.length + (isTyping ? 1 : 0),
-                          itemBuilder: (context, idx) {
-                            if (idx == dayKeys.length) {
-                              // Trailing typing bubble, outside any day group.
-                              return const TypingIndicatorBubble();
-                            }
-                            final dayKey = dayKeys[idx];
-                            final dayMsgs = grouped[dayKey]!;
-                            return Column(
-                              crossAxisAlignment:
-                              CrossAxisAlignment.stretch,
-                              children: [
-                                _buildDayDivider(c, dayKey),
-                                ...dayMsgs.asMap().entries.map((entry) {
-                                  final i = entry.key;
-                                  final m = entry.value;
-                                  final prev =
-                                  i > 0 ? dayMsgs[i - 1] : null;
-                                  final next = i < dayMsgs.length - 1
-                                      ? dayMsgs[i + 1]
-                                      : null;
-                                  final isFirst = prev == null ||
-                                      !_sameRun(prev, m) ||
-                                      prev.deleted != m.deleted;
-                                  final isLast = next == null ||
-                                      !_sameRun(m, next) ||
-                                      next.deleted != m.deleted;
-                                  final showSenderLabel =
-                                      isGroup && !m.isMe && isFirst;
-                                  final showGroupAvatar =
-                                      isGroup && !m.isMe && isLast;
-
-                                  String? senderAvatar;
-                                  if (showGroupAvatar) {
-                                    for (final p
-                                    in conv?.participants ??
-                                        const []) {
-                                      if (p.id == m.senderId) {
-                                        senderAvatar = p.avatar;
-                                        break;
-                                      }
-                                    }
-                                  }
-
-                                  final isFirstAfterRead =
-                                      _lastReadMessageId != null &&
-                                          m.id > _lastReadMessageId! &&
-                                          (i == 0 ||
-                                              dayMsgs[i - 1].id <=
-                                                  _lastReadMessageId!);
-
-                                  return Column(
-                                    crossAxisAlignment:
-                                    CrossAxisAlignment.stretch,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      if (isFirstAfterRead)
-                                        Padding(
-                                          padding: const EdgeInsets
-                                              .symmetric(
-                                              vertical: DbSpace.x4),
-                                          // Same pill language as the
-                                          // day divider, tinted
-                                          // primary, with the lines
-                                          // fading toward each edge.
-                                          child: Row(
-                                            children: [
-                                              Expanded(
-                                                child: Container(
-                                                  height: 1,
-                                                  decoration: BoxDecoration(
-                                                    gradient: LinearGradient(
-                                                      colors: [
-                                                        c.primary.withValues(
-                                                            alpha: 0),
-                                                        c.primary.withValues(
-                                                            alpha: 0.35),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                              Container(
-                                                margin: const EdgeInsets
-                                                    .symmetric(
-                                                    horizontal:
-                                                    DbSpace.x2),
-                                                padding: const EdgeInsets
-                                                    .symmetric(
-                                                    horizontal:
-                                                    DbSpace.x3,
-                                                    vertical: 5),
-                                                decoration: BoxDecoration(
-                                                  color:
-                                                  c.primarySubtle,
-                                                  borderRadius:
-                                                  DbRadius.rPill,
-                                                ),
-                                                child: Text(
-                                                  context.t(
-                                                      'chat.unreadMessages'),
-                                                  style: DbType.label
-                                                      .copyWith(
-                                                    color: c.primary,
-                                                    fontSize: 10.5,
-                                                    letterSpacing: 0,
-                                                  ),
-                                                ),
-                                              ),
-                                              Expanded(
-                                                child: Container(
-                                                  height: 1,
-                                                  decoration: BoxDecoration(
-                                                    gradient: LinearGradient(
-                                                      colors: [
-                                                        c.primary.withValues(
-                                                            alpha: 0.35),
-                                                        c.primary.withValues(
-                                                            alpha: 0),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      MessageBubble(
-                                        message: m,
-                                        selectMode: _selectMode,
-                                        selected:
-                                        _selectedIds.contains(m.id),
-                                        onToggleSelect: () =>
-                                            _toggleSelect(m.id),
-                                        showSender: showSenderLabel,
-                                        isGroupChat: isGroup,
-                                        showAvatar: showGroupAvatar,
-                                        avatarUrl: senderAvatar,
-                                        isFirstInGroup: isFirst,
-                                        isLastInGroup: isLast,
-                                        onReply: () => setState(
-                                                () => _replyingTo = m),
-                                        onDelete: () =>
-                                            _deleteMessage(m),
-                                        onReact: (emoji) {
-                                          // The server enforces one reaction per
-                                          // user (tap-to-toggle/replace) and
-                                          // broadcasts the authoritative map back
-                                          // over `chat:reaction`, which the
-                                          // provider already applies live — no
-                                          // need to re-fetch the whole thread.
-                                          context
-                                              .read<ChatProvider>()
-                                              .sendReaction(
-                                              m.id, emoji);
-                                        },
-                                        onForward: () =>
-                                            _forwardMessage(m),
-                                        onPin: () => _pinMessage(m),
-                                        onStar: () => _starMessage(m),
-                                        onRetry: m.isFailed
-                                            ? () => context
-                                            .read<ChatProvider>()
-                                            .retryPending(widget
-                                            .conversationId)
-                                            : null,
-                                        isStarred:
-                                        _starredIds.contains(m.id),
-                                        highlightQuery: _searchQuery
-                                            .trim()
-                                            .isEmpty
-                                            ? null
-                                            : _searchQuery.trim(),
-                                        otherParticipantIds:
-                                        otherParticipantIds,
+                        child: AnimatedSwitcher(
+                          duration: DbMotion.base,
+                          switchInCurve: DbMotion.easeOut,
+                          switchOutCurve: DbMotion.easeIn,
+                          child: chat.loadingThread && messages.isEmpty
+                              ? const Padding(
+                                  key: ValueKey('loading'),
+                                  padding: EdgeInsets.all(DbSpace.x5),
+                                  child:
+                                      DbListSkeleton(rows: 6, showAvatar: true),
+                                )
+                              : messages.isEmpty
+                                  ? DbEmptyState(
+                                      key: const ValueKey('empty'),
+                                      icon: LucideIcons.hand,
+                                      title: context.t('chat.sayHello'),
+                                      body:
+                                          'Send the first message to start the chat.',
+                                    )
+                                  : ListView.builder(
+                                      key: const ValueKey('list'),
+                                      controller: _scroll,
+                                      padding: const EdgeInsets.fromLTRB(
+                                        DbSpace.x3, // 12  horizontal
+                                        DbSpace.x2, //  8  top
+                                        DbSpace.x3, // 12  horizontal
+                                        DbSpace.x4, // 16  bottom
                                       ),
-                                    ],
-                                  );
-                                }),
-                              ],
-                            );
-                          },
+                                      itemCount:
+                                          dayKeys.length + (isTyping ? 1 : 0),
+                                      itemBuilder: (context, idx) {
+                                        if (idx == dayKeys.length) {
+                                          // Trailing typing bubble, outside any day group.
+                                          return const TypingIndicatorBubble();
+                                        }
+                                        final dayKey = dayKeys[idx];
+                                        final dayMsgs = grouped[dayKey]!;
+                                        return Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: [
+                                            _buildDayDivider(c, dayKey),
+                                            ...dayMsgs
+                                                .asMap()
+                                                .entries
+                                                .map((entry) {
+                                              final i = entry.key;
+                                              final m = entry.value;
+                                              final prev =
+                                                  i > 0 ? dayMsgs[i - 1] : null;
+                                              final next =
+                                                  i < dayMsgs.length - 1
+                                                      ? dayMsgs[i + 1]
+                                                      : null;
+                                              final isFirst = prev == null ||
+                                                  !_sameRun(prev, m) ||
+                                                  prev.deleted != m.deleted;
+                                              final isLast = next == null ||
+                                                  !_sameRun(m, next) ||
+                                                  next.deleted != m.deleted;
+                                              final showSenderLabel =
+                                                  isGroup && !m.isMe && isFirst;
+                                              final showGroupAvatar =
+                                                  isGroup && !m.isMe && isLast;
+
+                                              String? senderAvatar;
+                                              if (showGroupAvatar) {
+                                                for (final p
+                                                    in conv?.participants ??
+                                                        const []) {
+                                                  if (p.id == m.senderId) {
+                                                    senderAvatar = p.avatar;
+                                                    break;
+                                                  }
+                                                }
+                                              }
+
+                                              final isFirstAfterRead =
+                                                  _lastReadMessageId != null &&
+                                                      m.id >
+                                                          _lastReadMessageId! &&
+                                                      (i == 0 ||
+                                                          dayMsgs[i - 1].id <=
+                                                              _lastReadMessageId!);
+
+                                              return Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.stretch,
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  if (isFirstAfterRead)
+                                                    Padding(
+                                                      padding: const EdgeInsets
+                                                          .symmetric(
+                                                          vertical: DbSpace.x4),
+                                                      // Same pill language as the
+                                                      // day divider, tinted
+                                                      // primary, with the lines
+                                                      // fading toward each edge.
+                                                      child: Row(
+                                                        children: [
+                                                          Expanded(
+                                                            child: Container(
+                                                              height: 1,
+                                                              decoration:
+                                                                  BoxDecoration(
+                                                                gradient:
+                                                                    LinearGradient(
+                                                                  colors: [
+                                                                    c.primary.withValues(
+                                                                        alpha:
+                                                                            0),
+                                                                    c.primary.withValues(
+                                                                        alpha:
+                                                                            0.35),
+                                                                  ],
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          ),
+                                                          Container(
+                                                            margin:
+                                                                const EdgeInsets
+                                                                    .symmetric(
+                                                                    horizontal:
+                                                                        DbSpace
+                                                                            .x2),
+                                                            padding:
+                                                                const EdgeInsets
+                                                                    .symmetric(
+                                                                    horizontal:
+                                                                        DbSpace
+                                                                            .x3,
+                                                                    vertical:
+                                                                        5),
+                                                            decoration:
+                                                                BoxDecoration(
+                                                              color: c
+                                                                  .primarySubtle,
+                                                              borderRadius:
+                                                                  DbRadius
+                                                                      .rPill,
+                                                            ),
+                                                            child: Text(
+                                                              context.t(
+                                                                  'chat.unreadMessages'),
+                                                              style: DbType
+                                                                  .label
+                                                                  .copyWith(
+                                                                color:
+                                                                    c.primary,
+                                                                fontSize: 10.5,
+                                                                letterSpacing:
+                                                                    0,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                          Expanded(
+                                                            child: Container(
+                                                              height: 1,
+                                                              decoration:
+                                                                  BoxDecoration(
+                                                                gradient:
+                                                                    LinearGradient(
+                                                                  colors: [
+                                                                    c.primary.withValues(
+                                                                        alpha:
+                                                                            0.35),
+                                                                    c.primary.withValues(
+                                                                        alpha:
+                                                                            0),
+                                                                  ],
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                  MessageBubble(
+                                                    message: m,
+                                                    selectMode: _selectMode,
+                                                    selected: _selectedIds
+                                                        .contains(m.id),
+                                                    onToggleSelect: () =>
+                                                        _toggleSelect(m.id),
+                                                    showSender: showSenderLabel,
+                                                    isGroupChat: isGroup,
+                                                    showAvatar: showGroupAvatar,
+                                                    avatarUrl: senderAvatar,
+                                                    isFirstInGroup: isFirst,
+                                                    isLastInGroup: isLast,
+                                                    onReply: () => setState(
+                                                        () => _replyingTo = m),
+                                                    onDelete: () =>
+                                                        _deleteMessage(m),
+                                                    onReact: (emoji) {
+                                                      // The server enforces one reaction per
+                                                      // user (tap-to-toggle/replace) and
+                                                      // broadcasts the authoritative map back
+                                                      // over `chat:reaction`, which the
+                                                      // provider already applies live — no
+                                                      // need to re-fetch the whole thread.
+                                                      context
+                                                          .read<ChatProvider>()
+                                                          .sendReaction(
+                                                              m.id, emoji);
+                                                    },
+                                                    onForward: () =>
+                                                        _forwardMessage(m),
+                                                    onPin: () => _pinMessage(m),
+                                                    onStar: () =>
+                                                        _starMessage(m),
+                                                    onRetry: m.isFailed
+                                                        ? () => context
+                                                            .read<
+                                                                ChatProvider>()
+                                                            .retryPending(widget
+                                                                .conversationId)
+                                                        : null,
+                                                    isStarred: _starredIds
+                                                        .contains(m.id),
+                                                    highlightQuery: _searchQuery
+                                                            .trim()
+                                                            .isEmpty
+                                                        ? null
+                                                        : _searchQuery.trim(),
+                                                    otherParticipantIds:
+                                                        otherParticipantIds,
+                                                  ),
+                                                ],
+                                              );
+                                            }),
+                                          ],
+                                        );
+                                      },
+                                    ),
                         ),
                       ),
                       if (_showJump)
@@ -1552,8 +1588,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     return Container(
       decoration: BoxDecoration(
         color: c.primarySubtle,
-        border: Border(
-            bottom: BorderSide(color: c.primary.withValues(alpha: 0.2))),
+        border:
+            Border(bottom: BorderSide(color: c.primary.withValues(alpha: 0.2))),
       ),
       child: Column(
         children: [
@@ -1658,9 +1694,9 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
       child: Center(
         child: Container(
           padding:
-          const EdgeInsets.symmetric(horizontal: DbSpace.x3, vertical: 5),
+              const EdgeInsets.symmetric(horizontal: DbSpace.x3, vertical: 5),
           decoration:
-          BoxDecoration(color: c.surfaceAlt, borderRadius: DbRadius.rPill),
+              BoxDecoration(color: c.surfaceAlt, borderRadius: DbRadius.rPill),
           child: Text(
             label,
             style: DbType.label.copyWith(color: c.textMuted, fontSize: 10.5),
