@@ -89,16 +89,15 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     await _audio.play();
   }
 
-  // Feeds the Mistakes list and pulls the exercise's words forward in the
-  // spaced-repetition review queue. Fire-and-forget.
+  // The ONE place a wrong answer is recorded (feeds the Mistakes list and
+  // pulls the exercise's words forward in the review queue). Fire-and-forget.
   void _recordMistake(Exercise ex, String userAnswer) {
-    if (widget.legendary) return;
-    context.read<ApiClient>().post('/practice/mistakes', data: {
-      'exerciseId': ex.id,
-      'lessonId': widget.lessonId,
-      'userAnswer': userAnswer,
-      'correctAnswer': ex.correctAnswer,
-    }).then((_) {}, onError: (Object _) {});
+    context.read<PracticeProvider>().recordMistake(
+          exerciseId: ex.id,
+          lessonId: ex.lessonId.isNotEmpty ? ex.lessonId : widget.lessonId,
+          userAnswer: userAnswer,
+          correctAnswer: ex.correctAnswer,
+        );
   }
 
   @override
@@ -203,12 +202,6 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
       }
     } else {
       sfx('wrong');
-      context.read<PracticeProvider>().recordMistake(
-            exerciseId: ex.id,
-            lessonId: ex.lessonId.isNotEmpty ? ex.lessonId : widget.lessonId,
-            userAnswer: answer,
-            correctAnswer: ex.correctAnswer,
-          );
       if (_hearts <= 0) {
         await Future.delayed(const Duration(milliseconds: 200));
         sfx('heart_lost');
