@@ -50,6 +50,7 @@ import 'screens/learning/story_reader_screen.dart';
 import 'screens/learning/units_screen.dart';
 import 'screens/learning/vocabulary_screen.dart';
 import 'screens/review/review_hub_screen.dart';
+import 'features/hear_it/hear_it_screen.dart';
 import 'screens/learning/practice_hub_screen.dart';
 import 'screens/learning/guidebook_screen.dart';
 import 'screens/onboarding/onboarding_flow.dart';
@@ -485,6 +486,16 @@ class DaybookApp extends StatelessWidget {
               case '/vocabulary':
                 return MaterialPageRoute(
                     builder: (_) => const VocabularyScreen());
+              case '/learn/hear-it':
+                final hearArgs =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
+                return MaterialPageRoute(
+                  builder: (_) => HearItScreen(
+                    initialQuery: hearArgs['q']?.toString(),
+                    initialLang: hearArgs['lang']?.toString(),
+                  ),
+                  settings: settings,
+                );
               // Review hub. /learn/review, /school/review and /practice/mistakes
               // are the pre-hub URLs; they open the matching tab.
               case '/review':

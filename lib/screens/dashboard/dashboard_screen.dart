@@ -84,6 +84,7 @@ List<_NavGroup> _navGroups(BuildContext context) => [
       _link(_tr(context, 'nav.languages', 'Languages'), LucideIcons.bookOpen, '/learn'),
       _link(context.t('nav.school'), LucideIcons.graduationCap, '/school'),
       _link(context.t('page.review'), LucideIcons.rotateCcw, '/review'),
+      _link(_tr(context, 'nav.hearIt', 'Hear it'), LucideIcons.ear, '/learn/hear-it'),
       _link(context.t('auto.vocabulary'), LucideIcons.languages, '/learn/vocabulary'),
       _link(context.t('auto.stories'), LucideIcons.bookMarked, '/learn/stories'),
       _link(context.t('page.mockExams'), LucideIcons.clipboardList, '/school/mock-exams'),
