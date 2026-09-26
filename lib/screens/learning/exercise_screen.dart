@@ -157,6 +157,12 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
       }
     } else {
       sfx('wrong');
+      context.read<PracticeProvider>().recordMistake(
+            exerciseId: ex.id,
+            lessonId: ex.lessonId.isNotEmpty ? ex.lessonId : widget.lessonId,
+            userAnswer: answer,
+            correctAnswer: ex.correctAnswer,
+          );
       if (_hearts <= 0) {
         await Future.delayed(const Duration(milliseconds: 200));
         sfx('heart_lost');
