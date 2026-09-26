@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:daybook_app/widgets/lesson/lesson_header.dart';
 
 void main() {
@@ -47,7 +48,7 @@ void main() {
         percentage: 0,
         onClose: () => tapped = true,
       ))));
-      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.tap(find.byIcon(LucideIcons.x));
       expect(tapped, isTrue);
     });
   });
