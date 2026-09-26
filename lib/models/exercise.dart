@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 class Exercise {
   Exercise({
     required this.id,
@@ -11,6 +13,7 @@ class Exercise {
     this.hint,
     required this.difficulty,
     required this.xpReward,
+    this.metadata = const {},
   });
 
   factory Exercise.fromJson(Map<String, dynamic> json) {
@@ -37,6 +40,18 @@ class Exercise {
       options = optionsRaw.map((e) => e.toString()).toList();
     }
 
+    // `metadata` arrives as a JSON object or a JSON-encoded string.
+    Map<String, dynamic> metadata = const {};
+    final metaRaw = json['metadata'];
+    if (metaRaw is Map) {
+      metadata = Map<String, dynamic>.from(metaRaw);
+    } else if (metaRaw is String && metaRaw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(metaRaw);
+        if (decoded is Map) metadata = Map<String, dynamic>.from(decoded);
+      } catch (_) {}
+    }
+
     return Exercise(
       id: pick(['id']),
       lessonId: pick(['lessonId', 'lesson_id']),
@@ -49,6 +64,7 @@ class Exercise {
       hint: pickOpt(['hint']),
       difficulty: (json['difficulty'] as num?)?.toInt() ?? 1,
       xpReward: (json['xpReward'] ?? json['xp_reward'] as num?)?.toInt() ?? 5,
+      metadata: metadata,
     );
   }
   final String id;
@@ -62,4 +78,7 @@ class Exercise {
   final String? hint;
   final int difficulty;
   final int xpReward;
+
+  /// Free-form extras, e.g. `vocab_ids`, and `pinyin`/`lang` for `speak`.
+  final Map<String, dynamic> metadata;
 }

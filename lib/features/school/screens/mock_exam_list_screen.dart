@@ -131,7 +131,17 @@ class _MockExamListScreenState extends State<MockExamListScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.t('page.mockExams'))),
+      appBar: AppBar(
+        title: Text(context.t('page.mockExams')),
+        actions: [
+          // Exam history lives here now that it's no longer a nav item.
+          IconButton(
+            tooltip: context.t('page.examHistory'),
+            icon: const Icon(LucideIcons.history),
+            onPressed: () => Navigator.pushNamed(context, '/school/exam-history'),
+          ),
+        ],
+      ),
       body: AnimatedSwitcher(
         duration: DbMotion.base,
         switchInCurve: DbMotion.easeOut,

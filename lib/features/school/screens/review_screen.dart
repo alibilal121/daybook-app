@@ -9,7 +9,10 @@ import '../models/school_models.dart';
 import '../widgets/renderers/renderer_registry.dart';
 
 class ReviewScreen extends StatefulWidget {
-  const ReviewScreen({super.key});
+  const ReviewScreen({super.key, this.embedded = false});
+
+  /// Inside the Review hub: the hub supplies the app bar.
+  final bool embedded;
   @override
   State<ReviewScreen> createState() => _ReviewScreenState();
 }
@@ -244,7 +247,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.t('auto.review_queue'))),
+      appBar: widget.embedded ? null : AppBar(title: Text(context.t('auto.review_queue'))),
       body: AnimatedSwitcher(
         duration: DbMotion.base,
         switchInCurve: DbMotion.easeOut,

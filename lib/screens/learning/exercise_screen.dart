@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
@@ -20,6 +21,7 @@ import '../../widgets/lesson/out_of_hearts_screen.dart';
 import 'exercises/fill_blank.dart';
 import 'exercises/listening.dart';
 import 'exercises/matching.dart';
+import 'exercises/speak.dart';
 import 'exercises/true_false.dart';
 
 /// Exercise runner — matches React pages/learning/Lesson.jsx flow.
@@ -55,6 +57,38 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   bool _loading = true;
   bool _submitting = false;
   bool _error = false;
+  final AudioPlayer _audio = AudioPlayer();
+
+  @override
+  void dispose() {
+    _audio.dispose();
+    super.dispose();
+  }
+
+  Future<void> _playExerciseAudio(String url, double rate) async {
+    final full = url.startsWith('http') || url.startsWith('file://')
+        ? url
+        : 'https://realtime.erydu.com/api$url';
+    if (full.startsWith('file://')) {
+      await _audio.setFilePath(Uri.parse(full).toFilePath());
+    } else {
+      await _audio.setUrl(full);
+    }
+    await _audio.setSpeed(rate);
+    await _audio.play();
+  }
+
+  // Feeds the Mistakes list and pulls the exercise's words forward in the
+  // spaced-repetition review queue. Fire-and-forget.
+  void _recordMistake(Exercise ex, String userAnswer) {
+    if (widget.legendary) return;
+    context.read<ApiClient>().post('/practice/mistakes', data: {
+      'exerciseId': ex.id,
+      'lessonId': widget.lessonId,
+      'userAnswer': userAnswer,
+      'correctAnswer': ex.correctAnswer,
+    }).then((_) {}, onError: (Object _) {});
+  }
 
   @override
   void initState() {
@@ -133,6 +167,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     if (!mounted) return;
 
     final correct = res?['correct'] == true;
+    if (!correct) _recordMistake(ex, answer);
 
     setState(() {
       _lastCorrect = correct;
@@ -168,6 +203,25 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
         sfx('heart_lost');
       }
     }
+  }
+
+  // ── Self-graded exercises (speak) report here ─────────────────────────
+  Future<void> _onSelfGraded(bool correct) async {
+    if (!mounted || _lastCorrect != null) return;
+    final ex = _exercises[_index];
+    if (!correct) _recordMistake(ex, '');
+    setState(() {
+      _lastCorrect = correct;
+      if (correct) {
+        _correct++;
+        _combo++;
+        if (_combo > _bestCombo) _bestCombo = _combo;
+      } else {
+        _combo = 0;
+        if (!widget.legendary) _hearts = (_hearts - 1).clamp(0, _heartsMax);
+      }
+    });
+    sfx(correct ? 'correct' : 'wrong');
   }
 
   // ── Footer tap — Check / Continue / Got it ────────────────────────────
@@ -406,6 +460,16 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
           },
         );
 
+      case 'speak':
+        return SpeakExercise(
+          key: ValueKey('speak-${ex.id}-${_lastCorrect == null}'),
+          exercise: ex,
+          onComplete: _onSelfGraded,
+          // "Can't speak now": move on with no XP and no heart lost.
+          onSkip: _advance,
+          disabled: _lastCorrect != null,
+        );
+
       case 'word-order':
         return WordBank(
           options: ex.options ?? const [],
@@ -472,6 +536,8 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
 
     // Matching auto-advances — footer hidden for that type anyway
     if (ex.type.toLowerCase() == 'matching') return true;
+    // Speak grades itself; Continue appears once it reports.
+    if (ex.type.toLowerCase() == 'speak') return true;
 
     return _selected == null;
   }
@@ -584,9 +650,10 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                                 onPlay: (rate) async {
                                   try {
                                     sfx('tap');
-                                    // TODO: wire to your audio service when ready
-                                    // await AudioService.play(ex.audioUrl!, rate: rate);
-                                  } catch (_) {}
+                                    await _playExerciseAudio(ex.audioUrl!, rate);
+                                  } catch (e) {
+                                    debugPrint('exercise audio failed: $e');
+                                  }
                                 },
                               ),
 
