@@ -26,6 +26,7 @@ import 'ledger_tab.dart';
 import 'today_tab.dart';
 import 'widgets_tab.dart';
 import 'work_tab.dart';
+import '../review/review_hub_screen.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Nav data — mirrors React Sidebar.jsx + MobileNav.jsx 1:1
@@ -62,64 +63,77 @@ class _NavGroup {
   final List<_NavLink> items;
 }
 
+/// Translation with an English fallback for keys added after the last
+/// translations import (see erydu-api scripts/add-i18n-platform-refactor.js).
+String _tr(BuildContext context, String key, String fallback) {
+  final v = context.t(key);
+  return v == key ? fallback : v;
+}
+
+_NavLink _link(String label, IconData icon, String route) =>
+    _NavLink(label: label, icon: icon, activeIcon: icon, route: route);
+
+// Kept 1:1 with React components/dashboard/navModel.js.
+// Rules: no item reuses its group's icon, no two items share an icon, and
+// every destination appears once. Folded-in routes (/school/review,
+// /practice/mistakes, /learn/review) still resolve — see app.dart.
 List<_NavGroup> _navGroups(BuildContext context) => [
   _NavGroup(
-    id: 'learn', label: context.t('nav.learn'), icon: LucideIcons.bookOpen,
+    id: 'learning', label: _tr(context, 'nav.learning', 'Learning'), icon: LucideIcons.library,
     items: [
-      _NavLink(label: context.t('admin.nav.overview'),     icon: LucideIcons.bookOpen,    activeIcon: LucideIcons.bookOpen,    route: '/learn'),
-      _NavLink(label: context.t('auto.vocabulary'),   icon: LucideIcons.languages,        activeIcon: LucideIcons.languages, route: '/learn/vocabulary'),
-      _NavLink(label: context.t('auto.stories'),      icon: LucideIcons.bookMarked, activeIcon: LucideIcons.bookMarked, route: '/learn/stories'),
-      _NavLink(label: context.t('nav.achievements'), icon: LucideIcons.sparkles, activeIcon: LucideIcons.sparkles, route: '/learn/achievements'),
+      _link(_tr(context, 'nav.languages', 'Languages'), LucideIcons.bookOpen, '/learn'),
+      _link(context.t('nav.school'), LucideIcons.graduationCap, '/school'),
+      _link(context.t('page.review'), LucideIcons.rotateCcw, '/review'),
+      _link(context.t('auto.vocabulary'), LucideIcons.languages, '/learn/vocabulary'),
+      _link(context.t('auto.stories'), LucideIcons.bookMarked, '/learn/stories'),
+      _link(context.t('page.mockExams'), LucideIcons.clipboardList, '/school/mock-exams'),
+      _link(context.t('page.mastery'), LucideIcons.target, '/school/mastery'),
     ],
   ),
   _NavGroup(
-    id: 'school', label: context.t('nav.school'), icon: LucideIcons.graduationCap,
+    id: 'practice', label: context.t('nav.practice'), icon: LucideIcons.dumbbell,
     items: [
-      _NavLink(label: context.t('nav.courses'),      icon: LucideIcons.graduationCap, activeIcon: LucideIcons.graduationCap, route: '/school'),
-      _NavLink(label: context.t('nav.review'),       icon: LucideIcons.repeat,          activeIcon: LucideIcons.repeat, route: '/school/review'),
-      _NavLink(label: context.t('page.mastery'),      icon: LucideIcons.target,   activeIcon: LucideIcons.target, route: '/school/mastery'),
-      _NavLink(label: context.t('page.mockExams'),   icon: LucideIcons.clipboardList, activeIcon: LucideIcons.clipboardList, route: '/school/mock-exams'),
-      _NavLink(label: context.t('page.examHistory'), icon: LucideIcons.history,         activeIcon: LucideIcons.history, route: '/school/exam-history'),
+      _link(_tr(context, 'nav.allPractice', 'All practice'), LucideIcons.layoutList, '/practice'),
+      _link(context.t('auto.speaking'), LucideIcons.mic, '/practice/speaking'),
+      _link(context.t('page.roleplay'), LucideIcons.drama, '/practice/roleplay'),
+      _link(context.t('page.match'), LucideIcons.shuffle, '/practice/match'),
+      _link(context.t('page.radio'), LucideIcons.radio, '/practice/radio'),
+      _link(_tr(context, 'nav.challenges', 'Challenges'), LucideIcons.flag, '/practice/quests'),
     ],
   ),
   _NavGroup(
-    id: 'practice', label: context.t('nav.practice'), icon: LucideIcons.puzzle,
+    id: 'play', label: context.t('nav.play'), icon: LucideIcons.gamepad2,
     items: [
-      _NavLink(label: context.t('admin.nav.overview'),   icon: LucideIcons.puzzle, activeIcon: LucideIcons.puzzle, route: '/practice'),
-      _NavLink(label: context.t('auto.mistakes'),   icon: LucideIcons.alertCircle,      activeIcon: LucideIcons.alertCircle, route: '/practice/mistakes'),
-      _NavLink(label: context.t('page.match'),      icon: LucideIcons.shuffle,            activeIcon: LucideIcons.shuffle, route: '/practice/match'),
-      _NavLink(label: context.t('page.roleplay'),   icon: LucideIcons.messagesSquare, activeIcon: LucideIcons.messagesSquare, route: '/practice/roleplay'),
-      _NavLink(label: context.t('auto.speaking'),   icon: LucideIcons.mic,           activeIcon: LucideIcons.mic, route: '/practice/speaking'),
-      _NavLink(label: context.t('page.radio'),      icon: LucideIcons.radio,     activeIcon: LucideIcons.radio, route: '/practice/radio'),
-      _NavLink(label: context.t('page.sideQuests'),icon: LucideIcons.flag,      activeIcon: LucideIcons.flag, route: '/practice/quests'),
+      _link(context.t('nav.adventure'), LucideIcons.compass, '/adventure'),
+      _link(_tr(context, 'nav.adventureQuests', 'Adventure quests'), LucideIcons.swords, '/adventure/quests'),
+      _link(context.t('page.inventory'), LucideIcons.backpack, '/adventure/inventory'),
+      _link(context.t('page.passport'), LucideIcons.stamp, '/adventure/passport'),
     ],
   ),
   _NavGroup(
-    id: 'play', label: context.t('nav.play'), icon: LucideIcons.compass,
+    id: 'progress', label: _tr(context, 'nav.progress', 'Progress'), icon: LucideIcons.trendingUp,
     items: [
-      _NavLink(label: context.t('nav.adventure'),   icon: LucideIcons.compass, activeIcon: LucideIcons.compass, route: '/adventure'),
-      _NavLink(label: context.t('nav.quests'),      icon: LucideIcons.swords, activeIcon: LucideIcons.swords, route: '/adventure/quests'),
-      _NavLink(label: context.t('page.inventory'),   icon: LucideIcons.backpack, activeIcon: LucideIcons.backpack, route: '/adventure/inventory'),
-      _NavLink(label: context.t('page.passport'),    icon: LucideIcons.stamp,    activeIcon: LucideIcons.stamp, route: '/adventure/passport'),
-      _NavLink(label: context.t('nav.leaderboard'), icon: LucideIcons.trophy, activeIcon: LucideIcons.trophy, route: '/gamification/leaderboard'),
-      _NavLink(label: context.t('nav.shop'),        icon: LucideIcons.shoppingBag, activeIcon: LucideIcons.shoppingBag, route: '/gamification/shop'),
+      _link(_tr(context, 'nav.dailyQuests', 'Daily quests'), LucideIcons.listChecks, '/gamification/quests'),
+      _link(context.t('nav.achievements'), LucideIcons.medal, '/learn/achievements'),
+      _link(context.t('nav.leaderboard'), LucideIcons.trophy, '/gamification/leaderboard'),
+      _link(context.t('nav.shop'), LucideIcons.gem, '/gamification/shop'),
     ],
   ),
   _NavGroup(
     id: 'life', label: context.t('nav.life'), icon: LucideIcons.layoutGrid,
     items: [
-      _NavLink(label: context.t('page.body'),    icon: LucideIcons.heartPulse, activeIcon: LucideIcons.heartPulse, route: '/body'),
-      _NavLink(label: context.t('page.ledger'),  icon: LucideIcons.wallet, activeIcon: LucideIcons.wallet, route: '/ledger'),
-      _NavLink(label: context.t('nav.work'),    icon: LucideIcons.briefcase, activeIcon: LucideIcons.briefcase, route: '/work'),
-      _NavLink(label: context.t('page.widgets'), icon: LucideIcons.layoutGrid, activeIcon: LucideIcons.layoutGrid, route: '/widgets'),
+      _link(context.t('page.body'), LucideIcons.heartPulse, '/body'),
+      _link(context.t('page.ledger'), LucideIcons.wallet, '/ledger'),
+      _link(context.t('nav.work'), LucideIcons.briefcase, '/work'),
+      _link(context.t('page.widgets'), LucideIcons.layoutDashboard, '/widgets'),
     ],
   ),
   _NavGroup(
     id: 'people', label: context.t('nav.people'), icon: LucideIcons.users,
     items: [
-      _NavLink(label: context.t('nav.social'),  icon: LucideIcons.users, activeIcon: LucideIcons.users, route: '/social'),
-      _NavLink(label: context.t('auto.friends'), icon: LucideIcons.userPlus, activeIcon: LucideIcons.userPlus, route: '/social/friends'),
-      _NavLink(label: context.t('page.feed'),    icon: LucideIcons.rss, activeIcon: LucideIcons.rss, route: '/social/feed'),
+      _link(_tr(context, 'nav.community', 'Community'), LucideIcons.heartHandshake, '/social'),
+      _link(context.t('auto.friends'), LucideIcons.userPlus, '/social/friends'),
+      _link(context.t('page.feed'), LucideIcons.rss, '/social/feed'),
     ],
   ),
 ];
@@ -136,7 +150,7 @@ List<_NavLink> _standaloneLinks(BuildContext context) => [
 /// `_MobileDrawer` so both navigate identically — a route must always
 /// resolve to the same content regardless of which one triggered it.
 const _shellSections = <String>{
-  '/learn', '/school', '/chat', '/profile',
+  '/learn', '/school', '/review', '/chat', '/profile',
   '/body', '/ledger', '/work', '/widgets',
   '/dashboard',
 };
@@ -156,16 +170,16 @@ List<_NavLink> _mobileTabs(BuildContext context) => [
     route: '/dashboard',
   ),
   _NavLink(
-    label: context.t('nav.learn'),
+    label: _tr(context, 'nav.learning', 'Learning'),
     icon: LucideIcons.bookOpen,
     activeIcon: LucideIcons.bookOpen,
     route: '/learn',
   ),
   _NavLink(
-    label: context.t('nav.school'),
-    icon: LucideIcons.graduationCap,
-    activeIcon: LucideIcons.graduationCap,
-    route: '/school',
+    label: context.t('page.review'),
+    icon: LucideIcons.rotateCcw,
+    activeIcon: LucideIcons.rotateCcw,
+    route: '/review',
   ),
   _NavLink(
     label: context.t('nav.chat'),
@@ -279,6 +293,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       case '/widgets':    return _tabStack;
       case '/learn':      return const CoursesScreen();
       case '/school':     return const SchoolHomeScreen();
+      case '/review':     return const ReviewHub();
       case '/chat':       return const ChatListScreen();
       case '/profile':    return const ProfileScreen();
       default:            return _tabStack;
@@ -295,6 +310,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       case '/widgets':   return context.t('page.widgets');
       case '/learn':     return context.t('page.learn');
       case '/school':    return context.t('nav.school');
+      case '/review':    return context.t('page.review');
       case '/chat':      return context.t('chat.title');
       case '/profile':   return context.t('page.profile');
       default:           return 'Daybook';
@@ -539,6 +555,7 @@ class _MobileNav extends StatelessWidget {
           child: Row(
             children: _mobileTabs(context).map((tab) {
               final isActive = tab.route == currentRoute ||
+                  (tab.route == '/learn' && currentRoute == '/school') ||
                   (tab.route == '/dashboard' &&
                       const ['/dashboard', '/body', '/ledger', '/work', '/widgets']
                           .contains(currentRoute));

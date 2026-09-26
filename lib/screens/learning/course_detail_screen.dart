@@ -215,7 +215,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                             ),
                             trailing: DbPill(label: '$_reviewDue'),
                             onTap: () async {
-                              await Navigator.pushNamed(context, '/learn/review',
+                              await Navigator.pushNamed(context, '/review',
                                   arguments: {'courseId': widget.courseId});
                               _loadReviewDue();
                             },

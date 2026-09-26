@@ -7,7 +7,6 @@ import 'package:daybook_app/theme/tokens.dart';
 import 'package:daybook_app/widgets/db/db_skeleton.dart';
 import 'features/school/screens/assessment_history_screen.dart';
 import 'features/school/screens/mock_exam_list_screen.dart';
-import 'features/school/screens/review_screen.dart';
 import 'features/school/screens/mastery_screen.dart';
 import 'features/school/screens/school_home_screen.dart';
 import 'features/school/screens/downloads_screen.dart';
@@ -50,9 +49,8 @@ import 'screens/learning/stories_screen.dart';
 import 'screens/learning/story_reader_screen.dart';
 import 'screens/learning/units_screen.dart';
 import 'screens/learning/vocabulary_screen.dart';
-import 'screens/learning/vocab_review_screen.dart';
+import 'screens/review/review_hub_screen.dart';
 import 'screens/learning/practice_hub_screen.dart';
-import 'screens/learning/mistakes_review_screen.dart';
 import 'screens/learning/guidebook_screen.dart';
 import 'screens/onboarding/onboarding_flow.dart';
 import 'screens/gamification/match_madness_screen.dart';
@@ -329,7 +327,8 @@ class DaybookApp extends StatelessWidget {
               case '/school/mastery':
                 return MaterialPageRoute(builder: (_) => const MasteryScreen());
               case '/school/review':
-                return MaterialPageRoute(builder: (_) => const ReviewScreen());
+                return MaterialPageRoute(
+                    builder: (_) => const ReviewHubScreen(initialTab: 1));
               case '/school/downloads':
                 return MaterialPageRoute(
                     builder: (_) => const DownloadsScreen());
@@ -486,12 +485,17 @@ class DaybookApp extends StatelessWidget {
               case '/vocabulary':
                 return MaterialPageRoute(
                     builder: (_) => const VocabularyScreen());
+              // Review hub. /learn/review, /school/review and /practice/mistakes
+              // are the pre-hub URLs; they open the matching tab.
+              case '/review':
               case '/learn/review':
                 final reviewArgs =
                     Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
-                  builder: (_) => VocabReviewScreen(
-                      courseId: reviewArgs['courseId']?.toString()),
+                  builder: (_) => ReviewHubScreen(
+                    initialTab: ReviewHub.tabFor(reviewArgs['tab']?.toString()),
+                    courseId: reviewArgs['courseId']?.toString(),
+                  ),
                   settings: settings,
                 );
               case '/practice/roleplay/summary':
@@ -512,7 +516,7 @@ class DaybookApp extends StatelessWidget {
                     builder: (_) => const PracticeHubScreen());
               case '/practice/mistakes':
                 return MaterialPageRoute(
-                    builder: (_) => const MistakesReviewScreen());
+                    builder: (_) => const ReviewHubScreen(initialTab: 2));
               case '/guidebook':
                 final args =
                     Map<String, dynamic>.from(settings.arguments as Map? ?? {});
