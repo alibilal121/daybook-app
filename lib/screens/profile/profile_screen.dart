@@ -188,8 +188,11 @@ class _CoverHeader extends StatelessWidget {
           width: double.infinity,
           child: _Cover(url: coverUrl),
         ),
+        // Moved down clear of the transparent AppBar's own icon row (~56
+        // + status bar) that now floats over this same cover photo —
+        // at the old top: 12 it sat right under/behind those icons.
         PositionedDirectional(
-          top: 12,
+          top: 64,
           end: 16,
           child: CoverUploader(currentUrl: coverUrl, onUploaded: (_) {}),
         ),
@@ -290,10 +293,7 @@ class _IdentityCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Clears the avatar overlapping down from the cover header above.
-        // +24, not +12 -- the avatar's edit badge now hangs below the
-        // circle itself (see AvatarUploader), so this needs enough room
-        // to clear the badge too, not just the avatar ring.
-        const SizedBox(height: _kAvatarRing / 2 + 24),
+        const SizedBox(height: _kAvatarRing / 2 + 12),
         Text(
           username,
           textAlign: TextAlign.center,
