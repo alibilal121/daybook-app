@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/i18n/l10n.dart';
+import '../../core/auth/auth_provider.dart';
 import '../../providers/app_settings_provider.dart';
 import '../../providers/chat_provider.dart';
 import '../../providers/profile_provider.dart';
@@ -480,13 +481,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
     // never rebuilds the shell over profile-only scroll state.
     final profileScrolledPast =
         onProfile ? context.watch<ProfileProvider>().scrolledPastCover : true;
+    // "Profile" as a label is redundant here — the cover photo already says
+    // where you are. Once you've scrolled past it (the same point the big
+    // name in the body has scrolled out of view), the bar takes over
+    // showing that name instead, the way iOS's collapsing title works.
+    final profileTitle =
+        profileScrolledPast ? (context.watch<AuthProvider>().user?.username ?? '') : '';
     return Scaffold(
       extendBody: true, // content scrolls behind the glass bar
       extendBodyBehindAppBar: onProfile,
       backgroundColor: p.paper,
       appBar: _DashAppBar(
         palette: p,
-        title: hasLearnCourse ? learnTitle : _routeTitle,
+        title: onProfile ? profileTitle : (hasLearnCourse ? learnTitle : _routeTitle),
         compact: true,
         showDateChip: false,
         titleFlag: hasLearnCourse ? learn!.currentCourseFlag : null,

@@ -290,7 +290,10 @@ class _IdentityCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Clears the avatar overlapping down from the cover header above.
-        const SizedBox(height: _kAvatarRing / 2 + 12),
+        // +24, not +12 -- the avatar's edit badge now hangs below the
+        // circle itself (see AvatarUploader), so this needs enough room
+        // to clear the badge too, not just the avatar ring.
+        const SizedBox(height: _kAvatarRing / 2 + 24),
         Text(
           username,
           textAlign: TextAlign.center,

@@ -113,52 +113,71 @@ class _AvatarUploaderState extends State<AvatarUploader> {
     // only a small discoverable affordance overlaps it, not a wash.
     final badgeSize = (widget.size * 0.28).clamp(20.0, 32.0);
 
+    // The badge hangs below the circle now instead of tucked into its
+    // corner, so its own overflow past the box needs reserving here —
+    // otherwise whatever a parent positions right after this widget (the
+    // profile header's name, for instance) would sit on top of it.
+    final badgeOverflow = badgeSize * 0.4;
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        GestureDetector(
-          onTap: _uploading ? null : _pick,
-          child: SizedBox(
-            width: widget.size,
-            height: widget.size,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                ChatAvatar(
+        SizedBox(
+          width: widget.size,
+          height: widget.size + badgeOverflow,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              GestureDetector(
+                onTap: _uploading ? null : _pick,
+                child: ChatAvatar(
                   name: widget.username,
                   avatarUrl: url,
                   size: widget.size,
                 ),
-                Positioned(
-                  right: -badgeSize * 0.08,
-                  bottom: -badgeSize * 0.08,
-                  child: Container(
-                    width: badgeSize,
-                    height: badgeSize,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: c.surface,
-                      border: Border.all(color: c.border, width: 1.5),
-                      boxShadow: DbShadow.soft,
-                    ),
-                    alignment: Alignment.center,
-                    child: _uploading
-                        ? Padding(
-                            padding: const EdgeInsets.all(4),
-                            child: DbInlineShimmer(
-                              width: badgeSize - 8,
-                              height: badgeSize - 8,
+              ),
+              Positioned(
+                right: -badgeSize * 0.08,
+                // Pushed clearly below/outside the circle instead of
+                // tucked into its corner -- a separate, obviously
+                // tappable button rather than something half-hidden
+                // under the photo itself.
+                bottom: 0,
+                child: Material(
+                  color: c.surface,
+                  shape: const CircleBorder(
+                    side: BorderSide(width: 1.5, color: Colors.transparent),
+                  ),
+                  elevation: 2,
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: _uploading ? null : _pick,
+                    child: Container(
+                      width: badgeSize,
+                      height: badgeSize,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: c.border, width: 1.5),
+                      ),
+                      alignment: Alignment.center,
+                      child: _uploading
+                          ? Padding(
+                              padding: const EdgeInsets.all(4),
+                              child: DbInlineShimmer(
+                                width: badgeSize - 8,
+                                height: badgeSize - 8,
+                              ),
+                            )
+                          : Icon(
+                              LucideIcons.camera,
+                              color: c.primary,
+                              size: badgeSize * 0.55,
                             ),
-                          )
-                        : Icon(
-                            LucideIcons.camera,
-                            color: c.primary,
-                            size: badgeSize * 0.55,
-                          ),
+                    ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
         if (widget.showChangeLabel) ...[
