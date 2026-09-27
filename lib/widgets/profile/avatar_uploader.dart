@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/auth/auth_provider.dart';
 import '../../core/config/app_config.dart';
 import '../../core/i18n/l10n.dart';
 import '../../core/upload/upload_service.dart';
@@ -73,14 +74,18 @@ class _AvatarUploaderState extends State<AvatarUploader> {
 
       await api.put('/users/me', data: {'avatar': res.url});
 
-      // Update local user JSON in prefs
-      final raw = prefs.getString(AppConfig.userKey);
-      if (raw != null) {
-        final newRaw = raw.replaceAll(
-          RegExp(r'"avatar"\s*:\s*(?:null|"[^"]*")'),
-          '"avatar":"${res.url}"',
-        );
-        await prefs.setString(AppConfig.userKey, newRaw);
+      // Refresh the in-memory user so every widget watching AuthProvider
+      // (this screen's header, the app bar avatar, etc.) picks up the new
+      // photo immediately — updateUser() also persists it correctly,
+      // unlike the raw prefs-string patch this replaced, which never
+      // touched the live AuthProvider.user still held by the rest of the
+      // app for the remainder of the session.
+      if (mounted) {
+        final auth = context.read<AuthProvider>();
+        final current = auth.user;
+        if (current != null) {
+          await auth.updateUser(current.copyWith(avatar: res.url));
+        }
       }
 
       if (mounted) {
@@ -160,7 +165,9 @@ class _AvatarUploaderState extends State<AvatarUploader> {
           const SizedBox(height: 8),
           TextButton(
             onPressed: _uploading ? null : _pick,
-            child: Text(_uploading ? context.t('auto.uploading') : context.t('auto.change_photo')),
+            child: Text(_uploading
+                ? context.t('auto.uploading')
+                : context.t('auto.change_photo')),
           ),
         ],
       ],

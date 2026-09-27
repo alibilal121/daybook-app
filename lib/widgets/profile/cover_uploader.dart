@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/auth/auth_provider.dart';
 import '../../core/config/app_config.dart';
 import '../../core/upload/upload_service.dart';
 import '../db/db.dart';
@@ -72,16 +73,18 @@ class _CoverUploaderState extends State<CoverUploader> {
 
       await api.put('/users/me', data: {'cover': res.url});
 
-      // Update local user JSON in prefs, same pattern as AvatarUploader.
-      final raw = prefs.getString(AppConfig.userKey);
-      if (raw != null) {
-        final newRaw = raw.contains('"cover"')
-            ? raw.replaceAll(
-                RegExp(r'"cover"\s*:\s*(?:null|"[^"]*")'),
-                '"cover":"${res.url}"',
-              )
-            : raw.replaceFirst('{', '{"cover":"${res.url}",');
-        await prefs.setString(AppConfig.userKey, newRaw);
+      // Refresh the in-memory user so the header's cover photo updates
+      // immediately — updateUser() also persists it correctly, unlike the
+      // raw prefs-string patch this replaced, which never touched the
+      // live AuthProvider.user the rest of the app keeps reading from for
+      // the remainder of the session (the actual cause of the cover
+      // photo never appearing to change).
+      if (mounted) {
+        final auth = context.read<AuthProvider>();
+        final current = auth.user;
+        if (current != null) {
+          await auth.updateUser(current.copyWith(cover: res.url));
+        }
       }
 
       if (mounted) {

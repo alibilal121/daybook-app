@@ -85,7 +85,9 @@ class _WidgetsTabState extends State<WidgetsTab> {
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
     return ListView(
-      padding: const EdgeInsets.all(DbSpace.x4),
+      padding: const EdgeInsets.fromLTRB(
+        DbSpace.x4, DbSpace.x4, DbSpace.x4, DbSpace.x4 + kBottomNavReserve,
+      ),
       children: [
         // ── Header ──
         Row(

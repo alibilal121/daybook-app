@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import '../../widgets/db/db.dart';
 import '../../widgets/brand/brand.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -13,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/i18n/l10n.dart';
 import '../../providers/app_settings_provider.dart';
 import '../../providers/chat_provider.dart';
+import '../../providers/learning_provider.dart';
 
 import '../../widgets/notifications/notification_bell.dart';
 import '../../widgets/notifications/push_prompt.dart';
@@ -28,6 +31,13 @@ import 'today_tab.dart';
 import 'widgets_tab.dart';
 import 'work_tab.dart';
 import '../review/review_hub_screen.dart';
+
+/// Lets a screen pushed on top of the shell (e.g. the language/course
+/// picker) ask the already-mounted [DashboardScreen] to switch tabs once
+/// it pops back into view, without a nested navigator or a GlobalKey.
+/// Set the route, then pop back to the shell; [_DashboardScreenState]
+/// consumes it and resets it to null.
+final ValueNotifier<String?> dashboardTabRequest = ValueNotifier<String?>(null);
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Nav data — mirrors React Sidebar.jsx + MobileNav.jsx 1:1
@@ -295,6 +305,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
   static const _railBreakpoint = 900.0;
   static const _expandedBreakpoint = 1180.0;
 
+  @override
+  void initState() {
+    super.initState();
+    dashboardTabRequest.addListener(_onTabRequest);
+  }
+
+  @override
+  void dispose() {
+    dashboardTabRequest.removeListener(_onTabRequest);
+    super.dispose();
+  }
+
+  void _onTabRequest() {
+    final route = dashboardTabRequest.value;
+    if (route == null) return;
+    dashboardTabRequest.value = null;
+    _selectRoute(route);
+  }
+
   bool get _isTouchPlatform =>
       !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.iOS ||
@@ -414,11 +443,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: p.isDark
-          ? SystemUiOverlayStyle.light
-              .copyWith(statusBarColor: Colors.transparent)
-          : SystemUiOverlayStyle.dark
-              .copyWith(statusBarColor: Colors.transparent),
+      value: (p.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+          .copyWith(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarDividerColor: Colors.transparent,
+        systemNavigationBarContrastEnforced: false,
+      ),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final wide = constraints.maxWidth >= _railBreakpoint;
@@ -439,13 +470,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   // ── Compact shell (mobile) ────────────────────────────────────────────
   Widget _compactShell(_Palette p) {
+    final learn =
+        _currentRoute == '/learn' ? context.watch<LearningProvider>() : null;
+    final learnTitle = learn?.currentCourseTitle;
+    final hasLearnCourse = learnTitle != null && learnTitle.isNotEmpty;
     return Scaffold(
+      extendBody: true, // content scrolls behind the glass bar
       backgroundColor: p.paper,
       appBar: _DashAppBar(
         palette: p,
-        title: _routeTitle,
+        title: hasLearnCourse ? learnTitle : _routeTitle,
         compact: true,
         showDateChip: false,
+        titleFlag: hasLearnCourse ? learn!.currentCourseFlag : null,
+        onTitleTap: hasLearnCourse
+            ? () => Navigator.of(context)
+                .pushNamed('/learn', arguments: {'browse': true})
+            : null,
       ),
       drawer: _MobileDrawer(palette: p, onNavigate: _selectRoute),
       body: Column(
@@ -471,6 +512,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   // ── Desktop shell ─────────────────────────────────────────────────────
   Widget _desktopShell(_Palette p) {
+    final learn =
+        _currentRoute == '/learn' ? context.watch<LearningProvider>() : null;
+    final learnTitle = learn?.currentCourseTitle;
+    final hasLearnCourse = learnTitle != null && learnTitle.isNotEmpty;
     return Scaffold(
       backgroundColor: p.paper,
       body: SafeArea(
@@ -491,9 +536,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 children: [
                   _DashAppBar(
                     palette: p,
-                    title: _routeTitle,
+                    title: hasLearnCourse ? learnTitle : _routeTitle,
                     compact: false,
                     showDateChip: false,
+                    titleFlag: hasLearnCourse ? learn!.currentCourseFlag : null,
+                    onTitleTap: hasLearnCourse
+                        ? () => Navigator.of(context)
+                            .pushNamed('/learn', arguments: {'browse': true})
+                        : null,
                   ),
                   const DeleteAccountBanner(),
                   Expanded(
@@ -524,12 +574,23 @@ class _DashAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.title,
     required this.compact,
     this.showDateChip = false,
+    this.titleFlag,
+    this.onTitleTap,
   });
 
   final _Palette palette;
   final String title;
   final bool compact;
   final bool showDateChip;
+
+  /// Language flag shown before the title — e.g. the open course's flag
+  /// on the '/learn' tab. Null shows a plain title, no flag.
+  final String? titleFlag;
+
+  /// Makes the flag + title tappable (jumps to "browse all courses") when
+  /// set, instead of a separate globe icon — keeps the bar uncluttered.
+  /// Null leaves the title non-interactive.
+  final VoidCallback? onTitleTap;
 
   static const double _baseHeight = 64;
   static const double _baseHeightCompact = 56;
@@ -579,15 +640,33 @@ class _DashAppBar extends StatelessWidget implements PreferredSizeWidget {
                 child: Row(
                   children: [
                     Flexible(
-                      child: Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: compact ? 18 : 20,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.5,
-                          color: palette.ink,
+                      child: _TappableTitle(
+                        onTap: onTitleTap,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (titleFlag != null && titleFlag!.isNotEmpty) ...[
+                              Text(
+                                titleFlag!,
+                                style:
+                                    const TextStyle(fontSize: 20, height: 1.0),
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                            Flexible(
+                              child: Text(
+                                title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: compact ? 18 : 20,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.5,
+                                  color: palette.ink,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -613,7 +692,59 @@ class _DashAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-class _MobileNav extends StatelessWidget {
+/// Wraps the app-bar title in an InkWell when [onTap] is set, so the flag +
+/// title itself is the "browse all courses" action — no separate icon
+/// needed. Plain, non-interactive title when [onTap] is null.
+class _TappableTitle extends StatelessWidget {
+  const _TappableTitle({required this.child, this.onTap});
+  final Widget child;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    if (onTap == null) return child;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Telegram-style (iOS 26 "Liquid Glass") bottom tab bar — v2
+// with truly animated icons: the icon's own PARTS move (like Telegram's
+// Lottie tab icons), not the whole icon being rotated/scaled.
+//
+// HOW TO APPLY (dashboard_screen.dart):
+//   1. Add at the top:   import 'dart:math' as math;
+//                        import 'package:flutter/physics.dart';
+//   2. Delete the old `_MobileNav`, `_ChatTabIcon` (and `_AliveIcon` /
+//      `_GlassRimPainter` if you pasted v1) and paste everything below.
+//   3. In `_compactShell`, keep `extendBody: true,` on the Scaffold.
+//
+// Icons (each drawn part-by-part, outline when idle → filled when selected):
+//   Home     calendar: rings jump one after another, body squashes,
+//            a check mark draws itself inside
+//   Learning book: two pages turn over, one after the other
+//   School   cap: hops and tilts, the tassel swings like a pendulum
+//   Chat     bubble: pops, three typing dots bounce in sequence
+//   You      person: shoulders shrug, head hops and nods
+//
+// Interaction:
+//   • Touch down → the icon under your finger squishes (anticipation)
+//   • Release → its animation plays and the lens springs to it
+//   • Drag along the bar → each icon comes alive as the lens passes over it,
+//     with a haptic tick; outline→filled morphs smoothly with the lens
+// ═══════════════════════════════════════════════════════════════════════════
+
+class _MobileNav extends StatefulWidget {
   const _MobileNav({
     required this.palette,
     required this.currentRoute,
@@ -624,100 +755,736 @@ class _MobileNav extends StatelessWidget {
   final ValueChanged<String> onSelect;
 
   @override
+  State<_MobileNav> createState() => _MobileNavState();
+}
+
+class _MobileNavState extends State<_MobileNav> with TickerProviderStateMixin {
+  static const double _barHeight = 62;
+  static const double _lensInset = 4;
+
+  /// Must stay in the same order as `_mobileTabs(context)`.
+  static const _routes = [
+    '/dashboard',
+    '/learn',
+    '/school',
+    '/chat',
+    '/profile'
+  ];
+  static const _glyphs = [
+    _Glyph.calendar,
+    _Glyph.book,
+    _Glyph.cap,
+    _Glyph.chat,
+    _Glyph.person,
+  ];
+  static const _homeRoutes = [
+    '/dashboard',
+    '/body',
+    '/ledger',
+    '/work',
+    '/widgets',
+  ];
+
+  static const _spring =
+      SpringDescription(mass: 1, stiffness: 380, damping: 27);
+
+  late final AnimationController _pos =
+      AnimationController.unbounded(vsync: this);
+
+  late final AnimationController _press = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 120),
+    reverseDuration: const Duration(milliseconds: 260),
+  );
+
+  /// One timeline per icon. 1.0 = resting pose, play with forward(from: 0).
+  late final List<AnimationController> _iconCtrls = List.generate(
+    _routes.length,
+    (_) => AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 950),
+      value: 1,
+    ),
+  );
+
+  bool _dragging = false;
+  int _hover = 0;
+
+  int? _indexFor(String route) {
+    if (_homeRoutes.contains(route)) return 0;
+    final i = _routes.indexOf(route);
+    return i < 0 ? null : i;
+  }
+
+  bool get _reduceMotion =>
+      MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+
+  @override
+  void initState() {
+    super.initState();
+    final i = _indexFor(widget.currentRoute) ?? 0;
+    _pos.value = i.toDouble();
+    _hover = i;
+  }
+
+  @override
+  void didUpdateWidget(covariant _MobileNav old) {
+    super.didUpdateWidget(old);
+    final prev = _indexFor(old.currentRoute);
+    final next = _indexFor(widget.currentRoute);
+    if (next != null && next != prev && !_dragging) {
+      _springTo(next.toDouble());
+      _hover = next;
+      if (!_iconCtrls[next].isAnimating) _playIcon(next);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pos.dispose();
+    _press.dispose();
+    for (final c in _iconCtrls) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _springTo(double target, {double velocity = 0}) {
+    if (_reduceMotion) {
+      _pos.value = target;
+      return;
+    }
+    _pos.animateWith(SpringSimulation(_spring, _pos.value, target, velocity));
+  }
+
+  void _playIcon(int i) {
+    if (_reduceMotion) return;
+    _iconCtrls[i].forward(from: 0);
+  }
+
+  void _activate(int i, {double velocity = 0}) {
+    HapticFeedback.selectionClick();
+    _springTo(i.toDouble(), velocity: velocity);
+    _playIcon(i);
+    setState(() => _hover = i);
+    if (_indexFor(widget.currentRoute) != i) widget.onSelect(_routes[i]);
+  }
+
+  double _logicalDx(double dx, double width, bool rtl) => rtl ? width - dx : dx;
+
+  int _indexAt(double dx, double width, bool rtl) {
+    final tabW = width / _routes.length;
+    return (_logicalDx(dx, width, rtl) / tabW)
+        .floor()
+        .clamp(0, _routes.length - 1);
+  }
+
+  void _dragTo(double dx, double width, bool rtl) {
+    final tabW = width / _routes.length;
+    final pos = (_logicalDx(dx, width, rtl) / tabW - 0.5)
+        .clamp(0.0, (_routes.length - 1).toDouble());
+    _pos.value = pos;
+    final h = pos.round();
+    if (h != _hover) {
+      HapticFeedback.selectionClick();
+      _playIcon(h); // icon comes alive as the lens passes over it
+      setState(() => _hover = h);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final p = widget.palette;
+    final tabs = _mobileTabs(context);
+    final active = _indexFor(widget.currentRoute);
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+
     return SafeArea(
       top: false,
-      minimum: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-          child: Container(
-            height: 64,
-            decoration: BoxDecoration(
-              color: palette.surface
-                  .withValues(alpha: palette.isDark ? 0.78 : 0.86),
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: palette.line.withValues(alpha: 0.6)),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black
-                      .withValues(alpha: palette.isDark ? 0.35 : 0.08),
-                  blurRadius: 20,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: Row(
-              children: _mobileTabs(context).map((tab) {
-                final isActive = tab.route == currentRoute ||
-                    (tab.route == '/dashboard' &&
-                        const [
-                          '/dashboard',
-                          '/body',
-                          '/ledger',
-                          '/work',
-                          '/widgets'
-                        ].contains(currentRoute));
-                final color = isActive ? palette.primary : palette.slate;
-                final icon = isActive ? tab.activeIcon : tab.icon;
+      minimum: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+      child: SizedBox(
+        height: _barHeight,
+        child: LayoutBuilder(
+          builder: (context, c) {
+            final width = c.maxWidth;
+            final tabW = width / tabs.length;
 
-                return Expanded(
-                  child: Semantics(
-                    selected: isActive,
-                    button: true,
-                    label: tab.label,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(20),
-                      onTap: () => onSelect(tab.route),
-                      splashColor: palette.slate.withValues(alpha: 0.08),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            // Real iOS tab bars tint the selected icon+label
-                            // rather than adding a pill behind it — that's a
-                            // Material/Android pattern, not Apple's. Every
-                            // tab keeps its label all the time; only color
-                            // and icon variant (outline vs. filled) change.
-                            tab.route == '/chat'
-                                ? _ChatTabIcon(icon: icon, color: color)
-                                : Icon(icon, size: 24, color: color),
-                            const SizedBox(height: 2),
-                            Text(
-                              tab.label,
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                letterSpacing: 0.05,
-                                fontWeight: isActive
-                                    ? FontWeight.w600
-                                    : FontWeight.w500,
-                                color: color,
-                              ),
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (d) {
+                _press.forward();
+                setState(
+                    () => _hover = _indexAt(d.localPosition.dx, width, rtl));
+              },
+              onTapUp: (d) {
+                _press.reverse();
+                _activate(_indexAt(d.localPosition.dx, width, rtl));
+              },
+              onTapCancel: () => _press.reverse(),
+              onHorizontalDragStart: (d) {
+                _dragging = true;
+                _pos.stop();
+                _press.forward();
+                _dragTo(d.localPosition.dx, width, rtl);
+              },
+              onHorizontalDragUpdate: (d) =>
+                  _dragTo(d.localPosition.dx, width, rtl),
+              onHorizontalDragEnd: (d) {
+                _dragging = false;
+                _press.reverse();
+                final v = d.velocity.pixelsPerSecond.dx / tabW;
+                final target = _pos.value.round();
+                HapticFeedback.selectionClick();
+                _springTo(target.toDouble(), velocity: rtl ? -v : v);
+                setState(() => _hover = target);
+                if (active != target) widget.onSelect(_routes[target]);
+              },
+              onHorizontalDragCancel: () {
+                _dragging = false;
+                _press.reverse();
+                if (active != null) _springTo(active.toDouble());
+              },
+              child: AnimatedBuilder(
+                animation: Listenable.merge([_pos, _press, ..._iconCtrls]),
+                builder: (context, _) {
+                  final pos = _pos.value;
+                  final press = Curves.easeOut.transform(_press.value);
+
+                  final vel = _dragging ? 0.0 : _pos.velocity.abs();
+                  final stretch = (vel * 0.055).clamp(0.0, 0.38);
+
+                  final baseW = tabW - _lensInset * 2;
+                  final baseH = _barHeight - _lensInset * 2;
+                  final lensW = baseW * (1 + stretch + 0.10 * press);
+                  final lensH = baseH * (1 - stretch * 0.22 + 0.14 * press);
+                  final logicalCx = (pos + 0.5) * tabW;
+                  final cx = rtl ? width - logicalCx : logicalCx;
+                  final showLens = active != null || _dragging;
+
+                  return Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      // Floating shadow
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius:
+                                  BorderRadius.circular(_barHeight / 2),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(
+                                      alpha: p.isDark ? 0.40 : 0.10),
+                                  blurRadius: 24,
+                                  offset: const Offset(0, 8),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
+
+                      // Frosted glass
+                      Positioned.fill(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(_barHeight / 2),
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    p.surface.withValues(
+                                        alpha: p.isDark ? 0.58 : 0.66),
+                                    p.surface.withValues(
+                                        alpha: p.isDark ? 0.70 : 0.80),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      // Glass rim light
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: CustomPaint(
+                            painter: _GlassRimPainter(
+                                isDark: p.isDark, line: p.line),
+                          ),
+                        ),
+                      ),
+
+                      // Lens
+                      Positioned(
+                        left: cx - lensW / 2,
+                        top: (_barHeight - lensH) / 2,
+                        width: lensW,
+                        height: lensH,
+                        child: IgnorePointer(
+                          child: AnimatedOpacity(
+                            opacity: showLens ? 1 : 0,
+                            duration: const Duration(milliseconds: 180),
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(lensH / 2),
+                                color: Color.lerp(
+                                  p.ink.withValues(
+                                      alpha: p.isDark ? 0.11 : 0.065),
+                                  Colors.white.withValues(
+                                      alpha: p.isDark ? 0.16 : 0.60),
+                                  press,
+                                ),
+                                border: Border.all(
+                                  color: Colors.white.withValues(
+                                      alpha: (p.isDark ? 0.06 : 0.0) +
+                                          0.35 * press),
+                                  width: 0.8,
+                                ),
+                                boxShadow: press > 0
+                                    ? [
+                                        BoxShadow(
+                                          color: Colors.black
+                                              .withValues(alpha: 0.10 * press),
+                                          blurRadius: 14,
+                                          offset: const Offset(0, 4),
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      // Tabs
+                      Positioned.fill(
+                        child: Row(
+                          children: List.generate(tabs.length, (i) {
+                            final tab = tabs[i];
+                            final cover = showLens
+                                ? (1 - (pos - i).abs()).clamp(0.0, 1.0)
+                                : 0.0;
+                            final color =
+                                Color.lerp(p.slate, p.primary, cover)!;
+
+                            Widget icon = _TabGlyph(
+                              glyph: _glyphs[i],
+                              t: _iconCtrls[i].value,
+                              fill: Curves.easeInOut.transform(cover),
+                              press: i == _hover ? press : 0,
+                              color: color,
+                              cutout: p.surface,
+                            );
+                            if (tab.route == '/chat') {
+                              icon = _ChatTabIcon(child: icon);
+                            }
+
+                            return Expanded(
+                              child: Semantics(
+                                selected: i == active,
+                                button: true,
+                                label: tab.label,
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    icon,
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      tab.label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        height: 1.1,
+                                        letterSpacing: 0.1,
+                                        fontWeight: cover > 0.5
+                                            ? FontWeight.w600
+                                            : FontWeight.w500,
+                                        color: color,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          }),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            );
+          },
         ),
       ),
     );
   }
 }
 
-/// Chat tab icon with an unread-message badge — mirrors [NotificationBell]'s
-/// badge so the two read as the same visual language.
-class _ChatTabIcon extends StatelessWidget {
-  const _ChatTabIcon({required this.icon, required this.color});
+// ═══════════════════════════════════════════════════════════════════════════
+// Animated vector tab icons
+// ═══════════════════════════════════════════════════════════════════════════
 
-  final IconData icon;
+enum _Glyph { calendar, book, cap, chat, person }
+
+class _TabGlyph extends StatelessWidget {
+  const _TabGlyph({
+    required this.glyph,
+    required this.t,
+    required this.fill,
+    required this.press,
+    required this.color,
+    required this.cutout,
+  });
+
+  final _Glyph glyph;
+
+  /// Animation timeline, 0 → 1 (1 = resting pose).
+  final double t;
+
+  /// 0 = outline (idle), 1 = filled (selected).
+  final double fill;
+
+  /// 0 → 1 while the finger is down on this tab.
+  final double press;
+
   final Color color;
+
+  /// Colour used for details cut into a filled icon (the bar surface).
+  final Color cutout;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 27,
+      height: 27,
+      child: CustomPaint(
+        painter: _TabGlyphPainter(
+          glyph: glyph,
+          t: t,
+          fill: fill,
+          press: press,
+          color: color,
+          cutout: cutout,
+        ),
+      ),
+    );
+  }
+}
+
+class _TabGlyphPainter extends CustomPainter {
+  _TabGlyphPainter({
+    required this.glyph,
+    required this.t,
+    required this.fill,
+    required this.press,
+    required this.color,
+    required this.cutout,
+  });
+
+  final _Glyph glyph;
+  final double t;
+  final double fill;
+  final double press;
+  final Color color;
+  final Color cutout;
+
+  // ── helpers ─────────────────────────────────────────────────────────
+  static const double _w = 1.8;
+
+  /// Progress of a sub-segment [a, b] of the timeline, clamped to 0..1.
+  static double _seg(double t, double a, double b) =>
+      ((t - a) / (b - a)).clamp(0.0, 1.0);
+
+  /// Decaying wobble that starts and ends at 0.
+  static double _damp(double t, [double cycles = 2.5]) =>
+      math.sin(t * cycles * math.pi) * (1 - t);
+
+  /// Up-and-back arc 0 → 1 → 0.
+  static double _arc(double t) => math.sin(math.pi * t);
+
+  Paint _stroke(Color c, [double w = _w]) => Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = w
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round
+    ..color = c;
+
+  Paint _fill(Color c) => Paint()
+    ..style = PaintingStyle.fill
+    ..color = c;
+
+  Color get _body => color.withValues(alpha: color.a * fill);
+  Color get _detail => Color.lerp(color, cutout, fill)!;
+
+  static Path _partial(Path p, double f) {
+    final out = Path();
+    for (final m in p.computeMetrics()) {
+      out.addPath(m.extractPath(0, m.length * f), Offset.zero);
+    }
+    return out;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24, size.height / 24);
+    // Anticipation squish while the finger is down.
+    canvas.translate(12, 21);
+    canvas.scale(1 + 0.06 * press, 1 - 0.12 * press);
+    canvas.translate(-12, -21);
+
+    switch (glyph) {
+      case _Glyph.calendar:
+        _calendar(canvas);
+        break;
+      case _Glyph.book:
+        _book(canvas);
+        break;
+      case _Glyph.cap:
+        _cap(canvas);
+        break;
+      case _Glyph.chat:
+        _chat(canvas);
+        break;
+      case _Glyph.person:
+        _person(canvas);
+        break;
+    }
+  }
+
+  // ── Home: calendar ──────────────────────────────────────────────────
+  void _calendar(Canvas c) {
+    final squash = _damp(_seg(t, 0.0, 0.8), 2);
+    c.save();
+    c.translate(12, 21);
+    c.scale(1 + 0.05 * squash, 1 - 0.08 * squash);
+    c.translate(-12, -21);
+
+    final body = Path()
+      ..addRRect(RRect.fromLTRBR(3, 5, 21, 21, const Radius.circular(3.5)));
+    c.drawPath(body, _fill(_body));
+    c.drawPath(body, _stroke(color));
+    c.drawLine(const Offset(3.9, 10), const Offset(20.1, 10), _stroke(_detail));
+
+    // Binder rings jump one after the other.
+    final r1 = -2.0 * _arc(_seg(t, 0.0, 0.35));
+    final r2 = -2.0 * _arc(_seg(t, 0.12, 0.47));
+    c.drawLine(Offset(8, 3 + r1), Offset(8, 7 + r1), _stroke(color));
+    c.drawLine(Offset(16, 3 + r2), Offset(16, 7 + r2), _stroke(color));
+
+    // Check mark draws itself (selected state).
+    final prog = Curves.easeOutCubic.transform(_seg(t, 0.3, 0.8));
+    if (fill > 0.01 && prog > 0) {
+      final check = Path()
+        ..moveTo(8.6, 15.4)
+        ..lineTo(11, 17.8)
+        ..lineTo(15.6, 13.2);
+      c.drawPath(
+        _partial(check, prog),
+        _stroke(_detail.withValues(alpha: fill), 2),
+      );
+    }
+    c.restore();
+  }
+
+  // ── Learning: book with turning pages ───────────────────────────────
+  void _book(Canvas c) {
+    final squash = _damp(_seg(t, 0.0, 0.9), 2);
+    c.save();
+    c.translate(12, 20.5);
+    c.scale(1 + 0.04 * squash, 1 - 0.06 * squash);
+    c.translate(-12, -20.5);
+
+    final left = Path()
+      ..moveTo(12, 7)
+      ..cubicTo(9.5, 5.3, 6.5, 5, 3, 5.5)
+      ..lineTo(3, 19)
+      ..cubicTo(6.5, 18.5, 9.5, 18.8, 12, 20.5)
+      ..close();
+    final right = Path()
+      ..moveTo(12, 7)
+      ..cubicTo(14.5, 5.3, 17.5, 5, 21, 5.5)
+      ..lineTo(21, 19)
+      ..cubicTo(17.5, 18.5, 14.5, 18.8, 12, 20.5)
+      ..close();
+    for (final page in [left, right]) {
+      c.drawPath(page, _fill(_body));
+      c.drawPath(page, _stroke(color));
+    }
+    c.drawLine(const Offset(12, 7), const Offset(12, 20.5), _stroke(_detail));
+
+    // Two pages turn over, staggered.
+    final pageFill = Color.lerp(cutout, color, fill)!;
+    final pageEdge = Color.lerp(color, cutout, fill)!;
+    for (final window in const [
+      [0.05, 0.62],
+      [0.25, 0.85],
+    ]) {
+      final p = Curves.easeInOutCubic.transform(_seg(t, window[0], window[1]));
+      if (p <= 0 || p >= 1) continue;
+      final cosA = math.cos(math.pi * p);
+      final lift = 1.8 * math.sin(math.pi * p);
+      final x = 12 + 9 * cosA;
+      final sheet = Path()
+        ..moveTo(12, 7)
+        ..quadraticBezierTo(12 + 4.5 * cosA, 4.9 - lift, x, 5.5 - lift)
+        ..lineTo(x, 19 - lift * 0.4)
+        ..quadraticBezierTo(12 + 4.5 * cosA, 18.4 - lift * 0.2, 12, 20.5)
+        ..close();
+      c.drawPath(sheet, _fill(pageFill));
+      c.drawPath(sheet, _stroke(pageEdge, 1.5));
+    }
+    c.restore();
+  }
+
+  // ── School: graduation cap with swinging tassel ─────────────────────
+  void _cap(Canvas c) {
+    final hop = _arc(_seg(t, 0.0, 0.45));
+    c.save();
+    c.translate(12, 12);
+    c.translate(0, -3 * hop);
+    c.rotate(-0.14 * hop);
+    c.translate(-12, -12);
+
+    final base = Path()
+      ..moveTo(6, 10.8)
+      ..lineTo(6, 15.3)
+      ..cubicTo(6, 17.3, 8.7, 19, 12, 19)
+      ..cubicTo(15.3, 19, 18, 17.3, 18, 15.3)
+      ..lineTo(18, 10.8);
+    c.drawPath(Path.from(base)..close(), _fill(_body));
+    c.drawPath(base, _stroke(color));
+
+    final board = Path()
+      ..moveTo(12, 4)
+      ..lineTo(22, 9)
+      ..lineTo(12, 14)
+      ..lineTo(2, 9)
+      ..close();
+    c.drawPath(board, _fill(Color.lerp(cutout, color, fill)!));
+    c.drawPath(board, _stroke(color));
+
+    if (fill > 0.01) {
+      final seam = Path()
+        ..moveTo(6.6, 12.2)
+        ..lineTo(12, 15.1)
+        ..lineTo(17.4, 12.2);
+      c.drawPath(seam, _stroke(cutout.withValues(alpha: fill), 1.2));
+    }
+
+    // Tassel: pendulum swing from the board edge.
+    final s = _seg(t, 0.15, 1.0);
+    final swing = 0.75 * math.sin(s * 3 * math.pi) * (1 - s);
+    c.save();
+    c.translate(20, 10);
+    c.rotate(swing);
+    c.drawLine(Offset.zero, const Offset(0, 5.2), _stroke(color, 1.6));
+    c.drawCircle(const Offset(0, 6.2), 1.2, _fill(color));
+    c.restore();
+
+    c.restore();
+  }
+
+  // ── Chat: bubble pops, typing dots bounce ───────────────────────────
+  void _chat(Canvas c) {
+    final pop = _damp(_seg(t, 0.0, 0.7), 2);
+    c.save();
+    c.translate(6, 20);
+    c.scale(1 + 0.10 * pop, 1 + 0.10 * pop);
+    c.rotate(-0.05 * pop);
+    c.translate(-6, -20);
+
+    final bubble = Path()
+      ..moveTo(12, 3.5)
+      ..cubicTo(6.8, 3.5, 3, 7, 3, 11.3)
+      ..cubicTo(3, 13.6, 4.1, 15.6, 5.9, 17)
+      ..lineTo(5, 20.5)
+      ..lineTo(9.3, 18.6)
+      ..cubicTo(10.2, 18.9, 11.1, 19, 12, 19)
+      ..cubicTo(17.2, 19, 21, 15.6, 21, 11.3)
+      ..cubicTo(21, 7, 17.2, 3.5, 12, 3.5)
+      ..close();
+    c.drawPath(bubble, _fill(_body));
+    c.drawPath(bubble, _stroke(color));
+
+    if (t < 1) {
+      final env = (_arc(t) * 2.2).clamp(0.0, 1.0);
+      for (var i = 0; i < 3; i++) {
+        final a = 0.10 + 0.12 * i;
+        final dy = -1.8 * _arc(_seg(t, a, a + 0.28)) -
+            1.2 * _arc(_seg(t, a + 0.36, a + 0.6));
+        c.drawCircle(
+          Offset(8 + 4.0 * i, 11.3 + dy),
+          1.3,
+          _fill(_detail.withValues(alpha: env)),
+        );
+      }
+    }
+    c.restore();
+  }
+
+  // ── You: person hops, nods, shrugs ──────────────────────────────────
+  void _person(Canvas c) {
+    final ring = Path()
+      ..addOval(Rect.fromCircle(center: const Offset(12, 12), radius: 9.5));
+    c.drawPath(ring, _fill(_body));
+
+    final hop = _arc(_seg(t, 0.0, 0.4));
+    final nod = _damp(_seg(t, 0.3, 1.0), 2);
+    final shrug = _arc(_seg(t, 0.08, 0.5));
+    final silhouette = cutout.withValues(alpha: fill);
+
+    c.save();
+    c.clipPath(ring);
+
+    // Shoulders
+    c.save();
+    c.translate(0, -1.2 * shrug);
+    final shoulders = Path()
+      ..moveTo(6.3, 18.6)
+      ..cubicTo(7.5, 16.4, 9.6, 15.2, 12, 15.2)
+      ..cubicTo(14.4, 15.2, 16.5, 16.4, 17.7, 18.6);
+    c.drawPath(
+      Path.from(shoulders)
+        ..lineTo(17.7, 24)
+        ..lineTo(6.3, 24)
+        ..close(),
+      _fill(silhouette),
+    );
+    c.drawPath(shoulders, _stroke(_detail));
+    c.restore();
+
+    // Head
+    final head = Offset(12 + 1.0 * nod, 9.8 - 2.2 * hop + 0.5 * nod.abs());
+    c.drawCircle(head, 3.1, _fill(silhouette));
+    c.drawCircle(head, 3.1, _stroke(_detail));
+
+    c.restore();
+    c.drawPath(ring, _stroke(color));
+  }
+
+  @override
+  bool shouldRepaint(covariant _TabGlyphPainter o) =>
+      o.t != t ||
+      o.fill != fill ||
+      o.press != press ||
+      o.color != color ||
+      o.cutout != cutout ||
+      o.glyph != glyph;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Chat unread badge — pops in/out elastically
+// ═══════════════════════════════════════════════════════════════════════════
+
+class _ChatTabIcon extends StatelessWidget {
+  const _ChatTabIcon({required this.child});
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
@@ -725,34 +1492,80 @@ class _ChatTabIcon extends StatelessWidget {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        Icon(icon, size: 22, color: color),
-        if (count > 0)
-          Positioned(
-            right: -6,
-            top: -3,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-              constraints: const BoxConstraints(minWidth: 16),
-              decoration: BoxDecoration(
-                color: Colors.red,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                count > 99 ? '99+' : '$count',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
+        child,
+        Positioned(
+          right: -9,
+          top: -4,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 420),
+            switchInCurve: Curves.elasticOut,
+            switchOutCurve: Curves.easeIn,
+            transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+            child: count > 0
+                ? Container(
+                    key: ValueKey(count > 99 ? 100 : count),
+                    height: 18,
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    constraints: const BoxConstraints(minWidth: 18),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFF3B30),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      count > 99 ? '99+' : '$count',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        height: 1,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  )
+                : const SizedBox.shrink(key: ValueKey(0)),
           ),
+        ),
       ],
     );
   }
 }
 
+// ═══════════════════════════════════════════════════════════════════════════
+// Glass rim
+// ═══════════════════════════════════════════════════════════════════════════
+
+class _GlassRimPainter extends CustomPainter {
+  _GlassRimPainter({required this.isDark, required this.line});
+  final bool isDark;
+  final Color line;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rrect = RRect.fromRectAndRadius(
+      rect.deflate(0.5),
+      Radius.circular(size.height / 2),
+    );
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Colors.white.withValues(alpha: isDark ? 0.22 : 0.95),
+          Colors.white.withValues(alpha: isDark ? 0.05 : 0.30),
+          line.withValues(alpha: 0.65),
+        ],
+        stops: const [0, 0.5, 1],
+      ).createShader(rect);
+    canvas.drawRRect(rrect, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _GlassRimPainter old) =>
+      old.isDark != isDark || old.line != line;
+}
 // ═══════════════════════════════════════════════════════════════════════════
 // _Sidebar — mirrors React Sidebar.jsx
 // ═══════════════════════════════════════════════════════════════════════════

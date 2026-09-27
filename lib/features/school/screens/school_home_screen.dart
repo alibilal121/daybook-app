@@ -58,7 +58,9 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
   Widget _buildPicker(BuildContext context, SchoolProvider p) {
     final c = DbColors.of(context);
     return ListView(
-      padding: const EdgeInsets.all(DbSpace.x4),
+      padding: const EdgeInsets.fromLTRB(
+        DbSpace.x4, DbSpace.x4, DbSpace.x4, DbSpace.x4 + kBottomNavReserve,
+      ),
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: DbSpace.x3),
@@ -107,7 +109,9 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
     final c = DbColors.of(context);
     final gradeId = p.curriculum!['grade_id'] as String;
     return ListView(
-      padding: const EdgeInsets.all(DbSpace.x4),
+      padding: const EdgeInsets.fromLTRB(
+        DbSpace.x4, DbSpace.x4, DbSpace.x4, DbSpace.x4 + kBottomNavReserve,
+      ),
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: DbSpace.x2),
@@ -318,7 +322,9 @@ class _SchoolSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.all(DbSpace.x4),
+      padding: const EdgeInsets.fromLTRB(
+        DbSpace.x4, DbSpace.x4, DbSpace.x4, DbSpace.x4 + kBottomNavReserve,
+      ),
       physics: const NeverScrollableScrollPhysics(),
       children: const [
         DbCourseCardSkeleton(),

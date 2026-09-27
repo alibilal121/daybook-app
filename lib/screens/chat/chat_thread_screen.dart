@@ -41,7 +41,7 @@ class ChatThreadScreen extends StatefulWidget {
 
 class _ChatThreadScreenState extends State<ChatThreadScreen> {
   final _controller = TextEditingController();
-  final _scroll = ScrollController();
+  final _scroll = ScrollController(keepScrollOffset: false);
   ChatMessage? _replyingTo;
 
   // Composer side-effects — see _onTextChanged.
@@ -192,7 +192,6 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
       } catch (_) {}
       await chat.loadMessages(widget.conversationId);
       _refreshPinned();
-      _scrollToBottom(animate: false);
       final msgs = chat.messagesFor(widget.conversationId);
       // Seed starred state from the server — without this, stars only
       // reflect whatever was toggled during the current session and
@@ -248,21 +247,20 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
     if (mounted) setState(() => _pinned = list);
   }
 
-  // Animated by default — right for a message you just sent or one that
-  // just arrived live. Opening the thread needs the opposite: land on the
-  // bottom already there, the way every well-known chat app does it, not
-  // visibly fly down through the whole history first.
+  // reversedListApplied — in a reversed chat list, offset 0 is the
+  // latest-message edge. Opening a conversation does not need a post-frame
+  // jump, and resizing for the keyboard keeps the latest messages anchored.
   void _scrollToBottom({bool animate = true}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scroll.hasClients) return;
       if (animate) {
         _scroll.animateTo(
-          _scroll.position.maxScrollExtent,
+          0,
           duration: DbMotion.base,
           curve: DbMotion.easeOut,
         );
       } else {
-        _scroll.jumpTo(_scroll.position.maxScrollExtent);
+        _scroll.jumpTo(0);
       }
     });
   }
@@ -481,8 +479,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
 
   void _onScroll() {
     if (!_scroll.hasClients) return;
-    final atBottom =
-        _scroll.position.pixels >= _scroll.position.maxScrollExtent - 80;
+    final atBottom = _scroll.position.pixels <= 80;
     final shouldShow = !atBottom;
     if (shouldShow != _showJump && mounted) {
       setState(() => _showJump = shouldShow);
@@ -1081,18 +1078,24 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
           WidgetsBinding.instance.addPostFrameCallback((_) => _refreshPinned());
         }
         final messages = chat.messagesFor(widget.conversationId);
-        // Sending already calls _scrollToBottom() explicitly, but a
-        // message arriving live over the socket never did — the list just
-        // sat wherever it was. Track the last message id we've seen and
-        // follow the same behavior sending already has for any change,
-        // received messages included.
+        // reversedListApplied — follow incoming only when the user was
+        // already at the latest edge (offset 0 in a reversed list).
+        final wasAtLatest = !_scroll.hasClients ||
+            _scroll.position.pixels <= 80;
         if (messages.isNotEmpty) {
-          final newestId = messages.last.id;
+          final newest = messages.last;
+          final newestId = newest.id;
           if (_lastSeenMessageId == null) {
             _lastSeenMessageId = newestId;
           } else if (newestId != _lastSeenMessageId) {
             _lastSeenMessageId = newestId;
-            _scrollToBottom();
+            if (wasAtLatest) _scrollToBottom();
+            // A message arriving live while the thread is already open was
+            // never marked read here — only the initial mount did that.
+            // Leaving and reopening the thread "fixed" it only because
+            // that re-runs the mount-time markRead — the same gap this
+            // closes for every message, not just the one at reopen time.
+            if (!newest.isMe) chat.markRead(widget.conversationId, newestId);
           }
         }
         final typing = chat.typingFor(widget.conversationId);
@@ -1104,7 +1107,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
           // someone scrolled up reading older messages shouldn't get
           // yanked down just because the other person started typing.
           final atBottom = !_scroll.hasClients ||
-              _scroll.position.pixels >= _scroll.position.maxScrollExtent - 80;
+              _scroll.position.pixels <= 80;
           if (atBottom) _scrollToBottom();
         }
         _wasTyping = isTyping;
@@ -1119,9 +1122,13 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
           grouped.putIfAbsent(key, () => []).add(m);
         }
         final dayKeys = grouped.keys.toList();
+        // reversedListApplied — reverse:true keeps the newest day at the
+        // bottom while preserving chronological order inside each day's Column.
+        final displayDayKeys = dayKeys.reversed.toList();
 
         return Scaffold(
           backgroundColor: c.bg,
+          resizeToAvoidBottomInset: true,
           appBar: _selectMode
               ? AppBar(
                   backgroundColor: c.surface,
@@ -1333,20 +1340,31 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                                   : ListView.builder(
                                       key: const ValueKey('list'),
                                       controller: _scroll,
+                                      // reversedListApplied — anchor to the
+                                      // latest-message edge; keyboard resize
+                                      // keeps the newest message pinned.
+                                      reverse: true,
+                                      keyboardDismissBehavior:
+                                          ScrollViewKeyboardDismissBehavior.onDrag,
                                       padding: const EdgeInsets.fromLTRB(
                                         DbSpace.x3, // 12  horizontal
                                         DbSpace.x2, //  8  top
                                         DbSpace.x3, // 12  horizontal
                                         DbSpace.x4, // 16  bottom
                                       ),
-                                      itemCount:
-                                          dayKeys.length + (isTyping ? 1 : 0),
+                                      itemCount: displayDayKeys.length +
+                                          (isTyping ? 1 : 0),
                                       itemBuilder: (context, idx) {
-                                        if (idx == dayKeys.length) {
-                                          // Trailing typing bubble, outside any day group.
+                                        if (isTyping && idx == 0) {
+                                          // reversedListApplied — index 0 is
+                                          // physically closest to the latest
+                                          // messages, so the typing bubble
+                                          // belongs here.
                                           return const TypingIndicatorBubble();
                                         }
-                                        final dayKey = dayKeys[idx];
+                                        final dayIndex =
+                                            idx - (isTyping ? 1 : 0);
+                                        final dayKey = displayDayKeys[dayIndex];
                                         final dayMsgs = grouped[dayKey]!;
                                         return Column(
                                           crossAxisAlignment:
@@ -1560,8 +1578,20 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                     ],
                   ),
                 ),
-                if (!_selectMode)
-                  ChatComposer(
+              ],
+            ),
+          ),
+          // reversedListApplied — keep the composer outside the scrolling
+          // message viewport. Scaffold moves it above the keyboard and
+          // shrinks the body; the reversed list then stays pinned.
+          bottomNavigationBar: !_selectMode
+              ? AnimatedPadding(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOut,
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.viewInsetsOf(context).bottom,
+                  ),
+                  child: ChatComposer(
                     controller: _controller,
                     onChanged: _onTextChanged,
                     onSend: _send,
@@ -1573,9 +1603,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                     busy: _uploading,
                     progress: _uploadProgress,
                   ),
-              ],
-            ),
-          ),
+                )
+              : null,
         );
       },
     );

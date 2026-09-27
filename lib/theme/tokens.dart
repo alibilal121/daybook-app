@@ -18,6 +18,12 @@ class DbSpace {
   static const x16 = 64.0;
 }
 
+/// Height reserved at the bottom of every scrollable tab (and any
+/// bottom-anchored button, e.g. a FAB) so it clears the floating glass
+/// navigation pill instead of sitting behind it.
+/// = pill height (64) + top gap (6) + bottom gap (10) + safety margin (4).
+const double kBottomNavReserve = 84;
+
 class DbRadius {
   static const sm   = 8.0;
   static const md   = 12.0;

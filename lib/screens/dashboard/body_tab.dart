@@ -126,7 +126,7 @@ class _BodyTabState extends State<BodyTab> {
     }
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16 + kBottomNavReserve),
       children: [
         _BodyCard(
           icon: LucideIcons.pill,

@@ -7,6 +7,7 @@ import '../../providers/learning_provider.dart';
 import '../../widgets/db/db.dart';
 import '../../widgets/gamification/gamification_bar.dart';
 import '../../widgets/learning/daily_goal_widget.dart';
+import 'course_detail_screen.dart';
 import 'services/course_download_manager.dart';
 import '../../core/i18n/l10n.dart';
 
@@ -22,6 +23,10 @@ class CoursesScreen extends StatefulWidget {
 }
 
 class _CoursesScreenState extends State<CoursesScreen> {
+  // Guards the catalog from flashing before we know whether there's a
+  // saved course to show instead (see build()).
+  bool _hydrated = false;
+
   @override
   void initState() {
     super.initState();
@@ -32,28 +37,14 @@ class _CoursesScreenState extends State<CoursesScreen> {
       // Hydrate the persisted language + course choice from disk.
       await lp.hydratePersistedChoice();
       if (!mounted) return;
+      setState(() => _hydrated = true);
 
-      // Auto-open the last course the user was in — unless they
-      // explicitly asked to browse (tapped the globe).
-      //
-      // React's `<Navigate replace />` only replaces an entry in the
-      // nested route outlet — the surrounding app shell/layout stays put
-      // either way. This screen is the shell's embedded '/learn' tab body,
-      // not a pushed route of its own, so the equivalent here is NOT
-      // `pushReplacementNamed`: that replaces the current top of the
-      // *root* navigator stack, which is the dashboard shell itself —
-      // leaving the course screen as a dead end with no way back to home.
-      // A plain push keeps the shell underneath, giving a working back
-      // button, and doesn't risk a redirect loop since this only runs
-      // once in initState.
+      // A saved course renders CourseDetailScreen embedded instead of the
+      // catalog (see build()) — unless the user explicitly asked to browse
+      // (tapped the globe) — so the catalog's own data only needs loading
+      // when the catalog is actually what's showing.
       final String? savedId = lp.learningCourseId;
-      if (!widget.browse && savedId != null && savedId.isNotEmpty) {
-        Navigator.of(context).pushNamed(
-          '/learn/course',
-          arguments: {'courseId': savedId, 'courseName': ''},
-        );
-        return;
-      }
+      if (!widget.browse && savedId != null && savedId.isNotEmpty) return;
 
       lp.loadCourses();
       lp.loadProgress();
@@ -86,6 +77,21 @@ class _CoursesScreenState extends State<CoursesScreen> {
 
     return Consumer2<LearningProvider, GamificationProvider>(
       builder: (context, lp, gp, _) {
+        // Show the saved course's unit path in place of the catalog —
+        // embedded, so the shell's app bar and floating bottom nav stay
+        // put instead of this pushing a separate fullscreen route (which
+        // would leave the bottom nav behind it). Matches the picker/
+        // enrolled pattern already used for the School tab.
+        final savedId = lp.learningCourseId;
+        if (!widget.browse && savedId != null && savedId.isNotEmpty) {
+          return CourseDetailScreen(courseId: savedId, embedded: true);
+        }
+        if (!_hydrated) {
+          return const Padding(
+            padding: EdgeInsets.all(DbSpace.x5),
+            child: DbCourseCardSkeleton(),
+          );
+        }
         return LayoutBuilder(
           builder: (context, constraints) {
             final wide = constraints.maxWidth >= 900;
@@ -95,9 +101,11 @@ class _CoursesScreenState extends State<CoursesScreen> {
               color: c.primary,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.symmetric(
-                  horizontal: wide ? DbSpace.x10 : DbSpace.x5,
-                  vertical: wide ? DbSpace.x8 : DbSpace.x5,
+                padding: EdgeInsets.fromLTRB(
+                  wide ? DbSpace.x10 : DbSpace.x5,
+                  wide ? DbSpace.x8 : DbSpace.x5,
+                  wide ? DbSpace.x10 : DbSpace.x5,
+                  wide ? DbSpace.x8 : DbSpace.x5 + kBottomNavReserve,
                 ),
                 child: Align(
                   alignment: Alignment.topCenter,
@@ -120,8 +128,8 @@ class _CoursesScreenState extends State<CoursesScreen> {
                                       context, '/gem-store'),
                                   onGemsTap: () => Navigator.pushNamed(
                                       context, '/gem-store'),
-                                  onStreakTap: () => Navigator.pushNamed(
-                                      context, '/quests'),
+                                  onStreakTap: () =>
+                                      Navigator.pushNamed(context, '/quests'),
                                   onLevelTap: () => Navigator.pushNamed(
                                       context, '/learn/achievements'),
                                 ),
@@ -177,8 +185,8 @@ class _CoursesScreenState extends State<CoursesScreen> {
                                   children: [
                                     for (var i = 0; i < 4; i++)
                                       const Padding(
-                                        padding: EdgeInsets.only(
-                                            bottom: DbSpace.x3),
+                                        padding:
+                                            EdgeInsets.only(bottom: DbSpace.x3),
                                         child: DbCourseCardSkeleton(),
                                       ),
                                   ],
@@ -188,8 +196,8 @@ class _CoursesScreenState extends State<CoursesScreen> {
                                       key: const ValueKey('empty'),
                                       icon: LucideIcons.graduationCap,
                                       title: context.t('learn.noCourses'),
-                                      body:
-                                          context.t('auto.courses_you_enrol_in_will_appear_here'),
+                                      body: context.t(
+                                          'auto.courses_you_enrol_in_will_appear_here'),
                                       actionLabel: context.t('auto.refresh'),
                                       onAction: () =>
                                           lp.loadCourses(force: true),
@@ -203,8 +211,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                                                 bottom: DbSpace.x3),
                                             child: _CourseCard(
                                               course: course,
-                                              onTap: () =>
-                                                  _onCourseTap(course),
+                                              onTap: () => _onCourseTap(course),
                                               onProgressTap: () =>
                                                   Navigator.pushNamed(
                                                 context,
@@ -327,7 +334,9 @@ class _CourseCard extends StatelessWidget {
                 children: [
                   IconButton(
                     onPressed: () {
-                      context.read<CourseDownloadManager>().enqueueCourse(course.id);
+                      context
+                          .read<CourseDownloadManager>()
+                          .enqueueCourse(course.id);
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
@@ -350,8 +359,7 @@ class _CourseCard extends StatelessWidget {
                     ),
                 ],
               ),
-              Icon(LucideIcons.chevronRight,
-                  size: 18, color: c.textFaint),
+              Icon(LucideIcons.chevronRight, size: 18, color: c.textFaint),
             ],
           ),
         ],

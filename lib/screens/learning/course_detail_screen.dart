@@ -16,8 +16,20 @@ import '../../widgets/learning/lesson_path.dart';
 /// Body: one `UnitSection` per unit — emerald banner + winding lesson
 /// path. Replaces the older flat `DbListRow` layout.
 class CourseDetailScreen extends StatefulWidget {
-  const CourseDetailScreen({super.key, required this.courseId});
+  const CourseDetailScreen({
+    super.key,
+    required this.courseId,
+    this.embedded = false,
+  });
   final String courseId;
+
+  /// True when shown as the shell's '/learn' tab body (already has an
+  /// app bar and the floating bottom nav) — renders bare content instead
+  /// of its own Scaffold/AppBar, and reserves space so the unit list
+  /// clears the floating nav pill. False (default) keeps this screen's
+  /// own Scaffold/AppBar for when it's reached as a standalone push
+  /// (e.g. drilling into a course from the "browse all courses" catalog).
+  final bool embedded;
 
   @override
   State<CourseDetailScreen> createState() => _CourseDetailScreenState();
@@ -53,6 +65,13 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         final lp = context.read<LearningProvider>();
         // Persist for the next cold start — mirrors React's setLearningCourseId.
         lp.setLearningCourseId(widget.courseId);
+        if (widget.embedded) {
+          lp.setCurrentCourseMeta(
+            flag: _str(_course!, ['icon']),
+            title:
+                _str(_course!, ['title', 'name', 'title_ar'], widget.courseId),
+          );
+        }
         // The units payload never embeds lessons (`GET .../units` is a bare
         // `SELECT * FROM units`) — React's <UnitSection> fetches each
         // unit's lessons itself via `/learning/units/:id/lessons`. Mirror
@@ -95,7 +114,8 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     } catch (_) {}
   }
 
-  String _str(Map<String, dynamic> m, List<String> keys, [String fallback = '']) {
+  String _str(Map<String, dynamic> m, List<String> keys,
+      [String fallback = '']) {
     for (final k in keys) {
       final v = m[k];
       if (v != null && v.toString().isNotEmpty) return v.toString();
@@ -109,169 +129,186 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     final c = DbColors.of(context);
 
     if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: Text(t.t('common.loading'))),
-        body: const Padding(
-          padding: EdgeInsets.all(DbSpace.x5),
-          child: DbListSkeleton(rows: 6),
-        ),
+      final loader = const Padding(
+        padding: EdgeInsets.all(DbSpace.x5),
+        child: DbListSkeleton(rows: 6),
       );
+      return widget.embedded
+          ? loader
+          : Scaffold(
+              appBar: AppBar(title: Text(t.t('common.loading'))),
+              body: loader,
+            );
     }
     if (_error != null || _course == null) {
-      return Scaffold(
-        appBar: AppBar(title: Text(t.t('page.course'))),
-        body: DbEmptyState(
-          icon: LucideIcons.alertCircle,
-          title: t.t('common.error'),
-          actionLabel: t.t('common.retry'),
-          onAction: _load,
-        ),
+      final errorBody = DbEmptyState(
+        icon: LucideIcons.alertCircle,
+        title: t.t('common.error'),
+        actionLabel: t.t('common.retry'),
+        onAction: _load,
       );
+      return widget.embedded
+          ? errorBody
+          : Scaffold(
+              appBar: AppBar(title: Text(t.t('page.course'))),
+              body: errorBody,
+            );
     }
 
     final course = _course!;
-    final title = _str(course, ['title', 'name', 'title_ar'], t.t('page.course'));
-    final description = _str(course, ['description', 'summary', 'description_ar']);
+    final title =
+        _str(course, ['title', 'name', 'title_ar'], t.t('page.course'));
+    final description =
+        _str(course, ['description', 'summary', 'description_ar']);
     final flagEmoji = _str(course, ['icon']);
+
+    final headerRow = Row(
+      children: [
+        // Language flag — matches React's course.icon next to the title.
+        if (flagEmoji.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: Text(
+              flagEmoji,
+              style: const TextStyle(fontSize: 20, height: 1.0),
+            ),
+          ),
+        // Globe — the "All courses" escape hatch.
+        // Routes to /learn with {browse: true}, which tells CoursesScreen
+        // to skip the redirect and show the catalog. A normal push (not
+        // pushNamedAndRemoveUntil) keeps the stack intact, so the catalog
+        // gets a working back button that returns here. Matches React's
+        // `/learn?browse=1`.
+        IconButton(
+          icon: const Icon(LucideIcons.globe, size: 20),
+          tooltip: t.t('learn.allCourses').isNotEmpty
+              ? t.t('learn.allCourses')
+              : 'All courses',
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+          onPressed: () {
+            Navigator.of(context).pushNamed(
+              '/learn',
+              arguments: {'browse': true},
+            );
+          },
+        ),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Text(
+            title,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
+
+    final content = _units.isEmpty
+        ? DbEmptyState(
+            icon: LucideIcons.bookOpen,
+            title: t.t('auto.no_units_yet'),
+            body: description.isNotEmpty ? description : null,
+          )
+        : Consumer<LearningProvider>(
+            builder: (context, lp, _) {
+              return ListView(
+                padding: EdgeInsets.only(
+                  top: DbSpace.x6,
+                  bottom:
+                      DbSpace.x8 + (widget.embedded ? kBottomNavReserve : 0),
+                ),
+                children: [
+                  if (_reviewDue > 0)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                          DbSpace.x4, 0, DbSpace.x4, DbSpace.x4),
+                      child: Material(
+                        color: c.info.withValues(alpha: 0.08),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: DbRadius.rXl,
+                          side: BorderSide(
+                              color: c.info.withValues(alpha: 0.3), width: 2),
+                        ),
+                        child: ListTile(
+                          leading: Icon(LucideIcons.rotateCcw, color: c.info),
+                          title: Text(
+                            t.t('review.words') == 'review.words'
+                                ? 'Word review'
+                                : t.t('review.words'),
+                            style: DbType.titleLg
+                                .copyWith(color: c.info, fontSize: 16),
+                          ),
+                          trailing: DbPill(label: '$_reviewDue'),
+                          onTap: () async {
+                            await Navigator.pushNamed(context, '/review',
+                                arguments: {'courseId': widget.courseId});
+                            _loadReviewDue();
+                          },
+                        ),
+                      ),
+                    ),
+                  if (description.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        DbSpace.x4,
+                        0,
+                        DbSpace.x4,
+                        DbSpace.x4,
+                      ),
+                      child: Text(
+                        description,
+                        style: DbType.body
+                            .copyWith(color: c.textMuted, height: 1.5),
+                      ),
+                    ),
+                  for (var i = 0; i < _units.length; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: DbSpace.x8),
+                      child: CourseUnitSection(
+                        unitIndex: i + 1,
+                        unitTitle: _str(
+                          _units[i],
+                          ['title', 'name', 'title_ar'],
+                          'Unit ${i + 1}',
+                        ),
+                        unitDescription: _strOrNull(
+                          _units[i],
+                          ['description', 'summary'],
+                        ),
+                        lessons:
+                            lp.lessonsFor(_units[i]['id']?.toString() ?? ''),
+                        isCompleted: (id) => lp.isLessonCompleted(id),
+                        locked: i > 0 && !_isUnitComplete(lp, _units[i - 1]),
+                        onLessonTap: (lesson) {
+                          Navigator.pushNamed(context, '/exercise', arguments: {
+                            'lessonId': lesson.id,
+                            'lessonTitle': lesson.title,
+                            'unitTitle': _str(
+                              _units[i],
+                              ['title', 'name'],
+                              '',
+                            ),
+                          });
+                        },
+                      ),
+                    ),
+                ],
+              );
+            },
+          );
+
+    // Embedded (the shell's '/learn' tab): the flag + globe + title now
+    // live in the shell's own app bar (see DashboardScreen), so this
+    // screen contributes only the unit list, no header of its own.
+    if (widget.embedded) return content;
 
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
         titleSpacing: 0,
-        title: Row(
-          children: [
-            // Language flag — matches React's course.icon next to the title.
-            if (flagEmoji.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: Text(
-                  flagEmoji,
-                  style: const TextStyle(fontSize: 20, height: 1.0),
-                ),
-              ),
-            // Globe — the "All courses" escape hatch.
-            // Routes to /learn with {browse: true}, which tells CoursesScreen
-            // to skip the redirect and show the catalog. A normal push (not
-            // pushNamedAndRemoveUntil) keeps the stack intact, so the catalog
-            // gets a working back button that returns here. Matches React's
-            // `/learn?browse=1`.
-            IconButton(
-              icon: const Icon(LucideIcons.globe, size: 20),
-              tooltip: t.t('learn.allCourses').isNotEmpty
-                  ? t.t('learn.allCourses')
-                  : 'All courses',
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-              onPressed: () {
-                Navigator.of(context).pushNamed(
-                  '/learn',
-                  arguments: {'browse': true},
-                );
-              },
-            ),
-            const SizedBox(width: 4),
-            Expanded(
-              child: Text(
-                title,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
+        title: headerRow,
       ),
-      body: _units.isEmpty
-          ? DbEmptyState(
-              icon: LucideIcons.bookOpen,
-              title: t.t('auto.no_units_yet'),
-              body: description.isNotEmpty ? description : null,
-            )
-          : Consumer<LearningProvider>(
-              builder: (context, lp, _) {
-                return ListView(
-                  padding: const EdgeInsets.only(
-                    top: DbSpace.x6,
-                    bottom: DbSpace.x8,
-                  ),
-                  children: [
-                    if (_reviewDue > 0)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                            DbSpace.x4, 0, DbSpace.x4, DbSpace.x4),
-                        child: Material(
-                          color: c.info.withValues(alpha: 0.08),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: DbRadius.rXl,
-                            side: BorderSide(
-                                color: c.info.withValues(alpha: 0.3), width: 2),
-                          ),
-                          child: ListTile(
-                            leading: Icon(LucideIcons.rotateCcw, color: c.info),
-                            title: Text(
-                              t.t('review.words') == 'review.words'
-                                  ? 'Word review'
-                                  : t.t('review.words'),
-                              style: DbType.titleLg
-                                  .copyWith(color: c.info, fontSize: 16),
-                            ),
-                            trailing: DbPill(label: '$_reviewDue'),
-                            onTap: () async {
-                              await Navigator.pushNamed(context, '/review',
-                                  arguments: {'courseId': widget.courseId});
-                              _loadReviewDue();
-                            },
-                          ),
-                        ),
-                      ),
-                    if (description.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          DbSpace.x4,
-                          0,
-                          DbSpace.x4,
-                          DbSpace.x4,
-                        ),
-                        child: Text(
-                          description,
-                          style: DbType.body
-                              .copyWith(color: c.textMuted, height: 1.5),
-                        ),
-                      ),
-                    for (var i = 0; i < _units.length; i++)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: DbSpace.x8),
-                        child: CourseUnitSection(
-                          unitIndex: i + 1,
-                          unitTitle: _str(
-                            _units[i],
-                            ['title', 'name', 'title_ar'],
-                            'Unit ${i + 1}',
-                          ),
-                          unitDescription: _strOrNull(
-                            _units[i],
-                            ['description', 'summary'],
-                          ),
-                          lessons: lp.lessonsFor(
-                              _units[i]['id']?.toString() ?? ''),
-                          isCompleted: (id) => lp.isLessonCompleted(id),
-                          locked: i > 0 && !_isUnitComplete(lp, _units[i - 1]),
-                          onLessonTap: (lesson) {
-                            Navigator.pushNamed(context, '/exercise',
-                                arguments: {
-                                  'lessonId': lesson.id,
-                                  'lessonTitle': lesson.title,
-                                  'unitTitle': _str(
-                                    _units[i],
-                                    ['title', 'name'],
-                                    '',
-                                  ),
-                                });
-                          },
-                        ),
-                      ),
-                  ],
-                );
-              },
-            ),
+      body: content,
     );
   }
 

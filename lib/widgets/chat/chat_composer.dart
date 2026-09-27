@@ -456,6 +456,9 @@ class _ChatComposerState extends State<ChatComposer> {
             cursorColor: c.primary,
             cursorWidth: 2,
             cursorRadius: const Radius.circular(2),
+            // The Scaffold already manages keyboard insets for the composer.
+            // Avoid an extra TextField auto-scroll offset fighting that layout.
+            scrollPadding: EdgeInsets.zero,
             decoration: InputDecoration(
               hintText: context.t('auto.message_2'),
               hintStyle: style.copyWith(color: c.textFaint),

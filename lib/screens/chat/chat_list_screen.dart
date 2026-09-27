@@ -94,7 +94,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
         ),
         PositionedDirectional(
           end: DbSpace.x5,
-          bottom: DbSpace.x5,
+          bottom: DbSpace.x5 + kBottomNavReserve,
           child: FloatingActionButton(
             heroTag: 'chat_new_fab',
             onPressed: () => Navigator.pushNamed(context, '/chat/new'),
@@ -246,7 +246,10 @@ class _ChatListBodyState extends State<_ChatListBody> {
             onRefresh: chat.loadConversations,
             color: DbColors.of(context).primary,
             child: ListView.separated(
-              padding: const EdgeInsets.symmetric(vertical: DbSpace.x2),
+              padding: const EdgeInsets.only(
+                top: DbSpace.x2,
+                bottom: DbSpace.x2 + kBottomNavReserve,
+              ),
               itemCount: filtered.length,
               separatorBuilder: (_, __) => Padding(
                 padding: const EdgeInsets.symmetric(horizontal: DbSpace.x5),

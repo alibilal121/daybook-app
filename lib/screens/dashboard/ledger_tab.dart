@@ -80,7 +80,9 @@ class _LedgerSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.all(DbSpace.x4),
+      padding: const EdgeInsets.fromLTRB(
+        DbSpace.x4, DbSpace.x4, DbSpace.x4, DbSpace.x4 + kBottomNavReserve,
+      ),
       physics: const NeverScrollableScrollPhysics(),
       children: const [
         DbStatGridSkeleton(count: 4, height: 96),
@@ -103,7 +105,7 @@ class _LedgerBody extends StatelessWidget {
     final leagueName = league is Map ? league['name']?.toString() : null;
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16 + kBottomNavReserve),
       children: [
         // ── Big stats row ──
         LayoutBuilder(builder: (context, constraints) {

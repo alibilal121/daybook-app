@@ -12,6 +12,7 @@ import '../../core/i18n/l10n.dart';
 import '../legal/legal_screen.dart';
 import '../../providers/push_provider.dart';
 import '../../widgets/account/delete_account_modal.dart';
+import '../../widgets/daybook_ui/daybook_ui.dart' show dayTr;
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -59,9 +60,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _dailyGoal = ((s['daily_goal'] as num?)?.toInt() ?? 3);
       _dailyGoalInput = _dailyGoal;
       _whoCanMessage = (s['privacy_who_can_message'] as String?) ?? 'everyone';
-      _whoCanSearch  = (s['privacy_who_can_search']  as String?) ?? 'everyone';
-      _showInSearch  = (s['privacy_show_in_search'] as bool?) ?? true;
-      _showStats     = (s['privacy_who_can_see_stats'] as String?) ?? 'everyone';
+      _whoCanSearch = (s['privacy_who_can_search'] as String?) ?? 'everyone';
+      _showInSearch = (s['privacy_show_in_search'] as bool?) ?? true;
+      _showStats = (s['privacy_who_can_see_stats'] as String?) ?? 'everyone';
       _showOnlineStatus = (s['privacy_show_online_status'] as bool?) ?? true;
       // SoundService is the actual gate every sfx() call in the app checks
       // before playing. It has its own local-only persisted flag, separate
@@ -156,8 +157,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       final api = context.read<ApiClient>();
       final lang = context.read<LocaleProvider>().locale.languageCode;
-      await api.post('/school/me/enroll',
-          data: {'grade_id': gradeId, if (branchId != null) 'branch_id': branchId});
+      await api.post('/school/me/enroll', data: {
+        'grade_id': gradeId,
+        if (branchId != null) 'branch_id': branchId
+      });
       final gr = _grades.firstWhere(
         (g) => g['id']?.toString() == gradeId,
         orElse: () => {'id': gradeId, 'name_ar': gradeId, 'name_en': gradeId},
@@ -175,7 +178,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         }
         _studyOpen = false;
       });
-      _snack(lang == 'ar' ? 'تم تحديث المرحلة الدراسية' : 'Study level updated');
+      _snack(
+          lang == 'ar' ? 'تم تحديث المرحلة الدراسية' : 'Study level updated');
     } catch (_) {
       if (mounted) _snack(context.t('auto.failed_to_change_level'));
     } finally {
@@ -188,7 +192,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(context.t('profile.signOutConfirm')),
-        content: Text(context.t('auto.you_will_be_returned_to_the_login_page_2')),
+        content:
+            Text(context.t('auto.you_will_be_returned_to_the_login_page_2')),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -239,7 +244,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           foregroundColor: c.text,
           elevation: 0,
         ),
-        body: const Padding(padding: EdgeInsets.all(DbSpace.x5), child: DbListSkeleton(rows: 6)),
+        body: const Padding(
+            padding: EdgeInsets.all(DbSpace.x5),
+            child: DbListSkeleton(rows: 6)),
       );
     }
 
@@ -263,7 +270,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   c,
                   icon: LucideIcons.bellRing,
                   label: t.t('settings.pushNotifications'),
-                  sub: context.t('auto.get_notified_about_friend_requests_achievements_streak_remin'),
+                  sub: context.t(
+                      'auto.get_notified_about_friend_requests_achievements_streak_remin'),
                   trailing: push.registered
                       // Registration already happens automatically on
                       // launch (see app.dart), so by the time someone
@@ -292,8 +300,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                         )
                       : FilledButton(
-                          onPressed:
-                              (_enablingPush || push.loading) ? null : _enablePush,
+                          onPressed: (_enablingPush || push.loading)
+                              ? null
+                              : _enablePush,
                           style: FilledButton.styleFrom(
                             backgroundColor: c.primary,
                             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -307,32 +316,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                 ),
               ]),
-
               _section(t.t('settings.account'), c, [
                 _row(c, LucideIcons.userCircle, t.t('settings.username'),
                     user?.username ?? '—'),
                 _row(c, LucideIcons.mail, t.t('settings.email'),
                     user?.email ?? '—'),
-                _actionRow(c, LucideIcons.lock, t.t('settings.changePassword'),
+                _actionRow(
+                    c,
+                    LucideIcons.lock,
+                    t.t('settings.changePassword'),
                     context.t('auto.change_your_account_password'),
                     () => Navigator.pushNamed(context, '/forgot-password')),
+                _actionRow(
+                    c,
+                    LucideIcons.shieldCheck,
+                    dayTr(context, 'profile.twoFactor', 'Two-factor auth'),
+                    dayTr(context, 'profile.twoFactorSub', 'Extra security'),
+                    () => Navigator.pushNamed(context, '/profile/security')),
+                _actionRow(
+                    c,
+                    LucideIcons.smartphone,
+                    context.t('profile.phoneNumber'),
+                    context.t('auto.verify_phone'),
+                    () => Navigator.pushNamed(context, '/profile/phone')),
               ]),
-
               _section(t.t('settings.preferences'), c, [
                 _toggleRow(
                   c,
-                  icon: _soundEnabled
-                      ? LucideIcons.volume2
-                      : LucideIcons.volumeX,
+                  icon:
+                      _soundEnabled ? LucideIcons.volume2 : LucideIcons.volumeX,
                   iconColor: _soundEnabled ? c.primary : null,
                   label: t.t('settings.soundEffects'),
-                  sub: _soundEnabled ? 'Sound effects enabled' : 'Sound effects disabled',
+                  sub: _soundEnabled
+                      ? 'Sound effects enabled'
+                      : 'Sound effects disabled',
                   value: _soundEnabled,
                   onChanged: (_) => _toggleSound(),
                 ),
                 _dailyGoalRow(c),
               ]),
-
               _section(t.t('settings.language'), c, [
                 _rowWithAction(
                   c,
@@ -343,7 +365,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     value: lang == 'ar' ? 'ar' : 'en',
                     underline: const SizedBox.shrink(),
                     style: TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w600, color: c.text),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: c.text),
                     items: const [
                       DropdownMenuItem(value: 'en', child: Text('English')),
                       DropdownMenuItem(value: 'ar', child: Text('العربية')),
@@ -366,7 +390,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     // *learning* is chosen on the course picker.
                     () => Navigator.pushNamed(context, '/courses-picker')),
               ]),
-
               _section(t.t('settings.appearance'), c, [
                 _themeGrid(c, settings),
                 _rowWithAction(
@@ -378,7 +401,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     value: settings.timeFormat,
                     underline: const SizedBox.shrink(),
                     style: TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w600, color: c.text),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: c.text),
                     items: const [
                       DropdownMenuItem(value: '24h', child: Text('24-hour')),
                       DropdownMenuItem(value: '12h', child: Text('12-hour')),
@@ -389,21 +414,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
               ]),
-
               _privacySection(c),
-
               _section(lang == 'ar' ? 'المرحلة الدراسية' : 'Study Level', c, [
                 _studyLevelHeader(c, lang),
                 if (_studyOpen) _studyLevelBody(c, lang),
               ]),
-
               if (_gameSettings != null && _gameSettings!.isNotEmpty)
                 _gameSettingsSection(c),
               _section(t.t('settings.about'), c, [
                 _row(c, LucideIcons.info, t.t('settings.about'),
                     'Daybook Mobile v1.0'),
               ]),
-
               const SizedBox(height: 8),
               _legalSection(c),
               _dangerZone(c),
@@ -504,14 +525,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return DropdownButton<String>(
       value: value,
       underline: const SizedBox.shrink(),
-      style: TextStyle(
-          fontSize: 13, fontWeight: FontWeight.w600, color: c.text),
+      style:
+          TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.text),
       items: [
-        DropdownMenuItem(value: 'everyone', child: Text(context.t('settings.everyone'))),
-        DropdownMenuItem(value: 'friends',  child: Text(context.t('auto.friends'))),
-        DropdownMenuItem(value: 'nobody',   child: Text(context.t('settings.nobody'))),
+        DropdownMenuItem(
+            value: 'everyone', child: Text(context.t('settings.everyone'))),
+        DropdownMenuItem(
+            value: 'friends', child: Text(context.t('auto.friends'))),
+        DropdownMenuItem(
+            value: 'nobody', child: Text(context.t('settings.nobody'))),
       ],
-      onChanged: (v) { if (v != null) onChange(v); },
+      onChanged: (v) {
+        if (v != null) onChange(v);
+      },
     );
   }
 
@@ -522,7 +548,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(DbSpace.x1, 0, DbSpace.x1, DbSpace.x2),
+            padding: const EdgeInsets.fromLTRB(
+                DbSpace.x1, 0, DbSpace.x1, DbSpace.x2),
             child: Text(
               title.toUpperCase(),
               style: DbType.label.copyWith(color: c.textMuted),
@@ -547,11 +574,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _row(DbColors c, IconData icon, String label, String sub) {
-    return DbListRow(title: label, subtitle: sub.isEmpty ? null : sub, leadingIcon: icon);
+    return DbListRow(
+        title: label, subtitle: sub.isEmpty ? null : sub, leadingIcon: icon);
   }
 
-  Widget _actionRow(DbColors c, IconData icon, String label, String sub,
-      VoidCallback onTap) {
+  Widget _actionRow(
+      DbColors c, IconData icon, String label, String sub, VoidCallback onTap) {
     return DbListRow(
       title: label,
       subtitle: sub.isEmpty ? null : sub,
@@ -684,7 +712,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10)),
                 ),
-                child: Text(_saving ? context.t('settings.saving') : context.t('settings.saveGoal'),
+                child: Text(
+                    _saving
+                        ? context.t('settings.saving')
+                        : context.t('settings.saveGoal'),
                     style: const TextStyle(
                         fontSize: 13, fontWeight: FontWeight.w700)),
               ),
@@ -697,9 +728,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _themeGrid(DbColors c, AppSettingsProvider settings) {
     final items = [
-      (id: ThemeMode.light, icon: LucideIcons.sun, label: context.t('settings.themeLight')),
-      (id: ThemeMode.dark, icon: LucideIcons.moon, label: context.t('settings.themeDark')),
-      (id: ThemeMode.system, icon: LucideIcons.monitor, label: context.t('settings.themeSystem')),
+      (
+        id: ThemeMode.light,
+        icon: LucideIcons.sun,
+        label: context.t('settings.themeLight')
+      ),
+      (
+        id: ThemeMode.dark,
+        icon: LucideIcons.moon,
+        label: context.t('settings.themeDark')
+      ),
+      (
+        id: ThemeMode.system,
+        icon: LucideIcons.monitor,
+        label: context.t('settings.themeSystem')
+      ),
     ];
     return Padding(
       padding: const EdgeInsets.all(16),
@@ -771,7 +814,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ? (_currentBranch!['name_ar'] ?? _currentBranch!['name_en'])
             : (_currentBranch!['name_en'] ?? _currentBranch!['name_ar']));
     final sub = _currentGrade == null
-        ? (lang == 'ar' ? 'غير محدد — اضغط للاختيار' : 'Not set — tap to choose')
+        ? (lang == 'ar'
+            ? 'غير محدد — اضغط للاختيار'
+            : 'Not set — tap to choose')
         : [gradeName, branchName]
             .where((x) => x != null && '$x'.isNotEmpty)
             .join(' · ');
@@ -804,15 +849,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             fontWeight: FontWeight.w700,
                             color: c.text)),
                     const SizedBox(height: 2),
-                    Text(sub, style: TextStyle(fontSize: 12, color: c.textMuted)),
+                    Text(sub,
+                        style: TextStyle(fontSize: 12, color: c.textMuted)),
                   ],
                 ),
               ),
               AnimatedRotation(
                 turns: _studyOpen ? 0.5 : 0,
                 duration: const Duration(milliseconds: 200),
-                child: Icon(LucideIcons.chevronDown,
-                    size: 20, color: c.textMuted),
+                child:
+                    Icon(LucideIcons.chevronDown, size: 20, color: c.textMuted),
               ),
             ],
           ),
@@ -853,8 +899,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ? null
                     : () => _submitEnroll(_pendingGrade!, b['id'].toString()),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 20, vertical: 12),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                   child: Row(
                     children: [
                       Expanded(
@@ -865,7 +911,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 fontWeight: FontWeight.w600,
                                 color: c.text)),
                       ),
-                      Icon(LucideIcons.chevronRight, size: 16, color: c.textMuted),
+                      Icon(LucideIcons.chevronRight,
+                          size: 16, color: c.textMuted),
                     ],
                   ),
                 ),
@@ -883,14 +930,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
               padding: const EdgeInsets.all(24),
               child: Center(
                 child: Text(
-                    lang == 'ar' ? 'لا توجد مراحل متاحة' : 'No levels available',
+                    lang == 'ar'
+                        ? 'لا توجد مراحل متاحة'
+                        : 'No levels available',
                     style: TextStyle(fontSize: 12, color: c.textMuted)),
               ),
             )
           : Column(
               children: [
-                for (final g in _grades)
-                  _gradeRow(c, lang, g),
+                for (final g in _grades) _gradeRow(c, lang, g),
               ],
             ),
     );
@@ -991,7 +1039,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(width: 8),
                 Text(
                   isAr ? 'منطقة الخطر' : 'Danger zone',
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                  style: const TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.w700),
                 ),
               ],
             ),
@@ -1112,8 +1161,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!mounted) return;
       final data = res.data;
       setState(() {
-        _gameSettings =
-            data is Map ? Map<String, dynamic>.from(data) : null;
+        _gameSettings = data is Map ? Map<String, dynamic>.from(data) : null;
       });
     } catch (_) {}
   }
@@ -1123,8 +1171,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ..sort((a, b) => a.key.compareTo(b.key));
     return _section(context.t('auto.game_rules'), c, [
       for (final e in entries)
-        _row(c, LucideIcons.gamepad2, _prettifyKey(e.key),
-            e.value.toString()),
+        _row(c, LucideIcons.gamepad2, _prettifyKey(e.key), e.value.toString()),
     ]);
   }
 

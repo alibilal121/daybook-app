@@ -42,6 +42,21 @@ class LearningProvider extends ChangeNotifier {
   String? get learningCourseId => _learningCourseId;
   bool get needsOnboarding => _learningLang == null;
 
+  // ── Currently-open course header (flag + title) ──
+  // Set by the embedded CourseDetailScreen once it loads, so the shell's
+  // app bar (the '/learn' tab) can show them instead of a generic title.
+  String? _currentCourseFlag;
+  String? _currentCourseTitle;
+  String? get currentCourseFlag => _currentCourseFlag;
+  String? get currentCourseTitle => _currentCourseTitle;
+
+  void setCurrentCourseMeta({String? flag, String? title}) {
+    if (_currentCourseFlag == flag && _currentCourseTitle == title) return;
+    _currentCourseFlag = flag;
+    _currentCourseTitle = title;
+    notifyListeners();
+  }
+
   /// Reads the persisted choice once at app boot.
   Future<void> hydratePersistedChoice() async {
     try {

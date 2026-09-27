@@ -7,13 +7,15 @@ import '../../models/course.dart';
 import '../../providers/learn_path_provider.dart';
 import '../../providers/learning_provider.dart';
 import '../../core/i18n/l10n.dart';
+import '../dashboard/dashboard_screen.dart' show dashboardTabRequest;
 
 /// Native port of React's pages/onboarding/LanguagePicker.jsx.
 ///
 /// One language per row with a flag emoji and a selected state.
 /// "Start learning" persists the choice (learning_lang + learning_course_id)
-/// then navigates to the first matching course, which the /learn redirect
-/// also picks up on next cold start.
+/// then pops back to the shell's Learn tab, which renders the matching
+/// course's unit path embedded — the same state CoursesScreen picks up
+/// on the next cold start.
 class LanguagePickerScreen extends StatefulWidget {
   const LanguagePickerScreen({super.key, this.fromOnboarding = false});
   final bool fromOnboarding;
@@ -92,7 +94,8 @@ class _LanguagePickerScreenState extends State<LanguagePickerScreen> {
 
       if (match == null) {
         if (!mounted) return;
-        Navigator.pushReplacementNamed(context, '/learn');
+        dashboardTabRequest.value = '/learn';
+        Navigator.of(context).popUntil((route) => route.isFirst);
         return;
       }
 
@@ -106,13 +109,13 @@ class _LanguagePickerScreenState extends State<LanguagePickerScreen> {
       } catch (_) {/* non-fatal */}
 
       if (!mounted) return;
-      // 5. Land directly on the course — the /learn redirect would do
-      //    this anyway, but skipping one hop makes the flow feel instant.
-      Navigator.pushReplacementNamed(
-        context,
-        '/learn/course',
-        arguments: {'courseId': match.id, 'courseName': match.name},
-      );
+      // 5. Land back on the shell's Learn tab instead of pushing a
+      //    separate fullscreen course route — CoursesScreen already
+      //    watches learningCourseId and renders this course's unit path
+      //    embedded (app bar + floating bottom nav stay visible) the
+      //    moment it's set, so popping back to the shell is enough.
+      dashboardTabRequest.value = '/learn';
+      Navigator.of(context).popUntil((route) => route.isFirst);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -128,8 +131,7 @@ class _LanguagePickerScreenState extends State<LanguagePickerScreen> {
     final c = DbColors.of(context);
     final lp = context.watch<LearningProvider>();
     final languages = _languages(lp.courses);
-    final isAr =
-        Localizations.localeOf(context).languageCode == 'ar';
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
 
     return Scaffold(
       backgroundColor: c.bg,
@@ -208,8 +210,8 @@ class _LanguagePickerScreenState extends State<LanguagePickerScreen> {
                       children: [
                         for (final lang in languages)
                           Padding(
-                            padding: const EdgeInsets.only(
-                                bottom: DbSpace.x2 + 2),
+                            padding:
+                                const EdgeInsets.only(bottom: DbSpace.x2 + 2),
                             child: _LanguageCard(
                               language: lang,
                               flag: _flags[lang] ?? '🌐',
@@ -226,9 +228,8 @@ class _LanguagePickerScreenState extends State<LanguagePickerScreen> {
                   SizedBox(
                     height: 48,
                     child: ElevatedButton(
-                      onPressed: (_selected == null || _saving)
-                          ? null
-                          : _confirm,
+                      onPressed:
+                          (_selected == null || _saving) ? null : _confirm,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: c.primary,
                         foregroundColor: Colors.white,
@@ -243,8 +244,8 @@ class _LanguagePickerScreenState extends State<LanguagePickerScreen> {
                               height: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2.4,
-                                valueColor: AlwaysStoppedAnimation(
-                                    Colors.white),
+                                valueColor:
+                                    AlwaysStoppedAnimation(Colors.white),
                               ),
                             )
                           : Text(
