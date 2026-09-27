@@ -188,11 +188,12 @@ class _CoverHeader extends StatelessWidget {
           width: double.infinity,
           child: _Cover(url: coverUrl),
         ),
-        // Moved down clear of the transparent AppBar's own icon row (~56
-        // + status bar) that now floats over this same cover photo —
-        // at the old top: 12 it sat right under/behind those icons.
+        // Anchored to the cover's own bottom edge instead of a fixed
+        // distance from the top -- guaranteed clear of the transparent
+        // AppBar's icon row regardless of status-bar height, rather than
+        // guessing one "safe enough" top offset that still wasn't.
         PositionedDirectional(
-          top: 64,
+          bottom: 12,
           end: 16,
           child: CoverUploader(currentUrl: coverUrl, onUploaded: (_) {}),
         ),
