@@ -17,7 +17,12 @@ class User {
       email: json['email'] as String?,
       role: json['role'] as String? ?? 'user',
       avatar: json['avatar'] as String?,
-      cover: json['cover'] as String?,
+      // The server's user JSON always uses `cover_url` (register, login,
+      // GET /me all return it that way) — this read `cover` instead, so
+      // the cover photo never actually loaded even after a successful
+      // upload. `cover` is also checked for anything already persisted
+      // locally under the old (wrong) key.
+      cover: json['cover_url'] as String? ?? json['cover'] as String?,
       deletionRequestedAt: _parseDate(json['deletion_requested_at']),
       deletionScheduledAt: _parseDate(json['deletion_scheduled_at']),
     );
@@ -41,7 +46,7 @@ class User {
         'email': email,
         'role': role,
         'avatar': avatar,
-        'cover': cover,
+        'cover_url': cover,
         'deletion_requested_at': deletionRequestedAt?.toIso8601String(),
         'deletion_scheduled_at': deletionScheduledAt?.toIso8601String(),
       };

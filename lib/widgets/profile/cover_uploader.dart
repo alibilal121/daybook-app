@@ -71,7 +71,10 @@ class _CoverUploaderState extends State<CoverUploader> {
         throw Exception(res.error ?? uploadFailedMsg);
       }
 
-      await api.put('/users/me', data: {'cover': res.url});
+      // The route reads `cover_url`, not `cover` — sending the wrong key
+      // meant every field on the request went unrecognized, so the
+      // handler always fell through to "Nothing to update" and 400'd.
+      await api.put('/users/me', data: {'cover_url': res.url});
 
       // Refresh the in-memory user so the header's cover photo updates
       // immediately — updateUser() also persists it correctly, unlike the

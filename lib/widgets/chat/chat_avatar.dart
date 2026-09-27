@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/config/app_config.dart';
 import '../db/db.dart';
 
 class ChatAvatar extends StatelessWidget {
@@ -52,11 +53,12 @@ class ChatAvatar extends StatelessWidget {
     final c = DbColors.of(context);
     final color = _palette[_colorIndex];
 
+    final resolvedUrl = AppConfig.resolveAssetUrl(avatarUrl);
     Widget inner;
-    if (avatarUrl != null && avatarUrl!.isNotEmpty) {
+    if (resolvedUrl != null && resolvedUrl.isNotEmpty) {
       inner = ClipOval(
         child: Image.network(
-          avatarUrl!,
+          resolvedUrl,
           width: size,
           height: size,
           fit: BoxFit.cover,
