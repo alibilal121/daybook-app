@@ -1,9 +1,11 @@
 flutter_native_splash:
   color: "#2B6E63"
   color_dark: "#0C1311"
+  image: "assets/branding/png/adaptive_foreground_1024.png"
   android_12:
     color: "#2B6E63"
     color_dark: "#0C1311"
+    image: "assets/branding/png/adaptive_foreground_1024.png"
   android: true
   ios: true
   web: false
