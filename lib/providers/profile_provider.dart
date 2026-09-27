@@ -15,6 +15,17 @@ class ProfileProvider extends ChangeNotifier {
   bool _loaded = false;
   bool _statsFailed = false;
 
+  // Whether the profile screen's own scroll position has passed its cover
+  // photo — read by the shared dashboard AppBar to decide whether it's
+  // still floating transparent over the photo or has become solid.
+  bool _scrolledPastCover = false;
+  bool get scrolledPastCover => _scrolledPastCover;
+  void setScrolledPastCover(bool value) {
+    if (_scrolledPastCover == value) return;
+    _scrolledPastCover = value;
+    notifyListeners();
+  }
+
   ProfileStats get stats => _stats;
   List<StreakDay> get calendar => _calendar;
   List<ActivityItem> get activity => _activity;

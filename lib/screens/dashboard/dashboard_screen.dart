@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/i18n/l10n.dart';
 import '../../providers/app_settings_provider.dart';
 import '../../providers/chat_provider.dart';
+import '../../providers/profile_provider.dart';
 import '../../providers/learning_provider.dart';
 
 import '../../widgets/notifications/notification_bell.dart';
@@ -474,8 +475,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
         _currentRoute == '/learn' ? context.watch<LearningProvider>() : null;
     final learnTitle = learn?.currentCourseTitle;
     final hasLearnCourse = learnTitle != null && learnTitle.isNotEmpty;
+    final onProfile = _currentRoute == '/profile';
+    // Only subscribes while actually on the profile tab -- elsewhere this
+    // never rebuilds the shell over profile-only scroll state.
+    final profileScrolledPast =
+        onProfile ? context.watch<ProfileProvider>().scrolledPastCover : true;
     return Scaffold(
       extendBody: true, // content scrolls behind the glass bar
+      extendBodyBehindAppBar: onProfile,
       backgroundColor: p.paper,
       appBar: _DashAppBar(
         palette: p,
@@ -487,6 +494,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ? () => Navigator.of(context)
                 .pushNamed('/learn', arguments: {'browse': true})
             : null,
+        transparent: onProfile && !profileScrolledPast,
       ),
       drawer: _MobileDrawer(palette: p, onNavigate: _selectRoute),
       body: Column(
@@ -576,12 +584,19 @@ class _DashAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.showDateChip = false,
     this.titleFlag,
     this.onTitleTap,
+    this.transparent = false,
   });
 
   final _Palette palette;
   final String title;
   final bool compact;
   final bool showDateChip;
+
+  /// True while a screen behind this bar wants it floating over a photo
+  /// (currently: the profile tab, before scrolling past its cover) —
+  /// no background/border, and every icon/label switches to white so it
+  /// stays legible over an arbitrary photo instead of the normal palette.
+  final bool transparent;
 
   /// Language flag shown before the title — e.g. the open course's flag
   /// on the '/learn' tab. Null shows a plain title, no flag.
@@ -607,15 +622,20 @@ class _DashAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final topInset = MediaQuery.of(context).padding.top;
     final baseHeight = compact ? _baseHeightCompact : _baseHeight;
+    final iconColor = transparent ? Colors.white : palette.slate;
+    final textColor = transparent ? Colors.white : palette.ink;
 
-    return Container(
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
       // Total height = safe-area inset + base. The Container paints
       // its background under the status bar; content sits below.
       // No explicit height: Padding(top: topInset) + SizedBox(baseHeight)
       // naturally produces topInset + baseHeight. No 1px rounding.
       decoration: BoxDecoration(
-        color: palette.surface,
-        border: Border(bottom: BorderSide(color: palette.line, width: 1)),
+        color: transparent ? Colors.transparent : palette.surface,
+        border: transparent
+            ? null
+            : Border(bottom: BorderSide(color: palette.line, width: 1)),
       ),
       padding: EdgeInsets.only(top: topInset),
       child: SizedBox(
@@ -630,7 +650,7 @@ class _DashAppBar extends StatelessWidget implements PreferredSizeWidget {
                     offset: const Offset(-4, 0),
                     child: IconButton(
                       icon: const Icon(LucideIcons.menu, size: 22),
-                      color: palette.slate,
+                      color: iconColor,
                       onPressed: () => Scaffold.of(ctx).openDrawer(),
                     ),
                   ),
@@ -662,7 +682,7 @@ class _DashAppBar extends StatelessWidget implements PreferredSizeWidget {
                                   fontSize: compact ? 18 : 20,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: -0.5,
-                                  color: palette.ink,
+                                  color: textColor,
                                 ),
                               ),
                             ),
@@ -680,10 +700,10 @@ class _DashAppBar extends StatelessWidget implements PreferredSizeWidget {
               if (compact)
                 IconButton(
                   icon: const Icon(LucideIcons.search, size: 20),
-                  color: palette.slate,
+                  color: iconColor,
                   onPressed: () => Navigator.pushNamed(context, '/search'),
                 ),
-              const NotificationBell(),
+              NotificationBell(color: transparent ? Colors.white : null),
             ],
           ),
         ),

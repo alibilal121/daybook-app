@@ -5,7 +5,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../providers/notification_provider.dart';
 
 class NotificationBell extends StatelessWidget {
-  const NotificationBell({super.key});
+  const NotificationBell({super.key, this.color});
+
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -15,7 +17,7 @@ class NotificationBell extends StatelessWidget {
         return Stack(
           children: [
             IconButton(
-              icon: const Icon(LucideIcons.bell),
+              icon: Icon(LucideIcons.bell, color: color),
               onPressed: () {
                 Navigator.pushNamed(context, '/notifications');
               },

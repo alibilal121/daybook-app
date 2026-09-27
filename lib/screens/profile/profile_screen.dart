@@ -34,7 +34,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<ProfileProvider>().loadAll();
+      final pp = context.read<ProfileProvider>();
+      pp.loadAll();
+      // A fresh mount always starts scrolled to the top, but the flag on
+      // ProfileProvider outlives this screen (it's app-wide state) -- reset
+      // it so leaving scrolled-past and coming back doesn't start the
+      // AppBar solid over a cover photo it hasn't actually scrolled past.
+      pp.setScrolledPastCover(false);
     });
   }
 
@@ -130,11 +136,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           );
         }
-        return AnimatedSwitcher(
-          duration: DbMotion.base,
-          switchInCurve: DbMotion.easeOut,
-          switchOutCurve: DbMotion.easeIn,
-          child: child,
+        // Lets the shared dashboard AppBar know when to switch from
+        // floating transparent (over the cover photo) to its normal solid
+        // look -- bubbles up from DayPage's internal ListView without
+        // needing a controller threaded through it.
+        return NotificationListener<ScrollNotification>(
+          onNotification: (n) {
+            context
+                .read<ProfileProvider>()
+                .setScrolledPastCover(n.metrics.pixels > _kCoverHeight * 0.6);
+            return false;
+          },
+          child: AnimatedSwitcher(
+            duration: DbMotion.base,
+            switchInCurve: DbMotion.easeOut,
+            switchOutCurve: DbMotion.easeIn,
+            child: child,
+          ),
         );
       },
     );
@@ -143,7 +161,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
 // ── Cover header (edge to edge) ─────────────────────────────────────────
 
-const double _kCoverHeight = 150;
+const double _kCoverHeight = 220;
 const double _kAvatarSize = 96;
 const double _kAvatarRing = _kAvatarSize + 8;
 
