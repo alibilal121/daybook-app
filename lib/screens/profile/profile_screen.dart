@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/auth/auth_provider.dart';
+import '../../core/config/app_config.dart';
 import '../../core/i18n/l10n.dart';
 import '../../models/profile.dart';
 import '../../providers/profile_provider.dart';
@@ -208,12 +209,13 @@ class _Cover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
-    final hasPhoto = url != null && url!.isNotEmpty;
+    final resolvedUrl = AppConfig.resolveAssetUrl(url);
+    final hasPhoto = resolvedUrl != null && resolvedUrl.isNotEmpty;
     final fallback = ColoredBox(color: c.primary.withValues(alpha: 0.08));
 
     final image = hasPhoto
         ? Image.network(
-            url!,
+            resolvedUrl,
             fit: BoxFit.cover,
             errorBuilder: (_, __, ___) => fallback,
           )
