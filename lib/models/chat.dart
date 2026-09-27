@@ -153,7 +153,14 @@ class Conversation {
   }
 
   String displayName({int? myId}) {
-    if (isGroup && title != null && title!.isNotEmpty) return title!;
+    // The server already computes this correctly for direct chats too
+    // (the other participant's username), not just groups — trust it
+    // first. Recomputing from `participants` here as the only option was
+    // fragile: if that list is momentarily incomplete or stale (e.g. right
+    // after an action that refreshes conversation state), it silently
+    // fell back to a generic "Chat" placeholder instead of the name the
+    // server already sent.
+    if (title != null && title!.isNotEmpty) return title!;
     final other = participants.firstWhere(
       (p) => p.id != (myId ?? 0),
       orElse: () => ChatParticipant(id: 0, username: 'Chat'),
