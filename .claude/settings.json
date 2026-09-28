@@ -1,0 +1,12 @@
+{
+  "hooks": {
+    "SessionStart":  [{ "hooks": [{ "type": "command", "command": "bash scripts/office-report.sh" }] }],
+    "SessionEnd":    [{ "hooks": [{ "type": "command", "command": "bash scripts/office-report.sh" }] }],
+    "PreToolUse":    [{ "matcher": "*", "hooks": [{ "type": "command", "command": "bash scripts/office-report.sh" }] }],
+    "PostToolUse":   [{ "matcher": "*", "hooks": [{ "type": "command", "command": "bash scripts/office-report.sh" }] }],
+    "Notification":  [{ "hooks": [{ "type": "command", "command": "bash scripts/office-report.sh" }] }],
+    "Stop":          [{ "hooks": [{ "type": "command", "command": "bash scripts/office-report.sh" }] }],
+    "SubagentStart": [{ "hooks": [{ "type": "command", "command": "bash scripts/office-report.sh" }] }],
+    "SubagentStop":  [{ "hooks": [{ "type": "command", "command": "bash scripts/office-report.sh" }] }]
+  }
+}
