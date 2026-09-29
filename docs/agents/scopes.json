@@ -1,0 +1,159 @@
+{
+ "version": 1,
+ "note": "Branch name must be agent/<agent-id>/<topic>. The scope check fails a PR whose files fall outside that agent's allow list.",
+ "common_allow": [
+  "docs/agents/reports/{agent}/**"
+ ],
+ "forbidden_for_agents": [
+  {
+   "glob": ".env*",
+   "except": []
+  },
+  {
+   "glob": "**/*.pem",
+   "except": []
+  },
+  {
+   "glob": "**/*.key",
+   "except": []
+  },
+  {
+   "glob": ".github/**",
+   "except": [
+    "ci-builder"
+   ]
+  },
+  {
+   "glob": "AGENTS.md",
+   "except": []
+  },
+  {
+   "glob": "CLAUDE.md",
+   "except": []
+  },
+  {
+   "glob": "docs/agents/scopes.json",
+   "except": []
+  },
+  {
+   "glob": "**/*.jks",
+   "except": []
+  },
+  {
+   "glob": "**/*.keystore",
+   "except": []
+  },
+  {
+   "glob": "**/google-services.json",
+   "except": []
+  },
+  {
+   "glob": "**/GoogleService-Info.plist",
+   "except": []
+  },
+  {
+   "glob": "android/key.properties",
+   "except": []
+  },
+  {
+   "glob": "pubspec.yaml",
+   "except": [
+    "owner-app"
+   ]
+  },
+  {
+   "glob": "pubspec.lock",
+   "except": [
+    "owner-app"
+   ]
+  },
+  {
+   "glob": "android/**",
+   "except": [
+    "owner-app"
+   ]
+  },
+  {
+   "glob": "ios/**",
+   "except": [
+    "owner-app"
+   ]
+  }
+ ],
+ "agents": {
+  "owner-app": {
+   "allow": [
+    "lib/**",
+    "test/**",
+    "assets/**",
+    "pubspec.yaml",
+    "pubspec.lock"
+   ]
+  },
+  "ci-builder": {
+   "allow": [
+    ".github/**"
+   ]
+  },
+  "test-automation": {
+   "allow": [
+    "src/**/*.test.*",
+    "test/**"
+   ]
+  },
+  "f02-language-learning": {
+   "allow": [
+    "lib/screens/learning/**",
+    "lib/screens/onboarding/**"
+   ]
+  },
+  "f06-economy-gamification": {
+   "allow": [
+    "lib/screens/gamification/**"
+   ]
+  },
+  "f10-chat-social": {
+   "allow": [
+    "lib/screens/chat/**",
+    "lib/screens/social/**"
+   ]
+  },
+  "f09-marketplace-payments": {
+   "allow": [
+    "lib/screens/marketplace/**",
+    "lib/screens/payments/**"
+   ]
+  },
+  "f11-notifications": {
+   "allow": [
+    "lib/screens/notifications/**"
+   ]
+  },
+  "f05-practice": {
+   "allow": [
+    "lib/screens/practice/**"
+   ]
+  },
+  "f04-review-srs": {
+   "allow": [
+    "lib/screens/review/**"
+   ]
+  },
+  "f01-accounts-security": {
+   "allow": [
+    "lib/screens/auth/**",
+    "lib/screens/profile/**"
+   ]
+  },
+  "f12-i18n-design": {
+   "allow": [
+    "lib/screens/legal/**"
+   ]
+  },
+  "f15-admin-ops": {
+   "allow": [
+    "lib/screens/settings/**"
+   ]
+  }
+ }
+}
