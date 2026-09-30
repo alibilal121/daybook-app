@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../../core/audio/sound_service.dart';
 import '../../providers/locale_provider.dart';
 import '../../providers/prefs_provider.dart';
-import '../../widgets/db/db.dart';
 import 'onboarding_steps.dart';
 
 /// Last onboarding step: pick a daily goal. Saving it also marks onboarding as
