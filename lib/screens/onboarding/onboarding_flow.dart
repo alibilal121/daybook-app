@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/course.dart';
 import '../../providers/learn_path_provider.dart';
 import '../../providers/learning_provider.dart';
+import '../../providers/locale_provider.dart';
 import 'app_intro_screen.dart';
 import 'daily_goal_screen.dart';
 import 'onboarding_choices.dart';
@@ -12,11 +13,12 @@ import 'onboarding_steps.dart';
 
 /// First-run onboarding flow for brand-new users:
 ///
+///   0. `AppLanguageStep` - the language of the app itself (Arabic / English ...)
 ///   1. `AppIntroScreen`  - welcome + feature tour
 ///   2. `PurposeStep`     - learn a language / school / both
-///   3. `LanguageStep`    - which language          (if learning)
-///   4. `LevelStep`       - how much they know      (if learning)
-///   5. `SchoolStep`      - grade and branch        (if school)
+///   3. `SchoolStep`      - grade and branch        (if school)
+///   4. `LanguageStep`    - which language to learn (if learning)
+///   5. `LevelStep`       - how much they know      (if learning)
 ///   6. `DailyGoalScreen` - daily goal, then done
 ///
 /// Steps 2-5 can each be skipped; nothing is required. The language, level and
@@ -33,20 +35,28 @@ class OnboardingFlow extends StatefulWidget {
   State<OnboardingFlow> createState() => _OnboardingFlowState();
 }
 
-enum _Step { tour, purpose, language, level, school, goal }
+enum _Step { appLanguage, tour, purpose, school, language, level, goal }
 
 class _OnboardingFlowState extends State<OnboardingFlow> {
-  _Step _step = _Step.tour;
+  late _Step _step;
   final _choices = OnboardingChoices();
   bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Ask for the app language first, so every later screen is in it.
+    final languages = context.read<LocaleProvider>().languages;
+    _step = languages.length > 1 ? _Step.appLanguage : _Step.tour;
+  }
 
   /// The steps for this user, in order (the tour comes before this list).
   List<_Step> get _plan {
     final p = _choices.purpose;
     return [
       _Step.purpose,
-      if (p == null || p.wantsLanguages) ...[_Step.language, _Step.level],
       if (p == null || p.wantsSchool) _Step.school,
+      if (p == null || p.wantsLanguages) ...[_Step.language, _Step.level],
       _Step.goal,
     ];
   }
@@ -78,12 +88,11 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   /// Skipping the purpose question skips every choice step.
   void _skipAll() => _goTo(_Step.goal);
 
-  /// Skipping one step just moves on; a skipped language also drops the level.
+  /// A skipped language also drops the level (the language is the last choice before the goal).
   void _skipLanguage() {
     _choices.language = null;
     _choices.level = null;
-    final p = _choices.purpose;
-    _goTo(p == null || p.wantsSchool ? _Step.school : _Step.goal);
+    _goTo(_Step.goal);
   }
 
   /// Skipping the level still saves the chosen language (with the default course).
@@ -146,6 +155,8 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   @override
   Widget build(BuildContext context) {
     switch (_step) {
+      case _Step.appLanguage:
+        return AppLanguageStep(onNext: () => _goTo(_Step.tour));
       case _Step.tour:
         return AppIntroScreen(onFinished: () => _goTo(_Step.purpose));
       case _Step.purpose:

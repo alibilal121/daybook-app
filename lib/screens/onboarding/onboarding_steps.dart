@@ -262,6 +262,42 @@ class OnboardingOption extends StatelessWidget {
   }
 }
 
+// ── Step 0: the language of the app ─────────────────────────────────────
+
+class AppLanguageStep extends StatelessWidget {
+  const AppLanguageStep({super.key, required this.onNext});
+
+  final VoidCallback onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = context.watch<LocaleProvider>();
+    final isAr = locale.locale.languageCode == 'ar';
+
+    return OnboardingStepScaffold(
+      header: const AppLogo(variant: AppLogoVariant.mark, size: 64),
+      title: isAr ? 'اختر لغة التطبيق' : 'Choose the app language',
+      subtitle: isAr
+          ? 'ستظهر بها القوائم والأزرار والشرح. يمكنك تغييرها لاحقًا من الإعدادات.'
+          : 'Menus, buttons and explanations will use it. You can change it later in Settings.',
+      primaryLabel: isAr ? 'متابعة' : 'Continue',
+      onPrimary: onNext,
+      child: Column(
+        children: [
+          for (final l in locale.languages)
+            OnboardingOption(
+              leading: Text(l.flag, style: const TextStyle(fontSize: 30)),
+              title: l.nativeName.isEmpty ? l.name : l.nativeName,
+              subtitle: l.name == l.nativeName ? null : l.name,
+              selected: locale.current.code == l.code,
+              onTap: () => context.read<LocaleProvider>().setLanguage(l.code),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 // ── Step 1: what do you want to do? ─────────────────────────────────────
 
 class PurposeStep extends StatelessWidget {
