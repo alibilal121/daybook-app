@@ -167,7 +167,9 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     // Build the string to submit
     final String answer;
     if (isWordOrder) {
-      answer = _wordBankAnswer.map((i) => ex.options![i]).join();
+      // Space-separated languages (English, Spanish...) keep the spaces; Chinese has none.
+      final sep = ex.correctAnswer.contains(' ') ? ' ' : '';
+      answer = _wordBankAnswer.map((i) => ex.options![i]).join(sep);
     } else {
       answer = _selected!;
     }
