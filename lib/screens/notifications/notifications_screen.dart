@@ -180,7 +180,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   void _routeByUrl(BuildContext context, String url) {
     // Strip "/app/" prefix if present
-    final path = url.startsWith('/app') ? url.substring(4) : url;
+    var path = url.startsWith('/app') ? url.substring(4) : url;
+    // Drop query/fragment (e.g. "?messageId=5"); routes are matched by name.
+    final cut = path.indexOf(RegExp(r'[?#]'));
+    if (cut >= 0) path = path.substring(0, cut);
     // Chat thread
     final chatMatch = RegExp(r'^/chat/(\d+)').firstMatch(path);
     if (chatMatch != null) {

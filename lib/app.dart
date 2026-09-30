@@ -799,7 +799,12 @@ class DaybookApp extends StatelessWidget {
                   ),
                 );
               default:
-                return null;
+                // Unknown path (e.g. a server-supplied notification link):
+                // show a friendly page instead of a blank black screen.
+                return MaterialPageRoute(
+                  settings: effectiveSettings,
+                  builder: (_) => const _RouteNotFoundScreen(),
+                );
             }
           },
         );
@@ -874,6 +879,45 @@ class _BootGateState extends State<_BootGate> {
                 if (mounted) setState(() => _splashDone = true);
               },
             ),
+    );
+  }
+}
+
+
+/// Shown when a route name is not known to the app (for example an old or
+/// web-only notification link). Keeps the user in the app with a way back.
+class _RouteNotFoundScreen extends StatelessWidget {
+  const _RouteNotFoundScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.link_off_rounded,
+                  size: 56, color: theme.colorScheme.outline),
+              const SizedBox(height: 16),
+              Text(
+                ar ? 'هذه الصفحة غير متاحة في التطبيق' : 'This page is not available in the app',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium,
+              ),
+              const SizedBox(height: 24),
+              FilledButton(
+                onPressed: () => Navigator.of(context).maybePop(),
+                child: Text(ar ? 'رجوع' : 'Go back'),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
