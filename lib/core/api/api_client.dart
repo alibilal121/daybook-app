@@ -20,6 +20,12 @@ class ApiClient {
           if (token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
           }
+          // Tell the server the app language, so course, unit and lesson
+          // titles come back in it (the API reads `x-lang`: 'ar' or 'en').
+          final lang = _prefs.getString('ui_locale_code');
+          if (lang != null && lang.isNotEmpty) {
+            options.headers['x-lang'] = lang;
+          }
           return handler.next(options);
         },
         onError: (error, handler) {
