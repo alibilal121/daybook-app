@@ -132,6 +132,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
         debugPrint('exercise hearts fetch failed: $e');
       }
 
+      if (!mounted) return;
       // Resume where the learner left off (the server keeps one attempt per lesson).
       int resumeAt = 0;
       int resumeCorrect = 0;
