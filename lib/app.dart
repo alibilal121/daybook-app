@@ -720,7 +720,22 @@ class DaybookApp extends StatelessWidget {
                   builder: (_) => UserProfileScreen(userId: uid),
                 );
               case '/profile':
-                return MaterialPageRoute(builder: (_) => const ProfileScreen());
+                return MaterialPageRoute(
+                  // ProfileScreen has no Scaffold of its own (it lives inside
+                  // the dashboard shell). Pushed directly - e.g. from a
+                  // notification - it rendered on a black background with
+                  // yellow "no Material" underlines and no back button.
+                  builder: (context) => Scaffold(
+                    appBar: AppBar(
+                      title: Text(
+                        Localizations.localeOf(context).languageCode == 'ar'
+                            ? 'الملف الشخصي'
+                            : 'Profile',
+                      ),
+                    ),
+                    body: const ProfileScreen(),
+                  ),
+                );
               case '/learn/course':
                 final args =
                     Map<String, dynamic>.from(settings.arguments as Map? ?? {});
