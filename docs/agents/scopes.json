@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "Branch name must be agent/<agent-id>/<topic>. The scope check fails a PR whose files fall outside that agent's allow list.",
+ "note": "Branch name must be agent/<agent-id>/<topic>. The scope check fails a PR whose files fall outside that agent's allow list. Super-agent school-lesson-author (owner-granted, Oct 2026): allow ** except secrets, .github, AGENTS.md/CLAUDE.md, scopes.json.",
  "common_allow": [
   "docs/agents/reports/{agent}/**"
  ],
@@ -53,30 +53,36 @@
   },
   {
    "glob": "android/key.properties",
-   "except": []
+   "except": [
+    "school-lesson-author"
+   ]
   },
   {
    "glob": "pubspec.yaml",
    "except": [
-    "owner-app"
+    "owner-app",
+    "school-lesson-author"
    ]
   },
   {
    "glob": "pubspec.lock",
    "except": [
-    "owner-app"
+    "owner-app",
+    "school-lesson-author"
    ]
   },
   {
    "glob": "android/**",
    "except": [
-    "owner-app"
+    "owner-app",
+    "school-lesson-author"
    ]
   },
   {
    "glob": "ios/**",
    "except": [
-    "owner-app"
+    "owner-app",
+    "school-lesson-author"
    ]
   }
  ],
@@ -153,6 +159,11 @@
   "f15-admin-ops": {
    "allow": [
     "lib/screens/settings/**"
+   ]
+  },
+  "school-lesson-author": {
+   "allow": [
+    "**"
    ]
   }
  }
