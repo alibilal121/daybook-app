@@ -3,6 +3,7 @@ class Lesson {
     required this.id,
     required this.unitId,
     required this.title,
+    this.titleTarget,
     required this.description,
     required this.orderNumber,
     required this.type,
@@ -15,6 +16,7 @@ class Lesson {
       id: json['id'],
       unitId: json['unit_id'],
       title: json['title'],
+      titleTarget: json['title_target'] as String?,
       description: json['description'] ?? '',
       orderNumber: json['order_number'] ?? 0,
       type: json['type'] ?? 'regular',
@@ -25,6 +27,7 @@ class Lesson {
   final String id;
   final String unitId;
   final String title;
+  final String? titleTarget;
   final String description;
   final int orderNumber;
   final String type;
