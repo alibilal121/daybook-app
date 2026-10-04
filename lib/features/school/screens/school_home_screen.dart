@@ -9,6 +9,7 @@ import 'subject_home_screen.dart';
 import 'mock_exam_list_screen.dart';
 import 'mastery_screen.dart';
 import 'review_screen.dart';
+import '../../../widgets/daybook_ui/day_skeletons.dart';
 
 class SchoolHomeScreen extends StatefulWidget {
   const SchoolHomeScreen({super.key});
@@ -320,19 +321,5 @@ class _SchoolSkeleton extends StatelessWidget {
   const _SchoolSkeleton({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        DbSpace.x4, DbSpace.x4, DbSpace.x4, DbSpace.x4 + kBottomNavReserve,
-      ),
-      physics: const NeverScrollableScrollPhysics(),
-      children: const [
-        DbCourseCardSkeleton(),
-        SizedBox(height: DbSpace.x3),
-        DbCourseCardSkeleton(),
-        SizedBox(height: DbSpace.x5),
-        DbListSkeleton(rows: 4, showAvatar: true),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => const SchoolSkeleton();
 }

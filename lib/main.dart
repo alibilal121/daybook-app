@@ -1,3 +1,4 @@
+import 'providers/auto_steps_provider.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -49,6 +50,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   // debugPrint still writes to the device log in release builds, and many
+
   // calls log API payloads and chat messages. Silence it outside debug.
   if (kReleaseMode) debugPrint = (String? message, {int? wrapWidth}) {};
 
@@ -84,10 +86,15 @@ void main() async {
         ChangeNotifierProvider(create: (_) => WidgetProvider(apiClient)),
         ChangeNotifierProvider(create: (_) => TaskProvider(apiClient)),
         ChangeNotifierProvider(create: (_) => HealthProvider()),
+        ChangeNotifierProvider(
+            create: (_) => AutoStepsProvider(apiClient, prefs)..init()),
         ChangeNotifierProvider(create: (_) => PointProvider(apiClient)),
         ChangeNotifierProvider(create: (_) => WinProvider()),
         ChangeNotifierProvider(create: (_) => LayoutProvider(apiClient, prefs)),
-        ChangeNotifierProvider(create: (_) => LearningProvider(apiClient)),
+        ChangeNotifierProvider(
+          create: (ctx) =>
+              LearningProvider(apiClient, ctx.read<ConnectivityService>()),
+        ),
         ChangeNotifierProvider(
           create: (ctx) => CourseDownloadManager(
             apiClient,

@@ -8,7 +8,16 @@ import '../../providers/chat_provider.dart';
 import '../../providers/locale_provider.dart';
 import '../../providers/social_provider.dart';
 import '../../widgets/db/db.dart';
+import '../../widgets/daybook_ui/daybook_ui.dart';
+import '../../widgets/daybook_ui/profile_parts.dart';
 import '../../widgets/social/block_user_button.dart';
+import '../../widgets/daybook_ui/day_skeletons.dart';
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Someone else's profile — same visual family as ProfileScreen (cover,
+// ringed avatar, summary card, stat grids) so "me" and "them" feel alike.
+// Logic (loading, friend request, message, block) is unchanged.
+// ═══════════════════════════════════════════════════════════════════════════
 
 class UserProfileScreen extends StatefulWidget {
   const UserProfileScreen({super.key, required this.userId});
@@ -82,45 +91,37 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
-        backgroundColor: c.surface,
+        backgroundColor: c.bg,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
-        title: Text(_profile?.username ?? ''),
+        scrolledUnderElevation: 0,
+        centerTitle: true,
+        foregroundColor: c.text,
+        title: Text(
+          _profile?.username ?? '',
+          style: DbType.title.copyWith(
+            color: c.text,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ),
-      body: _buildBody(context, c),
-    );
-  }
-
-  Widget _hiddenStats(BuildContext context) {
-    final c = DbColors.of(context);
-    return DbCard(
-      padding: const EdgeInsets.all(DbSpace.x6),
-      child: Column(
-        children: [
-          Icon(LucideIcons.lock, size: 32, color: c.textMuted),
-          const SizedBox(height: DbSpace.x3),
-          Text(
-            context.t('profile.statsHidden'),
-            style: DbType.title.copyWith(color: c.text),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: DbSpace.x1),
-          Text(
-            context.t('profile.statsHiddenSub'),
-            style: DbType.body.copyWith(color: c.textMuted),
-            textAlign: TextAlign.center,
-          ),
-        ],
+      body: AnimatedSwitcher(
+        duration: DbMotion.base,
+        switchInCurve: DbMotion.easeOut,
+        switchOutCurve: DbMotion.easeIn,
+        child: _buildBody(context, c),
       ),
     );
   }
 
   Widget _buildBody(BuildContext context, DbColors c) {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const UserProfileSkeleton(key: ValueKey('loading'));
     }
     final p = _profile;
     if (p == null) {
       return DbEmptyState(
+        key: const ValueKey('empty'),
         icon: LucideIcons.userX,
         title: context.t('auto.no_users_found'),
         body: context.t('auto.check_your_connection_and_try_again'),
@@ -128,133 +129,54 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         onAction: _load,
       );
     }
-    return SingleChildScrollView(
+
+    final visible = p.statsVisible;
+    return DayPage(
       key: const ValueKey('loaded'),
-      padding: const EdgeInsets.fromLTRB(
-        DbSpace.x6, DbSpace.x6, DbSpace.x6, DbSpace.x12,
-      ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 672),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _userCard(context, p),
-              if (!p.isSelf) ...[
-                const SizedBox(height: DbSpace.x5),
-                _actions(context, p),
-              ],
-              const SizedBox(height: DbSpace.x5),
-              if (p.statsVisible) ...[
-                _statsStrip(context, p),
-              ] else ...[
-                _hiddenStats(context),
-              ],
-              if (p.statsVisible && p.streakCalendar.isNotEmpty) ...[
-                const SizedBox(height: DbSpace.x5),
-                _streakCard(context, p),
-              ],
-              if (p.statsVisible && p.school.hasAny) ...[
-                const SizedBox(height: DbSpace.x5),
-                _schoolCard(context, p),
-              ],
-              if (p.statsVisible && (p.language.hasAny || p.unitsCompleted > 0)) ...[
-                const SizedBox(height: DbSpace.x5),
-                _languageCard(context, p),
-              ],
-              if (p.statsVisible && p.activity.hasAny) ...[
-                const SizedBox(height: DbSpace.x5),
-                _activityCard(context, p),
-              ],
-              if (p.statsVisible && p.recentAchievements.isNotEmpty) ...[
-                const SizedBox(height: DbSpace.x5),
-                _achievementsCard(context, p),
-              ],
-              if (p.statsVisible) ...[
-                const SizedBox(height: DbSpace.x5),
-                _detailStats(context, p),
-              ],
-              if (!p.isSelf) ...[
-                const SizedBox(height: DbSpace.x5),
-                Center(
-                  child: BlockUserButton(
-                    userId: p.id,
-                    username: p.username,
-                    compact: true,
-                  ),
-                ),
-              ],
-            ],
+      header: _header(context, p),
+      sections: [
+        _identity(context, p),
+        if (!p.isSelf) _actions(context, p),
+        visible ? _summary(context, p) : _hiddenStats(context),
+        if (visible && p.streakCalendar.isNotEmpty) _streakCard(context, p),
+        if (visible && p.school.hasAny) _schoolCard(context, p),
+        if (visible && (p.language.hasAny || p.unitsCompleted > 0))
+          _languageCard(context, p),
+        if (visible && p.activity.hasAny) _activityCard(context, p),
+        if (visible && p.recentAchievements.isNotEmpty)
+          _achievementsCard(context, p),
+        if (visible) _detailStats(context, p),
+        if (!p.isSelf)
+          Center(
+            child: BlockUserButton(
+              userId: p.id,
+              username: p.username,
+              compact: true,
+            ),
           ),
-        ),
-      ),
+      ],
     );
   }
 
-  static const double _bannerHeight = 140;
-  static const double _avatarSize = 88;
+  // ── Header: cover + ringed avatar ─────────────────────────────────────
 
-  Widget _userCard(BuildContext context, UserProfile p) {
+  static const double _coverHeight = 170;
+  static const double _avatarSize = 96;
+  static const double _ring = _avatarSize + PfAvatarRing.extra;
+
+  Widget _header(BuildContext context, UserProfile p) {
     final c = DbColors.of(context);
-    return DbCard(
-      padding: EdgeInsets.zero,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(DbRadius.xl),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: _bannerHeight),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    DbSpace.x6, DbSpace.x3, DbSpace.x6, DbSpace.x6,
-                  ),
-                  child: _identityBlock(context, p),
-                ),
-              ],
-            ),
-            Positioned(
-              top: 0, left: 0, right: 0, height: _bannerHeight,
-              child: _banner(context, p.coverUrl),
-            ),
-            Positioned(
-              top: _bannerHeight - _avatarSize / 2,
-              left: DbSpace.x6,
-              child: Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: c.surface,
-                ),
-                child: _avatar(p, c),
-              ),
-            ),
-          ],
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        PfCover(height: _coverHeight, url: p.coverUrl),
+        Positioned(
+          top: _coverHeight - _ring / 2,
+          left: 0,
+          right: 0,
+          child: Center(child: PfAvatarRing(child: _avatar(p, c))),
         ),
-      ),
-    );
-  }
-
-  Widget _banner(BuildContext context, String? coverUrl) {
-    final c = DbColors.of(context);
-    final fallback = BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [c.primary, c.accent],
-      ),
-    );
-    if (coverUrl == null || coverUrl.isEmpty) {
-      return DecoratedBox(decoration: fallback);
-    }
-    return Image.network(
-      coverUrl,
-      fit: BoxFit.cover,
-      width: double.infinity,
-      height: _bannerHeight,
-      errorBuilder: (_, __, ___) => DecoratedBox(decoration: fallback),
+      ],
     );
   }
 
@@ -262,134 +184,84 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     final initial = p.username.isNotEmpty ? p.username[0].toUpperCase() : '?';
     final child = (p.avatar != null && p.avatar!.isNotEmpty)
         ? Image.network(
-            p.avatar!,
-            width: _avatarSize,
-            height: _avatarSize,
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => _initial(initial, c),
-          )
-        : _initial(initial, c);
+      p.avatar!,
+      width: _avatarSize,
+      height: _avatarSize,
+      fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) => _initial(initial, p.username),
+    )
+        : _initial(initial, p.username);
     return ClipOval(
       child: SizedBox(width: _avatarSize, height: _avatarSize, child: child),
     );
   }
 
-  Widget _initial(String initial, DbColors c) {
+  /// Telegram-style: colour picked from the name, soft vertical gradient.
+  Widget _initial(String initial, String seed) {
+    final tone = DayTone.avatarFor(seed);
     return Container(
-      color: c.primary.withValues(alpha: 0.15),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color.lerp(tone, Colors.white, 0.22)!, tone],
+        ),
+      ),
       alignment: Alignment.center,
       child: Text(
         initial,
-        style: TextStyle(
-          fontSize: 32,
+        style: const TextStyle(
+          fontSize: 36,
           fontWeight: FontWeight.w700,
-          color: c.primary,
+          color: Colors.white,
         ),
       ),
     );
   }
 
-  Widget _identityBlock(BuildContext context, UserProfile p) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 420;
-        final identity = _identity(context, p);
-        final xp = _totalXp(context, p, alignEnd: wide);
-        if (wide) {
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(child: identity),
-              const SizedBox(width: DbSpace.x3),
-              xp,
-            ],
-          );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            identity,
-            const SizedBox(height: DbSpace.x4),
-            xp,
-          ],
-        );
-      },
-    );
-  }
+  // ── Identity ──────────────────────────────────────────────────────────
 
   Widget _identity(BuildContext context, UserProfile p) {
     final c = DbColors.of(context);
-    final chips = <Widget>[];
-    if (p.isFriend) {
-      chips.add(DbPill(
-        label: context.t('auto.friends'),
-        icon: LucideIcons.users,
-        color: c.primary,
-      ));
-    }
-    if (p.streak > 0) {
-      chips.add(DbPill(
-        label: '${p.streak} ${context.t('common.days')}',
-        icon: LucideIcons.flame,
-        color: c.accent,
-      ));
-    }
-    if (p.activeDays > 0) {
-      chips.add(DbPill(
-        label: '${p.activeDays} ${context.t('profile.activeDays')}',
-        icon: LucideIcons.calendar,
-        color: c.info,
-      ));
-    }
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const SizedBox(height: _ring / 2 + 10),
         Text(
           p.username,
+          textAlign: TextAlign.center,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: DbType.heading.copyWith(color: c.text),
+          style: DbType.heading.copyWith(
+            color: c.text,
+            fontSize: 25,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.6,
+          ),
         ),
         if (p.memberSince != null) ...[
-          const SizedBox(height: 2),
+          const SizedBox(height: 3),
           Text(
             '${context.t('profile.joined')} ${_fmtDate(p.memberSince!)}',
-            style: DbType.caption.copyWith(color: c.textMuted),
+            textAlign: TextAlign.center,
+            style: DbType.body.copyWith(color: c.textMuted),
           ),
         ],
-        if (chips.isNotEmpty) ...[
-          const SizedBox(height: DbSpace.x3),
-          Wrap(
-            spacing: DbSpace.x2,
-            runSpacing: DbSpace.x1 + 2,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: chips,
+        if (p.isFriend) ...[
+          const SizedBox(height: 12),
+          Center(
+            child: DayChip(
+              icon: LucideIcons.users,
+              label: context.t('auto.friends'),
+              tint: c.primary,
+            ),
           ),
         ],
       ],
     );
   }
 
-  Widget _totalXp(BuildContext context, UserProfile p, {bool alignEnd = true}) {
-    final c = DbColors.of(context);
-    return Column(
-      crossAxisAlignment:
-          alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          context.t('profile.totalXp').toUpperCase(),
-          style: DbType.label.copyWith(color: c.textFaint),
-        ),
-        const SizedBox(height: DbSpace.x1),
-        Text(
-          _thousands(p.totalXp),
-          style: DbType.display.copyWith(color: c.text),
-        ),
-      ],
-    );
-  }
+  // ── Actions (same rules as before, new buttons) ───────────────────────
 
   Widget _actions(BuildContext context, UserProfile p) {
     debugPrint('[ACTIONS] isBlocked=${p.isBlocked} isSelf=${p.isSelf} isFriend=${p.isFriend} alreadyRequested=${p.alreadyRequested} canMessage=${p.canMessage}');
@@ -398,113 +270,137 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     // Only render Message button if backend says the target allows it.
     if (p.canMessage && !p.isBlocked) {
       children.add(Expanded(
-        child: DbButton(
+        child: _ActionButton(
           label: context.t('chat.title'),
           icon: LucideIcons.messageCircle,
-          variant: DbButtonVariant.secondary,
           onPressed: _message,
         ),
       ));
     }
 
     if (p.isFriend) {
-      if (children.isNotEmpty) children.add(const SizedBox(width: DbSpace.x3));
-      children.add(Expanded(child: DbButton(
-        label: context.t('auto.friends'),
-        icon: LucideIcons.check, onPressed: null,
-      )));
+      if (children.isNotEmpty) children.add(const SizedBox(width: 10));
+      children.add(Expanded(
+        child: _ActionButton(
+          label: context.t('auto.friends'),
+          icon: LucideIcons.check,
+          onPressed: null,
+        ),
+      ));
     } else if (p.alreadyRequested) {
-      if (children.isNotEmpty) children.add(const SizedBox(width: DbSpace.x3));
-      children.add(Expanded(child: DbButton(
-        label: context.t('auto.request_sent'),
-        icon: LucideIcons.check, loading: _sending, onPressed: null,
-      )));
+      if (children.isNotEmpty) children.add(const SizedBox(width: 10));
+      children.add(Expanded(
+        child: _ActionButton(
+          label: context.t('auto.request_sent'),
+          icon: LucideIcons.check,
+          loading: _sending,
+          onPressed: null,
+        ),
+      ));
     } else {
-      if (children.isNotEmpty) children.add(const SizedBox(width: DbSpace.x3));
-      children.add(Expanded(child: DbButton(
-        label: context.t('auto.add_a_friend'),
-        icon: LucideIcons.userPlus, loading: _sending, onPressed: _sendRequest,
-      )));
+      if (children.isNotEmpty) children.add(const SizedBox(width: 10));
+      children.add(Expanded(
+        child: _ActionButton(
+          label: context.t('auto.add_a_friend'),
+          icon: LucideIcons.userPlus,
+          loading: _sending,
+          primary: true,
+          onPressed: _sendRequest,
+        ),
+      ));
     }
 
     if (children.isEmpty) return const SizedBox.shrink();
     return Row(children: children);
   }
 
-  Widget _statsStrip(BuildContext context, UserProfile p) {
-    final c = DbColors.of(context);
-    final cards = [
-      _StatData(icon: LucideIcons.flame, iconColor: c.accent,
-          label: context.t('profile.streak').toUpperCase(), value: '${p.streak}'),
-      _StatData(icon: LucideIcons.star, iconColor: c.warning,
-          label: context.t('profile.totalXp').toUpperCase(), value: _thousands(p.totalXp)),
-      _StatData(icon: LucideIcons.gem, iconColor: c.info,
-          label: context.t('profile.gems').toUpperCase(), value: _thousands(p.gems)),
-      _StatData(icon: LucideIcons.award, iconColor: c.primary,
-          label: context.t('profile.achievements').toUpperCase(), value: '${p.achievementsCount}'),
-    ];
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 640;
-        return GridView.count(
-          crossAxisCount: wide ? 4 : 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: DbSpace.x3,
-          crossAxisSpacing: DbSpace.x3,
-          childAspectRatio: 1.9,
-          children: cards.map((d) => _statCard(context, d)).toList(),
-        );
-      },
+  // ── Stats ─────────────────────────────────────────────────────────────
+
+  Widget _summary(BuildContext context, UserProfile p) {
+    return PfSummary(
+      cells: [
+        PfSummaryCell(
+          icon: LucideIcons.flame,
+          tint: DayTone.orange,
+          value: '${p.streak}',
+          label: context.t('profile.streak'),
+        ),
+        PfSummaryCell(
+          icon: LucideIcons.zap,
+          tint: DayTone.amber,
+          value: _thousands(p.totalXp),
+          label: context.t('profile.totalXp'),
+        ),
+        PfSummaryCell(
+          icon: LucideIcons.gem,
+          tint: DayTone.blue,
+          value: _thousands(p.gems),
+          label: context.t('profile.gems'),
+        ),
+        PfSummaryCell(
+          icon: LucideIcons.award,
+          tint: DayTone.purple,
+          value: '${p.achievementsCount}',
+          label: context.t('profile.achievements'),
+        ),
+      ],
     );
   }
 
-  Widget _statCard(BuildContext context, _StatData d) {
+  Widget _hiddenStats(BuildContext context) {
     final c = DbColors.of(context);
-    return DbCard(
-      padding: const EdgeInsets.symmetric(
-        horizontal: DbSpace.x4, vertical: DbSpace.x3,
-      ),
+    return DaySurface(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              Icon(d.icon, size: 16, color: d.iconColor),
-              const SizedBox(width: DbSpace.x2),
-              Expanded(child: Text(d.label,
-                maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: DbType.label.copyWith(color: c.textMuted))),
-            ],
+          const DayIconTile(
+            icon: LucideIcons.lock,
+            tint: DayTone.gray,
+            size: 52,
           ),
-          const SizedBox(height: DbSpace.x2),
-          Text(d.value,
-            maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: DbType.display.copyWith(color: c.text, fontSize: 20)),
+          const SizedBox(height: 14),
+          Text(
+            context.t('profile.statsHidden'),
+            textAlign: TextAlign.center,
+            style: DbType.title.copyWith(
+              color: c.text,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            context.t('profile.statsHiddenSub'),
+            textAlign: TextAlign.center,
+            style: DbType.body.copyWith(color: c.textMuted),
+          ),
         ],
       ),
     );
   }
 
   Widget _streakCard(BuildContext context, UserProfile p) {
-    final c = DbColors.of(context);
     final activeDays = p.streakCalendar.where((d) => d.active).length;
-    return _SectionCard(
+    return DaySection(
       title: context.t('profile.streak'),
-      icon: LucideIcons.flame,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('$activeDays / 30',
-            style: DbType.titleLg.copyWith(color: c.text)),
-          const SizedBox(height: DbSpace.x1),
-          Text(context.t('profile.activeDays'),
-            style: DbType.caption.copyWith(color: c.textMuted)),
-          const SizedBox(height: DbSpace.x4),
-          _Heatmap(days: p.streakCalendar, color: c.primary, border: c.border),
-        ],
+      child: DaySurface(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PfMiniStat(
+              icon: LucideIcons.calendarCheck,
+              tint: DayTone.green,
+              value: '$activeDays / 30',
+              label: context.t('profile.activeDays'),
+            ),
+            const SizedBox(height: 18),
+            PfHeatmap(
+              levels: [for (final d in p.streakCalendar) d.active ? 1.0 : 0.0],
+              lessLabel: dayTr(context, 'profile.less', 'Less'),
+              moreLabel: dayTr(context, 'profile.more', 'More'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -513,398 +409,284 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     final c = DbColors.of(context);
     final isAr = context.watch<LocaleProvider>().locale.languageCode == 'ar';
     final s = p.school;
-    return _SectionCard(
+    return DaySection(
       title: context.t('nav.school'),
-      icon: LucideIcons.graduationCap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(child: _miniStat(context, c, LucideIcons.bookOpen,
-                  '${s.lessonsPassed}/${s.lessonsTotal}', context.t('profile.lessons'))),
-              const SizedBox(width: DbSpace.x3),
-              Expanded(child: _miniStat(context, c, LucideIcons.target,
-                  '${s.assessmentsTaken}', context.t('profile.stats'))),
+      child: DaySurface(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: PfMiniStat(
+                    icon: LucideIcons.bookOpen,
+                    tint: DayTone.blue,
+                    value: '${s.lessonsPassed}/${s.lessonsTotal}',
+                    label: context.t('profile.lessons'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: PfMiniStat(
+                    icon: LucideIcons.target,
+                    tint: DayTone.red,
+                    value: '${s.assessmentsTaken}',
+                    label: context.t('profile.stats'),
+                  ),
+                ),
+              ],
+            ),
+            if (s.lessonsAvgScore != null) ...[
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Text(
+                    context.t('auto.accuracy'),
+                    style: DbType.caption.copyWith(
+                      color: c.textMuted,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '${(s.lessonsAvgScore! * 100).round()}%',
+                    style: DbType.caption.copyWith(
+                      color: c.text,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              DayProgressBar(
+                value: (s.lessonsAvgScore! * 100).clamp(0, 100) / 100,
+                track: c.primary.withValues(alpha: 0.12),
+                fill: c.primary,
+                height: 8,
+              ),
             ],
-          ),
-          if (s.lessonsAvgScore != null) ...[
-            const SizedBox(height: DbSpace.x3),
-            _ProgressBar(
-              label: context.t('auto.accuracy'),
-              value: (s.lessonsAvgScore! * 100).clamp(0, 100) / 100,
-              display: '${(s.lessonsAvgScore! * 100).round()}%',
-              color: c.primary,
-              border: c.border,
-            ),
+            if (s.activeSubjects.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              Text(
+                context.t('school.subjects'),
+                style: DbType.caption.copyWith(
+                  color: c.textMuted,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final sub in s.activeSubjects)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: c.primary.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        sub.display(isAr: isAr),
+                        style: DbType.caption.copyWith(
+                          color: c.text,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
           ],
-          if (s.activeSubjects.isNotEmpty) ...[
-            const SizedBox(height: DbSpace.x4),
-            Text(context.t('school.subjects').toUpperCase(),
-              style: DbType.label.copyWith(color: c.textMuted)),
-            const SizedBox(height: DbSpace.x2),
-            Wrap(
-              spacing: DbSpace.x2,
-              runSpacing: DbSpace.x2,
-              children: s.activeSubjects
-                  .map((sub) => _SubjectChip(label: sub.display(isAr: isAr)))
-                  .toList(),
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }
 
   Widget _languageCard(BuildContext context, UserProfile p) {
-    final c = DbColors.of(context);
     final l = p.language;
-    return _SectionCard(
+    return DaySection(
       title: context.t('nav.learn'),
-      icon: LucideIcons.bookOpen,
-      child: Row(
-        children: [
-          Expanded(child: _miniStat(context, c, LucideIcons.play,
-              '${l.coursesActive}', context.t('learning.active'))),
-          const SizedBox(width: DbSpace.x2),
-          Expanded(child: _miniStat(context, c, LucideIcons.checkCircle,
-              '${l.coursesCompleted}', context.t('auto.completed_nice_work'))),
-          const SizedBox(width: DbSpace.x2),
-          Expanded(child: _miniStat(context, c, LucideIcons.bookMarked,
-              '${p.unitsCompleted}', context.t('profile.units'))),
+      child: PfStatGrid(
+        items: [
+          PfStat(LucideIcons.play, DayTone.blue, '${l.coursesActive}',
+              context.t('learning.active')),
+          PfStat(LucideIcons.checkCircle, DayTone.green,
+              '${l.coursesCompleted}', context.t('auto.completed_nice_work')),
+          PfStat(LucideIcons.bookMarked, DayTone.teal, '${p.unitsCompleted}',
+              context.t('profile.units')),
         ],
       ),
     );
   }
 
   Widget _activityCard(BuildContext context, UserProfile p) {
-    final c = DbColors.of(context);
     final a = p.activity;
-    return _SectionCard(
-      title: context.t('profile.stats'),
-      icon: LucideIcons.trendingUp,
-      child: Row(
-        children: [
-          Expanded(child: _miniStat(context, c, LucideIcons.mic,
-              '${a.speakingGraded}', context.t('practice.speaking'))),
-          const SizedBox(width: DbSpace.x2),
-          Expanded(child: _miniStat(context, c, LucideIcons.messagesSquare,
-              '${a.roleplayCompleted}/${a.roleplayTotal}', context.t('practice.roleplay'))),
-          const SizedBox(width: DbSpace.x2),
-          Expanded(child: _miniStat(context, c, LucideIcons.calendar,
-              '${p.activeDays}', context.t('profile.activeDays'))),
+    return DaySection(
+      title: context.t('nav.practice'),
+      child: PfStatGrid(
+        columns: 2,
+        items: [
+          PfStat(LucideIcons.mic, DayTone.pink, '${a.speakingGraded}',
+              context.t('practice.speaking')),
+          PfStat(
+              LucideIcons.messagesSquare,
+              DayTone.purple,
+              '${a.roleplayCompleted}/${a.roleplayTotal}',
+              context.t('practice.roleplay')),
         ],
       ),
     );
   }
 
   Widget _achievementsCard(BuildContext context, UserProfile p) {
-    final c = DbColors.of(context);
-    return _SectionCard(
+    return DaySection(
       title: context.t('profile.achievements'),
-      icon: LucideIcons.award,
-      child: Wrap(
-        spacing: DbSpace.x3,
-        runSpacing: DbSpace.x3,
-        children: p.recentAchievements
-            .map((a) => _AchievementTile(a: a, border: c.border))
-            .toList(),
-      ),
-    );
-  }
-
-  Widget _detailStats(BuildContext context, UserProfile p) {
-    final c = DbColors.of(context);
-    final items = [
-      _DetailData(LucideIcons.graduationCap, '${p.lessonsCompleted}',
-          context.t('profile.lessons').toUpperCase()),
-      _DetailData(LucideIcons.bookOpen, '${p.unitsCompleted}',
-          context.t('profile.units').toUpperCase()),
-      _DetailData(LucideIcons.award, '${p.achievementsCount}',
-          context.t('profile.achievements').toUpperCase()),
-      _DetailData(LucideIcons.trophy, '${p.longestStreak}',
-          context.t('profile.longestStreak').toUpperCase()),
-      _DetailData(LucideIcons.flame, '${p.streak}',
-          context.t('profile.streak').toUpperCase()),
-      _DetailData(LucideIcons.calendar, '${p.activeDays}',
-          context.t('profile.activeDays').toUpperCase()),
-    ];
-    return DbCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              DbSpace.x5, DbSpace.x4, DbSpace.x5, DbSpace.x4,
-            ),
-            child: Row(
-              children: [
-                Expanded(child: Text(context.t('profile.stats'),
-                  style: DbType.title.copyWith(color: c.text))),
-                Icon(LucideIcons.trendingUp, size: 16, color: c.textMuted),
-              ],
-            ),
-          ),
-          Divider(height: 1, color: c.border),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final wide = constraints.maxWidth >= 640;
-              final cols = wide ? 3 : 2;
-              final rows = wide ? 2 : 3;
-              return Column(
-                children: [
-                  for (int r = 0; r < rows; r++)
-                    Row(
-                      children: [
-                        for (int col = 0; col < cols; col++)
-                          Expanded(
-                            child: _detailTile(context, items[r * cols + col],
-                                showRight: col < cols - 1,
-                                showBottom: r < rows - 1),
-                          ),
-                      ],
-                    ),
-                ],
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _detailTile(BuildContext context, _DetailData d,
-      {required bool showRight, required bool showBottom}) {
-    final c = DbColors.of(context);
-    return Container(
-      padding: const EdgeInsets.all(DbSpace.x5),
-      decoration: BoxDecoration(
-        border: Border(
-          right: showRight ? BorderSide(color: c.border) : BorderSide.none,
-          bottom: showBottom ? BorderSide(color: c.border) : BorderSide.none,
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 40, height: 40,
-            decoration: BoxDecoration(
-              color: c.primarySubtle,
-              borderRadius: DbRadius.rMd,
-            ),
-            alignment: Alignment.center,
-            child: Icon(d.icon, size: 18, color: c.primary),
-          ),
-          const SizedBox(width: DbSpace.x3),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(d.value, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: DbType.titleLg.copyWith(color: c.text)),
-                const SizedBox(height: DbSpace.x1),
-                Text(d.label, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: DbType.label.copyWith(color: c.textMuted)),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _miniStat(BuildContext context, DbColors c, IconData icon,
-      String value, String label) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
+      child: DaySurface(
+        padding: const EdgeInsets.all(16),
+        child: Wrap(
+          spacing: 12,
+          runSpacing: 14,
           children: [
-            Icon(icon, size: 14, color: c.primary),
-            const SizedBox(width: 4),
-            Expanded(child: Text(value,
-                maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: DbType.title.copyWith(color: c.text))),
+            for (final a in p.recentAchievements) _AchievementTile(a: a),
           ],
         ),
-        const SizedBox(height: 2),
-        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: DbType.caption.copyWith(color: c.textMuted)),
-      ],
+      ),
     );
   }
-}
 
-class _SectionCard extends StatelessWidget {
-  const _SectionCard({required this.title, required this.icon, required this.child});
-  final String title;
-  final IconData icon;
-  final Widget child;
-  @override
-  Widget build(BuildContext context) {
-    final c = DbColors.of(context);
-    return DbCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              DbSpace.x5, DbSpace.x4, DbSpace.x5, DbSpace.x4,
-            ),
-            child: Row(
-              children: [
-                Expanded(child: Text(title,
-                    style: DbType.title.copyWith(color: c.text))),
-                Icon(icon, size: 16, color: c.textMuted),
-              ],
-            ),
-          ),
-          Divider(height: 1, color: c.border),
-          Padding(
-            padding: const EdgeInsets.all(DbSpace.x5),
-            child: child,
-          ),
+  /// Only what the summary above doesn't already show.
+  Widget _detailStats(BuildContext context, UserProfile p) {
+    return DaySection(
+      title: context.t('profile.stats'),
+      child: PfStatGrid(
+        items: [
+          PfStat(LucideIcons.graduationCap, DayTone.blue,
+              '${p.lessonsCompleted}', context.t('profile.lessons')),
+          PfStat(LucideIcons.trophy, DayTone.orange, '${p.longestStreak}',
+              context.t('profile.longestStreak')),
+          PfStat(LucideIcons.calendar, DayTone.green, '${p.activeDays}',
+              context.t('profile.activeDays')),
         ],
       ),
     );
   }
 }
 
-class _Heatmap extends StatelessWidget {
-  const _Heatmap({required this.days, required this.color, required this.border});
-  final List<StreakDay> days;
-  final Color color;
-  final Color border;
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        const cols = 15;
-        final spacing = 4.0;
-        final cell = (constraints.maxWidth - (cols - 1) * spacing) / cols;
-        return Wrap(
-          spacing: spacing,
-          runSpacing: spacing,
-          children: days.map((d) {
-            return Container(
-              width: cell,
-              height: cell,
-              decoration: BoxDecoration(
-                color: d.active ? color : color.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(3),
-                border: Border.all(color: border, width: 0.5),
-              ),
-            );
-          }).toList(),
-        );
-      },
-    );
-  }
-}
+// ── Buttons & tiles ──────────────────────────────────────────────────────
 
-class _ProgressBar extends StatelessWidget {
-  const _ProgressBar({
-    required this.label, required this.value, required this.display,
-    required this.color, required this.border,
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+    this.loading = false,
+    this.primary = false,
   });
   final String label;
-  final double value;
-  final String display;
-  final Color color;
-  final Color border;
+  final IconData icon;
+  final VoidCallback? onPressed;
+  final bool loading;
+  final bool primary;
+
   @override
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(child: Text(label,
-                style: DbType.caption.copyWith(color: c.textMuted))),
-            Text(display, style: DbType.caption.copyWith(
-                color: c.text, fontWeight: FontWeight.w700)),
-          ],
-        ),
-        const SizedBox(height: DbSpace.x1),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(999),
-          child: LinearProgressIndicator(
-            value: value.clamp(0.0, 1.0),
-            minHeight: 6,
-            backgroundColor: border,
-            valueColor: AlwaysStoppedAnimation(color),
+    final fg = primary ? Colors.white : c.primary;
+    return SizedBox(
+      height: 48,
+      child: FilledButton(
+        onPressed: loading ? null : onPressed,
+        style: FilledButton.styleFrom(
+          elevation: 0,
+          backgroundColor:
+          primary ? c.primary : c.primary.withValues(alpha: 0.10),
+          foregroundColor: fg,
+          disabledBackgroundColor: c.primary.withValues(alpha: 0.07),
+          disabledForegroundColor: c.primary.withValues(alpha: 0.75),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
           ),
         ),
-      ],
-    );
-  }
-}
-
-class _SubjectChip extends StatelessWidget {
-  const _SubjectChip({required this.label});
-  final String label;
-  @override
-  Widget build(BuildContext context) {
-    final c = DbColors.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: DbSpace.x3, vertical: DbSpace.x2,
+        child: loading
+            ? SizedBox(
+          width: 18,
+          height: 18,
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: primary ? Colors.white : c.primary,
+          ),
+        )
+            : Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 18),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: DbType.body.copyWith(
+                  color: onPressed == null
+                      ? c.primary.withValues(alpha: 0.75)
+                      : fg,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
-      decoration: BoxDecoration(
-        color: c.primarySubtle,
-        borderRadius: DbRadius.rMd,
-      ),
-      child: Text(label,
-          style: DbType.caption.copyWith(
-              color: c.text, fontWeight: FontWeight.w600)),
     );
   }
 }
 
 class _AchievementTile extends StatelessWidget {
-  const _AchievementTile({required this.a, required this.border});
+  const _AchievementTile({required this.a});
   final RecentAchievement a;
-  final Color border;
+
   @override
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
     return Tooltip(
       message: a.name,
-      child: Container(
-        width: 56, height: 56,
-        decoration: BoxDecoration(
-          color: c.surfaceAlt,
-          borderRadius: DbRadius.rMd,
-          border: Border.all(color: border),
+      child: SizedBox(
+        width: 66,
+        child: Column(
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: DayTone.amber.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: DayTone.amber.withValues(alpha: 0.28),
+                ),
+              ),
+              alignment: Alignment.center,
+              child: Text(a.icon, style: const TextStyle(fontSize: 26)),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              a.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: DbType.caption.copyWith(
+                color: c.textMuted,
+                fontSize: 11,
+              ),
+            ),
+          ],
         ),
-        alignment: Alignment.center,
-        child: Text(a.icon, style: const TextStyle(fontSize: 24)),
       ),
     );
   }
-}
-
-class _StatData {
-  final IconData icon;
-  final Color iconColor;
-  final String label;
-  final String value;
-  _StatData({
-    required this.icon, required this.iconColor,
-    required this.label, required this.value,
-  });
-}
-
-class _DetailData {
-  final IconData icon;
-  final String value;
-  final String label;
-  _DetailData(this.icon, this.value, this.label);
 }
 
 String _thousands(int? n) {
@@ -920,8 +702,8 @@ String _thousands(int? n) {
 
 String _fmtDate(DateTime d) {
   const months = [
-    'Jan','Feb','Mar','Apr','May','Jun',
-    'Jul','Aug','Sep','Oct','Nov','Dec',
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
   ];
   return '${months[d.month - 1]} ${d.year}';
 }

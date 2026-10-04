@@ -3196,5 +3196,22 @@
   "admin.nav.economyGame": "Economy & Game",
   "admin.nav.rewardsMaster": "Rewards (master)",
   "admin.nav.avatarShop": "Avatar shop manager",
-  "admin.nav.heartsLife": "Hearts & life"
+  "admin.nav.heartsLife": "Hearts & life",
+  "today.goodMorning": "صباح الخير",
+  "today.goodAfternoon": "مساء الخير",
+  "today.continueSchool": "أكمل الدراسة",
+  "today.tryHearIt": "جرّب الاستماع",
+  "today.tryMatch": "جرّب المطابقة",
+  "today.tryRadio": "جرّب الراديو",
+  "today.trySpeaking": "جرّب التحدث",
+  "today.trySideQuest": "جرّب مهمة جانبية",
+  "today.tryToday": "جرّب اليوم",
+  "today.yourDay": "يومك",
+  "today.reviewDue": "مراجعة مستحقة",
+  "today.reviewAll": "راجع الكل",
+  "today.today": "اليوم",
+  "today.examPrep": "التحضير للاختبار",
+  "today.keepExploring": "واصل الاستكشاف",
+  "today.gatesPassed": "البوابات التي تم اجتازها",
+  "marketplace.free": "مجاني"
 }

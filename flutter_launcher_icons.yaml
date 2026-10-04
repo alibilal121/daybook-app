@@ -12,12 +12,12 @@ flutter_launcher_icons:
   # Android adaptive icon — foreground is transparent-cornered, safe-zone
   # padded, with the squircle body baked in, so the background just needs
   # to match its fill color for a seamless edge under any launcher mask.
-  adaptive_icon_background: "#2D5F54"
+  adaptive_icon_background: "#2E5F55"
   adaptive_icon_foreground: "assets/branding/png/adaptive_foreground_1024.png"
 
   # Web (only if a web target exists — the generator is a no-op otherwise)
   web:
     generate: true
     image_path: "assets/branding/png/app_icon_1024.png"
-    background_color: "#2D5F54"
-    theme_color: "#2D5F54"
+    background_color: "#2E5F55"
+    theme_color: "#2E5F55"

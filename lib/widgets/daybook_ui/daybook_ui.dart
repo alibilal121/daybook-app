@@ -60,91 +60,67 @@ class DayDest {
   String sub(BuildContext c) => _sub(c);
 
   // Doing things today ───────────────────────────────────────────────────
-  static final practice = DayDest._(
-      LucideIcons.target,
-      DayTone.red,
-      '/practice',
-      (c) => c.t('today.practice'),
-      (c) => c.t('auto.sharpen_your_skills'));
-  static final roleplay = DayDest._(
-      LucideIcons.messagesSquare,
-      DayTone.purple,
-      '/practice/roleplay',
-      (c) => c.t('today.roleplay'),
-      (c) => c.t('auto.practice_conversations'));
-  static final quests = DayDest._(
-      LucideIcons.zap,
-      DayTone.orange,
-      '/gamification/quests',
-      (c) => c.t('today.quests'),
-      (c) => c.t('auto.earn_bonus_xp'));
-  static final vocabulary = DayDest._(
-      LucideIcons.languages,
-      DayTone.indigo,
-      '/learn/vocabulary',
-      (c) => c.t('dashboard.vocabulary'),
-      (c) => c.t('dashboard.savedWords'));
-  static final stories = DayDest._(
-      LucideIcons.bookMarked,
-      DayTone.sky,
-      '/learn/stories',
-      (c) => c.t('dashboard.stories'),
-      (c) => c.t('dashboard.readAndListen'));
-  static final leaderboard = DayDest._(
-      LucideIcons.trophy,
-      DayTone.amber,
-      '/gamification/leaderboard',
-      (c) => c.t('today.leaderboard'),
-      (c) => c.t('auto.see_your_rank'));
-  static final shop = DayDest._(
-      LucideIcons.shoppingBag,
-      DayTone.pink,
-      '/gamification/shop',
-      (c) => c.t('dashboard.shop'),
-      (c) => c.t('dashboard.spendGems'));
-  static final friends = DayDest._(LucideIcons.users, DayTone.green, '/social',
-      (c) => c.t('dashboard.friends'), (c) => c.t('dashboard.compareProgress'));
-  static final feed = DayDest._(LucideIcons.rss, DayTone.purple, '/social/feed',
-      (c) => c.t('dashboard.activity'), (c) => c.t('dashboard.friendUpdates'));
+  static final practice = DayDest._(LucideIcons.target, DayTone.red,
+      '/practice', (c) => c.t('today.practice'),
+          (c) => c.t('auto.sharpen_your_skills'));
+  static final roleplay = DayDest._(LucideIcons.messagesSquare,
+      DayTone.purple, '/practice/roleplay', (c) => c.t('today.roleplay'),
+          (c) => c.t('auto.practice_conversations'));
+  static final quests = DayDest._(LucideIcons.zap, DayTone.orange,
+      '/gamification/quests', (c) => c.t('today.quests'),
+          (c) => c.t('auto.earn_bonus_xp'));
+  static final vocabulary = DayDest._(LucideIcons.languages, DayTone.indigo,
+      '/learn/vocabulary', (c) => c.t('dashboard.vocabulary'),
+          (c) => c.t('dashboard.savedWords'));
+  static final stories = DayDest._(LucideIcons.bookMarked, DayTone.sky,
+      '/learn/stories', (c) => c.t('dashboard.stories'),
+          (c) => c.t('dashboard.readAndListen'));
+  static final leaderboard = DayDest._(LucideIcons.trophy, DayTone.amber,
+      '/gamification/leaderboard', (c) => c.t('today.leaderboard'),
+          (c) => c.t('auto.see_your_rank'));
+  static final shop = DayDest._(LucideIcons.shoppingBag, DayTone.pink,
+      '/gamification/shop', (c) => c.t('dashboard.shop'),
+          (c) => c.t('dashboard.spendGems'));
+  static final friends = DayDest._(LucideIcons.users, DayTone.green,
+      '/social', (c) => c.t('dashboard.friends'),
+          (c) => c.t('dashboard.compareProgress'));
+  static final feed = DayDest._(LucideIcons.rss, DayTone.purple,
+      '/social/feed', (c) => c.t('dashboard.activity'),
+          (c) => c.t('dashboard.friendUpdates'));
 
   // About you ────────────────────────────────────────────────────────────
-  static final achievements = DayDest._(
-      LucideIcons.award,
-      DayTone.amber,
-      '/learn/achievements',
-      (c) => c.t('profile.achievements'),
-      (c) => c.t('dashboard.yourBadges'));
-  static final recordings = DayDest._(
-      LucideIcons.mic,
-      DayTone.pink,
-      '/practice/speaking',
-      (c) => c.t('profile.myRecordings'),
-      (c) => c.t('auto.speaking_practice'));
-  static final settings = DayDest._(
-      LucideIcons.settings,
-      DayTone.gray,
-      '/settings',
-      (c) => c.t('common.settings'),
-      (c) => c.t('auto.preferences'));
+  static final achievements = DayDest._(LucideIcons.award, DayTone.amber,
+      '/learn/achievements', (c) => c.t('profile.achievements'),
+          (c) => c.t('dashboard.yourBadges'));
+  static final recordings = DayDest._(LucideIcons.mic, DayTone.pink,
+      '/practice/speaking', (c) => c.t('profile.myRecordings'),
+          (c) => c.t('auto.speaking_practice'));
+  static final settings = DayDest._(LucideIcons.settings, DayTone.gray,
+      '/settings', (c) => c.t('common.settings'),
+          (c) => c.t('auto.preferences'));
+  static final security = DayDest._(LucideIcons.shieldCheck, DayTone.green,
+      '/profile/security',
+          (c) => dayTr(c, 'profile.twoFactor', 'Two-factor auth'),
+          (c) => dayTr(c, 'profile.twoFactorSub', 'Extra security'));
+  static final phone = DayDest._(LucideIcons.smartphone, DayTone.blue,
+      '/profile/phone', (c) => c.t('profile.phoneNumber'),
+          (c) => c.t('auto.verify_phone'));
 
   /// Shortcuts on the Today tab — things to do right now.
   static List<DayDest> get today => [
-        practice,
-        roleplay,
-        quests,
-        vocabulary,
-        stories,
-        leaderboard,
-        shop,
-        friends,
-      ];
+    practice,
+    roleplay,
+    quests,
+    vocabulary,
+    stories,
+    leaderboard,
+    shop,
+    friends,
+  ];
 
   /// Menu on the Profile tab — things about you and your account.
-  /// Two-factor auth and phone number live inside Settings instead of
-  /// here — Profile links out to Settings as a whole, not to individual
-  /// account/security fields.
   static List<DayDest> get profileProgress => [achievements, recordings];
-  static List<DayDest> get profileAccount => [settings];
+  static List<DayDest> get profileAccount => [settings, security, phone];
 }
 
 // ── Surfaces & layout ────────────────────────────────────────────────────
@@ -193,45 +169,60 @@ class DaySection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
+    // Title on the start side, optional action link on the end side, both on
+    // one line and the same height in every section. (The old header used
+    // Flexible + Spacer, which split the free space 50/50 and left the link
+    // floating at a different distance from the edge in every section.)
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsetsDirectional.only(start: 6, bottom: 6),
+          padding: const EdgeInsetsDirectional.only(start: 6, end: 6, bottom: 6),
           child: SizedBox(
             height: 32,
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Flexible(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: DbType.title.copyWith(
-                      color: c.text,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.2,
-                    ),
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: DbType.title.copyWith(
+                            color: c.text,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                      ),
+                      if (badge > 0) ...[
+                        const SizedBox(width: 8),
+                        DayCountBadge(count: badge, color: c.primary),
+                      ],
+                    ],
                   ),
                 ),
-                if (badge > 0) ...[
-                  const SizedBox(width: 8),
-                  DayCountBadge(count: badge, color: c.primary),
-                ],
-                const Spacer(),
                 if (actionLabel != null && onAction != null)
                   TextButton(
                     onPressed: onAction,
                     style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
                       minimumSize: const Size(0, 32),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      alignment: AlignmentDirectional.centerEnd,
                     ),
                     child: Text(
                       actionLabel!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: DbType.body.copyWith(
                         color: c.primary,
                         fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        height: 1.2,
                       ),
                     ),
                   ),
@@ -310,12 +301,12 @@ class DayAppIcon extends StatelessWidget {
             ),
             boxShadow: shadow
                 ? [
-                    BoxShadow(
-                      color: tint.withValues(alpha: 0.28),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ]
+              BoxShadow(
+                color: tint.withValues(alpha: 0.28),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ]
                 : null,
           ),
           alignment: Alignment.center,
@@ -449,10 +440,10 @@ class DayBlob extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-      );
+    width: size,
+    height: size,
+    decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+  );
 }
 
 /// Empty state sized for use inside a card.
@@ -504,7 +495,7 @@ class DayEmpty extends StatelessWidget {
                 backgroundColor: c.primary,
                 shape: const StadiumBorder(),
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
+                const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
               ),
               child: Text(actionLabel!),
             ),
@@ -666,64 +657,50 @@ class DayReveal extends StatelessWidget {
   }
 }
 
-/// Scrollable page body: max width, gaps between sections, staggered
-/// entrance, bottom padding that clears the floating tab bar.
+/// Scrollable page body: optional edge-to-edge [header] (e.g. a cover
+/// photo), then [sections] with max width, gaps, staggered entrance, and
+/// bottom padding that clears the floating tab bar.
 class DayPage extends StatelessWidget {
   const DayPage({
     super.key,
     required this.sections,
+    this.header,
     this.maxWidth = 640,
     this.gap = 20,
-    this.header,
   });
   final List<Widget> sections;
+  final Widget? header;
   final double maxWidth;
   final double gap;
 
-  /// Optional content above [sections] that runs edge to edge instead of
-  /// sitting inside the page's side padding and max-width column — e.g. a
-  /// cover photo. Omit for a page that's padded/constrained throughout.
-  final Widget? header;
-
   @override
   Widget build(BuildContext context) {
-    final body = Center(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var i = 0; i < sections.length; i++)
-              Padding(
-                padding: EdgeInsets.only(top: i == 0 ? 0 : gap),
-                child: DayReveal(index: i, child: sections[i]),
-              ),
-          ],
-        ),
-      ),
-    );
-
+    final bottom = MediaQuery.paddingOf(context).bottom;
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(
         parent: BouncingScrollPhysics(),
       ),
-      // kBottomNavReserve (not the device safe-area inset) is what actually
-      // clears the floating glass nav pill — see dashboard_screen.dart.
-      padding: EdgeInsets.fromLTRB(
-        header == null ? 16 : 0,
-        header == null ? 12 : 0,
-        header == null ? 16 : 0,
-        kBottomNavReserve,
-      ),
+      padding: EdgeInsets.only(top: header == null ? 12 : 0, bottom: bottom + 40),
       children: [
-        if (header != null) ...[
-          header!,
-          Padding(
-            padding: EdgeInsets.fromLTRB(16, gap, 16, 0),
-            child: body,
+        if (header != null) header!,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxWidth),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < sections.length; i++)
+                    Padding(
+                      padding: EdgeInsets.only(top: i == 0 ? 0 : gap),
+                      child: DayReveal(index: i, child: sections[i]),
+                    ),
+                ],
+              ),
+            ),
           ),
-        ] else
-          body,
+        ),
       ],
     );
   }

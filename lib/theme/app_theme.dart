@@ -245,7 +245,7 @@ ThemeData buildAppTheme({required Brightness brightness}) {
 }
 
 // ── Date helper ───────────────────────────────────────────
-String daybookDateLine() {
+String daybookDateLine([bool arabic = false]) {
   const days = [
     'Monday',
     'Tuesday',
@@ -253,7 +253,7 @@ String daybookDateLine() {
     'Thursday',
     'Friday',
     'Saturday',
-    'Sunday'
+    'Sunday',
   ];
   const months = [
     'January',
@@ -267,9 +267,35 @@ String daybookDateLine() {
     'September',
     'October',
     'November',
-    'December'
+    'December',
+  ];
+  const daysAr = [
+    'الاثنين',
+    'الثلاثاء',
+    'الأربعاء',
+    'الخميس',
+    'الجمعة',
+    'السبت',
+    'الأحد',
+  ];
+  const monthsAr = [
+    'يناير',
+    'فبراير',
+    'مارس',
+    'أبريل',
+    'مايو',
+    'يونيو',
+    'يوليو',
+    'أغسطس',
+    'سبتمبر',
+    'أكتوبر',
+    'نوفمبر',
+    'ديسمبر',
   ];
   final now = DateTime.now();
+  if (arabic) {
+    return '${daysAr[now.weekday - 1]} · ${now.day} ${monthsAr[now.month - 1]}';
+  }
   return '${days[now.weekday - 1]} · ${now.day} ${months[now.month - 1]}'
       .toUpperCase();
 }

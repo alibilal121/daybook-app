@@ -10,6 +10,7 @@ import '../../widgets/learning/daily_goal_widget.dart';
 import 'course_detail_screen.dart';
 import 'services/course_download_manager.dart';
 import '../../core/i18n/l10n.dart';
+import '../../widgets/daybook_ui/day_skeletons.dart';
 
 class CoursesScreen extends StatefulWidget {
   const CoursesScreen({super.key, this.browse = false});
@@ -87,10 +88,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
           return CourseDetailScreen(courseId: savedId, embedded: true);
         }
         if (!_hydrated) {
-          return const Padding(
-            padding: EdgeInsets.all(DbSpace.x5),
-            child: DbCourseCardSkeleton(),
-          );
+          return const CoursesSkeleton();
         }
         return LayoutBuilder(
           builder: (context, constraints) {
@@ -180,16 +178,8 @@ class _CoursesScreenState extends State<CoursesScreen> {
                           switchInCurve: DbMotion.easeOut,
                           switchOutCurve: DbMotion.easeIn,
                           child: lp.loadingCourses && lp.courses.isEmpty
-                              ? Column(
-                                  key: const ValueKey('loading'),
-                                  children: [
-                                    for (var i = 0; i < 4; i++)
-                                      const Padding(
-                                        padding:
-                                            EdgeInsets.only(bottom: DbSpace.x3),
-                                        child: DbCourseCardSkeleton(),
-                                      ),
-                                  ],
+                              ? const CoursesSkeleton(
+                                  key: ValueKey('loading'),
                                 )
                               : lp.courses.isEmpty
                                   ? DbEmptyState(

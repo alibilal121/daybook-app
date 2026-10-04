@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../models/lesson.dart';
+import '../../core/i18n/l10n.dart';
 
 /// Ported from React's LessonNode + UnitSection in CourseDetail.jsx.
 ///
@@ -25,6 +26,7 @@ class CourseUnitSection extends StatelessWidget {
   const CourseUnitSection({
     super.key,
     required this.unitTitle,
+    this.unitTitleTarget,
     this.unitDescription,
     required this.unitIndex,
     required this.lessons,
@@ -34,6 +36,7 @@ class CourseUnitSection extends StatelessWidget {
   });
 
   final String unitTitle;
+  final String? unitTitleTarget;
   final String? unitDescription;
   final int unitIndex;         // 1-based, shown as "UNIT {n}"
   final List<Lesson> lessons;
@@ -91,7 +94,7 @@ class CourseUnitSection extends StatelessWidget {
                           const SizedBox(width: 5),
                         ],
                         Text(
-                          'UNIT $unitIndex',
+                          '${context.t('course.unitLabel')} \u2066$unitIndex\u2069',
                           style: TextStyle(
                             fontSize: 11,
                             letterSpacing: 1.65,
@@ -103,6 +106,7 @@ class CourseUnitSection extends StatelessWidget {
                         if (total > 0)
                           Text(
                             '$completedCount / $total',
+                            textDirection: TextDirection.ltr,
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
@@ -116,7 +120,7 @@ class CourseUnitSection extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      unitTitle,
+                      '\u2068$unitTitle\u2069',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
@@ -125,11 +129,16 @@ class CourseUnitSection extends StatelessWidget {
                         color: locked ? _zinc600 : Colors.white,
                       ),
                     ),
+                    if (unitTitleTarget != null && unitTitleTarget!.isNotEmpty && unitTitleTarget != unitTitle) ...[
+                      const SizedBox(height: 4),
+                      Text('\u2068${unitTitleTarget!}\u2069',
+                        style: TextStyle(fontSize: 12, color: locked ? _zinc600 : const Color(0xCCFFFFFF))),
+                    ],
                     if (unitDescription != null &&
                         unitDescription!.isNotEmpty) ...[
                       const SizedBox(height: 6),
                       Text(
-                        unitDescription!,
+                        '\u2068${unitDescription!}\u2069',
                         style: TextStyle(
                           fontSize: 13,
                           height: 1.5,
@@ -164,12 +173,12 @@ class CourseUnitSection extends StatelessWidget {
 
         // ── Winding path ────────────────────────────────────────
         if (lessons.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 32),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 32),
             child: Center(
               child: Text(
-                'No lessons yet',
-                style: TextStyle(color: _zinc400, fontSize: 14),
+                context.t('auto.no_lessons_yet'),
+                style: const TextStyle(color: _zinc400, fontSize: 14),
               ),
             ),
           )
@@ -248,7 +257,7 @@ class _LessonNode extends StatelessWidget {
         children: [
           // ── START bubble for the current node ───────────────
           if (isCurrent)
-            _StartBubble(label: 'START'),
+            _StartBubble(label: context.t('auto.start')),
 
           // ── The raised circular button ──────────────────────
           // Tailwind's `border-b-[5px]` gives a flat darker edge on the
@@ -302,7 +311,7 @@ class _LessonNode extends StatelessWidget {
           SizedBox(
             width: 130,
             child: Text(
-              lesson.title,
+              '\u2068${lesson.title}\u2069',
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -315,11 +324,15 @@ class _LessonNode extends StatelessWidget {
             ),
           ),
 
+          if (lesson.titleTarget != null && lesson.titleTarget!.isNotEmpty && lesson.titleTarget != lesson.title)
+            SizedBox(width: 150, child: Text('\u2068${lesson.titleTarget!}\u2069',
+              textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, color: _zinc600))),
+
           // ── XP hint for the current lesson ──────────────────
           if (isCurrent && lesson.xpReward > 0) ...[
             const SizedBox(height: 2),
             Text(
-              '+${lesson.xpReward} XP',
+              '\u2066+${lesson.xpReward}\u2069 ${context.t('game.xp')}',
               style: const TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w600,

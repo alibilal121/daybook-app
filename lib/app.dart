@@ -3,8 +3,6 @@ import 'dart:async';
 import 'screens/splash/splash_screen.dart';
 import 'theme/theme.dart';
 import 'package:flutter/material.dart';
-import 'package:daybook_app/theme/tokens.dart';
-import 'package:daybook_app/widgets/db/db_skeleton.dart';
 import 'features/school/screens/assessment_history_screen.dart';
 import 'features/school/screens/mock_exam_list_screen.dart';
 import 'features/school/screens/mastery_screen.dart';
@@ -25,7 +23,6 @@ import 'providers/notification_provider.dart';
 import 'providers/locale_provider.dart';
 import 'providers/app_settings_provider.dart';
 import 'core/api/api_client.dart';
-import 'core/cache/offline_sync.dart';
 import 'core/network/connectivity_service.dart';
 import 'features/adventure/services/adventure_api.dart';
 import 'features/adventure/services/adventure_sync_runner.dart';
@@ -167,22 +164,9 @@ class DaybookApp extends StatelessWidget {
               debugPrint('AUTHGATE: Consumer<AuthProvider> rebuilt — '
                   'isLoading=${auth.isLoading} isAuthenticated=${auth.isAuthenticated}');
               return _BootGate(
+                authenticated: auth.isAuthenticated,
                 child: Builder(
                   builder: (context) {
-              if (auth.isLoading) {
-                debugPrint('AUTHGATE: showing loading spinner');
-                return Scaffold(
-                  body: Center(
-                    child: DbShimmer(
-                      child: DbSkeletonBox(
-                        width: 24,
-                        height: 24,
-                        radius: DbRadius.sm,
-                      ),
-                    ),
-                  ),
-                );
-              }
               if (auth.isAuthenticated) {
                 debugPrint('AUTHGATE: authenticated branch — building PrefsProvider consumer');
                 return Consumer<PrefsProvider>(
@@ -190,20 +174,13 @@ class DaybookApp extends StatelessWidget {
                     debugPrint('AUTHGATE: Consumer<PrefsProvider> rebuilt — '
                         'loaded=${prefs.loaded} needsOnboarding=${prefs.loaded ? prefs.needsOnboarding : "n/a"}');
                     if (!prefs.loaded) {
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (!prefs.loaded) prefs.load();
-                      });
-                      return Scaffold(
-                        body: Center(
-                          child: DbShimmer(
-                            child: DbSkeletonBox(
-                              width: 24,
-                              height: 24,
-                              radius: DbRadius.sm,
-                            ),
-                          ),
-                        ),
-                      );
+                      // _BootGate already kicked off prefs.load() (and, at
+                      // cold start, holds the splash until it resolves).
+                      // For a mid-session sign-in the splash has already
+                      // been shown once and won't come back, so just wait
+                      // here with nothing visible rather than guessing
+                      // needsOnboarding before we actually know it.
+                      return const SizedBox.shrink();
                     }
                     if (prefs.needsOnboarding) {
                       return const OnboardingFlow();
@@ -224,16 +201,17 @@ class DaybookApp extends StatelessWidget {
                     // every rebuild.
                     WidgetsBinding.instance.addPostFrameCallback((_) {
                       try {
-                        context.read<ChatProvider>().init();
+                        final uid = context.read<AuthProvider>().user?.id;
+                        if (uid != null) {
+                          context.read<ChatProvider>().bindUser(uid);
+                        }
                       } catch (_) {}
                     });
-                    // Trigger offline sync
-                    WidgetsBinding.instance.addPostFrameCallback((_) async {
-                      try {
-                        final api = context.read<ApiClient>();
-                        await OfflineSync(api).syncPending();
-                      } catch (_) {}
-                    });
+                    // Note: school + learning offline write-queues
+                    // (SchoolSyncRunner / LearningSyncRunner) are wired
+                    // from SchoolProvider's / LearningProvider's own
+                    // constructors, not here — they need no boot-time
+                    // trigger of their own.
                     // Trigger adventure offline sync (wires the runner's
                     // connectivity listener once, then drains now).
                     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -318,7 +296,21 @@ class DaybookApp extends StatelessWidget {
                     builder: (_) => const RegisterScreen());
               case '/school':
                 return MaterialPageRoute(
-                    builder: (_) => const SchoolHomeScreen());
+                  // SchoolHomeScreen has no Scaffold of its own (it lives inside
+                  // the dashboard). Opened from a notification ("Purchase
+                  // confirmed" links to /school) it showed a black page with
+                  // yellow "no Material" underlines and no back button.
+                  builder: (context) => Scaffold(
+                    appBar: AppBar(
+                      title: Text(
+                        Localizations.localeOf(context).languageCode == 'ar'
+                            ? 'المدرسة'
+                            : 'School',
+                      ),
+                    ),
+                    body: const SchoolHomeScreen(),
+                  ),
+                );
               case '/school/mock-exams':
                 return MaterialPageRoute(
                     builder: (_) => const MockExamListScreen());
@@ -720,7 +712,22 @@ class DaybookApp extends StatelessWidget {
                   builder: (_) => UserProfileScreen(userId: uid),
                 );
               case '/profile':
-                return MaterialPageRoute(builder: (_) => const ProfileScreen());
+                return MaterialPageRoute(
+                  // ProfileScreen has no Scaffold of its own (it lives inside
+                  // the dashboard shell). Pushed directly - e.g. from a
+                  // notification - it rendered on a black background with
+                  // yellow "no Material" underlines and no back button.
+                  builder: (context) => Scaffold(
+                    appBar: AppBar(
+                      title: Text(
+                        Localizations.localeOf(context).languageCode == 'ar'
+                            ? 'الملف الشخصي'
+                            : 'Profile',
+                      ),
+                    ),
+                    body: const ProfileScreen(),
+                  ),
+                );
               case '/learn/course':
                 final args =
                     Map<String, dynamic>.from(settings.arguments as Map? ?? {});
@@ -799,7 +806,12 @@ class DaybookApp extends StatelessWidget {
                   ),
                 );
               default:
-                return null;
+                // Unknown path (e.g. a server-supplied notification link):
+                // show a friendly page instead of a blank black screen.
+                return MaterialPageRoute(
+                  settings: effectiveSettings,
+                  builder: (_) => const _RouteNotFoundScreen(),
+                );
             }
           },
         );
@@ -808,18 +820,23 @@ class DaybookApp extends StatelessWidget {
   }
 }
 
-/// Shows the animated splash until (a) the animation completes AND
-/// (b) LocaleProvider has finished its first load. Then crossfades
-/// into the real home.
+/// Shows the animated splash until (a) the animation completes, (b)
+/// LocaleProvider has finished its first load, AND (c) — if a user is
+/// logged in — PrefsProvider has finished its first load too. There is no
+/// separate loading/spinner screen: the splash simply holds (it already
+/// breathes gently while waiting) until everything the next screen needs
+/// is ready, then swaps straight to it.
 class _BootGate extends StatefulWidget {
-  const _BootGate({required this.child});
+  const _BootGate({required this.child, required this.authenticated});
   final Widget child;
+  final bool authenticated;
 
   @override
   State<_BootGate> createState() => _BootGateState();
 }
 
 class _BootGateState extends State<_BootGate> {
+  bool _animationDone = false;
   bool _splashDone = false;
   bool _initCalled = false;
 
@@ -830,6 +847,9 @@ class _BootGateState extends State<_BootGate> {
       if (!_initCalled && mounted) {
         _initCalled = true;
         context.read<LocaleProvider>().init();
+        if (widget.authenticated) {
+          context.read<PrefsProvider>().load();
+        }
         // The chat socket carries general notification events too (see
         // ChatProvider.onNotification) — bridge it to the bell's provider
         // so the unread count updates live instead of only on cold start.
@@ -855,25 +875,78 @@ class _BootGateState extends State<_BootGate> {
   @override
   Widget build(BuildContext context) {
     final locale = context.watch<LocaleProvider>();
-    final ready = !locale.loading;
+    final prefs = context.watch<PrefsProvider>();
+    // A user who just signed in this session (past the initial boot) may
+    // not have had prefs loaded yet either — fire it off the same way,
+    // idempotently (PrefsProvider.load() no-ops once loaded or in flight).
+    if (widget.authenticated && !prefs.loaded && !prefs.loading) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (widget.authenticated && !prefs.loaded && !prefs.loading) {
+          prefs.load();
+        }
+      });
+    }
+    final ready = !locale.loading && (!widget.authenticated || prefs.loaded);
+
+    // One-way latch: once we've left the splash for real content, never
+    // show it again, no matter how `ready` fluctuates later (e.g. a user
+    // who signs in mid-session and needs a fresh, separate prefs load —
+    // that must NOT replay the splash's entrance animation from scratch).
+    if (!_splashDone && _animationDone && ready) {
+      _splashDone = true;
+    }
     debugPrint('AUTHGATE: _BootGateState.build() — splashDone=$_splashDone ready=$ready');
 
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 500),
-      switchInCurve: Curves.easeOut,
-      switchOutCurve: Curves.easeIn,
-      child: (_splashDone && ready)
-          ? KeyedSubtree(
-              key: const ValueKey('home'),
-              child: widget.child,
-            )
-          : SplashScreen(
-              key: const ValueKey('splash'),
-              holdUntilReady: !ready,
-              onAnimationComplete: () {
-                if (mounted) setState(() => _splashDone = true);
-              },
-            ),
+    if (_splashDone) {
+      return KeyedSubtree(
+        key: const ValueKey('home'),
+        child: widget.child,
+      );
+    }
+    return SplashScreen(
+      key: const ValueKey('splash'),
+      holdUntilReady: !ready,
+      onAnimationComplete: () {
+        if (mounted) setState(() => _animationDone = true);
+      },
+    );
+  }
+}
+
+/// Shown when a route name is not known to the app (for example an old or
+/// web-only notification link). Keeps the user in the app with a way back.
+class _RouteNotFoundScreen extends StatelessWidget {
+  const _RouteNotFoundScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.link_off_rounded,
+                  size: 56, color: theme.colorScheme.outline),
+              const SizedBox(height: 16),
+              Text(
+                ar ? 'هذه الصفحة غير متاحة في التطبيق' : 'This page is not available in the app',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium,
+              ),
+              const SizedBox(height: 24),
+              FilledButton(
+                onPressed: () => Navigator.of(context).maybePop(),
+                child: Text(ar ? 'رجوع' : 'Go back'),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

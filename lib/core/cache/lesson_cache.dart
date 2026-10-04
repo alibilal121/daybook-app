@@ -2,11 +2,17 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Caches lesson data + pending completions for offline use.
+/// Opportunistic content cache for language-course exercises: whatever was
+/// last fetched live gets cached here too, so `LearningProvider.loadExercises`
+/// still has *something* to show if a lesson wasn't explicitly downloaded
+/// via `CourseDownloadManager` and the network call fails.
+///
+/// This is a fallback, not the primary offline story — a lesson someone
+/// downloaded on purpose is served from `OfflineLocalDb`
+/// (`learning_downloads`) first; this only kicks in for lessons seen once
+/// while online but never explicitly saved for offline use.
 class LessonCache {
   static const _lessonsKey = 'cache_lessons';
-  static const _completedKey = 'cache_completed';
-  static const _lastSyncKey = 'cache_last_sync';
 
   static Future<void> saveLesson(
       String lessonId, Map<String, dynamic> data) async {
@@ -33,58 +39,8 @@ class LessonCache {
     return Map<String, dynamic>.from(entry['data']);
   }
 
-  static Future<void> markCompleted(String lessonId, {int xp = 0}) async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_completedKey);
-    final list = raw != null
-        ? List<Map<String, dynamic>>.from(json.decode(raw))
-        : <Map<String, dynamic>>[];
-    list.removeWhere((e) => e['lessonId'] == lessonId);
-    list.add({
-      'lessonId': lessonId,
-      'xp': xp,
-      'completedAt': DateTime.now().toIso8601String(),
-      'synced': false,
-    });
-    await prefs.setString(_completedKey, json.encode(list));
-  }
-
-  static Future<List<Map<String, dynamic>>> pendingCompletions() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_completedKey);
-    if (raw == null) return [];
-    final list = List<Map<String, dynamic>>.from(json.decode(raw));
-    return list.where((e) => e['synced'] != true).toList();
-  }
-
-  static Future<void> markSynced(String lessonId) async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_completedKey);
-    if (raw == null) return;
-    final list = List<Map<String, dynamic>>.from(json.decode(raw));
-    for (final e in list) {
-      if (e['lessonId'] == lessonId) e['synced'] = true;
-    }
-    await prefs.setString(_completedKey, json.encode(list));
-  }
-
-  static Future<Set<String>> completedIds() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_completedKey);
-    if (raw == null) return {};
-    final list = List<Map<String, dynamic>>.from(json.decode(raw));
-    return list.map<String>((e) => e['lessonId'] as String).toSet();
-  }
-
-  static Future<void> setLastSync(DateTime dt) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_lastSyncKey, dt.toIso8601String());
-  }
-
   static Future<void> clear() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_lessonsKey);
-    await prefs.remove(_completedKey);
-    await prefs.remove(_lastSyncKey);
   }
 }

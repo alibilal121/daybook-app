@@ -302,11 +302,11 @@ class _ChatComposerState extends State<ChatComposer> {
       mode = _SendMode.send;
       onPrimary = _finishRecording;
       primaryLabel =
-          _tr(context, 'chat.composer.sendVoice', 'Send voice message');
+          _tr(context, 'chat.sendVoice', 'Send voice message');
     } else if (widget.busy) {
       mode = _SendMode.busy;
       onPrimary = null;
-      primaryLabel = _tr(context, 'chat.composer.uploading', 'Uploading…');
+      primaryLabel = _tr(context, 'auto.uploading', 'Uploading…');
     } else if (_hasText) {
       mode = _SendMode.send;
       onPrimary = _send;
@@ -315,7 +315,7 @@ class _ChatComposerState extends State<ChatComposer> {
       mode = _SendMode.mic;
       onPrimary = _startRecording;
       primaryLabel =
-          _tr(context, 'chat.composer.record', 'Record voice message');
+          _tr(context, 'chat.recordVoice', 'Record voice message');
     }
 
     return DecoratedBox(
@@ -852,7 +852,7 @@ _Kind? _attachmentKind(BuildContext context, String? type) => switch (type) {
   'video' => (icon: LucideIcons.video, label: context.t('auto.video')),
   'audio' => (
   icon: LucideIcons.mic,
-  label: _tr(context, 'chat.composer.voiceMessage', 'Voice message'),
+  label: _tr(context, 'auto.voice_message', 'Voice message'),
   ),
   'file' => (icon: LucideIcons.fileText, label: context.t('auto.document')),
   _ => null,

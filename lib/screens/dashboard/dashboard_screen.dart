@@ -2,11 +2,13 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/foundation.dart'
-    show defaultTargetPlatform, kIsWeb, TargetPlatform;
+    show defaultTargetPlatform, kIsWeb, TargetPlatform, setEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import '../../widgets/db/db.dart';
 import '../../widgets/brand/brand.dart';
+import '../../widgets/daybook_ui/daybook_ui.dart';
+import '../../core/config/app_config.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:flutter/services.dart';
@@ -143,10 +145,10 @@ List<_NavGroup> _navGroups(BuildContext context) => [
       ),
       _NavGroup(
         id: 'progress',
-        label: _tr(context, 'nav.progress', 'Progress'),
+        label: _tr(context, 'quests.progress', 'Progress'),
         icon: LucideIcons.trendingUp,
         items: [
-          _link(_tr(context, 'nav.dailyQuests', 'Daily quests'),
+          _link(_tr(context, 'auto.daily_quests', 'Daily quests'),
               LucideIcons.listChecks, '/gamification/quests'),
           _link(context.t('nav.achievements'), LucideIcons.medal,
               '/learn/achievements'),
@@ -311,6 +313,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void initState() {
     super.initState();
     dashboardTabRequest.addListener(_onTabRequest);
+    _preloadDrawerOpenGroups();
   }
 
   @override
@@ -485,15 +488,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
     // where you are. Once you've scrolled past it (the same point the big
     // name in the body has scrolled out of view), the bar takes over
     // showing that name instead, the way iOS's collapsing title works.
-    final profileTitle =
-        profileScrolledPast ? (context.watch<AuthProvider>().user?.username ?? '') : '';
+    final profileTitle = profileScrolledPast
+        ? (context.watch<AuthProvider>().user?.username ?? '')
+        : '';
     return Scaffold(
       extendBody: true, // content scrolls behind the glass bar
       extendBodyBehindAppBar: onProfile,
       backgroundColor: p.paper,
       appBar: _DashAppBar(
         palette: p,
-        title: onProfile ? profileTitle : (hasLearnCourse ? learnTitle : _routeTitle),
+        title: onProfile
+            ? profileTitle
+            : (hasLearnCourse ? learnTitle : _routeTitle),
         compact: true,
         showDateChip: false,
         titleFlag: hasLearnCourse ? learn!.currentCourseFlag : null,
@@ -503,7 +509,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
             : null,
         transparent: onProfile && !profileScrolledPast,
       ),
-      drawer: _MobileDrawer(palette: p, onNavigate: _selectRoute),
+      drawer: _MobileDrawer(
+        palette: p,
+        onNavigate: _selectRoute,
+        currentRoute: _currentRoute,
+      ),
       body: Column(
         children: [
           const DeleteAccountBanner(),
@@ -2388,41 +2398,78 @@ String daybookDateLine() {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// _MobileDrawer — mirrors React MobileDrawer.jsx
+// _MobileDrawer — v4
 // ═══════════════════════════════════════════════════════════════════════════
 
+const _drawerHidden = <String>{
+  '/learn',
+  '/school',
+  '/school/mock-exams',
+  '/school/mastery',
+  '/adventure/quests',
+  '/adventure/inventory',
+  '/adventure/passport',
+};
+
+const _homeRouteSet = <String>{
+  '/dashboard',
+  '/body',
+  '/ledger',
+  '/work',
+  '/widgets',
+};
+
+Set<String>? _drawerOpenCache;
+
+Future<void> _preloadDrawerOpenGroups() async {
+  if (_drawerOpenCache != null) return;
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('daybook:nav-groups');
+    _drawerOpenCache ??= raw == null
+        ? {'learning'}
+        : (jsonDecode(raw) as List).cast<String>().toSet();
+  } catch (_) {
+    _drawerOpenCache ??= {'learning'};
+  }
+}
+
 class _MobileDrawer extends StatefulWidget {
-  const _MobileDrawer({required this.palette, required this.onNavigate});
+  const _MobileDrawer({
+    required this.palette,
+    required this.onNavigate,
+    required this.currentRoute,
+  });
   final _Palette palette;
   final ValueChanged<String> onNavigate;
+  final String currentRoute;
 
   @override
   State<_MobileDrawer> createState() => _MobileDrawerState();
 }
 
 class _MobileDrawerState extends State<_MobileDrawer> {
-  // Same key React's Sidebar and this app's own desktop _Sidebar persist
-  // under — collapsed/expanded state is meant to feel like one continuous
-  // menu, not something that resets depending on which one you happen to
-  // be looking at.
   static const _prefsKey = 'daybook:nav-groups';
-  Set<String> _open = {'learning'};
+  Set<String> _open = {
+    ...(_drawerOpenCache ?? const {'learning'})
+  };
+  bool _instant = false;
 
   @override
   void initState() {
     super.initState();
-    _loadOpen();
+    if (_drawerOpenCache == null) _hydrate();
   }
 
-  Future<void> _loadOpen() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_prefsKey);
-      if (raw != null && mounted) {
-        final list = (jsonDecode(raw) as List).cast<String>();
-        setState(() => _open = list.toSet());
-      }
-    } catch (_) {}
+  Future<void> _hydrate() async {
+    await _preloadDrawerOpenGroups();
+    final saved = _drawerOpenCache;
+    if (!mounted || saved == null || setEquals(saved, _open)) return;
+    setState(() {
+      _open = {...saved};
+      _instant = true;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _instant = false);
   }
 
   Future<void> _saveOpen() async {
@@ -2433,216 +2480,150 @@ class _MobileDrawerState extends State<_MobileDrawer> {
   }
 
   void _toggle(String id) {
+    HapticFeedback.selectionClick();
     setState(() {
       if (_open.contains(id)) {
         _open.remove(id);
       } else {
         _open.add(id);
       }
+      _drawerOpenCache = {..._open};
     });
     _saveOpen();
   }
 
-  _Palette get palette => widget.palette;
-  ValueChanged<String> get onNavigate => widget.onNavigate;
+  _Palette get p => widget.palette;
+
+  bool _isActive(String route) =>
+      route == widget.currentRoute ||
+      (route == '/dashboard' && _homeRouteSet.contains(widget.currentRoute));
+
+  void _go(String route) {
+    Navigator.pop(context);
+    if (_shellSections.contains(route)) {
+      widget.onNavigate(route);
+    } else {
+      Navigator.pushNamed(context, route);
+    }
+  }
+
+  void _openLegal(String route) {
+    Navigator.pop(context);
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LegalScreen(slug: route.replaceFirst('/legal/', '')),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    final width = math.min(mq.size.width * 0.86, 340.0);
+
+    final groups = [
+      for (final g in _navGroups(context))
+        _NavGroup(
+          id: g.id,
+          label: g.label,
+          icon: g.icon,
+          items: [
+            for (final i in g.items)
+              if (!_drawerHidden.contains(i.route)) i,
+          ],
+        ),
+    ].where((g) => g.items.isNotEmpty).toList();
+
     return Drawer(
-      backgroundColor: palette.surface,
+      width: width,
+      backgroundColor: p.paper,
+      surfaceTintColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(
+        borderRadius:
+            BorderRadiusDirectional.horizontal(end: Radius.circular(28)),
+      ),
       child: SafeArea(
+        bottom: false,
         child: Column(
           children: [
-            // ── Brand header ──
-            Container(
-              height: 64,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: palette.line)),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: palette.primary,
-                      borderRadius: BorderRadius.circular(11),
-                    ),
-                    alignment: Alignment.center,
-                    child: const Icon(LucideIcons.bookmark,
-                        size: 15, color: Colors.white),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    // `logo-lockup.svg` bakes the "Daybook" wordmark in as a
-                    // fixed near-black fill (#10201C), which is nearly
-                    // indistinguishable from this drawer's dark-mode surface
-                    // color — effectively invisible. `mono` renders the
-                    // `currentColor` variant tinted to the active palette's
-                    // text color instead, so it stays legible in both modes.
-                    child: AppLogo(
-                      variant: AppLogoVariant.lockup,
-                      size: 22,
-                      mono: true,
-                      monoColor: palette.ink,
-                    ),
-                  ),
-                  IconButton(
-                    icon: Icon(LucideIcons.x, size: 20, color: palette.slate),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ],
-              ),
+            _DrawerProfileHeader(
+              palette: p,
+              onOpenProfile: () => _go('/profile'),
+              onOpenSettings: () => _go('/settings'),
             ),
-
-            // ── Search button ──
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: Material(
-                color: palette.paper,
-                borderRadius: BorderRadius.circular(12),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () {
-                    Navigator.pop(context);
-                    Navigator.pushNamed(context, '/search');
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 10),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: palette.line),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(LucideIcons.search,
-                            size: 16, color: palette.slate),
-                        const SizedBox(width: 8),
-                        Text(context.t('nav.search'),
-                            style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: palette.slate)),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-
-            // ── Links ──
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                padding: EdgeInsets.fromLTRB(12, 0, 12, mq.padding.bottom + 20),
                 children: [
-                  // Home
-                  _DrawerRow(
-                    link: _NavLink(
-                      label: context.t('nav.home'),
-                      icon: LucideIcons.calendar,
-                      activeIcon: LucideIcons.calendarCheck,
-                      route: '/dashboard',
-                    ),
-                    palette: palette,
-                    onNavigate: onNavigate,
-                  ),
-
-                  // Groups — same collapsible accordion as the desktop
-                  // sidebar and React's Sidebar.jsx, not always-expanded.
-                  ..._navGroups(context).map((g) {
-                    final open = _open.contains(g.id);
-                    return Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                  _DrawerLabel(palette: p, text: context.t('nav.explore')),
+                  for (final g in groups) ...[
+                    if (g.items.length == 1)
+                      _DrawerCard(
+                        palette: p,
                         children: [
-                          Material(
-                            color: Colors.transparent,
-                            borderRadius: BorderRadius.circular(12),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(12),
-                              onTap: () => _toggle(g.id),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 8),
-                                child: Row(
-                                  children: [
-                                    Icon(g.icon,
-                                        size: 16, color: palette.slate),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Text(g.label,
-                                          style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w700,
-                                              color: palette.slate)),
-                                    ),
-                                    AnimatedRotation(
-                                      turns: open ? 0.5 : 0,
-                                      duration:
-                                          const Duration(milliseconds: 200),
-                                      child: Icon(LucideIcons.chevronDown,
-                                          size: 16, color: palette.slate),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                          AnimatedCrossFade(
-                            duration: const Duration(milliseconds: 200),
-                            crossFadeState: open
-                                ? CrossFadeState.showFirst
-                                : CrossFadeState.showSecond,
-                            firstChild: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: g.items
-                                  .map((item) => Padding(
-                                        padding:
-                                            const EdgeInsets.only(left: 12),
-                                        child: _DrawerRow(
-                                          link: item,
-                                          palette: palette,
-                                          onNavigate: onNavigate,
-                                          nested: true,
-                                        ),
-                                      ))
-                                  .toList(),
-                            ),
-                            secondChild: const SizedBox(width: double.infinity),
+                          _DrawerItem(
+                            palette: p,
+                            icon: g.items.first.icon,
+                            label: g.items.first.label,
+                            tile: true,
+                            active: _isActive(g.items.first.route),
+                            onTap: () => _go(g.items.first.route),
                           ),
                         ],
+                      )
+                    else
+                      _DrawerGroup(
+                        palette: p,
+                        group: g,
+                        open: _open.contains(g.id),
+                        animate: !_instant,
+                        isActive: _isActive,
+                        onToggle: () => _toggle(g.id),
+                        onTapItem: _go,
                       ),
-                    );
-                  }),
-
-                  // Standalone links
-                  Padding(
-                    padding: const EdgeInsets.only(top: 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: _standaloneLinks(context)
-                          .map((item) => _DrawerRow(
-                                link: item,
-                                palette: palette,
-                                onNavigate: onNavigate,
-                              ))
-                          .toList(),
+                    const SizedBox(height: 8),
+                  ],
+                  const SizedBox(height: 12),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      for (final (i, link) in _legalLinks(context).indexed) ...[
+                        if (i > 0) Text('·', style: TextStyle(color: p.slate)),
+                        TextButton(
+                          onPressed: () => _openLegal(link.route),
+                          style: TextButton.styleFrom(
+                            foregroundColor: p.slate,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: const Size(0, 32),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(
+                            link.label,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Center(
+                    child: Opacity(
+                      opacity: 0.7,
+                      child: AppLogo(
+                        variant: AppLogoVariant.lockup,
+                        size: 18,
+                        mono: true,
+                        monoColor: p.slate,
+                      ),
                     ),
                   ),
                 ],
               ),
-            ),
-
-            // ── Theme toggle ──
-            Container(
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: palette.line)),
-              ),
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              child: const _ThemeToggleRow(),
             ),
           ],
         ),
@@ -2651,102 +2632,760 @@ class _MobileDrawerState extends State<_MobileDrawer> {
   }
 }
 
-class _DrawerRow extends StatelessWidget {
-  const _DrawerRow({
-    required this.link,
+class _DrawerProfileHeader extends StatelessWidget {
+  const _DrawerProfileHeader({
     required this.palette,
-    required this.onNavigate,
-    this.nested = false,
+    required this.onOpenProfile,
+    required this.onOpenSettings,
   });
-  final _NavLink link;
   final _Palette palette;
-  final ValueChanged<String> onNavigate;
-  final bool nested;
+  final VoidCallback onOpenProfile;
+  final VoidCallback onOpenSettings;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () {
-          Navigator.pop(context);
-          if (_shellSections.contains(link.route)) {
-            onNavigate(link.route);
-          } else {
-            Navigator.pushNamed(context, link.route);
-          }
-        },
-        child: Padding(
-          padding:
-              EdgeInsets.symmetric(horizontal: nested ? 12 : 12, vertical: 10),
-          child: Row(
-            children: [
-              Icon(link.icon, size: 19, color: palette.slate),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  link.label,
-                  style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w600,
-                    color: palette.ink,
+    final p = palette;
+    final user = context.watch<AuthProvider>().user;
+    final name = user?.username ?? '';
+    final email = user?.email ?? '';
+    final avatarUrl = AppConfig.resolveAssetUrl(user?.avatar);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 4, 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(18),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: onOpenProfile,
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: Row(
+                    children: [
+                      _DrawerAvatar(palette: p, name: name, url: avatarUrl),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              name.isEmpty ? context.t('nav.profile') : name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.3,
+                                color: p.ink,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    email.isNotEmpty
+                                        ? email
+                                        : dayTr(context, 'drawer.viewProfile',
+                                            'View profile'),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w500,
+                                      color: p.slate,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 2),
+                                Icon(
+                                  Directionality.of(context) ==
+                                          TextDirection.rtl
+                                      ? LucideIcons.chevronLeft
+                                      : LucideIcons.chevronRight,
+                                  size: 14,
+                                  color: p.slate,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
+            ),
           ),
-        ),
+          IconButton(
+            tooltip: context.t('nav.settings'),
+            onPressed: onOpenSettings,
+            icon: Icon(LucideIcons.settings, size: 20, color: p.slate),
+          ),
+          IconButton(
+            tooltip: isDark
+                ? context.t('settings.lightMode')
+                : context.t('settings.darkMode'),
+            onPressed: () {
+              HapticFeedback.selectionClick();
+              final next = isDark ? ThemeMode.light : ThemeMode.dark;
+              context.read<AppSettingsProvider>().setThemeMode(next);
+            },
+            icon: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 300),
+              transitionBuilder: (c, a) => RotationTransition(
+                turns: Tween(begin: 0.6, end: 1.0).animate(a),
+                child: FadeTransition(opacity: a, child: c),
+              ),
+              child: Icon(
+                isDark ? LucideIcons.sun : LucideIcons.moon,
+                key: ValueKey(isDark),
+                size: 20,
+                color: p.slate,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _ThemeToggleRow extends StatefulWidget {
-  const _ThemeToggleRow();
-  @override
-  State<_ThemeToggleRow> createState() => _ThemeToggleRowState();
-}
+class _DrawerAvatar extends StatelessWidget {
+  const _DrawerAvatar({
+    required this.palette,
+    required this.name,
+    required this.url,
+  });
+  final _Palette palette;
+  final String name;
+  final String? url;
 
-class _ThemeToggleRowState extends State<_ThemeToggleRow> {
+  static const double _size = 50;
+
   @override
   Widget build(BuildContext context) {
-    final palette = _Palette.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () {
-          final next = isDark ? ThemeMode.light : ThemeMode.dark;
-          context.read<AppSettingsProvider>().setThemeMode(next);
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            children: [
-              Icon(
-                isDark ? LucideIcons.sun : LucideIcons.moon,
-                size: 19,
-                color: palette.slate,
-              ),
-              const SizedBox(width: 12),
-              Text(
-                isDark
-                    ? context.t('settings.lightMode')
-                    : context.t('settings.darkMode'),
-                style: TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w600,
-                  color: palette.ink,
-                ),
-              ),
-            ],
+    final tone = DayTone.avatarFor(name);
+    final initial = Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color.lerp(tone, Colors.white, 0.22)!, tone],
+        ),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        name.isNotEmpty ? name[0].toUpperCase() : '?',
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 21,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+
+    return Container(
+      padding: const EdgeInsets.all(2.5),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [palette.primary, DayTone.teal],
+        ),
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(shape: BoxShape.circle, color: palette.paper),
+        child: ClipOval(
+          child: SizedBox(
+            width: _size,
+            height: _size,
+            child: (url != null && url!.isNotEmpty)
+                ? Image.network(
+                    url!,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => initial,
+                  )
+                : initial,
           ),
         ),
       ),
     );
   }
+}
+
+class _DrawerLabel extends StatelessWidget {
+  const _DrawerLabel({required this.palette, required this.text});
+  final _Palette palette;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(8, 18, 8, 8),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 13.5,
+          fontWeight: FontWeight.w700,
+          color: palette.slate,
+        ),
+      ),
+    );
+  }
+}
+
+class _DrawerCard extends StatelessWidget {
+  const _DrawerCard({required this.palette, required this.children});
+  final _Palette palette;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: palette.line),
+      ),
+      child: Column(
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) Divider(height: 1, color: palette.line, indent: 56),
+            children[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _DrawerGroup extends StatefulWidget {
+  const _DrawerGroup({
+    required this.palette,
+    required this.group,
+    required this.open,
+    required this.isActive,
+    required this.onToggle,
+    required this.onTapItem,
+    this.animate = true,
+  });
+  final _Palette palette;
+  final _NavGroup group;
+  final bool open;
+  final bool animate;
+  final bool Function(String route) isActive;
+  final VoidCallback onToggle;
+  final ValueChanged<String> onTapItem;
+
+  @override
+  State<_DrawerGroup> createState() => _DrawerGroupState();
+}
+
+class _DrawerGroupState extends State<_DrawerGroup>
+    with TickerProviderStateMixin {
+  late final AnimationController _fill = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 260),
+    value: widget.open ? 1 : 0,
+  );
+
+  late final AnimationController _play = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+    value: 1,
+  );
+
+  @override
+  void didUpdateWidget(covariant _DrawerGroup old) {
+    super.didUpdateWidget(old);
+    if (old.open != widget.open) {
+      if (!widget.animate) {
+        _fill.value = widget.open ? 1 : 0;
+        return;
+      }
+      widget.open ? _fill.forward() : _fill.reverse();
+      final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+      if (!reduce) _play.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _fill.dispose();
+    _play.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.palette;
+    final g = widget.group;
+    final open = widget.open;
+    final hasActive = g.items.any((i) => widget.isActive(i.route));
+    final d = widget.animate ? 1 : 0;
+
+    return AnimatedContainer(
+      duration: Duration(milliseconds: 200 * d),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: open ? p.primary.withValues(alpha: 0.25) : p.line,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            button: true,
+            expanded: open,
+            label: g.label,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: widget.onToggle,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+                  child: Row(
+                    children: [
+                      AnimatedBuilder(
+                        animation: Listenable.merge([_fill, _play]),
+                        builder: (_, __) {
+                          final f = Curves.easeInOut.transform(_fill.value);
+                          return _MenuGlyph(
+                            kind: g.id,
+                            fallback: g.icon,
+                            t: _play.value,
+                            fill: f,
+                            color: Color.lerp(p.slate, p.primary, f)!,
+                            cutout: p.surface,
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Text(
+                          g.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.2,
+                            color: p.ink,
+                          ),
+                        ),
+                      ),
+                      if (!open && hasActive) ...[
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: p.primary,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      AnimatedRotation(
+                        turns: open ? 0.5 : 0,
+                        duration: Duration(milliseconds: 220 * d),
+                        curve: Curves.easeOutCubic,
+                        child: Icon(LucideIcons.chevronDown,
+                            size: 18, color: p.slate),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          AnimatedSize(
+            duration: Duration(milliseconds: 240 * d),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: open
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Divider(height: 1, color: p.line),
+                      const SizedBox(height: 4),
+                      for (final item in g.items)
+                        _DrawerItem(
+                          palette: p,
+                          icon: item.icon,
+                          label: item.label,
+                          active: widget.isActive(item.route),
+                          onTap: () => widget.onTapItem(item.route),
+                        ),
+                      const SizedBox(height: 4),
+                    ],
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DrawerItem extends StatelessWidget {
+  const _DrawerItem({
+    required this.palette,
+    required this.icon,
+    required this.label,
+    required this.active,
+    required this.onTap,
+    this.tile = false,
+  });
+  final _Palette palette;
+  final IconData icon;
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+  final bool tile;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = palette;
+    final row = Material(
+      color: active ? p.primaryBg : Colors.transparent,
+      borderRadius: BorderRadius.circular(tile ? 0 : 12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(tile ? 0 : 12),
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: tile ? 14 : 10,
+            vertical: tile ? 12 : 9,
+          ),
+          child: Row(
+            children: [
+              SizedBox(
+                width: tile ? 24 : 32,
+                child: Icon(
+                  icon,
+                  size: tile ? 22 : 19,
+                  color: active ? p.primary : p.slate,
+                ),
+              ),
+              SizedBox(width: tile ? 14 : 12),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: tile ? 15 : 14.5,
+                    fontWeight:
+                        tile || active ? FontWeight.w700 : FontWeight.w600,
+                    color: active ? p.primary : p.ink,
+                  ),
+                ),
+              ),
+              if (active)
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: p.primary,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    return Semantics(
+      selected: active,
+      button: true,
+      label: label,
+      child: tile
+          ? row
+          : Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+              child: row,
+            ),
+    );
+  }
+}
+
+class _MenuGlyph extends StatelessWidget {
+  const _MenuGlyph({
+    required this.kind,
+    required this.fallback,
+    required this.t,
+    required this.fill,
+    required this.color,
+    required this.cutout,
+  });
+  final String kind;
+  final IconData fallback;
+  final double t;
+  final double fill;
+  final Color color;
+  final Color cutout;
+
+  static const _kinds = {
+    'learning',
+    'practice',
+    'play',
+    'progress',
+    'life',
+    'people',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_kinds.contains(kind)) return Icon(fallback, size: 22, color: color);
+    return SizedBox(
+      width: 24,
+      height: 24,
+      child: CustomPaint(
+        painter: _MenuGlyphPainter(
+          kind: kind,
+          t: t,
+          fill: fill,
+          color: color,
+          cutout: cutout,
+        ),
+      ),
+    );
+  }
+}
+
+class _MenuGlyphPainter extends CustomPainter {
+  _MenuGlyphPainter({
+    required this.kind,
+    required this.t,
+    required this.fill,
+    required this.color,
+    required this.cutout,
+  });
+  final String kind;
+  final double t;
+  final double fill;
+  final Color color;
+  final Color cutout;
+
+  static double _seg(double t, double a, double b) =>
+      ((t - a) / (b - a)).clamp(0.0, 1.0);
+  static double _arc(double t) => math.sin(math.pi * t);
+  static double _damp(double t, [double cycles = 2.5]) =>
+      math.sin(t * cycles * math.pi) * (1 - t);
+
+  Paint _stroke(Color c, [double w = 1.8]) => Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = w
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round
+    ..color = c;
+  Paint _paint(Color c) => Paint()
+    ..style = PaintingStyle.fill
+    ..color = c;
+
+  Color get _body => color.withValues(alpha: color.a * fill);
+  Color get _detail => Color.lerp(color, cutout, fill)!;
+
+  static Path _partial(Path p, double f) {
+    final out = Path();
+    for (final m in p.computeMetrics()) {
+      out.addPath(m.extractPath(0, m.length * f), Offset.zero);
+    }
+    return out;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24, size.height / 24);
+    switch (kind) {
+      case 'learning':
+        _books(canvas);
+        break;
+      case 'practice':
+        _dumbbell(canvas);
+        break;
+      case 'play':
+        _gamepad(canvas);
+        break;
+      case 'progress':
+        _trend(canvas);
+        break;
+      case 'life':
+        _grid(canvas);
+        break;
+      case 'people':
+        _people(canvas);
+        break;
+    }
+  }
+
+  void _books(Canvas c) {
+    c.drawLine(
+        const Offset(2.5, 21.2), const Offset(21.5, 21.2), _stroke(color));
+    final books = [
+      const Rect.fromLTRB(3.5, 5.5, 7.5, 20.5),
+      const Rect.fromLTRB(8.5, 3.5, 12.5, 20.5),
+      const Rect.fromLTRB(14.2, 6.0, 18.2, 20.5),
+    ];
+    for (var i = 0; i < books.length; i++) {
+      final a = 0.08 + 0.14 * i;
+      final hop = -2.4 * _arc(_seg(t, a, a + 0.38));
+      c.save();
+      c.translate(0, hop);
+      if (i == 2) {
+        c.translate(14.2, 20.5);
+        c.rotate(-0.28);
+        c.translate(-14.2, -20.5);
+      }
+      final r = RRect.fromRectAndRadius(books[i], const Radius.circular(1.2));
+      c.drawRRect(r, _paint(_body));
+      c.drawRRect(r, _stroke(color));
+      final y = books[i].top + 3;
+      c.drawLine(Offset(books[i].left + 1.2, y),
+          Offset(books[i].right - 1.2, y), _stroke(_detail, 1.4));
+      c.restore();
+    }
+  }
+
+  void _dumbbell(Canvas c) {
+    final lift = _arc(_seg(t, 0.0, 0.55));
+    final wob = _damp(_seg(t, 0.25, 1.0), 2);
+    c.save();
+    c.translate(12, 12);
+    c.translate(0, -3.2 * lift);
+    c.rotate(0.2 * wob);
+    c.translate(-12, -12);
+    c.drawLine(const Offset(7, 12), const Offset(17, 12), _stroke(color, 2.2));
+    for (final r in const [
+      Rect.fromLTRB(4, 7, 7.2, 17),
+      Rect.fromLTRB(16.8, 7, 20, 17),
+      Rect.fromLTRB(1.8, 9.5, 4, 14.5),
+      Rect.fromLTRB(20, 9.5, 22.2, 14.5),
+    ]) {
+      final rr = RRect.fromRectAndRadius(r, const Radius.circular(1.2));
+      c.drawRRect(rr, _paint(_body));
+      c.drawRRect(rr, _stroke(color));
+    }
+    c.restore();
+  }
+
+  void _gamepad(Canvas c) {
+    final wig = _damp(_seg(t, 0.0, 0.8), 2.5);
+    c.save();
+    c.translate(12, 13);
+    c.rotate(0.12 * wig);
+    c.translate(-12, -13);
+    final body = RRect.fromRectAndRadius(
+        const Rect.fromLTRB(2.5, 7.5, 21.5, 18.5), const Radius.circular(5));
+    c.drawRRect(body, _paint(_body));
+    c.drawRRect(body, _stroke(color));
+    c.drawLine(const Offset(6, 13), const Offset(10, 13), _stroke(_detail));
+    c.drawLine(const Offset(8, 11), const Offset(8, 15), _stroke(_detail));
+    final b1 = 1 - 0.55 * _arc(_seg(t, 0.15, 0.4));
+    final b2 = 1 - 0.55 * _arc(_seg(t, 0.35, 0.6));
+    c.drawCircle(const Offset(15.5, 11.8), 1.25 * b1, _paint(_detail));
+    c.drawCircle(const Offset(18.2, 14.3), 1.25 * b2, _paint(_detail));
+    c.restore();
+  }
+
+  void _trend(Canvas c) {
+    final line = Path()
+      ..moveTo(3, 17)
+      ..lineTo(9, 11)
+      ..lineTo(13, 15)
+      ..lineTo(21, 7);
+    final area = Path.from(line)
+      ..lineTo(21, 21)
+      ..lineTo(3, 21)
+      ..close();
+    c.drawPath(area, _paint(color.withValues(alpha: color.a * 0.18 * fill)));
+    final drawn = Curves.easeOutCubic.transform(_seg(t, 0.0, 0.6));
+    c.drawPath(_partial(line, drawn), _stroke(color, 2));
+    if (drawn > 0.95) {
+      final pop = 1 + 0.35 * _arc(_seg(t, 0.6, 0.9));
+      c.save();
+      c.translate(21, 7);
+      c.scale(pop, pop);
+      c.translate(-21, -7);
+      c.drawPath(
+        Path()
+          ..moveTo(16, 7)
+          ..lineTo(21, 7)
+          ..lineTo(21, 12),
+        _stroke(color, 2),
+      );
+      c.restore();
+    }
+  }
+
+  void _grid(Canvas c) {
+    const rects = [
+      Rect.fromLTRB(3, 3, 10.5, 10.5),
+      Rect.fromLTRB(13.5, 3, 21, 10.5),
+      Rect.fromLTRB(13.5, 13.5, 21, 21),
+      Rect.fromLTRB(3, 13.5, 10.5, 21),
+    ];
+    for (var i = 0; i < rects.length; i++) {
+      final a = 0.08 + 0.12 * i;
+      final pop = 1 + 0.2 * _arc(_seg(t, a, a + 0.35));
+      final r = rects[i];
+      c.save();
+      c.translate(r.center.dx, r.center.dy);
+      c.scale(pop, pop);
+      c.translate(-r.center.dx, -r.center.dy);
+      final rr = RRect.fromRectAndRadius(r, const Radius.circular(2));
+      c.drawRRect(rr, _paint(_body));
+      c.drawRRect(rr, _stroke(color));
+      c.restore();
+    }
+  }
+
+  void _people(Canvas c) {
+    final hopBack = -1.8 * _arc(_seg(t, 0.25, 0.65));
+    c.save();
+    c.translate(0, hopBack);
+    final backShoulders = Path()
+      ..moveTo(13, 19.5)
+      ..cubicTo(13.6, 15.8, 15.1, 14.3, 17, 14.3)
+      ..cubicTo(18.9, 14.3, 20.4, 15.8, 21, 19.5);
+    c.drawPath(Path.from(backShoulders)..close(), _paint(_body));
+    c.drawPath(backShoulders, _stroke(color));
+    c.drawCircle(const Offset(17, 8.6), 2.6, _paint(_body));
+    c.drawCircle(const Offset(17, 8.6), 2.6, _stroke(color));
+    c.restore();
+
+    final hopFront = -2.2 * _arc(_seg(t, 0.0, 0.4));
+    final frontFill = Color.lerp(cutout, color, fill)!;
+    c.save();
+    c.translate(0, hopFront);
+    final frontShoulders = Path()
+      ..moveTo(3, 20.5)
+      ..cubicTo(3.7, 16, 6, 14, 9, 14)
+      ..cubicTo(12, 14, 14.3, 16, 15, 20.5);
+    c.drawPath(Path.from(frontShoulders)..close(), _paint(frontFill));
+    c.drawPath(frontShoulders, _stroke(_detail.withValues(alpha: 1)));
+    c.drawCircle(const Offset(9, 8.4), 3.2, _paint(frontFill));
+    c.drawCircle(const Offset(9, 8.4), 3.2, _stroke(_detail));
+    c.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _MenuGlyphPainter o) =>
+      o.t != t ||
+      o.fill != fill ||
+      o.color != color ||
+      o.cutout != cutout ||
+      o.kind != kind;
 }

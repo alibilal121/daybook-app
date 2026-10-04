@@ -22,8 +22,21 @@ class OfflineLocalDb {
       path,
       version: _dbVersion,
       onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
     );
     return OfflineLocalDb._(db);
+  }
+
+  /// Version-gated migrations for existing installs. `onCreate` only ever
+  /// runs for a brand-new database file, so every future schema change
+  /// (new column, new table, new index) must add an `if (oldVersion < N)`
+  /// case here — bumping `_dbVersion` without one crashes every upgrading
+  /// user with no migration path. Nothing to migrate yet (still v1).
+  static Future<void> _onUpgrade(
+      Database db, int oldVersion, int newVersion) async {
+    // if (oldVersion < 2) {
+    //   await db.execute('ALTER TABLE ... ADD COLUMN ...');
+    // }
   }
 
   static Future<void> _onCreate(Database db, int version) async {
@@ -189,7 +202,7 @@ class OfflineLocalDb {
     // content (courses → units → lessons → exercises) so a lesson can be
     // opened and completed with zero network. Independent of the
     // `school_*` tables above (a different feature) and of
-    // `LessonCache`/`OfflineSync` (which only queue offline *completions*).
+    // `LessonCache` (which only opportunistically caches exercise content).
     await db.execute('''
       CREATE TABLE learning_courses (
         id TEXT PRIMARY KEY,

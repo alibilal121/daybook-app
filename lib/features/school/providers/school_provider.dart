@@ -1,19 +1,42 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../core/api/api_client.dart';
+import '../../../core/api/api_exception.dart';
+import '../../../core/db/offline_local_db.dart';
 import '../../../core/network/connectivity_service.dart';
 import '../services/school_api.dart';
 import '../services/school_repository.dart';
+import '../services/school_sync_runner.dart';
 import '../models/school_models.dart';
 
 class SchoolProvider extends ChangeNotifier {
   SchoolProvider(this.api, ConnectivityService connectivity)
       : _api = SchoolApi(api),
-        _repo = SchoolRepository(SchoolApi(api), connectivity);
+        _repo = SchoolRepository(SchoolApi(api), connectivity),
+        _connectivity = connectivity {
+    SchoolSyncRunner.instance.init(api: _api, connectivity: connectivity);
+    // Fire-and-forget: drain anything left queued from a previous offline
+    // session immediately, don't wait for a fresh online transition (the
+    // device may already have been online this whole time).
+    SchoolSyncRunner.instance.syncPending();
+  }
 
   final ApiClient api;
   final SchoolApi _api;
   final SchoolRepository _repo;
+  final ConnectivityService _connectivity;
+
+  Future<OfflineLocalDb> get _db => SchoolOfflineDb.instance();
+
+  /// True when [error] came from the server rejecting the request outright
+  /// (4xx, other than 401 which the API client already handles as a
+  /// sign-out) — retrying it later without changing anything would just
+  /// fail again, so it must NOT be queued for offline replay.
+  bool _isPermanentApiError(Object error) {
+    if (error is! ApiException) return false;
+    final status = error.statusCode;
+    return status != null && status >= 400 && status < 500 && status != 401;
+  }
 
   // Curriculum
   Map<String, dynamic>? _curriculum;
@@ -92,20 +115,63 @@ class SchoolProvider extends ChangeNotifier {
     return parsed;
   }
 
-  Future<Map<String, dynamic>> finishLesson(String lessonId) => _api.finishLesson(lessonId);
+  /// Online: replays live. Offline (or on a transient failure — timeout,
+  /// no connection): queues the finish for [SchoolSyncRunner] to replay
+  /// later and returns a synthetic `{offline_pending: true}` result so the
+  /// lesson-complete screen still shows instead of an error — the learner
+  /// doesn't lose the work they just did. A permanent server rejection
+  /// (4xx, not 401) is rethrown as-is; retrying it unchanged later
+  /// wouldn't help.
+  Future<Map<String, dynamic>> finishLesson(String lessonId) async {
+    final payload = <String, dynamic>{'lesson_id': lessonId};
+    if (_connectivity.isOnline) {
+      try {
+        return await _api.finishLesson(lessonId);
+      } catch (e) {
+        if (_isPermanentApiError(e)) rethrow;
+        return _queueSchoolWrite(opType: 'finish_lesson', payload: payload);
+      }
+    }
+    return _queueSchoolWrite(opType: 'finish_lesson', payload: payload);
+  }
 
+  Future<Map<String, dynamic>> _queueSchoolWrite({
+    required String opType,
+    required Map<String, dynamic> payload,
+  }) async {
+    final db = await _db;
+    await db.enqueueWrite(feature: 'school', opType: opType, payload: payload);
+    return {'offline_pending': true};
+  }
+
+  /// Same offline-queue treatment as [finishLesson] — a dropped answer
+  /// save while offline used to just show a "retry" snackbar with no
+  /// persistence if the app closed first; now it's queued for real.
   Future<void> saveBlockAnswer(
     String lessonId,
     String blockId, {
     required bool isCorrect,
     required Map<String, dynamic> answerJson,
-  }) =>
-      _api.saveBlockAnswer(
-        lessonId,
-        blockId,
-        isCorrect: isCorrect,
-        answerJson: answerJson,
-      );
+  }) async {
+    final payload = <String, dynamic>{
+      'lesson_id': lessonId,
+      'block_id': blockId,
+      'is_correct': isCorrect,
+      'answer_json': answerJson,
+    };
+    if (_connectivity.isOnline) {
+      try {
+        await _api.saveBlockAnswer(lessonId, blockId,
+            isCorrect: isCorrect, answerJson: answerJson);
+        return;
+      } catch (e) {
+        if (_isPermanentApiError(e)) rethrow;
+        await _queueSchoolWrite(opType: 'block_answer', payload: payload);
+        return;
+      }
+    }
+    await _queueSchoolWrite(opType: 'block_answer', payload: payload);
+  }
 
   Future<List<Map<String, dynamic>>> getBlockAnswers(String lessonId) =>
       _api.getBlockAnswers(lessonId);
@@ -121,8 +187,19 @@ class SchoolProvider extends ChangeNotifier {
   Future<Map<String, dynamic>> skillDetail(String skillId, String lang) =>
       _api.skillDetail(skillId, lang);
 
+  /// Adaptive-difficulty telemetry — never worth surfacing an error for,
+  /// but worth not losing either, so a failed/offline attempt is queued
+  /// best-effort rather than silently dropped.
   Future<void> logAttempt(Map<String, dynamic> body) async {
-    await _api.logAttempt(body);
+    if (_connectivity.isOnline) {
+      try {
+        await _api.logAttempt(body);
+        return;
+      } catch (_) {}
+    }
+    try {
+      await _queueSchoolWrite(opType: 'log_attempt', payload: body);
+    } catch (_) {}
   }
 
   Future<List<SchoolMastery>> loadMastery(String lang) async {

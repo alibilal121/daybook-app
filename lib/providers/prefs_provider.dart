@@ -16,10 +16,21 @@ class PrefsProvider extends ChangeNotifier {
   bool get loading => _loading;
   bool get loaded => _loaded;
   bool get loadFailed => _loadFailed;
-  bool get needsOnboarding => _loaded && !_prefs.onboardingComplete;
+  /// A fetch failure (offline, timeout) still flips [loaded] to `true` in
+  /// `load()`'s `finally` — otherwise the app would hang forever waiting
+  /// on a network call that's never coming. But that means `_prefs` is
+  /// just `UserPrefs.empty` (`onboardingComplete: false`) at that point,
+  /// not real data — so a failed load must NOT be read as "onboarding
+  /// needed". A returning user only reaches this authenticated branch at
+  /// all because they have a cached token, i.e. they've very likely
+  /// onboarded before; assuming so (skip onboarding) when we genuinely
+  /// don't know is the safe default, not re-running first-run onboarding
+  /// on someone mid-lesson just because they're offline at launch.
+  bool get needsOnboarding =>
+      _loaded && !_loadFailed && !_prefs.onboardingComplete;
 
   Future<void> load({bool force = false}) async {
-    if (_loaded && !force) return;
+    if (_loading || (_loaded && !force)) return;
     _loading = true;
     notifyListeners();
     try {

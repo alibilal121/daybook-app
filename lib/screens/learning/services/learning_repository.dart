@@ -7,15 +7,30 @@ import '../../../models/exercise.dart';
 import '../../../models/lesson.dart';
 import '../../../models/unit.dart';
 
+/// A single, memoized [OfflineLocalDb] connection shared by every part of
+/// the learning offline stack ([LearningRepository], [CourseDownloadManager],
+/// [LearningProvider]) — mirrors `SchoolOfflineDb` (school_repository.dart):
+/// keeping one shared Future avoids racing the `onCreate` migration from
+/// multiple call sites.
+class LearningOfflineDb {
+  LearningOfflineDb._();
+  static Future<OfflineLocalDb>? _future;
+
+  static Future<OfflineLocalDb> instance() =>
+      _future ??= OfflineLocalDb.open();
+}
+
 /// Wraps course/unit/lesson-list reads for the "learn language" feature
 /// (`lib/screens/learning/` — courses → units → lessons → exercises) with
 /// online write-through + offline read-from-cache against the
 /// `learning_courses` / `learning_units` / `learning_lessons_index` tables
 /// in [OfflineLocalDb].
 ///
-/// This is additive to, and independent of, `LessonCache`/`OfflineSync`
-/// (`lib/core/cache/`), which own offline *lesson-completion* queuing only.
-/// Nothing here touches that mechanism.
+/// This is additive to, and independent of, `LessonCache`
+/// (`lib/core/cache/`), which only opportunistically caches exercise
+/// *content* for lessons never explicitly downloaded — see its own doc
+/// comment. Lesson-completion/answer-submit offline queuing lives in
+/// `pending_writes` (feature `learning`), replayed by `LearningSyncRunner`.
 ///
 /// [getDownloadedExercises] is the read side of the explicit pre-download
 /// path built by `CourseDownloadManager` (see course_download_manager.dart):
@@ -26,9 +41,8 @@ class LearningRepository {
   LearningRepository(this._api);
 
   final ApiClient _api;
-  OfflineLocalDb? _db;
 
-  Future<OfflineLocalDb> get _database async => _db ??= await OfflineLocalDb.open();
+  Future<OfflineLocalDb> get _database => LearningOfflineDb.instance();
 
   // ── Courses ──────────────────────────────────────────────────────
   Future<List<Course>> getCourses() async {

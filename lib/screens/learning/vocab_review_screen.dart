@@ -229,7 +229,7 @@ class _VocabReviewPanelState extends State<VocabReviewPanel> {
                 Center(
                   child: HearItButton(
                     word: card['word']?.toString() ?? '',
-                    lang: context.read<LearningProvider>().learningLang,
+                    lang: _clipLang(card, context.read<LearningProvider>().learningLang),
                   ),
                 ),
               ],
@@ -247,4 +247,22 @@ class _VocabReviewPanelState extends State<VocabReviewPanel> {
       ),
     );
   }
+}
+
+/// Language of the "Hear it" clip search for a review card. Review cards can
+/// come from any course, so use the card's own course - not the language the
+/// learner last picked - or an English word is searched in Chinese clips and
+/// shows "No clips yet".
+String? _clipLang(Map card, String? fallback) {
+  final id = (card['course_id'] ?? '').toString();
+  if (id.startsWith('english')) return 'en';
+  if (id.startsWith('chinese')) return 'zh';
+  if (id.startsWith('spanish')) return 'es';
+  if (id.startsWith('turkish')) return 'tr';
+  if (id.startsWith('arabic')) return 'ar';
+  // Unknown course: read the word's own script.
+  final word = (card['word'] ?? '').toString();
+  if (RegExp(r'[\u4e00-\u9fff]').hasMatch(word)) return 'zh';
+  if (RegExp(r'[\u0600-\u06ff]').hasMatch(word)) return 'ar';
+  return fallback;
 }

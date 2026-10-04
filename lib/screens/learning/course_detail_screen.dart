@@ -7,6 +7,7 @@ import '../../core/api/api_client.dart';
 import '../../providers/locale_provider.dart';
 import '../../providers/learning_provider.dart';
 import '../../widgets/learning/lesson_path.dart';
+import '../../widgets/daybook_ui/day_skeletons.dart';
 
 /// Native port of React's CourseDetail.jsx.
 ///
@@ -129,10 +130,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     final c = DbColors.of(context);
 
     if (_loading) {
-      final loader = const Padding(
-        padding: EdgeInsets.all(DbSpace.x5),
-        child: DbListSkeleton(rows: 6),
-      );
+      const loader = CourseDetailSkeleton();
       return widget.embedded
           ? loader
           : Scaffold(
@@ -160,6 +158,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         _str(course, ['title', 'name', 'title_ar'], t.t('page.course'));
     final description =
         _str(course, ['description', 'summary', 'description_ar']);
+    final targetTitle = _str(course, ['name_target', 'title_target']);
     final flagEmoji = _str(course, ['icon']);
 
     final headerRow = Row(
@@ -167,7 +166,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         // Language flag — matches React's course.icon next to the title.
         if (flagEmoji.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(right: 6),
+            padding: const EdgeInsetsDirectional.only(end: 6),
             child: Text(
               flagEmoji,
               style: const TextStyle(fontSize: 20, height: 1.0),
@@ -195,10 +194,11 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         ),
         const SizedBox(width: 4),
         Expanded(
-          child: Text(
-            title,
-            overflow: TextOverflow.ellipsis,
-          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text('\u2068$title\u2069', overflow: TextOverflow.ellipsis),
+            if (targetTitle.isNotEmpty && targetTitle != title)
+              Text('\u2068$targetTitle\u2069', style: const TextStyle(fontSize: 12), overflow: TextOverflow.ellipsis),
+          ]),
         ),
       ],
     );
@@ -256,7 +256,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                         DbSpace.x4,
                       ),
                       child: Text(
-                        description,
+                        '\u2068$description\u2069',
                         style: DbType.body
                             .copyWith(color: c.textMuted, height: 1.5),
                       ),
@@ -269,8 +269,9 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                         unitTitle: _str(
                           _units[i],
                           ['title', 'name', 'title_ar'],
-                          'Unit ${i + 1}',
+                          '${t.t('course.unitLabel')} ${i + 1}',
                         ),
+                        unitTitleTarget: _strOrNull(_units[i], ['title_target']),
                         unitDescription: _strOrNull(
                           _units[i],
                           ['description', 'summary'],

@@ -1,3 +1,4 @@
+import '../../providers/auto_steps_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -7,6 +8,7 @@ import '../../core/api/api_client.dart';
 import '../../core/audio/sound_service.dart';
 import '../../core/auth/auth_provider.dart';
 import '../../providers/app_settings_provider.dart';
+import '../../providers/learning_provider.dart';
 import '../../providers/locale_provider.dart';
 import '../../core/i18n/l10n.dart';
 import '../legal/legal_screen.dart';
@@ -33,7 +35,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Map<String, dynamic>? _currentBranch;
   final Map<String, List<Map<String, dynamic>>> _branchesByGrade = {};
   bool _studyOpen = false;
-  Map<String, dynamic>? _gameSettings;
   String _whoCanMessage = 'everyone';
   String _whoCanSearch = 'everyone';
   bool _showInSearch = true;
@@ -46,7 +47,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
-    _loadGameSettings();
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadAll());
   }
 
@@ -353,6 +353,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   value: _soundEnabled,
                   onChanged: (_) => _toggleSound(),
                 ),
+                if (context.read<AutoStepsProvider>().supported)
+                  _autoStepsRow(c, lang == 'ar'),
                 _dailyGoalRow(c),
               ]),
               _section(t.t('settings.language'), c, [
@@ -383,7 +385,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     c,
                     LucideIcons.sparkles,
                     t.t('settings.learningLanguage'),
-                    context.t('settings.notSet'),
+                    _learningLangLabel(context),
                     // Was wrongly pointed at '/settings/language' (the
                     // interface-language screen, same destination as the
                     // "Interface language" row above). The language you're
@@ -419,8 +421,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _studyLevelHeader(c, lang),
                 if (_studyOpen) _studyLevelBody(c, lang),
               ]),
-              if (_gameSettings != null && _gameSettings!.isNotEmpty)
-                _gameSettingsSection(c),
               _section(t.t('settings.about'), c, [
                 _row(c, LucideIcons.info, t.t('settings.about'),
                     'Daybook Mobile v1.0'),
@@ -802,6 +802,54 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  /// The language the learner chose in the course picker (persisted by
+  /// LearningProvider), shown in the user's interface language.
+  String _learningLangLabel(BuildContext context) {
+    final lang = context.watch<LearningProvider>().learningLang;
+    if (lang == null || lang.isEmpty) return context.t('settings.notSet');
+    final ar = context.read<LocaleProvider>().locale.languageCode == 'ar';
+    if (!ar) return lang;
+    const names = {
+      'english': 'الإنجليزية',
+      'chinese': 'الصينية',
+      'spanish': 'الإسبانية',
+      'french': 'الفرنسية',
+      'german': 'الألمانية',
+      'arabic': 'العربية',
+      'turkish': 'التركية',
+      'italian': 'الإيطالية',
+      'russian': 'الروسية',
+      'japanese': 'اليابانية',
+      'korean': 'الكورية',
+    };
+    return names[lang.toLowerCase()] ?? lang;
+  }
+
+  /// On/off switch for counting steps automatically (Today + Body tabs).
+  Widget _autoStepsRow(DbColors c, bool ar) {
+    final p = context.watch<AutoStepsProvider>();
+    final sub = p.denied
+        ? (ar
+            ? 'الإذن مرفوض — فعّل «الحركة» من إعدادات الهاتف'
+            : 'Permission denied — allow Motion in your phone Settings')
+        : p.enabled
+            ? (ar
+                ? 'يستخدم حساس الحركة في هاتفك'
+                : "Uses your phone's motion sensor")
+            : (ar
+                ? 'متوقف — أدخل الخطوات يدويًا'
+                : 'Off — enter your steps by hand');
+    return _toggleRow(
+      c,
+      icon: LucideIcons.footprints,
+      iconColor: p.enabled ? c.primary : null,
+      label: ar ? 'عدّ الخطوات تلقائيًا' : 'Count steps automatically',
+      sub: sub,
+      value: p.enabled,
+      onChanged: (v) => p.setEnabled(v),
+    );
+  }
+
   Widget _studyLevelHeader(DbColors c, String lang) {
     final gradeName = _currentGrade == null
         ? null
@@ -1152,33 +1200,5 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
     ]);
-  }
-
-  Future<void> _loadGameSettings() async {
-    try {
-      final api = context.read<ApiClient>();
-      final res = await api.get('/settings/game');
-      if (!mounted) return;
-      final data = res.data;
-      setState(() {
-        _gameSettings = data is Map ? Map<String, dynamic>.from(data) : null;
-      });
-    } catch (_) {}
-  }
-
-  Widget _gameSettingsSection(DbColors c) {
-    final entries = _gameSettings!.entries.toList()
-      ..sort((a, b) => a.key.compareTo(b.key));
-    return _section(context.t('auto.game_rules'), c, [
-      for (final e in entries)
-        _row(c, LucideIcons.gamepad2, _prettifyKey(e.key), e.value.toString()),
-    ]);
-  }
-
-  String _prettifyKey(String key) {
-    return key
-        .split('_')
-        .map((s) => s.isEmpty ? '' : s[0].toUpperCase() + s.substring(1))
-        .join(' ');
   }
 }

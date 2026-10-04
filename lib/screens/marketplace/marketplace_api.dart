@@ -8,8 +8,11 @@ class MarketplaceApi {
 
   static String absoluteUrl(String? u) {
     if (u == null || u.isEmpty) return '';
-    if (u.startsWith('http')) return u;
-    return '$_base$u';
+    final url = u.startsWith('http') ? u : '$_base$u';
+    // Uploaded files are public at /media/... The same file under /api/media/...
+    // answers 401 (it is behind the login) and an image widget cannot send one,
+    // so book covers showed a red cross with "HTTP request failed, 401".
+    return url.replaceFirst('/api/media/', '/media/');
   }
 
   Future<Map<String, dynamic>> listBooks({

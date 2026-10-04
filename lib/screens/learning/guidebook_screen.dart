@@ -84,7 +84,7 @@ class _GuidebookScreenState extends State<GuidebookScreen> {
                               ],
                             ),
                             const SizedBox(height: DbSpace.x3),
-                            Text(daybookDateLine(), style: DbType.label.copyWith(color: c.textMuted)),
+                            Text(daybookDateLine(Localizations.localeOf(context).languageCode == 'ar'), style: DbType.label.copyWith(color: c.textMuted)),
                             const SizedBox(height: DbSpace.x2 + 2),
                             Text(
                               widget.unitTitle ?? g.title,
