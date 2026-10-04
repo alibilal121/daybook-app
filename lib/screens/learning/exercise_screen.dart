@@ -133,12 +133,36 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
       }
 
       if (!mounted) return;
+      // Resume where the learner left off (the server keeps one attempt per lesson).
+      int resumeAt = 0;
+      int resumeCorrect = 0;
+      if (!widget.legendary && list.isNotEmpty) {
+        try {
+          final api = context.read<ApiClient>();
+          final r = await api.get('/learning/progress/attempt/${widget.lessonId}');
+          final a = r.data is Map
+              ? Map<String, dynamic>.from(r.data as Map)
+              : <String, dynamic>{};
+          final done = a['completed'] == 1 || a['completed'] == true;
+          final at = (a['current_exercise'] as num?)?.toInt() ?? 0;
+          if (a['exists'] == true && !done && at > 0 && at < list.length) {
+            resumeAt = at;
+            resumeCorrect = (a['correct_count'] as num?)?.toInt() ?? 0;
+          }
+        } catch (e) {
+          debugPrint('exercise attempt load failed: $e');
+        }
+      }
+
+      if (!mounted) return;
       setState(() {
         _exercises = list;
         _loading = false;
         _error = list.isEmpty;
         _hearts = heartsNow;
         _heartsMax = heartsMax;
+        _index = resumeAt;
+        _correct = resumeCorrect;
       });
     } catch (e) {
       debugPrint('exercise load error: $e');
@@ -173,7 +197,8 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     }
 
     final lp = context.read<LearningProvider>();
-    final res = await lp.submitAnswer(ex.id, answer);
+    final res =
+        await lp.submitAnswer(ex.id, answer, correctAnswer: ex.correctAnswer);
     if (!mounted) return;
 
     final correct = res?['correct'] == true;
@@ -248,6 +273,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
           _wordBankAnswer = [];
           _lastCorrect = null;
         });
+        _saveAttempt(_index);
       } else {
         await _finish();
       }
@@ -353,12 +379,33 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   }
 
   // ── Finish / legendary ────────────────────────────────────────────────
+  /// Remembers where the learner is, so leaving and coming back continues
+  /// from the same question. Best effort: never blocks or breaks the lesson.
+  Future<void> _saveAttempt(int nextIndex, {bool completed = false}) async {
+    if (widget.legendary) return;
+    try {
+      await context.read<ApiClient>().post(
+        '/learning/progress/attempt/${widget.lessonId}',
+        data: {
+          'current_exercise': nextIndex,
+          'correct_count': _correct,
+          'xp_earned': 0,
+          'completed': completed,
+        },
+      );
+    } catch (e) {
+      debugPrint('attempt save failed: $e');
+    }
+  }
+
   Future<void> _finish() async {
     if (widget.legendary) {
       await _finishLegendary();
       return;
     }
     sfx('finish');
+    await _saveAttempt(_exercises.length, completed: true);
+    if (!mounted) return;
     final lp = context.read<LearningProvider>();
     final result = await lp.completeLesson(widget.lessonId);
     if (!mounted) return;

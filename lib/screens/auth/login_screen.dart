@@ -80,14 +80,14 @@ class _LoginScreenState extends State<LoginScreen>
     final password = _passwordController.text.trim();
 
     if (email.isEmpty) {
-      setState(() => _error = _tf(strings, 'auth.emailRequired',
+      setState(() => _error = _tf(strings, 'auth.enterEmail',
           'Enter the email you signed up with.'));
       _emailFocus.requestFocus();
       return;
     }
     if (password.isEmpty) {
       setState(() => _error =
-          _tf(strings, 'auth.passwordRequired', 'Enter your password.'));
+          _tf(strings, 'auth.enterPassword', 'Enter your password.'));
       _passwordFocus.requestFocus();
       return;
     }
@@ -441,7 +441,7 @@ class _LoginScreenState extends State<LoginScreen>
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-String daybookDateLine() {
+String daybookDateLine([bool arabic = false]) {
   const days = [
     'Monday',
     'Tuesday',
@@ -465,7 +465,33 @@ String daybookDateLine() {
     'November',
     'December',
   ];
+  const daysAr = [
+    'الاثنين',
+    'الثلاثاء',
+    'الأربعاء',
+    'الخميس',
+    'الجمعة',
+    'السبت',
+    'الأحد',
+  ];
+  const monthsAr = [
+    'يناير',
+    'فبراير',
+    'مارس',
+    'أبريل',
+    'مايو',
+    'يونيو',
+    'يوليو',
+    'أغسطس',
+    'سبتمبر',
+    'أكتوبر',
+    'نوفمبر',
+    'ديسمبر',
+  ];
   final now = DateTime.now();
+  if (arabic) {
+    return '${daysAr[now.weekday - 1]} · ${now.day} ${monthsAr[now.month - 1]}';
+  }
   return '${days[now.weekday - 1]} · ${now.day} ${months[now.month - 1]}'
       .toUpperCase();
 }
@@ -487,7 +513,7 @@ class _Masthead extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          daybookDateLine(),
+          daybookDateLine(Localizations.localeOf(context).languageCode == 'ar'),
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w600,

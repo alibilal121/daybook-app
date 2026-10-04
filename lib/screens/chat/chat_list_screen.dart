@@ -115,15 +115,12 @@ class _ChatListBody extends StatefulWidget {
   const _ChatListBody({
     required this.timeAgo,
     this.tab = 'all',
-    this.search = '',
-    this.messageHits = const [],
-    this.searchingMessages = false,
   });
   final String Function(DateTime?) timeAgo;
   final String tab;
-  final String search;
-  final List<Map<String, dynamic>> messageHits;
-  final bool searchingMessages;
+  final String search = '';
+  final List<Map<String, dynamic>> messageHits = const [];
+  final bool searchingMessages = false;
 
   @override
   State<_ChatListBody> createState() => _ChatListBodyState();

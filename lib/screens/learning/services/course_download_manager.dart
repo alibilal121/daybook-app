@@ -114,11 +114,14 @@ class _MediaTarget {
 /// their audio/image media (`Exercise.audioUrl`/`.imageUrl`) — so a student
 /// can open and complete a "learn language" lesson with zero network.
 ///
-/// This is additive to, and independent of, `LessonCache`/`OfflineSync`
-/// (`lib/core/cache/`), which only queue offline *lesson completions* for
-/// replay — leave that mechanism alone. This manager is the pre-download
-/// path: once a lesson is downloaded, `LearningProvider.loadExercises`
-/// serves it from here instead of making a live call.
+/// This is additive to, and independent of, `LessonCache`
+/// (`lib/core/cache/`), which only opportunistically caches content for
+/// lessons never explicitly downloaded. Lesson-completion/answer-submit
+/// offline queuing lives in `pending_writes` (feature `learning`), replayed
+/// by `LearningSyncRunner` — leave that mechanism alone. This manager is
+/// the pre-download path: once a lesson is downloaded,
+/// `LearningProvider.loadExercises` serves it from here instead of making
+/// a live call.
 class CourseDownloadManager extends ChangeNotifier {
   CourseDownloadManager(this._api, this._repo, [this._connectivity]) {
     _connectivity?.addListener(_onConnectivityChanged);
@@ -132,8 +135,7 @@ class CourseDownloadManager extends ChangeNotifier {
   final ConnectivityService? _connectivity;
   final Dio _dio = Dio();
 
-  OfflineLocalDb? _db;
-  Future<OfflineLocalDb> get _database async => _db ??= await OfflineLocalDb.open();
+  Future<OfflineLocalDb> get _database => LearningOfflineDb.instance();
 
   Directory? _mediaDir;
 

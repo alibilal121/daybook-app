@@ -135,10 +135,12 @@ class ActivityItem {
   factory ActivityItem.fromJson(Map<String, dynamic> j) => ActivityItem(
         id: (j['id'] as num?)?.toInt() ?? 0,
         type: j['type']?.toString() ?? '',
-        lessonId: j['lessonId']?.toString(),
-        lessonTitle: j['lessonTitle']?.toString(),
-        createdAt: j['createdAt'] != null
-            ? DateTime.tryParse(j['createdAt'].toString())
+        // The API has two routes for this list: one answers camelCase, the
+        // other snake_case. Accept both or the title and time are lost.
+        lessonId: (j['lessonId'] ?? j['lesson_id'])?.toString(),
+        lessonTitle: (j['lessonTitle'] ?? j['lesson_title'])?.toString(),
+        createdAt: (j['createdAt'] ?? j['created_at']) != null
+            ? DateTime.tryParse((j['createdAt'] ?? j['created_at']).toString())
             : null,
       );
 }

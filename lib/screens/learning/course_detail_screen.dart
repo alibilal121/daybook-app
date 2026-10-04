@@ -7,6 +7,7 @@ import '../../core/api/api_client.dart';
 import '../../providers/locale_provider.dart';
 import '../../providers/learning_provider.dart';
 import '../../widgets/learning/lesson_path.dart';
+import '../../widgets/daybook_ui/day_skeletons.dart';
 
 /// Native port of React's CourseDetail.jsx.
 ///
@@ -129,10 +130,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     final c = DbColors.of(context);
 
     if (_loading) {
-      final loader = const Padding(
-        padding: EdgeInsets.all(DbSpace.x5),
-        child: DbListSkeleton(rows: 6),
-      );
+      const loader = CourseDetailSkeleton();
       return widget.embedded
           ? loader
           : Scaffold(

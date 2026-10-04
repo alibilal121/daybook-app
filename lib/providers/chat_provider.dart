@@ -67,6 +67,13 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
   final Map<int, List<ChatMessage>> _messagesByConv = {};
   final Map<int, Set<int>> _typingByConv = {};
   final Set<int> _onlineUserIds = {};
+
+  /// localIds currently mid-send. `_drainPending()` runs both on init and
+  /// on every reconnect, and a user can also tap manual retry — without
+  /// this guard, two of those firing close together (very plausible right
+  /// when connectivity comes back) would both POST the same pending
+  /// message, creating a duplicate on the server.
+  final Set<String> _sendingLocalIds = {};
   int _unreadCount = 0;
 
   /// Bumped on every `chat:pin` event for a conversation. `ChatProvider`
@@ -139,7 +146,7 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
     // 2. Load my user ID
     try {
       final raw = _prefs.getString(AppConfig.userKey);
-      if (raw != null && raw.isNotEmpty) {
+      if (_myUserId == null && raw != null && raw.isNotEmpty) {
         final match = RegExp(r'"id"\s*:\s*(\d+)').firstMatch(raw);
         if (match != null) _myUserId = int.tryParse(match.group(1) ?? '');
       }
@@ -173,6 +180,41 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
     } catch (e) {
       debugPrint('hydrate failed: $e');
     }
+  }
+
+  /// Tie the chat to the signed-in account. `init()` reads "who am I" only
+  /// once, so after logging out and into another account (or switching
+  /// between your own accounts) the provider kept the OLD id: every message
+  /// from the current account then looked like it came from someone else, the
+  /// old account's conversations stayed on screen, and the live socket stayed
+  /// signed in as the old user. When the id changes, drop all of that and
+  /// start again for the new account.
+  Future<void> bindUser(int userId) async {
+    if (_initialized && _myUserId != null && _myUserId != userId) {
+      _socketLog('account changed $_myUserId -> $userId: resetting chat');
+      _socket?.dispose();
+      _socket = null;
+      _connected = false;
+      _conversations.clear();
+      _messagesByConv.clear();
+      _typingByConv.clear();
+      _onlineUserIds.clear();
+      _sendingLocalIds.clear();
+      _pinVersion.clear();
+      _unreadCount = 0;
+      try {
+        await _db?.clearAll();
+      } catch (e) {
+        debugPrint('chat clearAll failed: $e');
+      }
+      _myUserId = userId;
+      notifyListeners();
+      _connectSocket();
+      unawaited(loadConversations());
+      return;
+    }
+    _myUserId = userId;
+    await init();
   }
 
   void _recalcUnread() {
@@ -744,45 +786,57 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<ChatMessage?> _attemptSend(ChatMessage pending) async {
-    // If socket offline, try REST as fallback
-    try {
-      final payload = <String, dynamic>{'body': pending.body};
-      if (pending.replyToId != null) payload['replyToId'] = pending.replyToId;
-      if (pending.attachmentUrl != null) {
-        payload['attachmentUrl'] = pending.attachmentUrl;
-      }
-      if (pending.attachmentType != null) {
-        payload['attachmentType'] = pending.attachmentType;
-      }
-      if (pending.metadata != null) payload['metadata'] = pending.metadata;
-
-      final res = await _api.post(
-        '/chat/conversations/${pending.conversationId}/messages',
-        data: payload,
-      );
-      final real = ChatMessage.fromJson(res.data as Map<String, dynamic>,
-          myUserId: _myUserId);
-
-      // Replace the pending entry
-      final list = _messagesByConv[pending.conversationId]!;
-      final idx = list.indexWhere((m) => m.localId == pending.localId);
-      if (idx >= 0) list[idx] = real;
-      await _db?.removePending(pending.localId!);
-      await _db?.upsertMessage(real);
-      await _bumpConversationPreview(real);
-      notifyListeners();
-      return real;
-    } catch (e) {
-      debugPrint('send failed, will retry: $e');
-      await _db?.markPendingFailed(pending.localId!);
-      // Update in-memory status
-      final list = _messagesByConv[pending.conversationId];
-      if (list != null) {
-        final idx = list.indexWhere((m) => m.localId == pending.localId);
-        if (idx >= 0) list[idx] = list[idx].copyWith(status: 'failed');
-      }
-      notifyListeners();
+    final localId = pending.localId;
+    if (localId != null && !_sendingLocalIds.add(localId)) {
+      // Already mid-send for this message (a concurrent drain/retry) —
+      // don't fire a second POST for the same content.
       return null;
+    }
+    try {
+      // If socket offline, try REST as fallback
+      try {
+        final payload = <String, dynamic>{'body': pending.body};
+        if (pending.replyToId != null) {
+          payload['replyToId'] = pending.replyToId;
+        }
+        if (pending.attachmentUrl != null) {
+          payload['attachmentUrl'] = pending.attachmentUrl;
+        }
+        if (pending.attachmentType != null) {
+          payload['attachmentType'] = pending.attachmentType;
+        }
+        if (pending.metadata != null) payload['metadata'] = pending.metadata;
+
+        final res = await _api.post(
+          '/chat/conversations/${pending.conversationId}/messages',
+          data: payload,
+        );
+        final real = ChatMessage.fromJson(res.data as Map<String, dynamic>,
+            myUserId: _myUserId);
+
+        // Replace the pending entry
+        final list = _messagesByConv[pending.conversationId]!;
+        final idx = list.indexWhere((m) => m.localId == pending.localId);
+        if (idx >= 0) list[idx] = real;
+        await _db?.removePending(pending.localId!);
+        await _db?.upsertMessage(real);
+        await _bumpConversationPreview(real);
+        notifyListeners();
+        return real;
+      } catch (e) {
+        debugPrint('send failed, will retry: $e');
+        await _db?.markPendingFailed(pending.localId!);
+        // Update in-memory status
+        final list = _messagesByConv[pending.conversationId];
+        if (list != null) {
+          final idx = list.indexWhere((m) => m.localId == pending.localId);
+          if (idx >= 0) list[idx] = list[idx].copyWith(status: 'failed');
+        }
+        notifyListeners();
+        return null;
+      }
+    } finally {
+      if (localId != null) _sendingLocalIds.remove(localId);
     }
   }
 

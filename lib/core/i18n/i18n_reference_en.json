@@ -3202,5 +3202,22 @@
   "legal.terms": "Terms of Service",
   "legal.cookies": "Cookie Policy",
   "search.learnOverview": "Learn Overview",
-  "settings.blockedUsers": "Blocked users"
+  "settings.blockedUsers": "Blocked users",
+  "today.goodMorning": "Good morning",
+  "today.goodAfternoon": "Good afternoon",
+  "today.continueSchool": "Continue school",
+  "today.tryHearIt": "Try Hear it",
+  "today.tryMatch": "Try Match",
+  "today.tryRadio": "Try Radio",
+  "today.trySpeaking": "Try Speaking",
+  "today.trySideQuest": "Try Side Quest",
+  "today.tryToday": "Try today",
+  "today.yourDay": "Your day",
+  "today.reviewDue": "Review due",
+  "today.reviewAll": "Review all",
+  "today.today": "Today",
+  "today.examPrep": "Exam prep",
+  "today.keepExploring": "Keep exploring",
+  "today.gatesPassed": "Gates passed",
+  "marketplace.free": "Free"
 }

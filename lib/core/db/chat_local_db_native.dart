@@ -22,8 +22,19 @@ class ChatLocalDb {
       path,
       version: _dbVersion,
       onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
     );
     return ChatLocalDb._(db);
+  }
+
+  /// Version-gated migrations for existing installs — see the identical
+  /// note in `offline_local_db_native.dart`. Nothing to migrate yet (still
+  /// v1).
+  static Future<void> _onUpgrade(
+      Database db, int oldVersion, int newVersion) async {
+    // if (oldVersion < 2) {
+    //   await db.execute('ALTER TABLE ... ADD COLUMN ...');
+    // }
   }
 
   static Future<void> _onCreate(Database db, int version) async {

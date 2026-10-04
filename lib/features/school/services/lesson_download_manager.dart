@@ -366,11 +366,21 @@ class LessonDownloadManager extends ChangeNotifier {
               'error': null,
               'updated_at': DateTime.now().toIso8601String(),
             });
+            // Download to a `.part` sibling and rename only on success —
+            // if the app is killed mid-download, the file left at
+            // `localPath` is never a truncated/corrupt one, so a resumed
+            // download can't mistake it for already-complete.
+            final tmpPath = '$localPath.part';
             await _mediaDio.download(
               ref.url,
-              localPath,
+              tmpPath,
               onReceiveProgress: (_, __) => notifyListeners(),
             );
+            final tmp = File(tmpPath);
+            if (!await tmp.exists()) {
+              throw StateError('Download produced no file for ${ref.url}');
+            }
+            await tmp.rename(localPath);
           }
           final finalSize = await file.length();
           bytesTotal += finalSize;

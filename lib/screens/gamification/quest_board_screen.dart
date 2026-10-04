@@ -55,12 +55,16 @@ class _QuestBoardScreenState extends State<QuestBoardScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(daybookDateLine(), style: DbType.label.copyWith(color: c.textMuted)),
+                          Text(daybookDateLine(Localizations.localeOf(context).languageCode == 'ar'), style: DbType.label.copyWith(color: c.textMuted)),
                           const SizedBox(height: DbSpace.x2 + 2),
                           Text(context.t('auto.todays_challenges'), style: DbType.heading.copyWith(color: c.text)),
                           const SizedBox(height: DbSpace.x1 + 2),
                           Text(
-                            loading ? context.t('auto.loading_quests') : '$doneCount of ${quests.length} complete',
+                            loading
+                                ? context.t('auto.loading_quests')
+                                : (Localizations.localeOf(context).languageCode == 'ar'
+                                    ? 'أكملت $doneCount من ${quests.length}'
+                                    : '$doneCount of ${quests.length} complete'),
                             style: DbType.body.copyWith(color: c.textMuted),
                           ),
                           const SizedBox(height: DbSpace.x5),
@@ -181,11 +185,13 @@ class _QuestCard extends StatelessWidget {
                       children: [
                         Text(
                           '${quest.currentValue} / ${quest.targetValue}',
+                          textDirection: TextDirection.ltr, // "0 / 50" must not flip in Arabic
                           style: DbType.caption.copyWith(color: accent, fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(width: DbSpace.x2),
                         Text(
                           '· +${quest.xpReward} XP',
+                          textDirection: TextDirection.ltr,
                           style: DbType.caption.copyWith(color: c.warning, fontWeight: FontWeight.w600),
                         ),
                       ],

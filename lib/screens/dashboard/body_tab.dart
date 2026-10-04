@@ -1,3 +1,4 @@
+import '../../providers/auto_steps_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../widgets/db/db.dart';
@@ -29,6 +30,9 @@ class _BodyTabState extends State<BodyTab> {
   };
   int _water = 0;
   int _steps = 0;
+
+  /// Automatic count from the motion sensor; null when it is off or unavailable.
+  int? get _autoSteps => context.watch<AutoStepsProvider>().steps;
   final _sleepCtrl = TextEditingController();
   int _sleepQuality = 0;
 
@@ -80,7 +84,8 @@ class _BodyTabState extends State<BodyTab> {
       await Future.wait([
         api.post('/settings', data: {'key': 'meds', 'value': _medsState}),
         api.post('/settings', data: {'key': 'water', 'value': _water}),
-        api.post('/settings', data: {'key': 'steps', 'value': _steps}),
+        api.post('/settings',
+            data: {'key': 'steps', 'value': _autoSteps ?? _steps}),
         api.post('/settings',
             data: {'key': 'hoursSlept', 'value': _sleepCtrl.text}),
         api.post('/settings',
@@ -208,7 +213,7 @@ class _BodyTabState extends State<BodyTab> {
           icon: LucideIcons.footprints,
           iconColor: const Color(0xFF7C3AED),
           title: context.t('body.movement'),
-          subtitle: '${_thousands(_steps)} / 8,000 steps',
+          subtitle: '${_thousands(_autoSteps ?? _steps)} / 8,000 steps',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -220,11 +225,14 @@ class _BodyTabState extends State<BodyTab> {
                     width: 130,
                     child: TextField(
                       keyboardType: TextInputType.number,
+                      readOnly: _autoSteps != null,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       onChanged: (v) =>
                           setState(() => _steps = int.tryParse(v) ?? 0),
                       controller: TextEditingController(
-                          text: _steps == 0 ? '' : '$_steps'),
+                          text: (_autoSteps ?? _steps) == 0
+                              ? ''
+                              : '${_autoSteps ?? _steps}'),
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w600,
@@ -259,7 +267,7 @@ class _BodyTabState extends State<BodyTab> {
               ClipRRect(
                 borderRadius: BorderRadius.circular(4),
                 child: LinearProgressIndicator(
-                  value: (_steps / 8000).clamp(0.0, 1.0),
+                  value: ((_autoSteps ?? _steps) / 8000).clamp(0.0, 1.0),
                   minHeight: 6,
                   backgroundColor: const Color(0xFFF4F4F5),
                   color: const Color(0xFF7C3AED),

@@ -22,6 +22,9 @@ class MatchingExercise extends StatefulWidget {
 class _MatchingExerciseState extends State<MatchingExercise> {
   late List<String> _left;
   late List<String> _right;
+
+  /// The correct partner of every left word (kept before the right column is shuffled).
+  late Map<String, String> _partner;
   String? _selectedLeft;
   String? _selectedRight;
   final Set<String> _matched = {};
@@ -43,22 +46,23 @@ class _MatchingExerciseState extends State<MatchingExercise> {
     // Left = first of each pair, Right = second
     final lefts = <String>[];
     final rights = <String>[];
+    final partner = <String, String>{};
     for (var i = 0; i + 1 < pairs.length; i += 2) {
       lefts.add(pairs[i]);
       rights.add(pairs[i + 1]);
+      partner[pairs[i]] = pairs[i + 1];
     }
 
     _left = lefts;
+    _partner = partner;
     _right = rights..shuffle(Random());
   }
 
   void _tryMatch() {
     if (_selectedLeft == null || _selectedRight == null || _busy) return;
 
-    final li = _left.indexOf(_selectedLeft!);
-    final ri = _right.indexOf(_selectedRight!);
-
-    if (li == ri) {
+    // Right column is shuffled, so compare with the real partner, not the position.
+    if (_partner[_selectedLeft!] == _selectedRight) {
       sfx('correct');
       setState(() {
         _matched.add(_selectedLeft!);

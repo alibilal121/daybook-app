@@ -9,8 +9,10 @@ import '../../models/profile.dart';
 import '../../providers/profile_provider.dart';
 import '../../widgets/db/db.dart';
 import '../../widgets/daybook_ui/daybook_ui.dart';
+import '../../widgets/daybook_ui/profile_parts.dart';
 import '../../widgets/profile/avatar_uploader.dart';
 import '../../widgets/profile/cover_uploader.dart';
+import '../../widgets/daybook_ui/day_skeletons.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Profile (You tab) — "who am I and how far have I come?"
@@ -21,6 +23,8 @@ import '../../widgets/profile/cover_uploader.dart';
 //       recordings, account settings, sign out.
 // Does NOT show (lives elsewhere): today's streak / gems / hearts, daily
 //       goal, practice shortcuts, friends' feed → Today tab.
+//
+// Visual pieces shared with UserProfileScreen live in profile_parts.dart.
 // ═══════════════════════════════════════════════════════════════════════════
 
 class ProfileScreen extends StatefulWidget {
@@ -46,7 +50,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _refresh() async {
     final dynamic r =
-        (context.read<ProfileProvider>() as dynamic).loadAll(force: true);
+    (context.read<ProfileProvider>() as dynamic).loadAll(force: true);
     if (r is Future) await r;
   }
 
@@ -104,7 +108,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           final dynamic s = pp.stats;
           final statName = s.username is String ? s.username as String : '';
           final username =
-              statName.isNotEmpty ? statName : (user?.username ?? 'User');
+          statName.isNotEmpty ? statName : (user?.username ?? 'User');
           final email = user?.email ?? '';
           final dynamic league = s.league;
           final joined = s.joinedAt is DateTime ? s.joinedAt as DateTime : null;
@@ -163,7 +167,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
 const double _kCoverHeight = 220;
 const double _kAvatarSize = 96;
-const double _kAvatarRing = _kAvatarSize + 8;
+const double _kAvatarRing = _kAvatarSize + PfAvatarRing.extra;
 
 class _CoverHeader extends StatelessWidget {
   const _CoverHeader({
@@ -177,21 +181,15 @@ class _CoverHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = DbColors.of(context);
-    final bg = Theme.of(context).scaffoldBackgroundColor;
-
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        SizedBox(
+        PfCover(
           height: _kCoverHeight,
-          width: double.infinity,
-          child: _Cover(url: coverUrl),
+          url: AppConfig.resolveAssetUrl(coverUrl),
         ),
-        // Anchored to the cover's own bottom edge instead of a fixed
-        // distance from the top -- guaranteed clear of the transparent
-        // AppBar's icon row regardless of status-bar height, rather than
-        // guessing one "safe enough" top offset that still wasn't.
+        // Anchored to the cover's own bottom edge -- clear of the
+        // transparent AppBar's icon row regardless of status-bar height.
         PositionedDirectional(
           bottom: 12,
           end: 16,
@@ -202,13 +200,7 @@ class _CoverHeader extends StatelessWidget {
           left: 0,
           right: 0,
           child: Center(
-            child: Container(
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: bg,
-                border: Border.all(color: c.border, width: 1),
-              ),
+            child: PfAvatarRing(
               child: AvatarUploader(
                 currentUrl: avatarUrl,
                 username: username,
@@ -224,49 +216,7 @@ class _CoverHeader extends StatelessWidget {
   }
 }
 
-class _Cover extends StatelessWidget {
-  const _Cover({required this.url});
-  final String? url;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = DbColors.of(context);
-    final resolvedUrl = AppConfig.resolveAssetUrl(url);
-    final hasPhoto = resolvedUrl != null && resolvedUrl.isNotEmpty;
-    final fallback = ColoredBox(color: c.primary.withValues(alpha: 0.08));
-
-    final image = hasPhoto
-        ? Image.network(
-            resolvedUrl,
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => fallback,
-          )
-        : fallback;
-
-    // The darkening gradient only earns its place over an actual photo —
-    // it keeps the cover-uploader button legible. The flat fallback tint
-    // is already low-contrast and doesn't need it.
-    if (!hasPhoto) return image;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        image,
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0x33000000), Color(0x00000000)],
-              stops: [0, 0.55],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-// ── Identity: name, email, and the joined/XP/league summary ─────────────
+// ── Identity: name, email, and the XP / joined / league summary ─────────
 
 class _IdentityCard extends StatelessWidget {
   const _IdentityCard({
@@ -294,7 +244,7 @@ class _IdentityCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Clears the avatar overlapping down from the cover header above.
-        const SizedBox(height: _kAvatarRing / 2 + 12),
+        const SizedBox(height: _kAvatarRing / 2 + 10),
         Text(
           username,
           textAlign: TextAlign.center,
@@ -302,9 +252,9 @@ class _IdentityCard extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: DbType.heading.copyWith(
             color: c.text,
-            fontSize: 24,
+            fontSize: 25,
             fontWeight: FontWeight.w800,
-            letterSpacing: -0.5,
+            letterSpacing: -0.6,
           ),
         ),
         if (email.isNotEmpty) ...[
@@ -318,49 +268,59 @@ class _IdentityCard extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 18),
-        DaySurface(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          child: IntrinsicHeight(
-            child: Row(
-              children: [
-                _StatCell(
-                  value: dayThousands(xp),
-                  label: context.t('profile.totalXp'),
-                ),
-                if (joined != null) ...[
-                  VerticalDivider(
-                      width: 1, indent: 4, endIndent: 4, color: c.border),
-                  _StatCell(
-                    value: _fmtDate(joined!),
-                    label: context.t('profile.joined'),
-                  ),
-                ],
-                if (league != null) ...[
-                  VerticalDivider(
-                      width: 1, indent: 4, endIndent: 4, color: c.border),
-                  _StatCell(
-                    value: '${league.name}',
-                    label: context.t('nav.league'),
-                  ),
-                ],
-              ],
+        PfSummary(
+          cells: [
+            PfSummaryCell(
+              icon: LucideIcons.zap,
+              tint: DayTone.amber,
+              value: dayThousands(xp),
+              label: context.t('profile.totalXp'),
             ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        DayProgressBar(
-          value: progress,
-          track: c.primary.withValues(alpha: 0.12),
-          fill: c.primary,
-          height: 6,
-        ),
-        const SizedBox(height: 6),
-        Text(
-          '${dayThousands(xp)} / ${dayThousands(next)} XP',
-          textAlign: TextAlign.center,
-          style: DbType.caption.copyWith(
-            color: c.textMuted,
-            fontWeight: FontWeight.w600,
+            if (joined != null)
+              PfSummaryCell(
+                icon: LucideIcons.calendarDays,
+                tint: DayTone.blue,
+                value: _fmtDate(joined!),
+                label: context.t('profile.joined'),
+              ),
+            if (league != null)
+              PfSummaryCell(
+                icon: LucideIcons.trophy,
+                tint: DayTone.indigo,
+                value: '${league.name}',
+                label: context.t('nav.league'),
+              ),
+          ],
+          footer: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    dayTr(context, 'profile.nextMilestone', 'Next milestone'),
+                    style: DbType.caption.copyWith(
+                      color: c.textMuted,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '${dayThousands(xp)} / ${dayThousands(next)} XP',
+                    style: DbType.caption.copyWith(
+                      color: c.text,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              DayProgressBar(
+                value: progress,
+                track: c.primary.withValues(alpha: 0.12),
+                fill: c.primary,
+                height: 8,
+              ),
+            ],
           ),
         ),
       ],
@@ -368,41 +328,7 @@ class _IdentityCard extends StatelessWidget {
   }
 }
 
-class _StatCell extends StatelessWidget {
-  const _StatCell({required this.value, required this.label});
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = DbColors.of(context);
-    return Expanded(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: DbType.titleLg.copyWith(
-              color: c.text,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: DbType.caption.copyWith(color: c.textMuted),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ── Lifetime statistics ──────────────────────────────────────────────────
+// ── Lifetime statistics (grouped: learning · habits · milestones) ────────
 
 class _LifetimeStats extends StatelessWidget {
   const _LifetimeStats({required this.stats});
@@ -410,130 +336,36 @@ class _LifetimeStats extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = DbColors.of(context);
     final s = stats;
-    final items = <(IconData, Color, int, String)>[
-      (
-        LucideIcons.graduationCap,
-        DayTone.blue,
-        dayInt(s.lessonsCompleted),
-        context.t('profile.lessons')
-      ),
-      (
-        LucideIcons.bookOpen,
-        DayTone.teal,
-        dayInt(s.unitsCompleted),
-        context.t('profile.units')
-      ),
-      (
-        LucideIcons.languages,
-        DayTone.purple,
-        dayInt(s.wordsLearned),
-        context.t('profile.wordsLearned')
-      ),
-      (
-        LucideIcons.award,
-        DayTone.amber,
-        dayInt(s.achievementsUnlocked),
-        context.t('profile.achievements')
-      ),
-      (
-        LucideIcons.flame,
-        DayTone.orange,
-        dayInt(s.longestStreak),
-        context.t('profile.longestStreak')
-      ),
-      (
-        LucideIcons.calendar,
-        DayTone.green,
-        dayInt(s.activeDays),
-        context.t('profile.activeDays')
-      ),
-      (
-        LucideIcons.radio,
-        DayTone.pink,
-        dayInt(s.radioCompleted),
-        dayTr(context, 'profile.radio', 'Radio')
-      ),
-      (
-        LucideIcons.crown,
-        DayTone.indigo,
-        dayInt(s.legendaryCompleted),
-        dayTr(context, 'profile.legendary', 'Legendary')
-      ),
-      (
-        LucideIcons.snowflake,
-        DayTone.sky,
-        dayInt(s.streakFreezes),
-        dayTr(context, 'profile.freezes', 'Freezes')
-      ),
-    ];
+    String n(dynamic v) => dayThousands(dayInt(v));
 
     return DaySection(
       title: context.t('profile.stats'),
-      child: DaySurface(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final cols = constraints.maxWidth >= 480 ? 3 : 2;
-            final rows = (items.length / cols).ceil();
-            return Column(
-              children: [
-                for (var r = 0; r < rows; r++)
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (var col = 0; col < cols; col++)
-                          Expanded(
-                            child: r * cols + col < items.length
-                                ? Container(
-                                    padding: const EdgeInsets.all(16),
-                                    decoration: BoxDecoration(
-                                      border: BorderDirectional(
-                                        end: col < cols - 1
-                                            ? BorderSide(color: c.border)
-                                            : BorderSide.none,
-                                        bottom: r < rows - 1
-                                            ? BorderSide(color: c.border)
-                                            : BorderSide.none,
-                                      ),
-                                    ),
-                                    child: _tile(c, items[r * cols + col]),
-                                  )
-                                : const SizedBox(),
-                          ),
-                      ],
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
+      child: PfStatGrid(
+        items: [
+          // Learning
+          PfStat(LucideIcons.graduationCap, DayTone.blue,
+              n(s.lessonsCompleted), context.t('profile.lessons')),
+          PfStat(LucideIcons.bookOpen, DayTone.teal, n(s.unitsCompleted),
+              context.t('profile.units')),
+          PfStat(LucideIcons.languages, DayTone.purple, n(s.wordsLearned),
+              context.t('profile.wordsLearned')),
+          // Habits
+          PfStat(LucideIcons.calendar, DayTone.green, n(s.activeDays),
+              context.t('profile.activeDays')),
+          PfStat(LucideIcons.flame, DayTone.orange, n(s.longestStreak),
+              context.t('profile.longestStreak')),
+          PfStat(LucideIcons.snowflake, DayTone.sky, n(s.streakFreezes),
+              dayTr(context, 'profile.freezes', 'Freezes')),
+          // Milestones
+          PfStat(LucideIcons.award, DayTone.amber, n(s.achievementsUnlocked),
+              context.t('profile.achievements')),
+          PfStat(LucideIcons.crown, DayTone.indigo, n(s.legendaryCompleted),
+              dayTr(context, 'profile.legendary', 'Legendary')),
+          PfStat(LucideIcons.radio, DayTone.pink, n(s.radioCompleted),
+              dayTr(context, 'profile.radio', 'Radio')),
+        ],
       ),
-    );
-  }
-
-  Widget _tile(DbColors c, (IconData, Color, int, String) d) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        DayIconTile(icon: d.$1, tint: d.$2, size: 32),
-        const SizedBox(height: 12),
-        Text(
-          dayThousands(d.$3),
-          style: DbType.titleLg.copyWith(
-            color: c.text,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          d.$4,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: DbType.caption.copyWith(color: c.textMuted),
-        ),
-      ],
     );
   }
 }
@@ -546,7 +378,6 @@ class _StreakHistory extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = DbColors.of(context);
     final active = days.where((d) => d.active).length;
     final totalXp = days.fold<int>(0, (a, d) => a + d.xp);
     final maxXp = days.fold<int>(1, (a, d) => d.xp > a ? d.xp : a);
@@ -556,12 +387,12 @@ class _StreakHistory extends StatelessWidget {
       child: DaySurface(
         padding: const EdgeInsets.all(18),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
                 Expanded(
-                  child: _MiniStat(
+                  child: PfMiniStat(
                     icon: LucideIcons.calendarCheck,
                     tint: DayTone.green,
                     value: '$active / ${days.length}',
@@ -569,7 +400,7 @@ class _StreakHistory extends StatelessWidget {
                   ),
                 ),
                 Expanded(
-                  child: _MiniStat(
+                  child: PfMiniStat(
                     icon: LucideIcons.zap,
                     tint: DayTone.amber,
                     value: dayThousands(totalXp),
@@ -579,81 +410,17 @@ class _StreakHistory extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 18),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                const cols = 15;
-                const gap = 5.0;
-                final cell = (constraints.maxWidth - (cols - 1) * gap) / cols;
-                return Wrap(
-                  spacing: gap,
-                  runSpacing: gap,
-                  children: [
-                    for (final d in days)
-                      Container(
-                        width: cell,
-                        height: cell,
-                        decoration: BoxDecoration(
-                          color: d.active
-                              ? c.primary.withValues(
-                                  alpha: 0.35 +
-                                      0.65 * (d.xp / maxXp).clamp(0.0, 1.0))
-                              : c.primary.withValues(alpha: 0.09),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
-                  ],
-                );
-              },
+            PfHeatmap(
+              levels: [
+                for (final d in days)
+                  d.active ? 0.15 + 0.85 * (d.xp / maxXp).clamp(0.0, 1.0) : 0.0,
+              ],
+              lessLabel: dayTr(context, 'profile.less', 'Less'),
+              moreLabel: dayTr(context, 'profile.more', 'More'),
             ),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _MiniStat extends StatelessWidget {
-  const _MiniStat({
-    required this.icon,
-    required this.tint,
-    required this.value,
-    required this.label,
-  });
-  final IconData icon;
-  final Color tint;
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = DbColors.of(context);
-    return Row(
-      children: [
-        DayIconTile(icon: icon, tint: tint, size: 34),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: DbType.title.copyWith(
-                  color: c.text,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: DbType.caption.copyWith(color: c.textMuted),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }
@@ -675,7 +442,7 @@ class _Wins extends StatelessWidget {
         child: Column(
           children: [
             for (var i = 0; i < recent.length; i++) ...[
-              if (i > 0) Divider(height: 1, color: c.border, indent: 58),
+              if (i > 0) Divider(height: 1, color: c.border, indent: 60),
               _winRow(context, c, recent[i]),
             ],
           ],
@@ -688,14 +455,14 @@ class _Wins extends StatelessWidget {
     final text = (w['text'] ?? w['body'] ?? '').toString();
     final at = DateTime.tryParse(w['created_at']?.toString() ?? '');
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const DayIconTile(
             icon: LucideIcons.check,
             tint: DayTone.green,
-            size: 30,
+            size: 32,
             circle: true,
           ),
           const SizedBox(width: 12),
@@ -707,7 +474,10 @@ class _Wins extends StatelessWidget {
                   text,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: DbType.body.copyWith(color: c.text),
+                  style: DbType.body.copyWith(
+                    color: c.text,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 if (at != null) ...[
                   const SizedBox(height: 2),
@@ -760,14 +530,14 @@ class _YourActivity extends StatelessWidget {
                           Expanded(
                             child: i < recent.length - 1
                                 ? Container(
-                                    width: 2,
-                                    margin:
-                                        const EdgeInsets.symmetric(vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: c.border,
-                                      borderRadius: BorderRadius.circular(2),
-                                    ),
-                                  )
+                              width: 2,
+                              margin:
+                              const EdgeInsets.symmetric(vertical: 4),
+                              decoration: BoxDecoration(
+                                color: c.border,
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            )
                                 : const SizedBox(height: 8),
                           ),
                         ],
@@ -793,7 +563,7 @@ class _YourActivity extends StatelessWidget {
                               Text(
                                 dayTimeAgo(context, recent[i].createdAt!),
                                 style:
-                                    DbType.caption.copyWith(color: c.textFaint),
+                                DbType.caption.copyWith(color: c.textFaint),
                               ),
                             ],
                           ],
@@ -847,8 +617,9 @@ class _YourActivity extends StatelessWidget {
     if (a.lessonTitle != null && a.lessonTitle!.isNotEmpty) {
       return '${context.t('auto.completed_nice_work')} · ${a.lessonTitle}';
     }
-    final t = a.type.replaceAll('_', ' ');
-    return t.isEmpty ? t : t[0].toUpperCase() + t.substring(1);
+    final t = a.type.replaceAll('_', ' ').trim();
+    if (t.isEmpty) return dayTr(context, 'profile.activityGeneric', 'Activity');
+    return t[0].toUpperCase() + t.substring(1);
   }
 }
 
@@ -865,12 +636,12 @@ class _ProfileMenu extends StatelessWidget {
     final ach = dayInt(stats.achievementsUnlocked);
 
     DayMenuRow row(DayDest d, {String? sub}) => DayMenuRow(
-          icon: d.icon,
-          tint: d.tint,
-          title: d.label(context),
-          subtitle: sub ?? d.sub(context),
-          onTap: () => Navigator.pushNamed(context, d.route),
-        );
+      icon: d.icon,
+      tint: d.tint,
+      title: d.label(context),
+      subtitle: sub ?? d.sub(context),
+      onTap: () => Navigator.pushNamed(context, d.route),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -914,44 +685,13 @@ class _ProfileSkeleton extends StatelessWidget {
   const _ProfileSkeleton({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, kBottomNavReserve),
-      physics: const NeverScrollableScrollPhysics(),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: const Column(
-            children: [
-              DbCourseCardSkeleton(),
-              SizedBox(height: 20),
-              DbStatGridSkeleton(count: 4, height: 76),
-              SizedBox(height: 20),
-              DbListSkeleton(rows: 3, showAvatar: false),
-              SizedBox(height: 20),
-              DbListSkeleton(rows: 5, showAvatar: false),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const ProfileSkeleton();
 }
 
 String _fmtDate(DateTime d) {
   const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
   ];
   return '${months[d.month - 1]} ${d.year}';
 }

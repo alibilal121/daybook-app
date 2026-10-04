@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api/api_client.dart';
+import '../core/api/api_exception.dart';
 import '../core/cache/lesson_cache.dart';
+import '../core/db/offline_local_db.dart';
+import '../core/network/connectivity_service.dart';
 import '../models/achievement.dart';
 import '../models/course.dart';
 import '../models/daily_goal.dart';
@@ -12,11 +15,28 @@ import '../models/lesson.dart';
 import '../models/progress.dart';
 import '../models/unit.dart';
 import '../screens/learning/services/learning_repository.dart';
+import '../screens/learning/services/learning_sync_runner.dart';
 
 class LearningProvider extends ChangeNotifier {
-  LearningProvider(this.api) : _repo = LearningRepository(api);
+  LearningProvider(this.api, ConnectivityService connectivity)
+      : _repo = LearningRepository(api),
+        _connectivity = connectivity {
+    LearningSyncRunner.instance.init(api: api, connectivity: connectivity);
+    // Fire-and-forget: drain anything left queued from a previous offline
+    // session immediately, don't wait for a fresh online transition.
+    LearningSyncRunner.instance.syncPending();
+  }
   final ApiClient api;
   final LearningRepository _repo;
+  final ConnectivityService _connectivity;
+
+  Future<OfflineLocalDb> get _db => LearningOfflineDb.instance();
+
+  bool _isPermanentApiError(Object error) {
+    if (error is! ApiException) return false;
+    final status = error.statusCode;
+    return status != null && status >= 400 && status < 500 && status != 401;
+  }
 
   // Caches
   List<Course> _courses = [];
@@ -216,32 +236,66 @@ class LearningProvider extends ChangeNotifier {
   }
 
   // ── Submit exercise answer ──────────────────
+  /// [correctAnswer] — the exercise's shipped correct answer (the caller
+  /// already has it from the `Exercise` it's holding) — is only used when
+  /// offline: the server is the real grader, but a lesson downloaded for
+  /// offline use has to be gradeable with zero network, so a failed/queued
+  /// submission is graded locally (normalized string match) for instant
+  /// feedback, then replayed for real once back online.
   Future<Map<String, dynamic>?> submitAnswer(
-      String exerciseId, String answer) async {
-    try {
-      final res =
-          await api.post('/learning/exercises/$exerciseId/submit', data: {
-        'answer': answer,
-      });
-      return res.data as Map<String, dynamic>;
-    } catch (e) {
-      debugPrint('submitAnswer error: $e');
-      return null;
+      String exerciseId, String answer, {String? correctAnswer}) async {
+    if (_connectivity.isOnline) {
+      try {
+        final res =
+            await api.post('/learning/exercises/$exerciseId/submit', data: {
+          'answer': answer,
+        });
+        return res.data as Map<String, dynamic>;
+      } catch (e) {
+        if (_isPermanentApiError(e)) {
+          debugPrint('submitAnswer error: $e');
+          return null;
+        }
+        // fall through to the offline path below
+      }
     }
+    final db = await _db;
+    await db.enqueueWrite(
+      feature: 'learning',
+      opType: 'submit_answer',
+      payload: {'exercise_id': exerciseId, 'answer': answer},
+    );
+    final localCorrect = correctAnswer != null &&
+        _normalizeAnswer(answer) == _normalizeAnswer(correctAnswer);
+    return {'correct': localCorrect, 'offline_pending': true};
   }
+
+  String _normalizeAnswer(String s) => s.trim().toLowerCase();
 
   // ── Complete lesson ─────────────────────────
   Future<Map<String, dynamic>?> completeLesson(String lessonId) async {
-    try {
-      final res =
-          await api.post('/learning/progress/lesson/$lessonId', data: {});
-      await loadProgress(force: true);
-      await loadDailyGoal();
-      return res.data as Map<String, dynamic>;
-    } catch (e) {
-      debugPrint('completeLesson error: $e');
-      return null;
+    if (_connectivity.isOnline) {
+      try {
+        final res =
+            await api.post('/learning/progress/lesson/$lessonId', data: {});
+        await loadProgress(force: true);
+        await loadDailyGoal();
+        return res.data as Map<String, dynamic>;
+      } catch (e) {
+        if (_isPermanentApiError(e)) {
+          debugPrint('completeLesson error: $e');
+          return null;
+        }
+        // fall through to the offline path below
+      }
     }
+    final db = await _db;
+    await db.enqueueWrite(
+      feature: 'learning',
+      opType: 'complete_lesson',
+      payload: {'lesson_id': lessonId},
+    );
+    return {'offline_pending': true};
   }
 
   // ── Progress ────────────────────────────────

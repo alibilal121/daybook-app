@@ -28,6 +28,8 @@
 		<true/>
 		<key>NSCameraUsageDescription</key>
 		<string>Daybook uses the camera to take photos you can send in chats and set as your avatar.</string>
+		<key>NSMotionUsageDescription</key>
+		<string>Daybook counts your steps with the motion sensor to fill in your daily movement goal. You can turn this off in Settings.</string>
 		<key>NSMicrophoneUsageDescription</key>
 		<string>Daybook uses the microphone to record voice messages in chats and to practice speaking exercises.</string>
 		<key>NSSpeechRecognitionUsageDescription</key>

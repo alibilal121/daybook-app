@@ -116,13 +116,21 @@ class BookCard extends StatelessWidget {
                               color: c.text,
                               fontWeight: FontWeight.w700,
                               fontSize: 11.5)),
-                      const Spacer(),
-                    ] else
-                      const Spacer(),
-                    DbPill(
-                      label: isFree ? freeLabel : price,
-                      color: isFree ? c.success : c.warning,
-                      filled: false,
+                    ],
+                    // Takes the rest of the row and scales the tag down when the
+                    // card is narrow (was overflowing by a few pixels at 120px).
+                    Expanded(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: DbPill(
+                            label: isFree ? freeLabel : price,
+                            color: isFree ? c.success : c.warning,
+                            filled: false,
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),

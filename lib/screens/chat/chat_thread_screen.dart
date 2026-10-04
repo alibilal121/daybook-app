@@ -673,8 +673,9 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                     if (conv.muted) {
                       Navigator.pop(ctx);
                       await chat.muteConversation(conv.id, false);
-                      if (mounted)
+                      if (mounted) {
                         _snack(context.t('chat.conversationUnmuted'));
+                      }
                     } else {
                       // Show duration submenu
                       Navigator.pop(ctx);
@@ -874,8 +875,9 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                       if (confirmed != true || !mounted) return;
                       final chat = context.read<ChatProvider>();
                       final ok = await chat.blockUser(other.id);
-                      if (ok && mounted)
+                      if (ok && mounted) {
                         _snack(context.t('chat.menu.blockedUser'));
+                      }
                     },
                   ),
                 // ── Report ──
@@ -912,8 +914,9 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                     if (confirmed != true || !mounted) return;
                     final chat = context.read<ChatProvider>();
                     final ok = await chat.clearConversation(conv.id);
-                    if (ok && mounted)
+                    if (ok && mounted) {
                       _snack(context.t('chat.menu.clearedChat'));
+                    }
                   },
                 ),
                 if (!isGroup)
