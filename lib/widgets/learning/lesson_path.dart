@@ -26,6 +26,7 @@ class CourseUnitSection extends StatelessWidget {
   const CourseUnitSection({
     super.key,
     required this.unitTitle,
+    this.unitTitleTarget,
     this.unitDescription,
     required this.unitIndex,
     required this.lessons,
@@ -35,6 +36,7 @@ class CourseUnitSection extends StatelessWidget {
   });
 
   final String unitTitle;
+  final String? unitTitleTarget;
   final String? unitDescription;
   final int unitIndex;         // 1-based, shown as "UNIT {n}"
   final List<Lesson> lessons;
@@ -127,6 +129,11 @@ class CourseUnitSection extends StatelessWidget {
                         color: locked ? _zinc600 : Colors.white,
                       ),
                     ),
+                    if (unitTitleTarget != null && unitTitleTarget!.isNotEmpty && unitTitleTarget != unitTitle) ...[
+                      const SizedBox(height: 4),
+                      Text('\u2068${unitTitleTarget!}\u2069',
+                        style: TextStyle(fontSize: 12, color: locked ? _zinc600 : const Color(0xCCFFFFFF))),
+                    ],
                     if (unitDescription != null &&
                         unitDescription!.isNotEmpty) ...[
                       const SizedBox(height: 6),
@@ -316,6 +323,10 @@ class _LessonNode extends StatelessWidget {
               ),
             ),
           ),
+
+          if (lesson.titleTarget != null && lesson.titleTarget!.isNotEmpty && lesson.titleTarget != lesson.title)
+            SizedBox(width: 150, child: Text('\u2068${lesson.titleTarget!}\u2069',
+              textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, color: _zinc600))),
 
           // ── XP hint for the current lesson ──────────────────
           if (isCurrent && lesson.xpReward > 0) ...[

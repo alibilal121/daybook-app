@@ -158,6 +158,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         _str(course, ['title', 'name', 'title_ar'], t.t('page.course'));
     final description =
         _str(course, ['description', 'summary', 'description_ar']);
+    final targetTitle = _str(course, ['name_target', 'title_target']);
     final flagEmoji = _str(course, ['icon']);
 
     final headerRow = Row(
@@ -193,10 +194,11 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         ),
         const SizedBox(width: 4),
         Expanded(
-          child: Text(
-            '\u2068$title\u2069',
-            overflow: TextOverflow.ellipsis,
-          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text('\u2068$title\u2069', overflow: TextOverflow.ellipsis),
+            if (targetTitle.isNotEmpty && targetTitle != title)
+              Text('\u2068$targetTitle\u2069', style: const TextStyle(fontSize: 12), overflow: TextOverflow.ellipsis),
+          ]),
         ),
       ],
     );
@@ -269,6 +271,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                           ['title', 'name', 'title_ar'],
                           '${t.t('course.unitLabel')} ${i + 1}',
                         ),
+                        unitTitleTarget: _strOrNull(_units[i], ['title_target']),
                         unitDescription: _strOrNull(
                           _units[i],
                           ['description', 'summary'],
