@@ -168,7 +168,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         // Language flag — matches React's course.icon next to the title.
         if (flagEmoji.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(right: 6),
+            padding: const EdgeInsetsDirectional.only(end: 6),
             child: Text(
               flagEmoji,
               style: const TextStyle(fontSize: 20, height: 1.0),
@@ -197,7 +197,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         const SizedBox(width: 4),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(title, overflow: TextOverflow.ellipsis),
+            Text('\u2068$title\u2069', overflow: TextOverflow.ellipsis),
             if (targetTitle.isNotEmpty && targetTitle != title)
               Text('\u2068$targetTitle\u2069', style: const TextStyle(fontSize: 12), overflow: TextOverflow.ellipsis),
           ]),
@@ -258,7 +258,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                         DbSpace.x4,
                       ),
                       child: Text(
-                        description,
+                        '\u2068$description\u2069',
                         style: DbType.body
                             .copyWith(color: c.textMuted, height: 1.5),
                       ),
@@ -271,7 +271,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                         unitTitle: _str(
                           _units[i],
                           ['title', 'name', 'title_ar'],
-                          'Unit ${i + 1}',
+                          '${t.t('course.unitLabel')} ${i + 1}',
                         ),
                         unitTitleTarget: _strOrNull(_units[i], ['title_target']),
                         unitDescription: _strOrNull(
