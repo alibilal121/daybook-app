@@ -1,5 +1,6 @@
 import '../../providers/auto_steps_provider.dart';
 import 'dart:math' as math;
+import 'today_goal.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -733,8 +734,9 @@ class _TodayCardState extends State<_TodayCard> {
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
     final quests = context.watch<GamificationProvider>().quests;
-    final done = dayInt(widget.goal['done']);
-    final target = dayInt(widget.goal['target']);
+    final goal = TodayGoal.fromJson(widget.goal);
+    final done = goal.done;
+    final target = goal.target;
     if (target <= 0 && quests.isEmpty) return const SizedBox.shrink();
 
     final questsDone = quests.where((q) => q.completed).length;
