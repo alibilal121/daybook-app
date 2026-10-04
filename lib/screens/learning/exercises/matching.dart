@@ -1,8 +1,10 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/audio/sound_service.dart';
 import '../../../models/exercise.dart';
+import '../../../models/matching_pair.dart';
+import '../../../models/matching_support_labels.dart';
 import '../../../theme/app_theme.dart';
 
 class MatchingExercise extends StatefulWidget {
@@ -20,53 +22,48 @@ class MatchingExercise extends StatefulWidget {
 }
 
 class _MatchingExerciseState extends State<MatchingExercise> {
-  late List<String> _left;
-  late List<String> _right;
-
-  /// The correct partner of every left word (kept before the right column is shuffled).
-  late Map<String, String> _partner;
-  String? _selectedLeft;
-  String? _selectedRight;
-  final Set<String> _matched = {};
-  final Set<String> _matchedRight = {};
+  late List<MatchingPair> _left;
+  late List<MatchingPair> _right;
+  int? _selectedLeft;
+  int? _selectedRight;
+  final Set<int> _matched = {};
+  int _generation = 0;
   int _mistakes = 0;
   bool _busy = false;
 
   @override
   void initState() {
     super.initState();
-    final options = widget.exercise.options ?? [];
-    final pairs = <String>[];
-    // If odd, drop last
-    for (var i = 0; i + 1 < options.length; i += 2) {
-      pairs.add(options[i]);
-      pairs.add(options[i + 1]);
-    }
+    _resetPairs();
+  }
 
-    // Left = first of each pair, Right = second
-    final lefts = <String>[];
-    final rights = <String>[];
-    final partner = <String, String>{};
-    for (var i = 0; i + 1 < pairs.length; i += 2) {
-      lefts.add(pairs[i]);
-      rights.add(pairs[i + 1]);
-      partner[pairs[i]] = pairs[i + 1];
-    }
+  void _resetPairs() {
+    _generation++;
+    _left = MatchingPair.fromOptions(widget.exercise.options ?? []);
+    _right = List<MatchingPair>.of(_left)..shuffle();
+    _selectedLeft = null;
+    _selectedRight = null;
+    _matched.clear();
+    _mistakes = 0;
+    _busy = false;
+  }
 
-    _left = lefts;
-    _partner = partner;
-    _right = rights..shuffle(Random());
+  @override
+  void didUpdateWidget(covariant MatchingExercise oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.exercise.id != widget.exercise.id ||
+        !listEquals(oldWidget.exercise.options, widget.exercise.options)) {
+      _resetPairs();
+    }
   }
 
   void _tryMatch() {
     if (_selectedLeft == null || _selectedRight == null || _busy) return;
 
-    // Right column is shuffled, so compare with the real partner, not the position.
-    if (_partner[_selectedLeft!] == _selectedRight) {
+    if (_selectedLeft == _selectedRight) {
       sfx('correct');
       setState(() {
         _matched.add(_selectedLeft!);
-        _matchedRight.add(_selectedRight!);
         _selectedLeft = null;
         _selectedRight = null;
       });
@@ -77,8 +74,9 @@ class _MatchingExerciseState extends State<MatchingExercise> {
       sfx('wrong');
       _busy = true;
       setState(() => _mistakes++);
+      final generation = _generation;
       Future.delayed(const Duration(milliseconds: 300), () {
-        if (mounted) {
+        if (mounted && generation == _generation) {
           setState(() {
             _selectedLeft = null;
             _selectedRight = null;
@@ -91,6 +89,10 @@ class _MatchingExerciseState extends State<MatchingExercise> {
 
   @override
   Widget build(BuildContext context) {
+    final labels = matchingSupportLabels(
+      widget.exercise,
+      Localizations.localeOf(context).languageCode,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -112,11 +114,12 @@ class _MatchingExerciseState extends State<MatchingExercise> {
           children: [
             Expanded(
               child: Column(
-                children: _left.map((word) {
-                  final isMatched = _matched.contains(word);
-                  final isSelected = _selectedLeft == word;
+                children: _left.map((pair) {
+                  final isMatched = _matched.contains(pair.id);
+                  final isSelected = _selectedLeft == pair.id;
                   return _MatchTile(
-                    label: word,
+                    key: ValueKey('match-left-${pair.id}'),
+                    label: pair.left,
                     selected: isSelected,
                     matched: isMatched,
                     color: AppColors.sky,
@@ -124,7 +127,7 @@ class _MatchingExerciseState extends State<MatchingExercise> {
                         ? null
                         : () {
                             sfx('tap');
-                            setState(() => _selectedLeft = word);
+                            setState(() => _selectedLeft = pair.id);
                             _tryMatch();
                           },
                   );
@@ -134,11 +137,12 @@ class _MatchingExerciseState extends State<MatchingExercise> {
             const SizedBox(width: 12),
             Expanded(
               child: Column(
-                children: _right.map((word) {
-                  final isMatched = _matchedRight.contains(word);
-                  final isSelected = _selectedRight == word;
+                children: _right.map((pair) {
+                  final isMatched = _matched.contains(pair.id);
+                  final isSelected = _selectedRight == pair.id;
                   return _MatchTile(
-                    label: word,
+                    key: ValueKey('match-right-${pair.id}'),
+                    label: labels?[pair.id * 2 + 1] ?? pair.right,
                     selected: isSelected,
                     matched: isMatched,
                     color: AppColors.green,
@@ -146,7 +150,7 @@ class _MatchingExerciseState extends State<MatchingExercise> {
                         ? null
                         : () {
                             sfx('tap');
-                            setState(() => _selectedRight = word);
+                            setState(() => _selectedRight = pair.id);
                             _tryMatch();
                           },
                   );
@@ -168,6 +172,7 @@ class _MatchTile extends StatelessWidget {
   final VoidCallback? onTap;
 
   const _MatchTile({
+    super.key,
     required this.label,
     required this.selected,
     required this.matched,
