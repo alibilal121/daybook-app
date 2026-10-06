@@ -50,17 +50,31 @@ class PrefsProvider extends ChangeNotifier {
   Future<bool> setDailyGoal(int minutes) async {
     try {
       await api.post('/user/prefs/daily-goal', data: {'minutes': minutes});
-      _prefs = UserPrefs(
-        dailyGoalMinutes: minutes,
-        onboardingComplete: true,
-        gems: _prefs.gems,
-        streakFreezes: _prefs.streakFreezes,
-      );
+      _prefs = _prefs.copyWith(dailyGoalMinutes: minutes, onboardingComplete: true);
       notifyListeners();
       return true;
     } catch (e) {
       debugPrint('setDailyGoal: $e');
       return false;
     }
+  }
+
+  /// Weekly new-word goal (25, 50, 100, 200 or 300).
+  Future<bool> setWeeklyGoal(int words) async {
+    try {
+      await api.post('/onboarding/weekly-goal', data: {'words': words});
+      _prefs = _prefs.copyWith(weeklyWordGoal: words);
+      notifyListeners();
+      return true;
+    } catch (e) {
+      debugPrint('setWeeklyGoal: $e');
+      return false;
+    }
+  }
+
+  /// Local mirror after the setup flow saved school status on the server.
+  void markSchoolMode(String mode) {
+    _prefs = _prefs.copyWith(schoolMode: mode);
+    notifyListeners();
   }
 }

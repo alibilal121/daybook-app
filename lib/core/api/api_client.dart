@@ -50,6 +50,12 @@ class ApiClient {
   final Dio _dio;
   final SharedPreferences _prefs;
 
+  /// The app language the server is told about ('ar' until the learner picks another).
+  String get currentLang {
+    final v = _prefs.getString('ui_locale_code');
+    return (v != null && v.isNotEmpty) ? v : 'ar';
+  }
+
   /// Invoked right after a 401 response causes the cached token/user to be
   /// cleared. Lets session-owning code (AuthProvider) drop its in-memory
   /// user state too, so the UI stops showing an authenticated screen whose
@@ -105,6 +111,9 @@ class ApiClient {
     } else {
       msg = e.message ?? 'Unknown error';
     }
-    return ApiException(msg, statusCode: status, endpoint: endpoint);
+    return ApiException(msg,
+        statusCode: status,
+        endpoint: endpoint,
+        code: data is Map ? data['code']?.toString() : null);
   }
 }

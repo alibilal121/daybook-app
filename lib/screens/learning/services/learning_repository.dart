@@ -49,9 +49,21 @@ class LearningRepository {
     final db = await _database;
     try {
       final res = await _api.get('/learning/courses');
-      final list = (res.data as List)
-          .map((j) => Course.fromJson(j as Map<String, dynamic>))
-          .toList();
+      // `language` is translated with the app language; the English name is the
+      // stable key the app stores (learning_lang) and matches on, so keep that.
+      final keys = <String, String>{};
+      try {
+        final en = await _api.get('/learning/courses', queryParams: {'lang': 'en'});
+        for (final j in (en.data as List)) {
+          keys[j['id'].toString()] = j['language'].toString();
+        }
+      } catch (_) {}
+      final list = (res.data as List).map((j) {
+        final m = Map<String, dynamic>.from(j as Map);
+        final key = keys[m['id'].toString()];
+        if (key != null) m['language'] = key;
+        return Course.fromJson(m);
+      }).toList();
       await db.upsertLearningCourses(list.map(_courseRow).toList());
       return list;
     } catch (e) {

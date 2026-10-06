@@ -20,6 +20,7 @@ import '../../providers/app_settings_provider.dart';
 import '../../providers/chat_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../providers/learning_provider.dart';
+import '../../providers/prefs_provider.dart';
 
 import '../../widgets/notifications/notification_bell.dart';
 import '../../widgets/notifications/push_prompt.dart';
@@ -83,6 +84,10 @@ String _tr(BuildContext context, String key, String fallback) {
   return v == key ? fallback : v;
 }
 
+/// True when the learner said they are not in school: School leaves the menus
+/// (set once per build by the dashboard shell before any menu is built).
+bool _schoolTabHidden = false;
+
 _NavLink _link(String label, IconData icon, String route) =>
     _NavLink(label: label, icon: icon, activeIcon: icon, route: route);
 
@@ -110,6 +115,7 @@ List<_NavGroup> _navGroups(BuildContext context) => [
               '/learn/stories'),
         ],
       ),
+      if (!_schoolTabHidden)
       _NavGroup(
         id: 'school',
         label: _tr(context, 'nav.schoolGroup', context.t('nav.school')),
@@ -265,12 +271,13 @@ List<_NavLink> _mobileTabs(BuildContext context) => [
         activeIcon: LucideIcons.languages,
         route: '/learn',
       ),
-      _NavLink(
-        label: context.t('nav.school'),
-        icon: LucideIcons.graduationCap,
-        activeIcon: LucideIcons.graduationCap,
-        route: '/school',
-      ),
+      if (!_schoolTabHidden)
+        _NavLink(
+          label: context.t('nav.school'),
+          icon: LucideIcons.graduationCap,
+          activeIcon: LucideIcons.graduationCap,
+          route: '/school',
+        ),
       _NavLink(
         label: context.t('nav.chat'),
         icon: LucideIcons.messageCircle,
@@ -457,6 +464,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final p = _Palette.of(context);
+    _schoolTabHidden = context.watch<PrefsProvider>().prefs.schoolHidden;
 
     // Some routes (lesson viewer, exam, adventure) render fullscreen
     if (_shouldHideChrome(context)) {
@@ -547,6 +555,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ],
       ),
       bottomNavigationBar: _MobileNav(
+        key: ValueKey(_schoolTabHidden), // tab count changes → fresh state
         palette: p,
         currentRoute: _currentRoute,
         onSelect: (route) => _selectRoute(route),
@@ -802,6 +811,7 @@ class _TappableTitle extends StatelessWidget {
 
 class _MobileNav extends StatefulWidget {
   const _MobileNav({
+    super.key,
     required this.palette,
     required this.currentRoute,
     required this.onSelect,
@@ -819,20 +829,12 @@ class _MobileNavState extends State<_MobileNav> with TickerProviderStateMixin {
   static const double _lensInset = 4;
 
   /// Must stay in the same order as `_mobileTabs(context)`.
-  static const _routes = [
-    '/dashboard',
-    '/learn',
-    '/school',
-    '/chat',
-    '/profile'
-  ];
-  static const _glyphs = [
-    _Glyph.calendar,
-    _Glyph.book,
-    _Glyph.cap,
-    _Glyph.chat,
-    _Glyph.person,
-  ];
+  static List<String> get _routes => _schoolTabHidden
+      ? const ['/dashboard', '/learn', '/chat', '/profile']
+      : const ['/dashboard', '/learn', '/school', '/chat', '/profile'];
+  static List<_Glyph> get _glyphs => _schoolTabHidden
+      ? const [_Glyph.calendar, _Glyph.book, _Glyph.chat, _Glyph.person]
+      : const [_Glyph.calendar, _Glyph.book, _Glyph.cap, _Glyph.chat, _Glyph.person];
   static const _homeRoutes = [
     '/dashboard',
     '/body',
