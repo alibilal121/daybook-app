@@ -25,6 +25,7 @@ import '../../widgets/notifications/notification_bell.dart';
 import '../../widgets/notifications/push_prompt.dart';
 import '../../widgets/account/delete_account_banner.dart';
 import '../../features/school/screens/school_home_screen.dart';
+import '../../features/school/screens/review_screen.dart';
 import '../chat/chat_list_screen.dart';
 import '../learning/courses_screen.dart';
 import '../profile/profile_screen.dart';
@@ -90,21 +91,34 @@ _NavLink _link(String label, IconData icon, String route) =>
 // every destination appears once. Folded-in routes (/school/review,
 // /practice/mistakes, /learn/review) still resolve — see app.dart.
 List<_NavGroup> _navGroups(BuildContext context) => [
+      // Language learning and School are separate products with their own
+      // features; they never share a group.
       _NavGroup(
-        id: 'learning',
-        label: _tr(context, 'nav.learning', 'Learning'),
-        icon: LucideIcons.library,
+        id: 'languages',
+        label: _tr(context, 'nav.languageLearning', 'Language learning'),
+        icon: LucideIcons.languages,
         items: [
-          _link(_tr(context, 'nav.languages', 'Languages'),
-              LucideIcons.bookOpen, '/learn'),
-          _link(context.t('nav.school'), LucideIcons.graduationCap, '/school'),
-          _link(context.t('page.review'), LucideIcons.rotateCcw, '/review'),
+          _link(_tr(context, 'nav.courses', 'Courses'), LucideIcons.bookOpen,
+              '/learn'),
+          _link(_tr(context, 'nav.wordReview', 'Review'),
+              LucideIcons.rotateCcw, '/review'),
           _link(_tr(context, 'nav.hearIt', 'Hear it'), LucideIcons.ear,
               '/learn/hear-it'),
-          _link(context.t('auto.vocabulary'), LucideIcons.languages,
+          _link(context.t('auto.vocabulary'), LucideIcons.bookMarked,
               '/learn/vocabulary'),
-          _link(context.t('auto.stories'), LucideIcons.bookMarked,
+          _link(context.t('auto.stories'), LucideIcons.library,
               '/learn/stories'),
+        ],
+      ),
+      _NavGroup(
+        id: 'school',
+        label: _tr(context, 'nav.schoolGroup', context.t('nav.school')),
+        icon: LucideIcons.graduationCap,
+        items: [
+          _link(_tr(context, 'nav.subjects', 'Subjects'),
+              LucideIcons.layoutList, '/school'),
+          _link(_tr(context, 'nav.schoolReview', 'Review'),
+              LucideIcons.rotateCcw, '/school/review'),
           _link(context.t('page.mockExams'), LucideIcons.clipboardList,
               '/school/mock-exams'),
           _link(
@@ -113,7 +127,7 @@ List<_NavGroup> _navGroups(BuildContext context) => [
       ),
       _NavGroup(
         id: 'practice',
-        label: context.t('nav.practice'),
+        label: _tr(context, 'nav.languagePractice', context.t('nav.practice')),
         icon: LucideIcons.dumbbell,
         items: [
           _link(_tr(context, 'nav.allPractice', 'All practice'),
@@ -209,6 +223,7 @@ List<_NavLink> _standaloneLinks(BuildContext context) => [
 const _shellSections = <String>{
   '/learn',
   '/school',
+  '/school/review',
   '/review',
   '/chat',
   '/profile',
@@ -245,9 +260,9 @@ List<_NavLink> _mobileTabs(BuildContext context) => [
         route: '/dashboard',
       ),
       _NavLink(
-        label: _tr(context, 'nav.learning', 'Learning'),
-        icon: LucideIcons.bookOpen,
-        activeIcon: LucideIcons.bookOpen,
+        label: _tr(context, 'nav.languageLearning', 'Language learning'),
+        icon: LucideIcons.languages,
+        activeIcon: LucideIcons.languages,
         route: '/learn',
       ),
       _NavLink(
@@ -396,6 +411,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
         return const CoursesScreen();
       case '/school':
         return const SchoolHomeScreen();
+      case '/school/review':
+        return const ReviewScreen(embedded: true);
       case '/review':
         return const ReviewHub();
       case '/chat':
@@ -424,6 +441,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
         return context.t('page.learn');
       case '/school':
         return context.t('nav.school');
+      case '/school/review':
+        return _tr(context, 'nav.schoolReview', context.t('page.review'));
       case '/review':
         return context.t('page.review');
       case '/chat':
@@ -1628,7 +1647,7 @@ class _Sidebar extends StatefulWidget {
 
 class _SidebarState extends State<_Sidebar> {
   static const _prefsKey = 'daybook:nav-groups';
-  Set<String> _open = {'learning'};
+  Set<String> _open = {'languages', 'school'};
 
   @override
   void initState() {
@@ -2427,10 +2446,10 @@ Future<void> _preloadDrawerOpenGroups() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString('daybook:nav-groups');
     _drawerOpenCache ??= raw == null
-        ? {'learning'}
+        ? {'languages', 'school'}
         : (jsonDecode(raw) as List).cast<String>().toSet();
   } catch (_) {
-    _drawerOpenCache ??= {'learning'};
+    _drawerOpenCache ??= {'languages', 'school'};
   }
 }
 
@@ -2451,7 +2470,7 @@ class _MobileDrawer extends StatefulWidget {
 class _MobileDrawerState extends State<_MobileDrawer> {
   static const _prefsKey = 'daybook:nav-groups';
   Set<String> _open = {
-    ...(_drawerOpenCache ?? const {'learning'})
+    ...(_drawerOpenCache ?? const {'languages', 'school'})
   };
   bool _instant = false;
 

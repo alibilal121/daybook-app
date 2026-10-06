@@ -22,9 +22,17 @@ class ApiClient {
           }
           // Tell the server the app language, so course, unit and lesson
           // titles come back in it (the API reads `x-lang`: 'ar' or 'en').
+          // Arabic is the default until the user picks another language.
           final lang = _prefs.getString('ui_locale_code');
-          if (lang != null && lang.isNotEmpty) {
-            options.headers['x-lang'] = lang;
+          options.headers['x-lang'] =
+              (lang != null && lang.isNotEmpty) ? lang : 'ar';
+          // The selected learning course scopes stories, radio, speaking,
+          // roleplay, match and vocabulary on the server.
+          final course = _prefs.getString('learning_course_id');
+          if (course != null &&
+              course.isNotEmpty &&
+              !options.headers.containsKey('x-learning-course')) {
+            options.headers['x-learning-course'] = course;
           }
           return handler.next(options);
         },

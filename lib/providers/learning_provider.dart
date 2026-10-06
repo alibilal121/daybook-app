@@ -99,6 +99,13 @@ class LearningProvider extends ChangeNotifier {
       } else {
         await prefs.setString('learning_course_id', id);
         _learningCourseId = id;
+        // Remember the choice on the server too, so every endpoint (and the
+        // web app) resolves the same learning course.
+        try {
+          await api.post('/enrollment/enroll', data: {'courseId': id});
+        } catch (e) {
+          debugPrint('enroll sync skipped: $e');
+        }
       }
       notifyListeners();
     } catch (e) {
