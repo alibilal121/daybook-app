@@ -1,3 +1,8 @@
+import 'dart:io' show File;
+
+import 'package:dio/dio.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -6,6 +11,7 @@ import 'package:daybook_app/widgets/db/db.dart';
 import '../../core/api/api_client.dart';
 import '../../providers/locale_provider.dart';
 import 'marketplace_api.dart';
+import '../library/library_text.dart';
 import 'widgets/book_card.dart';
 
 class LibraryScreen extends StatefulWidget {
@@ -19,12 +25,118 @@ class _LibraryScreenState extends State<LibraryScreen> {
   List<Map<String, dynamic>> _books = [];
   bool _loading = true;
   bool _error = false;
+  List<Map<String, dynamic>> _mine = [];
+  bool _uploading = false;
 
   @override
   void initState() {
     super.initState();
     _api = MarketplaceApi(context.read<ApiClient>());
     _load();
+    _loadMine();
+  }
+
+  Future<void> _loadMine() async {
+    try {
+      final r = await context.read<ApiClient>().get('/library/mine');
+      final raw = r.data is List ? r.data as List : const [];
+      if (mounted) setState(() => _mine = raw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList());
+    } catch (_) {/* the shelf just stays empty */}
+  }
+
+  void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+
+  Future<void> _addBook(LibText t) async {
+    final file = await FilePicker.pickFile();
+    final path = file?.path;
+    if (path == null) return;
+    final name = path.split('/').last;
+    if (!RegExp(r'\.(pdf|epub|txt)$', caseSensitive: false).hasMatch(name)) return _snack(t.upBadFile);
+    final size = await File(path).length();
+    if (size > 60 * 1024 * 1024) return _snack(t.upTooBig);
+    if (!mounted) return;
+    final ctl = TextEditingController(text: name.replaceAll(RegExp(r'\.[^.]+$'), ''));
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t.addBook),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          TextField(controller: ctl, maxLength: 200, decoration: InputDecoration(labelText: t.bookTitle)),
+          Text(t.rightsNote, style: const TextStyle(fontSize: 12)),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(t.upload)),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _uploading = true);
+    try {
+      final form = FormData.fromMap({'title': ctl.text.trim(), 'file': await MultipartFile.fromFile(path, filename: name)});
+      final r = await context.read<ApiClient>().dio.post('/library/mine', data: form, options: Options(sendTimeout: const Duration(minutes: 3), receiveTimeout: const Duration(minutes: 3)));
+      if (mounted && r.data is Map) setState(() => _mine = [Map<String, dynamic>.from(r.data as Map), ..._mine]);
+    } on DioException catch (e) {
+      final code = e.response?.data is Map ? e.response!.data['code'] : null;
+      _snack(code == 'BAD_FILE' ? t.upBadFile : code == 'FILE_TOO_LARGE' ? t.upTooBig : (code == 'TOO_MANY_BOOKS' || code == 'QUOTA') ? t.upFull : t.upFailed);
+    } catch (_) {
+      _snack(t.upFailed);
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
+  Future<void> _removeBook(Map<String, dynamic> b, LibText t) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        content: Text(t.confirmRemove),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(t.remove)),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) return;
+    try {
+      await context.read<ApiClient>().delete('/library/mine/${b['id']}');
+      if (mounted) setState(() => _mine.removeWhere((x) => x['id'] == b['id']));
+    } catch (_) {/* stays in the list */}
+  }
+
+  Widget _mineShelf(LibText t, DbColors c) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(DbSpace.x4, DbSpace.x4, DbSpace.x4, 0),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text(t.myBooks, style: DbType.titleLg.copyWith(color: c.text, fontSize: 17))),
+          if (!kIsWeb)
+            FilledButton.icon(
+              onPressed: _uploading ? null : () => _addBook(t),
+              icon: _uploading ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.add, size: 18),
+              label: Text(t.addBook),
+            ),
+        ]),
+        const SizedBox(height: 4),
+        Text(_mine.isEmpty ? t.noMine : t.myBooksSub, style: TextStyle(color: c.text.withValues(alpha: 0.6), fontSize: 12.5)),
+        const SizedBox(height: 8),
+        for (final b in _mine)
+          Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ListTile(
+              leading: CircleAvatar(child: Text('${b['kind']}'.toUpperCase(), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800))),
+              title: Text('${b['title']}', maxLines: 2, overflow: TextOverflow.ellipsis),
+              subtitle: Text(((b['progress_pct'] as num?)?.toInt() ?? 0) > 0 ? t.percentRead((b['progress_pct'] as num).toInt()) : t.startReading),
+              trailing: IconButton(tooltip: t.remove, icon: const Icon(Icons.delete_outline), onPressed: () => _removeBook(b, t)),
+              onTap: () async {
+                await Navigator.pushNamed(context, '/library/mine', arguments: {'bookId': '${b['id']}'});
+                _loadMine();
+              },
+            ),
+          ),
+        const SizedBox(height: 8),
+      ]),
+    );
   }
 
   Future<void> _load() async {
@@ -48,51 +160,59 @@ class _LibraryScreenState extends State<LibraryScreen> {
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(title: Text(t.t('marketplace.library'))),
-      body: AnimatedSwitcher(
-        duration: DbMotion.base,
-        switchInCurve: DbMotion.easeOut,
-        switchOutCurve: DbMotion.easeIn,
-        child: _loading
-            ? const Padding(
-                key: ValueKey('loading'),
-                padding: EdgeInsets.all(DbSpace.x5),
-                child: DbListSkeleton(rows: 6))
-            : _error
-                ? DbEmptyState(
-                    key: const ValueKey('error'),
-                    icon: LucideIcons.alertCircle,
-                    title: t.t('common.error'),
-                    actionLabel: t.t('common.retry'),
-                    onAction: _load,
-                  )
-                : _books.isEmpty
-                ? DbEmptyState(
-                    key: const ValueKey('empty'),
-                    icon: LucideIcons.bookOpen,
-                    title: t.t('marketplace.libraryEmpty'),
-                  )
-                : GridView.builder(
-                    key: const ValueKey('loaded'),
-                    padding: const EdgeInsets.all(DbSpace.x4),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: DbSpace.x3 + 2,
-                      crossAxisSpacing: DbSpace.x3 + 2,
-                      childAspectRatio: 0.62,
-                    ),
-                    itemCount: _books.length,
-                    itemBuilder: (_, i) => BookCard(
-                      book: _books[i],
-                      lang: lang,
-                      freeLabel: t.t('marketplace.free'),
-                      onTap: () => Navigator.pushNamed(
-                        context,
-                        '/marketplace/book',
-                        arguments: {'bookId': _books[i]['id'].toString()},
-                      ),
-                    ),
-                  ),
+      body: RefreshIndicator(
+        onRefresh: () async { await Future.wait([_load(), _loadMine()]); },
+        child: ListView(children: [
+          _mineShelf(LibText(lang), c),
+          AnimatedSwitcher(
+                  duration: DbMotion.base,
+                  switchInCurve: DbMotion.easeOut,
+                  switchOutCurve: DbMotion.easeIn,
+                  child: _loading
+                      ? const Padding(
+                          key: ValueKey('loading'),
+                          padding: EdgeInsets.all(DbSpace.x5),
+                          child: DbListSkeleton(rows: 6))
+                      : _error
+                          ? DbEmptyState(
+                              key: const ValueKey('error'),
+                              icon: LucideIcons.alertCircle,
+                              title: t.t('common.error'),
+                              actionLabel: t.t('common.retry'),
+                              onAction: _load,
+                            )
+                          : _books.isEmpty
+                          ? DbEmptyState(
+                              key: const ValueKey('empty'),
+                              icon: LucideIcons.bookOpen,
+                              title: t.t('marketplace.libraryEmpty'),
+                            )
+                          : GridView.builder(
+                              key: const ValueKey('loaded'),
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              padding: const EdgeInsets.all(DbSpace.x4),
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                mainAxisSpacing: DbSpace.x3 + 2,
+                                crossAxisSpacing: DbSpace.x3 + 2,
+                                childAspectRatio: 0.62,
+                              ),
+                              itemCount: _books.length,
+                              itemBuilder: (_, i) => BookCard(
+                                book: _books[i],
+                                lang: lang,
+                                freeLabel: t.t('marketplace.free'),
+                                onTap: () => Navigator.pushNamed(
+                                  context,
+                                  '/marketplace/book',
+                                  arguments: {'bookId': _books[i]['id'].toString()},
+                                ),
+                              ),
+                            ),
+                ),
+        ]),
       ),
     );
   }
