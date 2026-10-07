@@ -47,4 +47,9 @@ class LibText {
   String get chaptersTitle => _p('Chapters', 'الفصول');
   String get audioBy => _p('Read by volunteers of LibriVox (public domain recording).', 'قراءة متطوعي LibriVox (تسجيل في الملك العام).');
   String get audioFail => _p('This recording could not be played right now.', 'تعذّر تشغيل هذا التسجيل الآن.');
+  String get removeBook => _p('Remove from my library', 'إزالة من مكتبتي');
+  String get confirmHide => _p('Remove this book from your library? You keep it and your reading progress, and can bring it back from "Removed books".', 'إزالة هذا الكتاب من مكتبتك؟ يبقى ملكك ويُحفظ تقدّمك، ويمكنك إعادته من «الكتب المزالة».');
+  String get removedBooks => _p('Removed books', 'الكتب المزالة');
+  String get restore => _p('Bring back', 'إعادة');
+  String get noRemoved => _p('No removed books.', 'لا توجد كتب مزالة.');
 }

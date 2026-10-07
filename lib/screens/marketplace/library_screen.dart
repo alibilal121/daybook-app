@@ -86,6 +86,46 @@ class _LibraryScreenState extends State<LibraryScreen> {
     }
   }
 
+  List<Map<String, dynamic>> _removed = [];
+  bool _showRemoved = false;
+
+  Future<void> _hideBook(Map<String, dynamic> b, LibText t) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        content: Text(t.confirmHide),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(t.remove)),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) return;
+    try {
+      await context.read<ApiClient>().post('/marketplace/my-purchases/${b['id']}/hide');
+      if (mounted) setState(() { _books.removeWhere((x) => x['id'] == b['id']); _removed = [b, ..._removed]; });
+    } catch (_) {/* stays on the shelf */}
+  }
+
+  Future<void> _restoreBook(Map<String, dynamic> b) async {
+    try {
+      await context.read<ApiClient>().post('/marketplace/my-purchases/${b['id']}/unhide');
+      if (mounted) setState(() { _removed.removeWhere((x) => x['id'] == b['id']); _books = [b, ..._books]; });
+    } catch (_) {/* stays removed */}
+  }
+
+  Future<void> _toggleRemoved() async {
+    setState(() => _showRemoved = !_showRemoved);
+    if (!_showRemoved) return;
+    try {
+      final r = await context.read<ApiClient>().get('/marketplace/my-purchases', queryParams: {'hidden': 1});
+      final raw = r.data is List ? r.data as List : const [];
+      if (mounted) setState(() => _removed = raw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList());
+    } catch (_) {
+      if (mounted) setState(() => _removed = []);
+    }
+  }
+
   Future<void> _removeBook(Map<String, dynamic> b, LibText t) async {
     final yes = await showDialog<bool>(
       context: context,
@@ -200,18 +240,45 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                 childAspectRatio: 0.62,
                               ),
                               itemCount: _books.length,
-                              itemBuilder: (_, i) => BookCard(
-                                book: _books[i],
-                                lang: lang,
-                                freeLabel: t.t('marketplace.free'),
-                                onTap: () => Navigator.pushNamed(
-                                  context,
-                                  '/marketplace/book',
-                                  arguments: {'bookId': _books[i]['id'].toString()},
+                              itemBuilder: (_, i) => Stack(children: [
+                                Positioned.fill(
+                                  child: BookCard(
+                                    book: _books[i],
+                                    lang: lang,
+                                    freeLabel: t.t('marketplace.free'),
+                                    onTap: () => Navigator.pushNamed(
+                                      context,
+                                      '/marketplace/book',
+                                      arguments: {'bookId': _books[i]['id'].toString()},
+                                    ),
+                                  ),
                                 ),
-                              ),
+                                PositionedDirectional(
+                                  bottom: 6,
+                                  end: 6,
+                                  child: IconButton.filledTonal(
+                                    visualDensity: VisualDensity.compact,
+                                    tooltip: LibText(lang).removeBook,
+                                    icon: const Icon(Icons.close, size: 16),
+                                    onPressed: () => _hideBook(_books[i], LibText(lang)),
+                                  ),
+                                ),
+                              ]),
                             ),
                 ),
+          Padding(
+            padding: const EdgeInsets.all(DbSpace.x4),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              TextButton(onPressed: _toggleRemoved, child: Text(LibText(lang).removedBooks)),
+              if (_showRemoved && _removed.isEmpty) Text(LibText(lang).noRemoved),
+              if (_showRemoved)
+                for (final b in _removed)
+                  ListTile(
+                    title: Text(MarketplaceApi.localized(b, 'title', lang), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    trailing: TextButton(onPressed: () => _restoreBook(b), child: Text(LibText(lang).restore)),
+                  ),
+            ]),
+          ),
         ]),
       ),
     );
