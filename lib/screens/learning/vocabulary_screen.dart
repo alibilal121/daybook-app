@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/learning/weekly_goal_card.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -88,6 +89,7 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
             child = Column(
               key: const ValueKey('loaded'),
               children: [
+                const WeeklyGoalCard(),
                 // Search
                 Padding(
                   padding: const EdgeInsets.fromLTRB(

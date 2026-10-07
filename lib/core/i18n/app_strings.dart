@@ -19,11 +19,59 @@ class AppStrings {
     required this.isRtl,
   }) : _strings = strings;
 
-  /// Fallback — English strings hardcoded in case the API is unreachable.
-  static final AppStrings fallback = AppStrings(
+  /// Fallback for [code] — used before the server strings arrive, so the very
+  /// first frame is already in the right language and direction.
+  static AppStrings fallbackFor(String? code) =>
+      code == 'ar' ? fallbackAr : (code == 'en' ? fallbackEn : fallbackAr);
+
+  /// Default fallback: Arabic (the app default), with the nav labels that
+  /// split Language learning from School.
+  static final AppStrings fallback = fallbackAr;
+
+  static final AppStrings fallbackAr = AppStrings(
+    langCode: 'ar',
+    isRtl: true,
+    strings: const {
+      'auth.login': 'تسجيل الدخول',
+      'auth.register': 'إنشاء حساب',
+      'auth.logout': 'تسجيل الخروج',
+      'nav.learn': 'تعلّم',
+      'nav.practice': 'تدرّب',
+      'nav.profile': 'الملف الشخصي',
+      'nav.home': 'الرئيسية',
+      'nav.chat': 'المحادثات',
+      'nav.settings': 'الإعدادات',
+      'nav.school': 'المدرسة',
+      'nav.languageLearning': 'تعلّم اللغات',
+      'nav.courses': 'الدورات',
+      'nav.subjects': 'المواد',
+      'nav.schoolReview': 'مراجعة المدرسة',
+      'nav.wordReview': 'مراجعة الكلمات',
+      'nav.schoolGroup': 'المدرسة',
+      'nav.languagePractice': 'تدريب اللغة',
+      'common.loading': 'جارٍ التحميل…',
+      'common.save': 'حفظ',
+      'common.cancel': 'إلغاء',
+      'common.back': 'رجوع',
+      'common.next': 'التالي',
+      'common.done': 'تم',
+      'common.retry': 'حاول مرة أخرى',
+    },
+  );
+
+  /// English fallback — hardcoded in case the API is unreachable.
+  static final AppStrings fallbackEn = AppStrings(
     langCode: 'en',
     isRtl: false,
     strings: const {
+      'nav.home': 'Home',
+      'nav.languageLearning': 'Language learning',
+      'nav.courses': 'Courses',
+      'nav.subjects': 'Subjects',
+      'nav.schoolReview': 'School review',
+      'nav.wordReview': 'Word review',
+      'nav.schoolGroup': 'School',
+      'nav.languagePractice': 'Language practice',
       'auth.login': 'Login',
       'auth.register': 'Register',
       'auth.logout': 'Log out',

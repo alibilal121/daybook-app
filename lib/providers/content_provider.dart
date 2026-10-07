@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/api/api_client.dart';
+import '../core/api/api_exception.dart';
 import '../models/story.dart';
 import '../models/vocabulary.dart';
 
@@ -21,6 +22,7 @@ class ContentProvider extends ChangeNotifier {
   final Set<String> _storiesError = {};
   final Set<String> _vocabError = {};
   final Set<String> _storyDetailError = {};
+  final Set<String> _storyLocked = {};
 
   bool get loadingStories => _loadingStories;
   bool get loadingVocab => _loadingVocab;
@@ -34,6 +36,39 @@ class ContentProvider extends ChangeNotifier {
   bool vocabFailed(String courseId) => _vocabError.contains(courseId);
   bool isLoadingStoryDetail(String id) => _storyDetailLoading[id] ?? false;
   bool storyDetailFailed(String id) => _storyDetailError.contains(id);
+  bool storyLocked(String id) => _storyLocked.contains(id);
+
+  String _lang() => api.currentLang;
+
+  /// Saves the reading check; returns null on success or a code ('STORY_CHECK_AGAIN' / 'ERROR').
+  Future<String?> completeStory(String id, List<int> answers) async {
+    try {
+      final r = await api.post('/learning/stories/$id/complete', data: {'answers': answers});
+      final ok = r.data is Map && r.data['completed'] == true;
+      if (!ok) return 'ERROR';
+      _storyDetails.remove(id); // reload shows the completed state
+      for (final list in _storiesByCourse.values) {
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].id == id) {
+            final s = list[i];
+            list[i] = Story(
+              id: s.id, courseId: s.courseId, unitId: s.unitId, title: s.title,
+              description: s.description, imageUrl: s.imageUrl, difficulty: s.difficulty,
+              xpReward: s.xpReward, orderNumber: s.orderNumber, titleAr: s.titleAr,
+              descriptionAr: s.descriptionAr, unitOrder: s.unitOrder,
+              available: s.available, completed: true,
+            );
+          }
+        }
+      }
+      notifyListeners();
+      return null;
+    } on ApiException catch (e) {
+      return e.code == 'STORY_CHECK_AGAIN' ? 'STORY_CHECK_AGAIN' : 'ERROR';
+    } catch (_) {
+      return 'ERROR';
+    }
+  }
 
   Future<void> loadStories(String courseId, {bool force = false}) async {
     if (_storiesByCourse.containsKey(courseId) && !force) return;
@@ -41,7 +76,8 @@ class ContentProvider extends ChangeNotifier {
     _storiesError.remove(courseId);
     notifyListeners();
     try {
-      final res = await api.get('/learning/courses/$courseId/stories');
+      // Course-scoped list with unit order, lock and completed state (same call the web app makes).
+      final res = await api.get('/learning/stories', queryParams: {'courseId': courseId});
       _storiesByCourse[courseId] = (res.data as List)
           .map((j) => Story.fromJson(j as Map<String, dynamic>))
           .toList();
@@ -62,10 +98,27 @@ class ContentProvider extends ChangeNotifier {
     _storyDetailError.remove(id);
     notifyListeners();
     try {
-      final res = await api.get('/learning/stories/$id');
-      final story = StoryDetail.fromJson(res.data as Map<String, dynamic>);
+      final lang = _lang();
+      final res = await api.get('/learning/stories/$id', queryParams: {'lang': lang});
+      List<dynamic>? lines;
+      final body = res.data as Map<String, dynamic>;
+      if (body['lines'] is! List) {
+        // Live API: the lines come from their own call, translated for the reader.
+        final l = await api.get('/learning/stories/$id/lines', queryParams: {'lang': lang});
+        lines = l.data as List;
+      }
+      final story = StoryDetail.fromJson(body, linesJson: lines);
       _storyDetails[id] = story;
+      _storyLocked.remove(id);
       return story;
+    } on ApiException catch (e) {
+      debugPrint('loadStoryDetail: $e');
+      if (e.isForbidden) {
+        _storyLocked.add(id); // earlier units not finished yet
+      } else {
+        _storyDetailError.add(id);
+      }
+      return null;
     } catch (e) {
       debugPrint('loadStoryDetail: $e');
       _storyDetailError.add(id);

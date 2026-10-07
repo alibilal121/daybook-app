@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../models/lesson.dart';
+import '../../models/story.dart';
+import '../media/duo_image.dart';
 import '../../core/i18n/l10n.dart';
 
 /// Ported from React's LessonNode + UnitSection in CourseDetail.jsx.
@@ -33,7 +35,14 @@ class CourseUnitSection extends StatelessWidget {
     required this.isCompleted,
     required this.onLessonTap,
     this.locked = false,
+    this.stories = const [],
+    this.onStoryTap,
   });
+
+  /// This unit's story (or stories) — shown under the lesson path, like the
+  /// story column in the web app's course page.
+  final List<Story> stories;
+  final void Function(Story story)? onStoryTap;
 
   final String unitTitle;
   final String? unitTitleTarget;
@@ -199,7 +208,99 @@ class CourseUnitSection extends StatelessWidget {
                 ),
             ],
           ),
+
+        // ── This unit's story ───────────────────────────────────
+        if (stories.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 448),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      const Icon(LucideIcons.bookOpen, size: 15, color: _emerald700),
+                      const SizedBox(width: 6),
+                      Text(
+                        _tr(context, 'stories.unitStory', 'This unit’s story', 'قصة هذه الوحدة'),
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _emerald700),
+                      ),
+                    ]),
+                    const SizedBox(height: 8),
+                    for (final story in stories)
+                      _UnitStoryCard(
+                        story: story,
+                        onTap: story.available && onStoryTap != null ? () => onStoryTap!(story) : null,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
       ],
+    );
+  }
+}
+
+String _tr(BuildContext context, String key, String en, String ar) {
+  final v = context.t(key);
+  if (v != key) return v;
+  return Localizations.localeOf(context).languageCode == 'ar' ? ar : en;
+}
+
+/// Story card shown inside a unit: cover, title, and a locked / read / read-again action.
+class _UnitStoryCard extends StatelessWidget {
+  const _UnitStoryCard({required this.story, this.onTap});
+  final Story story;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final locked = !story.available;
+    final action = locked
+        ? _tr(context, 'stories.unlock', 'Finish earlier units', 'أكمل الوحدات السابقة')
+        : story.completed
+            ? _tr(context, 'stories.readAgain', 'Read again', 'اقرأ مجددًا')
+            : _tr(context, 'stories.read', 'Read the story', 'اقرأ القصة');
+    return Opacity(
+      opacity: locked ? 0.6 : 1,
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: _zinc200, width: 1.5),
+            ),
+            child: Row(children: [
+              DuoImage(src: story.imageUrl, width: 64, height: 64, radius: BorderRadius.circular(12)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('\u2068${story.titleFor(ar)}\u2069',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF18181B))),
+                  if (ar && (story.titleAr ?? '').isNotEmpty && story.title.isNotEmpty)
+                    Text(story.title, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 12, color: _zinc400)),
+                  const SizedBox(height: 6),
+                  Row(children: [
+                    Icon(locked ? LucideIcons.lock : story.completed ? LucideIcons.check : LucideIcons.bookOpen, size: 14, color: _emerald700),
+                    const SizedBox(width: 5),
+                    Flexible(child: Text(action, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _emerald700))),
+                  ]),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      ),
     );
   }
 }

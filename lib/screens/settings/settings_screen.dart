@@ -1,5 +1,6 @@
 import '../../providers/auto_steps_provider.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/learning/weekly_goal_card.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
@@ -415,6 +416,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     },
                   ),
                 ),
+              ]),
+              _section(context.t('setup.weeklyGoalLabel') == 'setup.weeklyGoalLabel' ? (lang == 'ar' ? 'هدف الكلمات الأسبوعي' : 'Weekly word goal') : context.t('setup.weeklyGoalLabel'), c, const [
+                WeeklyGoalCard(editable: true),
               ]),
               _privacySection(c),
               _section(lang == 'ar' ? 'المرحلة الدراسية' : 'Study Level', c, [

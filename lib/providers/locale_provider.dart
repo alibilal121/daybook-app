@@ -17,7 +17,7 @@ class LocaleProvider extends ChangeNotifier {
 
   List<Language> _languages = [Language.defaultLanguage];
   Language _current = Language.defaultLanguage;
-  AppStrings _strings = AppStrings.fallback;
+  AppStrings _strings = AppStrings.fallbackAr;
   bool _loading = true;
 
   List<Language> get languages => _languages;
@@ -33,6 +33,13 @@ class LocaleProvider extends ChangeNotifier {
   Future<void> init() async {
     try {
       final saved = prefs.getString(_prefsKey);
+
+      // Step 0 — the very first frame is already in the right language and
+      // direction (Arabic by default), so nothing flashes or flips later.
+      if (saved == null || saved == 'ar' || saved == 'en') {
+        _strings = AppStrings.fallbackFor(saved);
+        if (saved == 'en') _current = Language.english;
+      }
 
       // Step 1 — instant cold-start from cache if available
       if (saved != null) {
@@ -84,6 +91,16 @@ class LocaleProvider extends ChangeNotifier {
           target = _languages.firstWhere((l) => l.code == saved);
         } catch (_) {}
       }
+      // No saved choice: Arabic first, English second, then the server default.
+      for (final code in const ['ar', 'en']) {
+        if (target != null) break;
+        for (final l in _languages) {
+          if (l.code == code) {
+            target = l;
+            break;
+          }
+        }
+      }
       target ??= _languages.firstWhere(
         (l) => l.isDefault,
         orElse: () => _languages.first,
@@ -94,7 +111,7 @@ class LocaleProvider extends ChangeNotifier {
       await _loadStrings();
     } catch (e) {
       debugPrint('LocaleProvider init error: $e');
-      if (_strings.keys.isEmpty) _strings = AppStrings.fallback;
+      if (_strings.keys.isEmpty) _strings = AppStrings.fallbackFor(_current.code);
     } finally {
       _loading = false;
       notifyListeners();
@@ -171,7 +188,7 @@ class LocaleProvider extends ChangeNotifier {
       debugPrint('✅ Loaded ${map.length} strings for ${_current.code} (cached)');
     } catch (e) {
       debugPrint('loadStrings error: $e');
-      if (_strings.keys.isEmpty) _strings = AppStrings.fallback;
+      if (_strings.keys.isEmpty) _strings = AppStrings.fallbackFor(_current.code);
     }
   }
 

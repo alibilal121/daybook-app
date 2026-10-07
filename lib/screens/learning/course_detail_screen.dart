@@ -6,6 +6,7 @@ import 'package:daybook_app/widgets/db/db.dart';
 import '../../core/api/api_client.dart';
 import '../../providers/locale_provider.dart';
 import '../../providers/learning_provider.dart';
+import '../../providers/content_provider.dart';
 import '../../widgets/learning/lesson_path.dart';
 import '../../widgets/daybook_ui/day_skeletons.dart';
 
@@ -62,6 +63,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         _loading = false;
       });
       _loadReviewDue();
+      if (mounted) context.read<ContentProvider>().loadStories(widget.courseId, force: true);
       if (mounted) {
         final lp = context.read<LearningProvider>();
         // Persist for the next cold start — mirrors React's setLearningCourseId.
@@ -276,6 +278,13 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                           _units[i],
                           ['description', 'summary'],
                         ),
+                        stories: context
+                            .watch<ContentProvider>()
+                            .storiesFor(widget.courseId)
+                            .where((s) => s.unitId == _units[i]['id']?.toString())
+                            .toList(),
+                        onStoryTap: (story) => Navigator.pushNamed(context, '/story',
+                            arguments: {'storyId': story.id}),
                         lessons:
                             lp.lessonsFor(_units[i]['id']?.toString() ?? ''),
                         isCompleted: (id) => lp.isLessonCompleted(id),

@@ -26,12 +26,23 @@ class Language {
         isDefault: j['isDefault'] == true,
       );
 
+  /// Arabic is the app default (the app is built mainly for Iraqi learners);
+  /// English is the second language. Matches the web app's boot language.
   static final defaultLanguage = Language(
+    code: 'ar',
+    name: 'Arabic',
+    nativeName: 'العربية',
+    flag: '🇮🇶',
+    direction: 'rtl',
+    isDefault: true,
+  );
+
+  static final english = Language(
     code: 'en',
     name: 'English',
     nativeName: 'English',
     flag: '🇬🇧',
     direction: 'ltr',
-    isDefault: true,
+    isDefault: false,
   );
 }

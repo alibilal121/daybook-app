@@ -6,6 +6,7 @@ import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../core/api/api_client.dart';
 import '../../providers/locale_provider.dart';
+import '../library/chapter_reader_screen.dart';
 import 'marketplace_api.dart';
 
 class BookReaderScreen extends StatefulWidget {
@@ -137,12 +138,15 @@ class _BookReaderScreenState extends State<BookReaderScreen> {
                     final raw = lessons[i]['has_custom_layout'];
                     final hasLayout = raw == true || raw == 1 || raw == '1';
                     final useWebView = hasLayout && !kIsWeb;
-                    Navigator.pushNamed(
+                    if (useWebView) {
+                      Navigator.pushNamed(context, '/school/lessons/webview', arguments: {'lessonId': id});
+                      return;
+                    }
+                    // text, PDF, EPUB and TXT chapters read in the library reader (it hands interactive
+                    // chapters over to the lesson player itself)
+                    Navigator.push(
                       context,
-                      useWebView
-                          ? '/school/lessons/webview'
-                          : '/school/lessons',
-                      arguments: {'lessonId': id},
+                      MaterialPageRoute(builder: (_) => ChapterReaderScreen(bookId: widget.bookId, lessonId: id)),
                     );
                   },
                 );

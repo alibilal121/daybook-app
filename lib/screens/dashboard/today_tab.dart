@@ -1,10 +1,12 @@
 import '../../providers/auto_steps_provider.dart';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/auth/auth_provider.dart';
@@ -25,6 +27,7 @@ import '../../widgets/gamification/streak_wager_card.dart';
 import '../gamification/league_screen.dart';
 import '../learning/mistakes_review_screen.dart';
 import '../learning/vocab_review_screen.dart';
+import '../library/chapter_reader_screen.dart';
 import '../marketplace/marketplace_api.dart';
 import '../marketplace/widgets/book_card.dart';
 import '../onboarding/daily_goal_screen.dart';
@@ -243,6 +246,7 @@ class _TodayBody extends StatelessWidget {
               ],
             ],
           ),
+        _ContinueReadingCard(tick: tick),
         _TodayCard(goal: goal, tick: tick, onGoalChanged: onReload),
         _ReviewCard(tick: tick, onNavigate: onNavigate),
         _ExamCard(tick: tick),

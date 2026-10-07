@@ -22,9 +22,17 @@ class ApiClient {
           }
           // Tell the server the app language, so course, unit and lesson
           // titles come back in it (the API reads `x-lang`: 'ar' or 'en').
+          // Arabic is the default until the user picks another language.
           final lang = _prefs.getString('ui_locale_code');
-          if (lang != null && lang.isNotEmpty) {
-            options.headers['x-lang'] = lang;
+          options.headers['x-lang'] =
+              (lang != null && lang.isNotEmpty) ? lang : 'ar';
+          // The selected learning course scopes stories, radio, speaking,
+          // roleplay, match and vocabulary on the server.
+          final course = _prefs.getString('learning_course_id');
+          if (course != null &&
+              course.isNotEmpty &&
+              !options.headers.containsKey('x-learning-course')) {
+            options.headers['x-learning-course'] = course;
           }
           return handler.next(options);
         },
@@ -41,6 +49,12 @@ class ApiClient {
   }
   final Dio _dio;
   final SharedPreferences _prefs;
+
+  /// The app language the server is told about ('ar' until the learner picks another).
+  String get currentLang {
+    final v = _prefs.getString('ui_locale_code');
+    return (v != null && v.isNotEmpty) ? v : 'ar';
+  }
 
   /// Invoked right after a 401 response causes the cached token/user to be
   /// cleared. Lets session-owning code (AuthProvider) drop its in-memory
@@ -97,6 +111,9 @@ class ApiClient {
     } else {
       msg = e.message ?? 'Unknown error';
     }
-    return ApiException(msg, statusCode: status, endpoint: endpoint);
+    return ApiException(msg,
+        statusCode: status,
+        endpoint: endpoint,
+        code: data is Map ? data['code']?.toString() : null);
   }
 }

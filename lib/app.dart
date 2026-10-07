@@ -108,6 +108,7 @@ import 'screens/marketplace/marketplace_home_screen.dart';
 import 'screens/marketplace/book_detail_screen.dart';
 import 'screens/marketplace/book_reader_screen.dart';
 import 'screens/marketplace/library_screen.dart';
+import 'screens/library/my_book_reader_screen.dart';
 import 'screens/marketplace/wishlist_screen.dart';
 import 'screens/marketplace/categories_screen.dart';
 import 'screens/marketplace/teachers_screen.dart';
@@ -775,6 +776,13 @@ class DaybookApp extends StatelessWidget {
                   builder: (_) => BookDetailScreen(
                     bookId: args['bookId'].toString(),
                   ),
+                );
+              case '/library/mine':
+                final args =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
+                return MaterialPageRoute(
+                  builder: (_) =>
+                      MyBookReaderScreen(bookId: args['bookId'].toString()),
                 );
               case '/marketplace/library':
                 return MaterialPageRoute(builder: (_) => const LibraryScreen());

@@ -80,7 +80,7 @@ class _StoriesScreenState extends State<StoriesScreen> {
                     padding: const EdgeInsets.only(bottom: DbSpace.x3),
                     child: _StoryCard(
                       story: stories[i],
-                      onTap: () => Navigator.pushNamed(
+                      onTap: !stories[i].available ? null : () => Navigator.pushNamed(
                         context,
                         '/story',
                         arguments: {'storyId': stories[i].id},
@@ -107,11 +107,12 @@ class _StoriesScreenState extends State<StoriesScreen> {
 class _StoryCard extends StatelessWidget {
   const _StoryCard({required this.story, required this.onTap});
   final Story story;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
     return DbCard(
       onTap: onTap,
       padding: const EdgeInsets.all(DbSpace.x3 + 2),
@@ -128,11 +129,11 @@ class _StoryCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(story.title, style: DbType.titleLg.copyWith(color: c.text, fontSize: 16)),
-                if (story.description.isNotEmpty) ...[
+                Text(story.titleFor(ar), style: DbType.titleLg.copyWith(color: c.text, fontSize: 16)),
+                if (story.descriptionFor(ar).isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(
-                    story.description,
+                    story.descriptionFor(ar),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: DbType.caption.copyWith(color: c.textMuted, height: 1.35),
@@ -143,8 +144,17 @@ class _StoryCard extends StatelessWidget {
                   children: [
                     DbPill(label: '+${RewardsService.instance.get('lesson_complete', story.xpReward)} XP', color: c.accent),
                     const SizedBox(width: DbSpace.x2),
+                    if (!story.available) ...[
+                      Icon(LucideIcons.lock, size: 14, color: c.textFaint),
+                      const SizedBox(width: 4),
+                    ] else if (story.completed) ...[
+                      Icon(LucideIcons.check, size: 14, color: c.primary),
+                      const SizedBox(width: 4),
+                    ],
                     Text(
-                      'Lvl ${story.difficulty}',
+                      story.unitOrder != null
+                          ? '${context.t('course.unitLabel')} ${story.unitOrder}'
+                          : 'Lvl ${story.difficulty}',
                       style: DbType.label.copyWith(color: c.textFaint),
                     ),
                   ],

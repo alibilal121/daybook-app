@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import 'app_intro_screen.dart';
 import 'daily_goal_screen.dart';
+import 'setup_screen.dart';
 
 /// Combined first-run onboarding flow for brand-new users:
-/// `AppIntroScreen` (feature tour) followed by `DailyGoalScreen`.
+/// `AppIntroScreen` (feature tour), `SetupScreen` (language, school status,
+/// level, weekly word goal), then `DailyGoalScreen`.
 ///
 /// This widget only tracks *local* UI state (`_introDone`) — it never reads
 /// or writes `PrefsProvider`. `onboardingComplete` is persisted exactly
@@ -24,6 +26,7 @@ class OnboardingFlow extends StatefulWidget {
 
 class _OnboardingFlowState extends State<OnboardingFlow> {
   bool _introDone = false;
+  bool _setupDone = false;
 
   @override
   Widget build(BuildContext context) {
@@ -31,6 +34,9 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       return AppIntroScreen(
         onFinished: () => setState(() => _introDone = true),
       );
+    }
+    if (!_setupDone) {
+      return SetupScreen(onFinished: () => setState(() => _setupDone = true));
     }
     return const DailyGoalScreen();
   }
