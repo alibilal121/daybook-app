@@ -39,4 +39,12 @@ class LibText {
   String get pdfWeb => _p('PDF books open in the mobile app and on erydu.com.', 'تُفتح كتب PDF في تطبيق الجوال وعلى erydu.com.');
   String get page => _p('Page', 'صفحة');
   String get lockedChapter => _p('Get this book to read this chapter.', 'احصل على هذا الكتاب لقراءة هذا الفصل.');
+  String get speed => _p('Speed', 'السرعة');
+  String get back15 => _p('Back 15 seconds', 'رجوع 15 ثانية');
+  String get fwd30 => _p('Forward 30 seconds', 'تقدم 30 ثانية');
+  String get play => _p('Play', 'تشغيل');
+  String get pause => _p('Pause', 'إيقاف مؤقت');
+  String get chaptersTitle => _p('Chapters', 'الفصول');
+  String get audioBy => _p('Read by volunteers of LibriVox (public domain recording).', 'قراءة متطوعي LibriVox (تسجيل في الملك العام).');
+  String get audioFail => _p('This recording could not be played right now.', 'تعذّر تشغيل هذا التسجيل الآن.');
 }

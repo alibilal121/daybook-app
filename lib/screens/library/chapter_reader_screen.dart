@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/api/api_client.dart';
 import '../../providers/locale_provider.dart';
 import '../marketplace/marketplace_api.dart';
+import 'audio_pane.dart';
 import 'file_viewer.dart';
 import 'library_text.dart';
 import 'progress_saver.dart';
@@ -26,7 +27,7 @@ class _ChapterReaderScreenState extends State<ChapterReaderScreen> {
   int _pct = 0;
   final _scroll = ScrollController();
 
-  static const _textTypes = {'heading', 'paragraph', 'bulletList', 'code'};
+  static const _textTypes = {'heading', 'paragraph', 'bulletList', 'code', 'file', 'audio'};
 
   @override
   void initState() {
@@ -47,6 +48,14 @@ class _ChapterReaderScreenState extends State<ChapterReaderScreen> {
     return null;
   }
 
+  Map<String, dynamic>? get _audioBlock {
+    for (final b in _blocks) {
+      final tr = (b['props'] as Map?)?['tracks'];
+      if (b['type'] == 'audio' && tr is List && tr.isNotEmpty) return b;
+    }
+    return null;
+  }
+
   Future<void> _load() async {
     final api = context.read<ApiClient>();
     try {
@@ -54,7 +63,7 @@ class _ChapterReaderScreenState extends State<ChapterReaderScreen> {
       final d = Map<String, dynamic>.from(r.data as Map);
       if (!mounted) return;
       _data = d;
-      final isFile = _fileBlock != null;
+      final isFile = _fileBlock != null || _audioBlock != null;
       final readable = _blocks.isNotEmpty && _blocks.every((b) => _textTypes.contains(b['type']));
       if (!isFile && !readable) {
         // interactive chapter: hand over to the lesson player
@@ -68,7 +77,7 @@ class _ChapterReaderScreenState extends State<ChapterReaderScreen> {
       final saved = d['saved'];
       _pct = saved is Map ? ((saved['progress_pct'] as num?)?.toInt() ?? 0) : 0;
       setState(() {});
-      if (!isFile) _restoreArticle(positionOf(saved is Map ? saved['position'] : null));
+      if (_fileBlock == null && _audioBlock == null) _restoreArticle(positionOf(saved is Map ? saved['position'] : null));
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
@@ -106,10 +115,21 @@ class _ChapterReaderScreenState extends State<ChapterReaderScreen> {
     final lesson = Map<String, dynamic>.from(d['lesson'] as Map);
     final title = MarketplaceApi.localized(lesson, 'title', lang);
     final file = _fileBlock;
+    final audio = _audioBlock;
     final prev = d['prev'] is Map ? d['prev'] as Map : null;
     final next = d['next'] is Map ? d['next'] as Map : null;
 
-    final Widget body = file != null
+    final Widget body = audio != null
+        ? AudioPane(
+            tracks: ((audio['props'] as Map)['tracks'] as List).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList(),
+            lang: lang,
+            saved: positionOf((d['saved'] as Map?)?['position']),
+            onPosition: (pos, pct) {
+              _saver!.update(pos, pct);
+              if (pct != _pct) setState(() => _pct = pct);
+            },
+          )
+        : file != null
         ? FileViewer(
             apiPath: '/marketplace/books/${widget.bookId}/lessons/${widget.lessonId}/file',
             kind: '${(file['props'] as Map?)?['kind'] ?? 'pdf'}',
