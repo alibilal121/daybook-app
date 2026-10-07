@@ -184,8 +184,16 @@ class _ChapterReaderScreenState extends State<ChapterReaderScreen> {
       case 'heading':
         final lvl = ((b['props'] as Map?)?['level'] as num?)?.toInt() ?? 2;
         return Padding(
-          padding: const EdgeInsets.only(top: 18, bottom: 8),
-          child: Text(_text(b), style: TextStyle(fontSize: lvl <= 1 ? 26 : lvl == 2 ? 21 : 18, fontWeight: FontWeight.w800, height: 1.3)),
+          padding: const EdgeInsets.only(top: 22, bottom: 12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(_text(b), style: TextStyle(fontSize: lvl <= 1 ? 26 : lvl == 2 ? 21 : 18, fontWeight: FontWeight.w800, height: 1.3)),
+            const SizedBox(height: 6),
+            // a line under the heading; a short accent bar marks where the section starts
+            Stack(children: [
+              Divider(height: 2, thickness: lvl <= 2 ? 2 : 1, color: Theme.of(context).dividerColor),
+              Container(width: 48, height: 2, color: Theme.of(context).colorScheme.primary),
+            ]),
+          ]),
         );
       case 'bulletList':
         final items = (b['items'] as List?) ?? const [];

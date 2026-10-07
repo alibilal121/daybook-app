@@ -52,4 +52,20 @@ class LibText {
   String get removedBooks => _p('Removed books', 'الكتب المزالة');
   String get restore => _p('Bring back', 'إعادة');
   String get noRemoved => _p('No removed books.', 'لا توجد كتب مزالة.');
+  String get fAll => _p('All', 'الكل');
+  String get fLanguage => _p('Language', 'اللغة');
+  String get fType => _p('Type', 'النوع');
+  String get fStage => _p('Stage', 'المرحلة');
+  String get fAudio => _p('Audiobooks', 'كتب مسموعة');
+  String get fText => _p('Text (PDF / EPUB)', 'نص (PDF / EPUB)');
+  String get stKg => _p('Kindergarten', 'روضة');
+  String get stPrimary => _p('Primary', 'ابتدائي');
+  String get stMiddle => _p('Middle', 'متوسط');
+  String get stSecondary => _p('Secondary', 'إعدادي');
+  String get stAdult => _p('Adult / university', 'بالغون / جامعي');
+  String langName(String c) {
+    const n = {'ar': ['Arabic', 'العربية'], 'en': ['English', 'الإنكليزية'], 'fr': ['French', 'الفرنسية'], 'es': ['Spanish', 'الإسبانية'], 'de': ['German', 'الألمانية'], 'tr': ['Turkish', 'التركية'], 'zh': ['Chinese', 'الصينية'], 'ja': ['Japanese', 'اليابانية'], 'ko': ['Korean', 'الكورية'], 'ku': ['Kurdish', 'الكردية'], 'it': ['Italian', 'الإيطالية']};
+    final e = n[c];
+    return e == null ? c : e[_ar ? 1 : 0];
+  }
 }

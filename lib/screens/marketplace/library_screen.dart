@@ -88,6 +88,39 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   List<Map<String, dynamic>> _removed = [];
   bool _showRemoved = false;
+  String _fLang = '';
+  String _fType = ''; // audio | text
+  String _fStage = '';
+
+  List<Map<String, dynamic>> get _shown => _books.where((b) {
+        bool flag(Object? v) => v == true || v == 1 || v == '1';
+        if (_fLang.isNotEmpty && b['language'] != _fLang) return false;
+        if (_fStage.isNotEmpty && b['stage'] != _fStage) return false;
+        if (_fType == 'audio' && !flag(b['has_audio'])) return false;
+        if (_fType == 'text' && !flag(b['has_text'])) return false;
+        return true;
+      }).toList();
+
+  Widget _filters(LibText t) {
+    final langs = _books.map((b) => b['language']).whereType<String>().toSet().toList()..sort();
+    Widget dd(String label, String value, Map<String, String> items, ValueChanged<String> on) => Padding(
+          padding: const EdgeInsetsDirectional.only(end: 8),
+          child: DropdownButton<String>(
+            value: value,
+            hint: Text(label),
+            items: [DropdownMenuItem(value: '', child: Text('$label: ${t.fAll}')), for (final e in items.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+            onChanged: (v) => setState(() => on(v ?? '')),
+          ),
+        );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(DbSpace.x4, DbSpace.x3, DbSpace.x4, 0),
+      child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+        dd(t.fLanguage, _fLang, {for (final c in langs) c: t.langName(c)}, (v) => _fLang = v),
+        dd(t.fType, _fType, {'audio': t.fAudio, 'text': t.fText}, (v) => _fType = v),
+        dd(t.fStage, _fStage, {'kg': t.stKg, 'primary': t.stPrimary, 'middle': t.stMiddle, 'secondary': t.stSecondary, 'adult': t.stAdult}, (v) => _fStage = v),
+      ])),
+    );
+  }
 
   Future<void> _hideBook(Map<String, dynamic> b, LibText t) async {
     final yes = await showDialog<bool>(
@@ -204,6 +237,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         onRefresh: () async { await Future.wait([_load(), _loadMine()]); },
         child: ListView(children: [
           _mineShelf(LibText(lang), c),
+          if (_books.isNotEmpty) _filters(LibText(lang)),
           AnimatedSwitcher(
                   duration: DbMotion.base,
                   switchInCurve: DbMotion.easeOut,
@@ -239,17 +273,17 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                 crossAxisSpacing: DbSpace.x3 + 2,
                                 childAspectRatio: 0.62,
                               ),
-                              itemCount: _books.length,
+                              itemCount: _shown.length,
                               itemBuilder: (_, i) => Stack(children: [
                                 Positioned.fill(
                                   child: BookCard(
-                                    book: _books[i],
+                                    book: _shown[i],
                                     lang: lang,
                                     freeLabel: t.t('marketplace.free'),
                                     onTap: () => Navigator.pushNamed(
                                       context,
                                       '/marketplace/book',
-                                      arguments: {'bookId': _books[i]['id'].toString()},
+                                      arguments: {'bookId': _shown[i]['id'].toString()},
                                     ),
                                   ),
                                 ),
@@ -260,7 +294,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                     visualDensity: VisualDensity.compact,
                                     tooltip: LibText(lang).removeBook,
                                     icon: const Icon(Icons.close, size: 16),
-                                    onPressed: () => _hideBook(_books[i], LibText(lang)),
+                                    onPressed: () => _hideBook(_shown[i], LibText(lang)),
                                   ),
                                 ),
                               ]),
