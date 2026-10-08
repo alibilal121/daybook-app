@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'feedback_sticker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/i18n/l10n.dart';
 import '../db/db.dart';
@@ -98,11 +99,10 @@ class LessonFooter extends StatelessWidget {
     if (!isCorrect && !isWrong) return const SizedBox.shrink();
     final tint = isCorrect ? c.success : c.danger;
     return SizedBox(
-      height: 32,
+      height: 56,
       child: Row(
         children: [
-          Icon(isCorrect ? LucideIcons.checkCircle : LucideIcons.x,
-              size: 26, color: tint),
+          FeedbackSticker(state: isCorrect ? 'correct' : 'wrong', size: 56),
           const SizedBox(width: DbSpace.x2),
           Text(
             isCorrect

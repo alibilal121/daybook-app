@@ -77,6 +77,7 @@ flutter:
     - assets/lesson_shell/
     - assets/i18n/
     - assets/svg/scenes/
+    - assets/svg/sticker/
     - assets/sounds/
     - assets/branding/
     - assets/branding/png/

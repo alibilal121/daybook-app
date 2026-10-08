@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../theme/tokens.dart';
+import 'feedback_sticker.dart';
 
 /// Owl + speech bubble — matches React components/lesson/QuestionBubble.jsx.
 class QuestionBubble extends StatelessWidget {
@@ -14,7 +15,7 @@ class QuestionBubble extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const Text('🦉', style: TextStyle(fontSize: 46)),
+          const FeedbackSticker(size: 64),
           const SizedBox(width: DbSpace.x2),
           Expanded(
             child: Stack(

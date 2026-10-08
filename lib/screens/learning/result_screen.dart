@@ -1,3 +1,4 @@
+import '../../widgets/lesson/feedback_sticker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
@@ -126,9 +127,7 @@ class _ResultScreenState extends State<ResultScreen> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               const SizedBox(height: DbSpace.x2),
-                              const Text('🎉',
-                                  style: TextStyle(fontSize: 72),
-                                  textAlign: TextAlign.center),
+                              const Center(child: FeedbackSticker(state: 'completed', size: 120)),
                               const SizedBox(height: DbSpace.x3),
                               Text(
                                 context.t('learn.lessonComplete'),
