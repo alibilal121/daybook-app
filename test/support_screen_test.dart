@@ -3,6 +3,7 @@ import 'package:daybook_app/providers/locale_provider.dart';
 import 'package:daybook_app/screens/support/support_screen.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -58,7 +59,16 @@ Future<FakeApi> pump(WidgetTester tester, {String lang = 'en', Map<String, dynam
       Provider<ApiClient>.value(value: api),
       ChangeNotifierProvider(create: (_) => LocaleProvider(api, prefs)),
     ],
-    child: MaterialApp(locale: Locale(lang), supportedLocales: [Locale(lang)], home: const SupportScreen()),
+    child: MaterialApp(
+      locale: Locale(lang),
+      supportedLocales: [Locale(lang)],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      home: const SupportScreen(),
+    ),
   ));
   await tester.pumpAndSettle();
   return api;
