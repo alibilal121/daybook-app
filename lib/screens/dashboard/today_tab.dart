@@ -2,6 +2,7 @@ import '../../providers/auto_steps_provider.dart';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'today_goal.dart';
+import '../marketplace/discover_books_shelf.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';

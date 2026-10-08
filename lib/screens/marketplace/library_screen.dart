@@ -13,6 +13,7 @@ import '../../providers/locale_provider.dart';
 import 'marketplace_api.dart';
 import '../library/library_text.dart';
 import 'widgets/book_card.dart';
+import 'discover_books_shelf.dart';
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key});
@@ -300,6 +301,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                               ]),
                             ),
                 ),
+          // Explore more: marketplace books the learner does not own yet.
+          DiscoverBooksShelf(ownedIds: {for (final b in [..._books, ..._removed]) '${b['id']}'}),
           Padding(
             padding: const EdgeInsets.all(DbSpace.x4),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

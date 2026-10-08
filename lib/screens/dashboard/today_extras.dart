@@ -503,7 +503,17 @@ class _KeepExploringState extends State<_KeepExploring> {
   Widget build(BuildContext context) {
     final hasAdventure = _gatesTotal > 0;
     final hasBooks = _books.isNotEmpty;
-    if (!hasAdventure && _books.isEmpty) return const SizedBox.shrink();
+    // Nothing of the learner's own to show yet: offer marketplace books to explore.
+    if (!hasAdventure && _books.isEmpty) {
+      return _Gap(
+        child: DaySection(
+          title: dayTr(context, 'today.discoverBooks', 'Discover books'),
+          actionLabel: dayTr(context, 'today.browseAll', 'Browse all'),
+          onAction: () => Navigator.pushNamed(context, '/marketplace'),
+          child: const DiscoverBooksShelf(showTitle: false),
+        ),
+      );
+    }
 
     final lang = context.watch<LocaleProvider>().locale.languageCode;
     final freeLabel = context.t('marketplace.free');
