@@ -2025,6 +2025,23 @@ class _SidebarState extends State<_Sidebar> {
   }
 }
 
+/// Languages and School show the same icons as the bottom bar; other groups keep their plain icon.
+Widget _sidebarGroupIcon(_NavGroup g, _Palette p, double size) {
+  final glyph = g.id == 'languages'
+      ? _Glyph.book
+      : g.id == 'school'
+          ? _Glyph.cap
+          : null;
+  if (glyph == null) return Icon(g.icon, size: size, color: p.slate);
+  return SizedBox(
+    width: size + 3,
+    height: size + 3,
+    child: FittedBox(
+      child: _TabGlyph(glyph: glyph, t: 1, fill: 0, press: 0, color: p.slate, cutout: p.surface),
+    ),
+  );
+}
+
 // ── Sidebar group header (collapsible) ─────────────────────────────
 class _SidebarGroupHeader extends StatelessWidget {
   const _SidebarGroupHeader({
@@ -2055,7 +2072,7 @@ class _SidebarGroupHeader extends StatelessWidget {
           child: expanded
               ? Row(
                   children: [
-                    Icon(group.icon, size: 17, color: p.slate),
+                    _sidebarGroupIcon(group, p, 17),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -2079,7 +2096,7 @@ class _SidebarGroupHeader extends StatelessWidget {
                   ],
                 )
               : Center(
-                  child: Icon(group.icon, size: 20, color: p.slate),
+                  child: _sidebarGroupIcon(group, p, 20),
                 ),
         ),
       ),
@@ -2488,15 +2505,6 @@ String daybookDateLine() {
 // _MobileDrawer — v4
 // ═══════════════════════════════════════════════════════════════════════════
 
-const _drawerHidden = <String>{
-  '/learn',
-  '/school',
-  '/school/mock-exams',
-  '/school/mastery',
-  '/adventure/quests',
-  '/adventure/inventory',
-  '/adventure/passport',
-};
 
 const _homeRouteSet = <String>{
   '/dashboard',
@@ -2615,10 +2623,7 @@ class _MobileDrawerState extends State<_MobileDrawer> {
           id: g.id,
           label: g.label,
           icon: g.icon,
-          items: [
-            for (final i in g.items)
-              if (!_drawerHidden.contains(i.route)) i,
-          ],
+          items: g.items,
         ),
     ].where((g) => g.items.isNotEmpty).toList();
 
@@ -2644,6 +2649,20 @@ class _MobileDrawerState extends State<_MobileDrawer> {
                 padding: EdgeInsets.fromLTRB(12, 0, 12, mq.padding.bottom + 20),
                 children: [
                   _DrawerLabel(palette: p, text: context.t('nav.explore')),
+                  _DrawerCard(
+                    palette: p,
+                    children: [
+                      _DrawerItem(
+                        palette: p,
+                        icon: LucideIcons.calendar,
+                        label: context.t('nav.home'),
+                        tile: true,
+                        active: _isActive('/dashboard'),
+                        onTap: () => _go('/dashboard'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
                   for (final g in groups) ...[
                     if (g.items.length == 1)
                       _DrawerCard(
@@ -3281,6 +3300,22 @@ class _MenuGlyph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Languages and School use the very same animated icons as the bottom bar.
+    final tab = kind == 'languages'
+        ? _Glyph.book
+        : kind == 'school'
+            ? _Glyph.cap
+            : null;
+    if (tab != null) {
+      return _TabGlyph(
+        glyph: tab,
+        t: t,
+        fill: fill,
+        press: 0,
+        color: color,
+        cutout: cutout,
+      );
+    }
     if (!_kinds.contains(kind)) return Icon(fallback, size: 22, color: color);
     return SizedBox(
       width: 24,
