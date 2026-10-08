@@ -791,6 +791,7 @@ class DaybookApp extends StatelessWidget {
                   builder: (_) =>
                       MyBookReaderScreen(bookId: args['bookId'].toString()),
                 );
+              case '/library':
               case '/marketplace/library':
                 return MaterialPageRoute(builder: (_) => const LibraryScreen());
               case '/marketplace/wishlist':

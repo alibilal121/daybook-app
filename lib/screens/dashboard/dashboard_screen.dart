@@ -105,6 +105,7 @@ const Map<String, String> _navAr = {
   'nav.adventureQuests': 'مهام المغامرة',
   'nav.pro': 'إريدو برو',
   'nav.support': 'الدعم',
+  'nav.library': 'المكتبة',
   'quests.progress': 'التقدّم',
   'auto.daily_quests': 'المهام اليومية',
 };
@@ -234,6 +235,11 @@ List<_NavGroup> _navGroups(BuildContext context) => [
     ];
 
 List<_NavLink> _standaloneLinks(BuildContext context) => [
+      _NavLink(
+          label: _tr(context, 'nav.library', 'Library'),
+          icon: LucideIcons.book,
+          activeIcon: LucideIcons.book,
+          route: '/marketplace/library'),
       _NavLink(
           label: context.t('nav.chat'),
           icon: LucideIcons.messageCircle,
@@ -2676,6 +2682,20 @@ class _MobileDrawerState extends State<_MobileDrawer> {
                       ),
                     const SizedBox(height: 8),
                   ],
+                  _DrawerCard(
+                    palette: p,
+                    children: [
+                      _DrawerItem(
+                        palette: p,
+                        icon: LucideIcons.book,
+                        label: _tr(context, 'nav.library', 'Library'),
+                        tile: true,
+                        active: _isActive('/marketplace/library'),
+                        onTap: () => _go('/marketplace/library'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
                   if (_supportOn)
                     _DrawerCard(
                       palette: p,
