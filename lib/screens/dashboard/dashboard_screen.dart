@@ -18,6 +18,7 @@ import '../../core/i18n/l10n.dart';
 import '../../core/auth/auth_provider.dart';
 import '../../providers/locale_provider.dart';
 import '../pro/pro_upgrade_card.dart';
+import '../../widgets/support/support_fab.dart' show showSupportSheet, loadSupportInfo;
 import '../../providers/pro_provider.dart';
 import '../../providers/app_settings_provider.dart';
 import '../../providers/chat_provider.dart';
@@ -99,6 +100,7 @@ const Map<String, String> _navAr = {
   'nav.challenges': 'التحديات',
   'nav.adventureQuests': 'مهام المغامرة',
   'nav.pro': 'إريدو برو',
+  'nav.support': 'الدعم',
   'quests.progress': 'التقدّم',
   'auto.daily_quests': 'المهام اليومية',
 };
@@ -115,6 +117,9 @@ String _tr(BuildContext context, String key, String fallback) {
 /// True when the learner said they are not in school: School leaves the menus
 /// (set once per build by the dashboard shell before any menu is built).
 bool _schoolTabHidden = false;
+
+/// Support is switched on in the admin panel (set when the dashboard loads).
+bool _supportOn = false;
 
 _NavLink _link(String label, IconData icon, String route) =>
     _NavLink(label: label, icon: icon, activeIcon: icon, route: route);
@@ -242,6 +247,12 @@ List<_NavLink> _standaloneLinks(BuildContext context) => [
           icon: LucideIcons.userCircle,
           activeIcon: LucideIcons.userCircle,
           route: '/profile'),
+      if (_supportOn)
+        _NavLink(
+            label: _tr(context, 'nav.support', 'Support'),
+            icon: LucideIcons.lifeBuoy,
+            activeIcon: LucideIcons.lifeBuoy,
+            route: '/support'),
       _NavLink(
           label: context.t('nav.settings'),
           icon: LucideIcons.settings,
@@ -366,6 +377,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _preloadDrawerOpenGroups();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) context.read<ProProvider>().load();
+      loadSupportInfo(context).then((info) {
+        final on = info != null && info['enabled'] == true;
+        if (mounted && on != _supportOn) setState(() => _supportOn = on);
+      });
     });
   }
 
@@ -1949,7 +1964,9 @@ class _SidebarState extends State<_Sidebar> {
                       isActive: _isActive(link.route),
                       palette: p,
                       onTap: () {
-                        if (_shellSections.contains(link.route)) {
+                        if (link.route == '/support') {
+                          showSupportSheet(context);
+                        } else if (_shellSections.contains(link.route)) {
                           widget.onNavigate(link.route);
                         } else {
                           Navigator.pushNamed(context, link.route);
@@ -2654,6 +2671,24 @@ class _MobileDrawerState extends State<_MobileDrawer> {
                       ),
                     const SizedBox(height: 8),
                   ],
+                  if (_supportOn)
+                    _DrawerCard(
+                      palette: p,
+                      children: [
+                        _DrawerItem(
+                          palette: p,
+                          icon: LucideIcons.lifeBuoy,
+                          label: _tr(context, 'nav.support', 'Support'),
+                          tile: true,
+                          active: false,
+                          onTap: () {
+                            final root = Navigator.of(context).context;
+                            Navigator.pop(context);
+                            showSupportSheet(root);
+                          },
+                        ),
+                      ],
+                    ),
                   const SizedBox(height: 12),
                   Wrap(
                     alignment: WrapAlignment.center,
