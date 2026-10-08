@@ -30,6 +30,7 @@ class _ProScreenState extends State<ProScreen> with TickerProviderStateMixin {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final p = context.read<ProProvider>();
       await p.load();
+      p.initApple();
       p.loadMembers();
       p.loadRefund();
     });
@@ -189,7 +190,9 @@ class _ProScreenState extends State<ProScreen> with TickerProviderStateMixin {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text('$price ${plan.currency}',
+              Text(ProProvider.isIos && plan.appleProductId != null && p.appleProducts[plan.appleProductId!] != null
+                      ? p.appleProducts[plan.appleProductId!]!.price
+                      : '$price ${plan.currency}',
                   style: t.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w900, letterSpacing: -1, fontSize: 30)),
               const SizedBox(width: 6),
               Text('/ ${plan.interval == 'year' ? tx.year : tx.month}',
@@ -206,7 +209,9 @@ class _ProScreenState extends State<ProScreen> with TickerProviderStateMixin {
             Text(desc, style: t.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500)),
           ],
           const SizedBox(height: 20),
-          if (canBuy) ...[
+          if (canBuy && ProProvider.isIos) ...[
+            _appleBuy(p, plan, color, tx),
+          ] else if (canBuy) ...[
             if (plan.stripeOk) Container(
               height: 56,
               decoration: BoxDecoration(
@@ -238,6 +243,41 @@ class _ProScreenState extends State<ProScreen> with TickerProviderStateMixin {
             ),
         ],
       ),
+    );
+  }
+
+  Widget _appleBuy(ProProvider p, ProPlan plan, Color color, ProTexts tx) {
+    final t = Theme.of(context);
+    final ready = plan.appleProductId != null && p.appleProducts[plan.appleProductId!] != null;
+    if (!ready) {
+      return Text(tx.appleNotReady, style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant));
+    }
+    return Column(
+      children: [
+        Container(
+          height: 56,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(28),
+            boxShadow: [BoxShadow(color: color.withValues(alpha: 0.3), blurRadius: 12, offset: const Offset(0, 4))],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(28),
+              onTap: p.appleBusy ? null : () => p.buyApple(plan),
+              child: Center(
+                child: p.appleBusy
+                    ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+                    : Text(tx.appleBuy, style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: Colors.white)),
+              ),
+            ),
+          ),
+        ),
+        TextButton(onPressed: p.appleBusy ? null : p.restoreApple, child: Text(tx.appleRestore)),
+        if (p.appleError.isNotEmpty)
+          Text(tx.appleFailed, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red, fontWeight: FontWeight.w700)),
+      ],
     );
   }
 
@@ -346,7 +386,7 @@ class _ProScreenState extends State<ProScreen> with TickerProviderStateMixin {
             ),
           ),
           const SizedBox(height: 12),
-          if (p.source == 'stripe')
+          if (p.source == 'stripe' && !ProProvider.isIos)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: SizedBox(

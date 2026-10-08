@@ -1,4 +1,9 @@
+import 'dart:async';
+import 'dart:io' show Platform;
+
 import 'package:flutter/foundation.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 
 import '../core/api/api_client.dart';
 
@@ -14,6 +19,7 @@ class ProPlan {
     required this.currency,
     required this.interval,
     this.stripeOk = true,
+    this.appleProductId,
   });
 
   final String code;
@@ -24,6 +30,7 @@ class ProPlan {
   final double price;
   final String currency;
   final String interval; // month | year
+  final String? appleProductId; // set when Apple purchases are on for this plan
   final bool stripeOk; // false for Iraqi dinar plans (paid by transfer, one payment)
 
   factory ProPlan.fromJson(Map<String, dynamic> j) => ProPlan(
@@ -36,6 +43,7 @@ class ProPlan {
         currency: j['currency']?.toString() ?? 'USD',
         interval: j['billing_interval']?.toString() ?? 'month',
         stripeOk: j['stripe_ok'] != false,
+        appleProductId: j['apple_product_id']?.toString(),
       );
 }
 
@@ -220,5 +228,101 @@ class ProProvider extends ChangeNotifier {
       debugPrint('ProProvider.submitRefund: $e');
       return e.toString().contains('409') ? 'PENDING' : e.toString();
     }
+  }
+
+  // ── Apple in-app purchase (iPhone only) ──────────────────────────────
+  // iPhone sells Pro with Apple's own purchase. Web and Iraqi-transfer payments are not
+  // offered or linked in the iPhone app (App Store rules); a membership bought on the
+  // website still works here because the status comes from our server.
+
+  static bool get isIos => !kIsWeb && Platform.isIOS;
+
+  Map<String, ProductDetails> appleProducts = {};
+  bool appleBusy = false;
+  String appleError = '';
+  StreamSubscription<List<PurchaseDetails>>? _appleSub;
+
+  /// Loads Apple prices for the plans that have a product id. Call after [load].
+  Future<void> initApple() async {
+    if (!isIos) return;
+    try {
+      InAppPurchaseStoreKitPlatform.enableStoreKit2();
+      final iap = InAppPurchase.instance;
+      if (!await iap.isAvailable()) return;
+      _appleSub ??= iap.purchaseStream.listen(_onApplePurchases, onError: (e) {
+        appleError = e.toString();
+        appleBusy = false;
+        notifyListeners();
+      });
+      final ids = plans.map((p) => p.appleProductId).whereType<String>().toSet();
+      if (ids.isEmpty) return;
+      final r = await iap.queryProductDetails(ids);
+      appleProducts = {for (final d in r.productDetails) d.id: d};
+      notifyListeners();
+    } catch (e) {
+      debugPrint('ProProvider.initApple: $e');
+    }
+  }
+
+  Future<void> buyApple(ProPlan plan) async {
+    final d = plan.appleProductId == null ? null : appleProducts[plan.appleProductId!];
+    if (d == null) return;
+    appleBusy = true;
+    appleError = '';
+    notifyListeners();
+    try {
+      await InAppPurchase.instance.buyNonConsumable(purchaseParam: PurchaseParam(productDetails: d));
+    } catch (e) {
+      appleBusy = false;
+      appleError = e.toString();
+      notifyListeners();
+    }
+  }
+
+  Future<void> restoreApple() async {
+    appleBusy = true;
+    appleError = '';
+    notifyListeners();
+    try {
+      await InAppPurchase.instance.restorePurchases();
+    } catch (e) {
+      appleBusy = false;
+      appleError = e.toString();
+      notifyListeners();
+    }
+    // The stream callback ends the busy state; make sure it cannot spin forever.
+    Future.delayed(const Duration(seconds: 15), () {
+      if (appleBusy) {
+        appleBusy = false;
+        notifyListeners();
+      }
+    });
+  }
+
+  Future<void> _onApplePurchases(List<PurchaseDetails> list) async {
+    for (final p in list) {
+      if (p.status == PurchaseStatus.purchased || p.status == PurchaseStatus.restored) {
+        try {
+          await _api.post('/subscriptions/apple/transaction', data: {'signed_transaction': p.verificationData.serverVerificationData});
+          await load();
+        } catch (e) {
+          debugPrint('ProProvider apple claim: $e');
+          appleError = 'verify';
+        }
+      } else if (p.status == PurchaseStatus.error) {
+        appleError = p.error?.message ?? 'error';
+      }
+      if (p.pendingCompletePurchase) {
+        await InAppPurchase.instance.completePurchase(p);
+      }
+    }
+    appleBusy = false;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _appleSub?.cancel();
+    super.dispose();
   }
 }
