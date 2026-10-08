@@ -187,8 +187,8 @@ class _SupportScreenState extends State<SupportScreen> {
                     if (_s('email') != null)
                       _row(c, LucideIcons.mail, _t('Email', 'البريد الإلكتروني'), sub: _s('email'), onTap: () => _open('mailto:${_s('email')}')),
                     if (_s('telegram_url') != null) _row(c, LucideIcons.send, _t('Telegram', 'تيليغرام'), onTap: () => _open(_s('telegram_url')!)),
-                    if (_s('instagram_url') != null) _row(c, LucideIcons.instagram, _t('Instagram', 'إنستغرام'), onTap: () => _open(_s('instagram_url')!)),
-                    if (_s('facebook_url') != null) _row(c, LucideIcons.facebook, _t('Facebook', 'فيسبوك'), onTap: () => _open(_s('facebook_url')!)),
+                    if (_s('instagram_url') != null) _row(c, LucideIcons.globe, _t('Instagram', 'إنستغرام'), onTap: () => _open(_s('instagram_url')!)),
+                    if (_s('facebook_url') != null) _row(c, LucideIcons.globe, _t('Facebook', 'فيسبوك'), onTap: () => _open(_s('facebook_url')!)),
                     if (_s('website_url') != null)
                       _row(c, LucideIcons.globe, _t('Website', 'الموقع'), sub: _s('website_url')!.replaceFirst(RegExp(r'^https?://'), ''),
                           onTap: () => _open(_s('website_url')!)),
