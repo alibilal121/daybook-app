@@ -18,6 +18,9 @@ import '../../core/i18n/l10n.dart';
 import '../../core/auth/auth_provider.dart';
 import '../../providers/locale_provider.dart';
 import '../pro/pro_upgrade_card.dart';
+import '../../core/cache/offline_warmup.dart';
+import '../../core/network/connectivity_service.dart';
+import '../../core/api/api_client.dart';
 import '../../widgets/new_user_notices.dart';
 import '../../widgets/support/support_fab.dart' show showSupportSheet, loadSupportInfo;
 import '../../providers/pro_provider.dart';
@@ -377,6 +380,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
     dashboardTabRequest.addListener(_onTabRequest);
     _preloadDrawerOpenGroups();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        // Save the main tabs for offline use (background, only when online).
+        OfflineWarmup.run(
+          context.read<ApiClient>(),
+          context.read<SharedPreferences>(),
+          online: context.read<ConnectivityService>().isOnline,
+        );
+      }
       if (mounted) context.read<ProProvider>().load().then((_) {
         if (mounted) showNewUserNotices(context);
       });

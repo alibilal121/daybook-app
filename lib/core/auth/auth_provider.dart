@@ -197,6 +197,7 @@ class AuthProvider extends ChangeNotifier {
   Future<void> logout() async {
     await _prefs.remove('token');
     await _prefs.remove('user');
+    await _api.clearSavedCopies();
     _user = null;
     _pending2FAToken = null;
     notifyListeners();

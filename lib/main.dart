@@ -65,7 +65,7 @@ void main() async {
   }
 
   // Warm the shared rewards config — one table rules every XP value.
-  await RewardsService.instance.warmUp();
+  await RewardsService.instance.warmUp().timeout(const Duration(seconds: 3), onTimeout: () {});
 
   final prefs = await SharedPreferences.getInstance();
   final apiClient = ApiClient(prefs);
@@ -82,7 +82,12 @@ void main() async {
         Provider<SharedPreferences>.value(value: prefs),
         Provider<ApiClient>.value(value: apiClient),
         Provider<ExtraApi>(create: (_) => ExtraApi(apiClient)),
-        ChangeNotifierProvider(create: (_) => ConnectivityService()),
+        ChangeNotifierProvider(create: (_) {
+          final connectivity = ConnectivityService();
+          // Offline: the network client serves saved answers at once.
+          apiClient.isOnline = () => connectivity.isOnline;
+          return connectivity;
+        }),
         ChangeNotifierProvider(create: (_) => AuthProvider(apiClient, prefs)),
         ChangeNotifierProvider(create: (_) => WidgetProvider(apiClient)),
         ChangeNotifierProvider(create: (_) => TaskProvider(apiClient)),
