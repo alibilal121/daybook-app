@@ -45,4 +45,35 @@ class ProTexts {
   String get payCode => ar ? 'رمز الدفع الخاص بك' : 'Your payment code';
   String get payBack => ar ? 'اختر طريقة أخرى' : 'Choose another method';
   String get payError => ar ? 'حدث خطأ. حاول مرة أخرى.' : 'Something went wrong. Please try again.';
+
+  // Pro screen (tabs, plan cards, manage, members, refund)
+  String get goPro => ar ? 'اشترك في برو' : 'GO PRO';
+  String get unlock => ar ? 'اكشف إمكاناتك' : 'Unlock Your Potential';
+  String get unlockMore => ar ? 'افتح الميزات المميزة' : 'Unlock premium features';
+  String get tabUpgrade => ar ? 'الترقية' : 'Upgrade';
+  String get tabMembers => ar ? 'أعضاء برو' : 'Pro members';
+  String get tabManage => ar ? 'إدارة' : 'Manage';
+  String get activePlan => ar ? 'الخطة الحالية' : 'ACTIVE PLAN';
+  String get current => ar ? 'الحالية' : 'CURRENT';
+  String get currentPlan => ar ? 'خطتك الحالية' : 'Current plan';
+  String get quickActions => ar ? 'إجراءات سريعة' : 'Quick Actions';
+  String get requestRefund => ar ? 'طلب استرداد' : 'Request refund';
+  String get showMe => ar ? 'أظهرني بين أعضاء برو' : 'Show me in Pro members';
+  String get showMeHint => ar ? 'يظهر اسمك وصورتك فقط، ويمكنك الإيقاف في أي وقت.' : 'Only your name and photo show. You can turn it off any time.';
+  String get noMembers => ar ? 'لا يوجد أعضاء ظاهرون بعد.' : 'No members to show yet.';
+  String get refundTitle => ar ? 'طلب استرداد' : 'Refund request';
+  String get refundInfoTitle => ar ? 'كيف يعمل الاسترداد' : 'How refunds work';
+  String get refundInfo => ar
+      ? 'أخبرنا بالسبب وسنراجع طلبك ونرد عليك. عند الموافقة نعيد المبلغ بنفس طريقة الدفع.'
+      : 'Tell us why and we will review your request and reply. If approved, we return the money the way you paid.';
+  String get refundReason => ar ? 'سبب الاسترداد' : 'Reason for refund';
+  String get refundHint => ar ? 'اشرح لنا باختصار…' : 'Tell us briefly…';
+  String get refundSubmit => ar ? 'إرسال الطلب' : 'Submit request';
+  String get refundNote => ar ? 'يتم الرد عادةً خلال أيام قليلة.' : 'We usually reply within a few days.';
+  String get refundSent => ar ? 'تم إرسال طلبك. سنراجعه قريبًا.' : 'Your request was sent. We will review it soon.';
+  String get refundNeedReason => ar ? 'اكتب سبب الاسترداد.' : 'Please write the reason.';
+  String get refundPending => ar ? 'طلبك قيد المراجعة' : 'Your request is being reviewed';
+  String get refundPendingDesc => ar ? 'لديك طلب استرداد مفتوح. سنخبرك عند صدور القرار.' : 'You have an open refund request. We will let you know when it is decided.';
+  String get refundApproved => ar ? 'تمت الموافقة على الاسترداد' : 'Refund approved';
+  String get refundRejected => ar ? 'لم تتم الموافقة على الاسترداد' : 'Refund not approved';
 }

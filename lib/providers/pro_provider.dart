@@ -53,6 +53,15 @@ class ProProvider extends ChangeNotifier {
   bool dailyUnlimited = true;
   DateTime? resetsAt;
   List<ProPlan> plans = [];
+  String? planCode;
+  String planNameEn = '';
+  String planNameAr = '';
+  List<String> features = [];
+
+  // Pro members strip (opt-in) and my refund request.
+  List<Map<String, dynamic>> members = [];
+  bool showPublic = false;
+  Map<String, dynamic>? refund; // latest request: {status, reason, admin_note}
 
   /// True when the free plan shows a lesson counter.
   bool get showsCounter => !isPro && !dailyUnlimited && dailyLimit > 0;
@@ -67,6 +76,10 @@ class ProProvider extends ChangeNotifier {
       pastDue = d['past_due'] == true;
       cancelAtPeriodEnd = d['cancel_at_period_end'] == true;
       source = d['source']?.toString();
+      planCode = d['plan_code']?.toString();
+      planNameEn = d['plan_name_en']?.toString() ?? '';
+      planNameAr = d['plan_name_ar']?.toString() ?? '';
+      features = (d['features'] is List) ? (d['features'] as List).map((e) => e.toString()).toList() : [];
       periodEnd = DateTime.tryParse(d['current_period_end']?.toString() ?? '')?.toLocal();
       final daily = d['daily'] is Map ? Map<String, dynamic>.from(d['daily'] as Map) : <String, dynamic>{};
       dailyLimit = (daily['limit'] as num?)?.toInt() ?? 0;
@@ -152,6 +165,57 @@ class ProProvider extends ChangeNotifier {
     } catch (e) {
       debugPrint('ProProvider.submitPaymentReference: $e');
       return e.toString();
+    }
+  }
+
+  // ── Pro members, visibility and refunds ──────────────────────────────
+
+  Future<void> loadMembers() async {
+    try {
+      final r = await _api.get('/subscriptions/members');
+      final list = r.data is Map ? (r.data['members'] as List? ?? []) : <dynamic>[];
+      members = list.map((j) => Map<String, dynamic>.from(j as Map)).toList();
+      final me = await _api.get('/subscriptions/me/public');
+      showPublic = me.data is Map && me.data['show_public'] == true;
+    } catch (e) {
+      debugPrint('ProProvider.loadMembers: $e');
+    }
+    notifyListeners();
+  }
+
+  Future<void> setShowPublic(bool v) async {
+    final old = showPublic;
+    showPublic = v;
+    notifyListeners();
+    try {
+      await _api.put('/subscriptions/me/public', data: {'show_public': v});
+      await loadMembers();
+    } catch (e) {
+      debugPrint('ProProvider.setShowPublic: $e');
+      showPublic = old;
+      notifyListeners();
+    }
+  }
+
+  Future<void> loadRefund() async {
+    try {
+      final r = await _api.get('/subscriptions/refund');
+      refund = r.data is Map && r.data['request'] is Map ? Map<String, dynamic>.from(r.data['request'] as Map) : null;
+    } catch (e) {
+      debugPrint('ProProvider.loadRefund: $e');
+    }
+    notifyListeners();
+  }
+
+  /// Returns null when sent, otherwise 'PENDING' (one already open) or an error text.
+  Future<String?> submitRefund(String reason) async {
+    try {
+      await _api.post('/subscriptions/refund', data: {'reason': reason});
+      await loadRefund();
+      return null;
+    } catch (e) {
+      debugPrint('ProProvider.submitRefund: $e');
+      return e.toString().contains('409') ? 'PENDING' : e.toString();
     }
   }
 }
