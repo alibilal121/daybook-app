@@ -3,7 +3,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../models/lesson.dart';
 import '../../models/story.dart';
-import '../media/duo_image.dart';
 import '../media/story_cover.dart';
 import '../../core/i18n/l10n.dart';
 
@@ -322,7 +321,7 @@ class UnitStoryCard extends StatelessWidget {
               border: Border.all(color: _zinc200, width: 1.5),
             ),
             child: Row(children: [
-              StoryCover(story: story, width: 64, height: 64, radius: BorderRadius.circular(12)),
+              StoryCover(imageUrl: story.imageUrl, imageIndex: story.imageIndex, scene: story.scene, unitId: story.unitId, width: 64, height: 64, radius: BorderRadius.circular(12)),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

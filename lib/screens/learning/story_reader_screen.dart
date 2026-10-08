@@ -231,7 +231,7 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: DbSpace.x6),
                   child: StoryCover(
-                    story: story,
+                    imageUrl: story.imageUrl, imageIndex: story.imageIndex, scene: story.scene, unitId: story.unitId,
                     height: 200,
                     radius: DbRadius.rXl,
                   ),

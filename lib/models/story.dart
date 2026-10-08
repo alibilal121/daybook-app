@@ -133,6 +133,8 @@ class StoryDetail {
     this.unitOrder,
     this.questions = const [],
     this.completed = false,
+    this.imageIndex = 0,
+    this.scene,
   });
 
   /// [linesJson] is the separate `/lines` response on the live API; older
@@ -151,6 +153,8 @@ class StoryDetail {
         unitId: (j['unitId'] ?? j['unit_id'])?.toString(),
         unitOrder: ((j['unit_order'] ?? j['unitOrder']) as num?)?.toInt(),
         completed: j['completed'] == true,
+        imageIndex: ((j['image_index'] ?? j['imageIndex']) as num?)?.toInt() ?? 0,
+        scene: j['scene']?.toString(),
         questions: (j['questions'] as List? ?? [])
             .map((q) => StoryQuestion.fromJson(Map<String, dynamic>.from(q as Map)))
             .toList(),
@@ -172,6 +176,8 @@ class StoryDetail {
   final int? unitOrder;
   final List<StoryQuestion> questions;
   final bool completed;
+  final int imageIndex;
+  final String? scene;
 
   String titleFor(bool ar) => ar && (titleAr ?? '').isNotEmpty ? titleAr! : title;
 }

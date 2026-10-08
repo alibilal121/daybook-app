@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../../models/story.dart';
 import '../../providers/content_provider.dart';
 import '../../providers/learn_path_provider.dart';
-import '../../widgets/media/duo_image.dart';
 import '../../widgets/media/story_cover.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 import '../../core/rewards/rewards_service.dart';
@@ -120,7 +119,7 @@ class _StoryCard extends StatelessWidget {
       child: Row(
         children: [
           StoryCover(
-            story: story,
+            imageUrl: story.imageUrl, imageIndex: story.imageIndex, scene: story.scene, unitId: story.unitId,
             width: 72,
             height: 72,
             radius: DbRadius.rLg,

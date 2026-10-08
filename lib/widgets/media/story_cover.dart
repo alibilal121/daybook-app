@@ -5,7 +5,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/lesson/course_visuals.dart';
 import '../../core/media/media_url.dart';
 import '../learning/topic_illustration.dart';
-import '../../models/story.dart';
 
 /// Story picture, same rules as the website's StoryCover:
 ///  - English stories share one sheet (`english-units-20261005.webp`, 2 columns x 5 rows);
@@ -13,8 +12,20 @@ import '../../models/story.dart';
 ///  - Older stories use a normal picture (png/jpg/webp) or an SVG.
 ///  - If nothing loads, a soft placeholder is shown.
 class StoryCover extends StatelessWidget {
-  const StoryCover({super.key, required this.story, this.width, this.height, this.radius});
-  final Story story;
+  const StoryCover({
+    super.key,
+    required this.imageUrl,
+    this.imageIndex = 0,
+    this.scene,
+    this.unitId,
+    this.width,
+    this.height,
+    this.radius,
+  });
+  final String? imageUrl;
+  final int imageIndex;
+  final String? scene;
+  final String? unitId;
   final double? width;
   final double? height;
   final BorderRadius? radius;
@@ -23,12 +34,12 @@ class StoryCover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final url = resolveMediaUrl(story.imageUrl);
+    final url = resolveMediaUrl(imageUrl);
     Widget child;
     if (url == null) {
       child = _placeholder();
     } else if (url.contains(_sheetName)) {
-      child = _SheetTile(url: url, index: story.imageIndex.clamp(0, 9), fallback: _placeholder());
+      child = _SheetTile(url: url, index: imageIndex.clamp(0, 9), fallback: _placeholder());
     } else if (isSvgUrl(url)) {
       child = SvgPicture.network(url, fit: BoxFit.cover, placeholderBuilder: (_) => _placeholder());
     } else {
@@ -39,7 +50,7 @@ class StoryCover extends StatelessWidget {
   }
 
   Widget _placeholder() {
-    final scene = story.scene ?? unitScene(story.unitId);
+    final scene = scene ?? unitScene(unitId);
     if (scene != null) return TopicIllustration(scene: scene);
     return _plain();
   }
