@@ -6,6 +6,8 @@ class Story {
     required this.title,
     required this.description,
     this.imageUrl,
+    this.imageIndex = 0,
+    this.scene,
     this.difficulty = 1,
     this.xpReward = 30,
     this.orderNumber = 0,
@@ -24,6 +26,8 @@ class Story {
         title: (j['title'] ?? '').toString(),
         description: (j['description'] ?? '').toString(),
         imageUrl: (j['imageUrl'] ?? j['cover_image_url'] ?? j['image_url'])?.toString(),
+        imageIndex: ((j['image_index'] ?? j['imageIndex']) as num?)?.toInt() ?? 0,
+        scene: j['scene']?.toString(),
         difficulty: (j['difficulty'] as num?)?.toInt() ?? 1,
         xpReward: ((j['xpReward'] ?? j['xp_reward']) as num?)?.toInt() ?? 30,
         orderNumber: ((j['orderNumber'] ?? j['order_number']) as num?)?.toInt() ?? 0,
@@ -45,6 +49,8 @@ class Story {
   final String title;
   final String description;
   final String? imageUrl;
+  final int imageIndex; // tile of a shared cover sheet (2 columns x 5 rows)
+  final String? scene;
   final int difficulty;
   final int xpReward;
   final int orderNumber;

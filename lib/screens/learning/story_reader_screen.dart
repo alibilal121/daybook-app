@@ -7,6 +7,7 @@ import 'package:daybook_app/widgets/db/db.dart';
 import '../../models/story.dart';
 import '../../providers/content_provider.dart';
 import '../../widgets/media/duo_image.dart';
+import '../../widgets/media/story_cover.dart';
 import '../../core/i18n/l10n.dart';
 
 class StoryReaderScreen extends StatefulWidget {
@@ -229,10 +230,9 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
               if (story.imageUrl != null)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: DbSpace.x6),
-                  child: DuoImage(
-                    src: story.imageUrl,
+                  child: StoryCover(
+                    story: story,
                     height: 200,
-                    fit: BoxFit.cover,
                     radius: DbRadius.rXl,
                   ),
                 ),

@@ -5,6 +5,7 @@ import '../../models/story.dart';
 import '../../providers/content_provider.dart';
 import '../../providers/learn_path_provider.dart';
 import '../../widgets/media/duo_image.dart';
+import '../../widgets/media/story_cover.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 import '../../core/rewards/rewards_service.dart';
 import '../../core/i18n/l10n.dart';
@@ -118,8 +119,8 @@ class _StoryCard extends StatelessWidget {
       padding: const EdgeInsets.all(DbSpace.x3 + 2),
       child: Row(
         children: [
-          DuoImage(
-            src: story.imageUrl,
+          StoryCover(
+            story: story,
             width: 72,
             height: 72,
             radius: DbRadius.rLg,

@@ -1,8 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:daybook_app/theme/tokens.dart';
+import '../../core/media/media_url.dart';
 import '../db/db_skeleton.dart';
 
 /// Renders an image from either:
@@ -24,17 +26,7 @@ class DuoImage extends StatelessWidget {
   final BoxFit fit;
   final BorderRadius? radius;
 
-  String? _resolve(String? s) {
-    if (s == null || s.isEmpty) return null;
-    if (s.startsWith('http')) return s;
-    if (s.startsWith('/media/')) {
-      // Backend base URL strips the /api for static files? No — static is on /api/media/...
-      // But our upload returns /media/... and serves at /api/media/...
-      // So we need to prefix with the API base URL.
-      return 'https://realtime.erydu.com/api$s';
-    }
-    return s;
-  }
+  String? _resolve(String? s) => resolveMediaUrl(s);
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +57,14 @@ class DuoImage extends StatelessWidget {
         height: height,
         fit: fit,
         errorBuilder: (context, error, stack) => placeholder,
+      );
+    } else if (isSvgUrl(url)) {
+      img = SvgPicture.network(
+        url,
+        width: width,
+        height: height,
+        fit: fit,
+        placeholderBuilder: (_) => placeholder,
       );
     } else {
       img = Image.network(
