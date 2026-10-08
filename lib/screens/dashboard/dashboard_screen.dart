@@ -175,6 +175,7 @@ List<_NavGroup> _navGroups(BuildContext context) => [
           _link(context.t('nav.leaderboard'), LucideIcons.trophy,
               '/gamification/leaderboard'),
           _link(context.t('nav.shop'), LucideIcons.gem, '/gamification/shop'),
+          _link(_tr(context, 'nav.pro', 'Erydu Pro'), LucideIcons.sparkles, '/pro'),
         ],
       ),
       _NavGroup(
