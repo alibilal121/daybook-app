@@ -31,4 +31,18 @@ class ProTexts {
       ? 'عد بعد $time لدرسك المجاني التالي، أو اشترك في برو وواصل التعلّم الآن.'
       : 'Come back after $time for your next free lesson, or go Pro and keep learning now.';
   String get back => ar ? 'رجوع' : 'Back';
+  String get payTitle => ar ? 'ادفع عبر محفظة عراقية أو بنك أو واتساب' : 'Pay with an Iraqi wallet, bank or WhatsApp';
+  String get payPick => ar ? 'اختر طريقة الدفع' : 'Choose how to pay';
+  String get payNone => ar ? 'لا توجد طرق دفع أخرى متاحة حاليًا.' : 'No other payment methods are open yet.';
+  String get payAmount => ar ? 'المبلغ المطلوب إرساله' : 'Amount to send';
+  String get paySendTo => ar ? 'أرسل إلى' : 'Send to';
+  String get payHolder => ar ? 'اسم صاحب الحساب' : 'Account name';
+  String get payRef => ar ? 'رقم الحوالة أو اسم المرسل' : 'Transfer number or sender name';
+  String get paySubmit => ar ? 'دفعت، أرسل للمراجعة' : 'I have paid, send for review';
+  String get paySent => ar ? 'شكرًا لك! سنراجع الدفع ونفعّل طلبك قريبًا.' : 'Thank you! We will check your payment and activate it soon.';
+  String get payWhatsApp => ar ? 'افتح واتساب مع تفاصيل طلبي' : 'Open WhatsApp with my order';
+  String get payTalk => ar ? 'تحدث معنا على واتساب' : 'Talk to us on WhatsApp';
+  String get payCode => ar ? 'رمز الدفع الخاص بك' : 'Your payment code';
+  String get payBack => ar ? 'اختر طريقة أخرى' : 'Choose another method';
+  String get payError => ar ? 'حدث خطأ. حاول مرة أخرى.' : 'Something went wrong. Please try again.';
 }
