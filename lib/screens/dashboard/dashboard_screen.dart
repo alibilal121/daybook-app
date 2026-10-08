@@ -580,7 +580,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         : '';
     return Scaffold(
       extendBody: true, // content scrolls behind the glass bar
-      floatingActionButton: const SupportFab(),
       extendBodyBehindAppBar: onProfile,
       backgroundColor: p.paper,
       appBar: _DashAppBar(
@@ -632,7 +631,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final hasLearnCourse = learnTitle != null && learnTitle.isNotEmpty;
     return Scaffold(
       backgroundColor: p.paper,
-      floatingActionButton: const SupportFab(),
       body: SafeArea(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,

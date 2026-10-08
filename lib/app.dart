@@ -29,6 +29,7 @@ import 'features/adventure/services/adventure_sync_runner.dart';
 import 'features/adventure/world/world_api.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/forgot_password_screen.dart';
+import 'screens/auth/change_password_screen.dart';
 import 'screens/auth/reset_password_screen.dart';
 import 'screens/auth/register_screen.dart';
 import 'screens/dashboard/dashboard_screen.dart';
@@ -280,6 +281,9 @@ class DaybookApp extends StatelessWidget {
             }
 
             switch (effectiveSettings.name) {
+              case '/change-password':
+                return MaterialPageRoute(
+                    builder: (_) => const ChangePasswordScreen());
               case '/forgot-password':
                 return MaterialPageRoute(
                     builder: (_) => const ForgotPasswordScreen());

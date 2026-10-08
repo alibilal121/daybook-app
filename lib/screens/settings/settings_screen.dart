@@ -327,7 +327,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     LucideIcons.lock,
                     t.t('settings.changePassword'),
                     context.t('auto.change_your_account_password'),
-                    () => Navigator.pushNamed(context, '/forgot-password')),
+                    () => Navigator.pushNamed(context, '/change-password')),
                 _actionRow(
                     c,
                     LucideIcons.shieldCheck,
