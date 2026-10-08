@@ -17,7 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/i18n/l10n.dart';
 import '../../core/auth/auth_provider.dart';
 import '../../providers/locale_provider.dart';
-import '../pro/pro_upgrade_card.dart';
+import '../pro/pro_texts.dart';
 import '../../core/cache/offline_warmup.dart';
 import '../../core/network/connectivity_service.dart';
 import '../../core/api/api_client.dart';
@@ -250,6 +250,11 @@ List<_NavLink> _standaloneLinks(BuildContext context) => [
           icon: LucideIcons.userCircle,
           activeIcon: LucideIcons.userCircle,
           route: '/profile'),
+      _NavLink(
+          label: ProTexts.of(context).title,
+          icon: LucideIcons.sparkles,
+          activeIcon: LucideIcons.sparkles,
+          route: '/pro'),
       if (_supportOn)
         _NavLink(
             label: _tr(context, 'nav.support', 'Support'),
@@ -1951,18 +1956,6 @@ class _SidebarState extends State<_Sidebar> {
                   child: Container(height: 1, color: p.line),
                 ),
 
-                // ── Erydu Pro card ──
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: SizedBox(
-                    height: expanded ? null : 44,
-                    child: ProUpgradeCard(
-                      compact: !expanded,
-                      onTap: () => Navigator.pushNamed(context, '/pro'),
-                    ),
-                  ),
-                ),
-
                 // ── Standalone links ──
                 for (final link in _standaloneLinks(context))
                   Padding(
@@ -2651,10 +2644,6 @@ class _MobileDrawerState extends State<_MobileDrawer> {
                 padding: EdgeInsets.fromLTRB(12, 0, 12, mq.padding.bottom + 20),
                 children: [
                   _DrawerLabel(palette: p, text: context.t('nav.explore')),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: ProUpgradeCard(onTap: () => _go('/pro')),
-                  ),
                   for (final g in groups) ...[
                     if (g.items.length == 1)
                       _DrawerCard(
@@ -2692,6 +2681,20 @@ class _MobileDrawerState extends State<_MobileDrawer> {
                         tile: true,
                         active: _isActive('/marketplace/library'),
                         onTap: () => _go('/marketplace/library'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  _DrawerCard(
+                    palette: p,
+                    children: [
+                      _DrawerItem(
+                        palette: p,
+                        icon: LucideIcons.sparkles,
+                        label: ProTexts.of(context).title,
+                        tile: true,
+                        active: _isActive('/pro'),
+                        onTap: () => _go('/pro'),
                       ),
                     ],
                   ),

@@ -120,7 +120,7 @@ class DayDest {
 
   /// Menu on the Profile tab — things about you and your account.
   static List<DayDest> get profileProgress => [achievements, recordings];
-  static List<DayDest> get profileAccount => [settings, security, phone];
+  static List<DayDest> get profileAccount => [settings];
 }
 
 // ── Surfaces & layout ────────────────────────────────────────────────────
