@@ -13,6 +13,7 @@ class ProPlan {
     required this.price,
     required this.currency,
     required this.interval,
+    this.stripeOk = true,
   });
 
   final String code;
@@ -23,6 +24,7 @@ class ProPlan {
   final double price;
   final String currency;
   final String interval; // month | year
+  final bool stripeOk; // false for Iraqi dinar plans (paid by transfer, one payment)
 
   factory ProPlan.fromJson(Map<String, dynamic> j) => ProPlan(
         code: j['code']?.toString() ?? '',
@@ -33,6 +35,7 @@ class ProPlan {
         price: double.tryParse(j['price']?.toString() ?? '') ?? 0,
         currency: j['currency']?.toString() ?? 'USD',
         interval: j['billing_interval']?.toString() ?? 'month',
+        stripeOk: j['stripe_ok'] != false,
       );
 }
 

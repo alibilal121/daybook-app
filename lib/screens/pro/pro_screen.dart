@@ -196,13 +196,18 @@ class _ProScreenState extends State<ProScreen> with TickerProviderStateMixin {
                   style: t.textTheme.titleMedium?.copyWith(color: t.colorScheme.onSurfaceVariant, fontWeight: FontWeight.w600)),
             ],
           ),
+          if (!plan.stripeOk)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(tx.oneYear, style: t.textTheme.bodyMedium?.copyWith(color: color, fontWeight: FontWeight.w700)),
+            ),
           if (desc.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(desc, style: t.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500)),
           ],
           const SizedBox(height: 20),
           if (canBuy) ...[
-            Container(
+            if (plan.stripeOk) Container(
               height: 56,
               decoration: BoxDecoration(
                 color: color,

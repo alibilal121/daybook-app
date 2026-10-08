@@ -19,6 +19,7 @@ class ProTexts {
       : 'Your last payment failed. Update your card to keep Pro.';
   String get manage => ar ? 'إدارة الفوترة' : 'Manage billing';
   String get subscribe => ar ? 'اشترك في برو' : 'Go Pro';
+  String get oneYear => ar ? 'دفعة واحدة لسنة كاملة' : 'one payment for a full year';
   String get month => ar ? 'شهر' : 'month';
   String get year => ar ? 'سنة' : 'year';
   String get none => ar ? 'برو غير متاح بعد. عد قريبًا.' : 'Pro is not open yet. Please check back soon.';
