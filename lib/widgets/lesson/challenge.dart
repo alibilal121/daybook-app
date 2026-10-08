@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/lesson/option_visuals.dart';
 import '../db/db.dart';
 
 /// Option list for multiple-choice / select exercises.
@@ -17,8 +18,11 @@ class Challenge extends StatelessWidget {
     required this.status, // null | true | false
     required this.onSelect,
     required this.disabled,
+    this.illustrate = false,
   });
 
+  /// Show a picture on each choice (English A1 lessons), only when every choice has one.
+  final bool illustrate;
   final List<ChallengeOption> options;
   final String? selectedId;
   final bool? status;
@@ -28,6 +32,9 @@ class Challenge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isWide = options.any((o) => o.text.length > 22);
+    final ids = options.map((o) => optionVisualId(o.text)).toList();
+    // Give every choice equal visual support; never illustrate only the answer.
+    final showPictures = illustrate && ids.isNotEmpty && ids.every((id) => id != null);
 
     return GridView.builder(
       shrinkWrap: true,
@@ -37,12 +44,13 @@ class Challenge extends StatelessWidget {
         crossAxisCount: isWide ? 1 : 2,
         mainAxisSpacing: DbSpace.x2 + 2,
         crossAxisSpacing: DbSpace.x2 + 2,
-        mainAxisExtent: 68,
+        mainAxisExtent: showPictures ? 96 : 68,
       ),
       itemBuilder: (ctx, i) {
         final o = options[i];
         return _OptionCard(
           text: o.text,
+          pictureUrl: showPictures ? optionVisualUrl(ids[i]!) : null,
           shortcut: '${i + 1}',
           selected: selectedId == o.id,
           status: status,
@@ -57,6 +65,7 @@ class Challenge extends StatelessWidget {
 class _OptionCard extends StatelessWidget {
   const _OptionCard({
     required this.text,
+    this.pictureUrl,
     required this.shortcut,
     required this.selected,
     required this.status,
@@ -65,6 +74,7 @@ class _OptionCard extends StatelessWidget {
   });
 
   final String text;
+  final String? pictureUrl;
   final String shortcut;
   final bool selected;
   final bool? status;
@@ -106,6 +116,19 @@ class _OptionCard extends StatelessWidget {
       radius: DbRadius.xl,
       child: Row(
         children: [
+          if (pictureUrl != null) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Image.network(
+                pictureUrl!,
+                width: 84,
+                height: 64,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const SizedBox(width: 84, height: 64),
+              ),
+            ),
+            const SizedBox(width: DbSpace.x3),
+          ],
           Expanded(
             child: Text(
               text,

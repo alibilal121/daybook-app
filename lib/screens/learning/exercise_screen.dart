@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/lesson/option_visuals.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
@@ -579,6 +580,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
         }
       },
       disabled: _lastCorrect != null || _submitting,
+      illustrate: lessonIsIllustrated(widget.lessonId),
     );
   }
 
