@@ -159,8 +159,10 @@ class DaySection extends StatelessWidget {
     this.badge = 0,
     this.actionLabel,
     this.onAction,
+    this.eyebrow,
   });
   final String title;
+  final String? eyebrow;
   final Widget child;
   final int badge;
   final String? actionLabel;
@@ -176,6 +178,16 @@ class DaySection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (eyebrow != null)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 6, end: 6, bottom: 2),
+            child: Text(
+              eyebrow!.toUpperCase(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: DbType.label.copyWith(color: c.textMuted, fontSize: 10.5, letterSpacing: 1.1),
+            ),
+          ),
         Padding(
           padding: const EdgeInsetsDirectional.only(start: 6, end: 6, bottom: 6),
           child: SizedBox(
@@ -714,6 +726,13 @@ int dayInt(dynamic v) => v is num ? v.toInt() : 0;
 String dayTr(BuildContext context, String key, String fallback) {
   final v = context.t(key);
   return v == key ? fallback : v;
+}
+
+/// Like [dayTr] with an Arabic fallback, for text the server dictionary may not have yet.
+String dayTrAr(BuildContext context, String key, String en, String ar) {
+  final v = context.t(key);
+  if (v != key) return v;
+  return Localizations.localeOf(context).languageCode == 'ar' ? ar : en;
 }
 
 IconData dayChevron(BuildContext context) =>

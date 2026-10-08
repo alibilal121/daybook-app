@@ -85,7 +85,8 @@ class _YourDayCardState extends State<_YourDayCard> {
 
     return _Gap(
       child: DaySection(
-        title: dayTr(context, 'today.yourDay', 'Your day'),
+        title: dayTrAr(context, 'today.yourDay', 'Look after you', 'اعتنِ بنفسك'),
+        eyebrow: dayTrAr(context, 'today.calm.wellbeing', 'Mind & body', 'الذهن والجسد'),
         actionLabel: context.t('home.viewAll'),
         onAction: openBody,
         child: DaySurface(
@@ -327,7 +328,8 @@ class _Shortcuts extends StatelessWidget {
     final pick = picks[dayOfYear % picks.length];
 
     return DaySection(
-      title: context.t('auto.jump_to'),
+      title: dayTrAr(context, 'auto.jump_to', 'Follow your curiosity', 'تابع فضولك'),
+      eyebrow: dayTrAr(context, 'today.calm.moreWays', 'A change of pace', 'تغيير في الإيقاع'),
       child: DaySurface(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -520,7 +522,8 @@ class _KeepExploringState extends State<_KeepExploring> {
 
     return _Gap(
       child: DaySection(
-        title: dayTr(context, 'today.keepExploring', 'Keep exploring'),
+        title: dayTrAr(context, 'today.keepExploring', 'There\u2019s more to discover', 'هناك المزيد لتكتشفه'),
+        eyebrow: dayTrAr(context, 'today.calm.bookshelf', 'Your little bookshelf', 'رفّك الصغير'),
         actionLabel:
             _books.isEmpty ? null : context.t('marketplace.library'),
         onAction: _books.isEmpty

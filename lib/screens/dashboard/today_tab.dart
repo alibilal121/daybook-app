@@ -249,11 +249,8 @@ class _TodayBody extends StatelessWidget {
             ],
           ),
         _ContinueReadingCard(tick: tick),
-        _TodayCard(goal: goal, tick: tick, onGoalChanged: onReload),
         _ReviewCard(tick: tick, onNavigate: onNavigate),
         _ExamCard(tick: tick),
-        _YourDayCard(tick: tick, onNavigate: onNavigate),
-        _LeagueCard(tick: tick),
         _Gap(
           child: _Shortcuts(
             pendingRequests: pendingRequests,
@@ -261,8 +258,37 @@ class _TodayBody extends StatelessWidget {
           ),
         ),
         _KeepExploring(tick: tick, onNavigate: onNavigate),
+        _TodayCard(goal: goal, tick: tick, onGoalChanged: onReload),
+        _YourDayCard(tick: tick, onNavigate: onNavigate),
+        _LeagueCard(tick: tick),
         _Gap(child: _FriendsActivity(items: feed)),
+        _Gap(child: _CalmFooter()),
       ],
+    );
+  }
+}
+
+class _CalmFooter extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final c = DbColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(LucideIcons.leaf, size: 14, color: c.textMuted),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              dayTrAr(context, 'today.calm.footer', 'A little better, a little further. At your own pace.',
+                  'أفضل قليلًا، وأبعد قليلًا. بوتيرتك.'),
+              textAlign: TextAlign.center,
+              style: DbType.caption.copyWith(color: c.textMuted),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -749,7 +775,8 @@ class _TodayCardState extends State<_TodayCard> {
 
     return _Gap(
       child: DaySection(
-        title: dayTr(context, 'today.today', 'Today'),
+        title: dayTrAr(context, 'home.todayGoal', "Today's intention", 'نيّتك اليوم'),
+        eyebrow: dayTrAr(context, 'today.calm.steady', 'Slow & steady', 'على مهل وثبات'),
         child: DaySurface(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1153,7 +1180,8 @@ class _ReviewCardState extends State<_ReviewCard> {
 
     return _Gap(
       child: DaySection(
-        title: dayTr(context, 'today.reviewDue', 'Due for review'),
+        title: dayTrAr(context, 'today.reviewDue', 'A little refresher', 'مراجعة خفيفة'),
+        eyebrow: dayTrAr(context, 'today.calm.recall', 'Keep it fresh', 'ابقَ منتعشًا'),
         actionLabel: dayTr(context, 'today.reviewAll', 'Review all'),
         onAction: () => widget.onNavigate('/review'),
         child: DayMenuGroup(rows: rows),
@@ -1291,6 +1319,7 @@ class _ExamCardState extends State<_ExamCard> {
     return _Gap(
       child: DaySection(
         title: title,
+        eyebrow: dayTrAr(context, 'today.calm.examEyebrow', 'Exam prep', 'الاستعداد للامتحان'),
         actionLabel: context.t('auto.my_mastery'),
         onAction: () => _push(const MasteryScreen()),
         child: DaySurface(
@@ -1607,7 +1636,8 @@ class _FriendsActivity extends StatelessWidget {
     final c = DbColors.of(context);
     final shown = items.take(3).toList();
     return DaySection(
-      title: context.t('home.recentActivity'),
+      title: dayTrAr(context, 'home.recentActivity', 'Growing together', 'ننمو معًا'),
+      eyebrow: dayTrAr(context, 'today.calm.community', 'Around you', 'من حولك'),
       actionLabel: context.t('home.viewAll'),
       onAction: () => Navigator.pushNamed(context, DayDest.feed.route),
       child: DaySurface(
