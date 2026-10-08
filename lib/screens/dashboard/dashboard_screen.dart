@@ -18,6 +18,7 @@ import '../../core/i18n/l10n.dart';
 import '../../core/auth/auth_provider.dart';
 import '../../providers/locale_provider.dart';
 import '../pro/pro_upgrade_card.dart';
+import '../../widgets/new_user_notices.dart';
 import '../../widgets/support/support_fab.dart' show showSupportSheet, loadSupportInfo;
 import '../../providers/pro_provider.dart';
 import '../../providers/app_settings_provider.dart';
@@ -376,7 +377,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     dashboardTabRequest.addListener(_onTabRequest);
     _preloadDrawerOpenGroups();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<ProProvider>().load();
+      if (mounted) context.read<ProProvider>().load().then((_) {
+        if (mounted) showNewUserNotices(context);
+      });
       loadSupportInfo(context).then((info) {
         final on = info != null && info['enabled'] == true;
         if (mounted && on != _supportOn) setState(() => _supportOn = on);

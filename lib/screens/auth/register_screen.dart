@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../core/auth/auth_provider.dart';
 import '../../providers/locale_provider.dart';
+import '../legal/legal_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -116,7 +117,33 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     : Text(strings.t('auth.register'),
                         style: TextStyle(fontSize: 16)),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
+              Builder(builder: (ctx) {
+                final ar = Localizations.localeOf(ctx).languageCode == 'ar';
+                final style = TextStyle(fontSize: 12, height: 1.6, color: Theme.of(ctx).colorScheme.onSurface.withValues(alpha: 0.7));
+                final link = style.copyWith(decoration: TextDecoration.underline, fontWeight: FontWeight.w700);
+                void open(String slug) =>
+                    Navigator.push(ctx, MaterialPageRoute(builder: (_) => LegalScreen(slug: slug)));
+                return Text.rich(
+                  TextSpan(style: style, children: [
+                    TextSpan(text: ar ? 'بإنشاء حساب فإنك توافق على ' : 'By creating an account you agree to our '),
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.baseline,
+                      baseline: TextBaseline.alphabetic,
+                      child: GestureDetector(onTap: () => open('terms'), child: Text(ar ? 'شروط الاستخدام' : 'Terms of Use', style: link)),
+                    ),
+                    TextSpan(text: ar ? ' و' : ' and '),
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.baseline,
+                      baseline: TextBaseline.alphabetic,
+                      child: GestureDetector(onTap: () => open('privacy'), child: Text(ar ? 'سياسة الخصوصية' : 'Privacy Policy', style: link)),
+                    ),
+                    const TextSpan(text: '.'),
+                  ]),
+                  textAlign: TextAlign.center,
+                );
+              }),
+              const SizedBox(height: 4),
               TextButton(
                 onPressed: () {
                   Navigator.pushNamed(context, '/login');

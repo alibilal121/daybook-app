@@ -77,4 +77,8 @@ class ProTexts {
   String get refundPendingDesc => ar ? 'لديك طلب استرداد مفتوح. سنخبرك عند صدور القرار.' : 'You have an open refund request. We will let you know when it is decided.';
   String get refundApproved => ar ? 'تمت الموافقة على الاسترداد' : 'Refund approved';
   String get refundRejected => ar ? 'لم تتم الموافقة على الاسترداد' : 'Refund not approved';
+  String get appleBuy => ar ? 'اشترك عبر آبل' : 'Subscribe with Apple';
+  String get appleRestore => ar ? 'استعادة المشتريات' : 'Restore purchases';
+  String get appleFailed => ar ? 'تعذّر إكمال الشراء. حاول مرة أخرى.' : 'The purchase could not be completed. Please try again.';
+  String get appleNotReady => ar ? 'الشراء غير متاح حاليًا. عد قريبًا.' : 'Purchases are not available right now. Please check back soon.';
 }
