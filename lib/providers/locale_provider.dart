@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api/api_client.dart';
@@ -29,15 +30,56 @@ class LocaleProvider extends ChangeNotifier {
 
   String _cacheKey(String code) => '$_cachePrefix$code';
 
+  // ── Built-in dictionaries ──────────────────────────────────────────
+  // Full Arabic and English texts ship inside the app (assets/i18n), so a screen
+  // never falls back to raw keys when the saved server copy is missing offline
+  // (first start without internet, after an update, or a key the server lacks).
+  Map<String, String> _bundledAr = const {};
+  Map<String, String> _bundledEn = const {};
+
+  Future<void> _loadBundled() async {
+    Future<Map<String, String>> read(String file) async {
+      try {
+        final raw = await rootBundle.loadString('assets/i18n/$file.json');
+        return (jsonDecode(raw) as Map<String, dynamic>).map((k, v) => MapEntry(k, v.toString()));
+      } catch (e) {
+        debugPrint('bundled i18n $file: $e');
+        return const {};
+      }
+    }
+
+    _bundledAr = await read('ar');
+    _bundledEn = await read('en');
+  }
+
+  /// Built-in texts for [code]: Arabic for 'ar', English for every other language.
+  /// The small fallback maps (menu words) win over the bundled files.
+  Map<String, String> _base(String code) {
+    final out = <String, String>{...(code == 'ar' ? _bundledAr : _bundledEn)};
+    if (code == 'ar' || code == 'en') {
+      final f = AppStrings.fallbackFor(code);
+      for (final k in f.keys) {
+        out[k] = f.t(k);
+      }
+    }
+    return out;
+  }
+
+  /// Server (or saved) texts on top of the built-in ones.
+  AppStrings _build(String code, Map<String, String> over, bool rtl) =>
+      AppStrings(strings: {..._base(code), ...over}, langCode: code, isRtl: rtl);
+
   /// Called once at app startup.
   Future<void> init() async {
     try {
+      await _loadBundled();
       final saved = prefs.getString(_prefsKey);
 
       // Step 0 — the very first frame is already in the right language and
       // direction (Arabic by default), so nothing flashes or flips later.
       if (saved == null || saved == 'ar' || saved == 'en') {
-        _strings = AppStrings.fallbackFor(saved);
+        final code = saved ?? 'ar';
+        _strings = _build(code, const {}, code == 'ar');
         if (saved == 'en') _current = Language.english;
       }
 
@@ -46,11 +88,7 @@ class LocaleProvider extends ChangeNotifier {
         final cached = _readCache(saved);
         if (cached != null && cached.isNotEmpty) {
           final savedIsRtl = saved == 'ar' || saved == 'ku';
-          _strings = AppStrings(
-            strings: cached,
-            langCode: saved,
-            isRtl: savedIsRtl,
-          );
+          _strings = _build(saved, cached, savedIsRtl);
           // Keep `_current`/`_languages` in sync with what's actually being
           // shown. Without this, `_current` stays `Language.defaultLanguage`
           // (English/LTR) until the `/i18n/languages` fetch below succeeds —
@@ -111,7 +149,7 @@ class LocaleProvider extends ChangeNotifier {
       await _loadStrings();
     } catch (e) {
       debugPrint('LocaleProvider init error: $e');
-      if (_strings.keys.isEmpty) _strings = AppStrings.fallbackFor(_current.code);
+      if (_strings.keys.isEmpty) _strings = _build(_current.code, const {}, _current.isRtl);
     } finally {
       _loading = false;
       notifyListeners();
@@ -129,15 +167,13 @@ class LocaleProvider extends ChangeNotifier {
       // Instant swap: apply cache for the new lang first
       final cached = _readCache(code);
       if (cached != null && cached.isNotEmpty) {
-        _strings = AppStrings(
-          strings: cached,
-          langCode: code,
-          isRtl: target.isRtl,
-        );
+        _strings = _build(code, cached, target.isRtl);
         _loading = false;
         notifyListeners();
       } else {
-        _loading = true;
+        // Nothing saved for this language yet: show the built-in texts at once.
+        _strings = _build(code, const {}, target.isRtl);
+        _loading = false;
         notifyListeners();
       }
 
@@ -179,16 +215,12 @@ class LocaleProvider extends ChangeNotifier {
         debugPrint('loadStrings: empty map for ${_current.code}');
         return;
       }
-      _strings = AppStrings(
-        strings: map,
-        langCode: _current.code,
-        isRtl: _current.isRtl,
-      );
+      _strings = _build(_current.code, map, _current.isRtl);
       await _writeCache(_current.code, map);
       debugPrint('✅ Loaded ${map.length} strings for ${_current.code} (cached)');
     } catch (e) {
       debugPrint('loadStrings error: $e');
-      if (_strings.keys.isEmpty) _strings = AppStrings.fallbackFor(_current.code);
+      if (_strings.keys.isEmpty) _strings = _build(_current.code, const {}, _current.isRtl);
     }
   }
 
