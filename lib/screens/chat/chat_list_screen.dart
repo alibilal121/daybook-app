@@ -71,6 +71,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 // scrolling tab row makes that distinction clear instead of
                 // looking like a sixth tab that behaves differently from
                 // the other five.
+                IconButton(
+                  icon: const Icon(LucideIcons.messageCirclePlus, size: 22),
+                  tooltip: context.t('chat.newChat') == 'chat.newChat' ? 'New chat' : context.t('chat.newChat'),
+                  onPressed: () => Navigator.pushNamed(context, '/chat/new'),
+                ),
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: IconButton(
@@ -91,20 +96,6 @@ class _ChatListScreenState extends State<ChatListScreen> {
           ),
         ),
           ],
-        ),
-        PositionedDirectional(
-          end: DbSpace.x5,
-          bottom: DbSpace.x5 + kBottomNavReserve,
-          child: FloatingActionButton(
-            heroTag: 'chat_new_fab',
-            onPressed: () => Navigator.pushNamed(context, '/chat/new'),
-            backgroundColor: c.primary,
-            foregroundColor: c.primaryFg,
-            elevation: 3,
-            highlightElevation: 6,
-            shape: const CircleBorder(),
-            child: const Icon(LucideIcons.messageCirclePlus, size: 26),
-          ),
         ),
       ],
     );

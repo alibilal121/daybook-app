@@ -8,7 +8,7 @@ class ProTexts {
   factory ProTexts.of(BuildContext context) =>
       ProTexts(Localizations.localeOf(context).languageCode == 'ar');
 
-  String get title => ar ? 'إيريدو برو' : 'Erydu Pro';
+  String get title => ar ? 'اريدو برو' : 'Erydu Pro';
   String get subtitle => ar ? 'تعلّم بلا حدود يومية.' : 'Learn without daily limits.';
   String get freePlan => ar ? 'الخطة المجانية' : 'Free plan';
   String get youArePro => ar ? 'أنت مشترك في برو' : 'You are Pro';

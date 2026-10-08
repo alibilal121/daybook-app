@@ -67,7 +67,7 @@ Future<void> showNewUserNotices(BuildContext context) async {
                 const Icon(Icons.workspace_premium_rounded, color: Colors.amber),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(ar ? 'تعلّم أكثر مع إيريدو برو' : 'Learn more with Erydu Pro',
+                  child: Text(ar ? 'تعلّم أكثر مع اريدو برو' : 'Learn more with Erydu Pro',
                       style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
                 ),
               ]),

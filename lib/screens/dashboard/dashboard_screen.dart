@@ -103,7 +103,7 @@ const Map<String, String> _navAr = {
   'nav.allPractice': 'كل التمارين',
   'nav.challenges': 'التحديات',
   'nav.adventureQuests': 'مهام المغامرة',
-  'nav.pro': 'إريدو برو',
+  'nav.pro': 'اريدو برو',
   'nav.support': 'الدعم',
   'nav.library': 'المكتبة',
   'quests.progress': 'التقدّم',
