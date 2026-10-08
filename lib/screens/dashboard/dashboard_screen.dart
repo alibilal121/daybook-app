@@ -36,6 +36,7 @@ import 'ledger_tab.dart';
 import 'today_tab.dart';
 import 'widgets_tab.dart';
 import 'work_tab.dart';
+import '../../widgets/support/support_fab.dart';
 import '../review/review_hub_screen.dart';
 
 /// Lets a screen pushed on top of the shell (e.g. the language/course
@@ -521,6 +522,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         : '';
     return Scaffold(
       extendBody: true, // content scrolls behind the glass bar
+      floatingActionButton: const SupportFab(),
       extendBodyBehindAppBar: onProfile,
       backgroundColor: p.paper,
       appBar: _DashAppBar(
@@ -572,6 +574,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final hasLearnCourse = learnTitle != null && learnTitle.isNotEmpty;
     return Scaffold(
       backgroundColor: p.paper,
+      floatingActionButton: const SupportFab(),
       body: SafeArea(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
