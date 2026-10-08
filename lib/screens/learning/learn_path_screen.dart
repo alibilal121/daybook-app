@@ -5,6 +5,7 @@ import 'package:daybook_app/widgets/db/db.dart';
 
 import '../pro/pro_banner.dart';
 
+import '../../providers/content_provider.dart';
 import '../../providers/gamification_provider.dart';
 import '../../providers/learn_path_provider.dart';
 import '../../widgets/learning/unit_section.dart';
@@ -30,6 +31,10 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
           'active=${lp.path.active?.name ?? "none"} '
           'units=${lp.path.units.length}');
       gp.loadSummary();
+      final courseId = lp.path.active?.id;
+      if (mounted && courseId != null && courseId.isNotEmpty) {
+        context.read<ContentProvider>().loadStories(courseId);
+      }
     });
   }
 
@@ -101,6 +106,13 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                           unitIndex: i,
                           progress: path.progress,
                           activeLessonId: path.activeLessonId,
+                          stories: context
+                              .watch<ContentProvider>()
+                              .storiesFor(active.id)
+                              .where((s) => s.unitId == unit.id)
+                              .toList(),
+                          onStoryTap: (story) => Navigator.pushNamed(context, '/story',
+                              arguments: {'storyId': story.id}),
                           onLessonTap: (lesson) {
                             Navigator.pushNamed(
                               context,

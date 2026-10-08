@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../models/lesson.dart';
 import '../../models/story.dart';
 import '../media/duo_image.dart';
+import '../media/story_cover.dart';
 import '../../core/i18n/l10n.dart';
 
 /// Ported from React's LessonNode + UnitSection in CourseDetail.jsx.
@@ -229,7 +230,7 @@ class CourseUnitSection extends StatelessWidget {
                     ]),
                     const SizedBox(height: 8),
                     for (final story in stories)
-                      _UnitStoryCard(
+                      UnitStoryCard(
                         story: story,
                         onTap: story.available && onStoryTap != null ? () => onStoryTap!(story) : null,
                       ),
@@ -243,6 +244,48 @@ class CourseUnitSection extends StatelessWidget {
   }
 }
 
+/// "This unit's story" heading + story cards (also used under the Languages path).
+class UnitStoriesBlock extends StatelessWidget {
+  const UnitStoriesBlock({super.key, required this.stories, this.onStoryTap});
+  final List<Story> stories;
+  final void Function(Story story)? onStoryTap;
+
+  @override
+  Widget build(BuildContext context) {
+    if (stories.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 448),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                const Icon(LucideIcons.bookOpen, size: 15, color: _emerald700),
+                const SizedBox(width: 6),
+                Text(
+                  _tr(context, 'stories.unitStory', 'This unit’s story', 'قصة هذه الوحدة'),
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _emerald700),
+                ),
+              ]),
+              const SizedBox(height: 8),
+              for (final story in stories)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: UnitStoryCard(
+                    story: story,
+                    onTap: story.available && onStoryTap != null ? () => onStoryTap!(story) : null,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 String _tr(BuildContext context, String key, String en, String ar) {
   final v = context.t(key);
   if (v != key) return v;
@@ -250,8 +293,8 @@ String _tr(BuildContext context, String key, String en, String ar) {
 }
 
 /// Story card shown inside a unit: cover, title, and a locked / read / read-again action.
-class _UnitStoryCard extends StatelessWidget {
-  const _UnitStoryCard({required this.story, this.onTap});
+class UnitStoryCard extends StatelessWidget {
+  const UnitStoryCard({super.key, required this.story, this.onTap});
   final Story story;
   final VoidCallback? onTap;
 
@@ -279,7 +322,7 @@ class _UnitStoryCard extends StatelessWidget {
               border: Border.all(color: _zinc200, width: 1.5),
             ),
             child: Row(children: [
-              DuoImage(src: story.imageUrl, width: 64, height: 64, radius: BorderRadius.circular(12)),
+              StoryCover(story: story, width: 64, height: 64, radius: BorderRadius.circular(12)),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/lesson/course_visuals.dart';
 import '../../models/learn_path.dart';
+import '../../models/story.dart';
+import 'lesson_path.dart' show UnitStoriesBlock;
+import 'topic_illustration.dart';
 import '../../core/i18n/l10n.dart';
 import '../db/db.dart';
 import 'lesson_button.dart';
@@ -12,6 +16,8 @@ class UnitSection extends StatelessWidget {
   final PathProgress progress;
   final String? activeLessonId;
   final void Function(PathLesson lesson)? onLessonTap;
+  final List<Story> stories;
+  final void Function(Story story)? onStoryTap;
 
   const UnitSection({
     super.key,
@@ -20,6 +26,8 @@ class UnitSection extends StatelessWidget {
     required this.progress,
     this.activeLessonId,
     this.onLessonTap,
+    this.stories = const [],
+    this.onStoryTap,
   });
 
   @override
@@ -39,6 +47,7 @@ class UnitSection extends StatelessWidget {
             title: unit.title,
             description: unit.description,
             unitNumber: unit.orderNumber,
+            scene: unitScene(unit.id),
           ),
         ),
 
@@ -85,6 +94,8 @@ class UnitSection extends StatelessWidget {
             );
           });
         })(),
+
+        UnitStoriesBlock(stories: stories, onStoryTap: onStoryTap),
 
         const SizedBox(height: 24),
       ],
@@ -160,8 +171,10 @@ class _UnitBanner extends StatelessWidget {
   final String title;
   final String description;
   final int unitNumber;
+  final String? scene;
 
   const _UnitBanner({
+    this.scene,
     required this.unitId,
     required this.title,
     required this.description,
@@ -172,12 +185,19 @@ class _UnitBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: c.primary,
         borderRadius: DbRadius.rXl,
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (scene != null)
+            AspectRatio(aspectRatio: 3, child: TopicIllustration(scene: scene!, wide: true)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+            child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
@@ -226,6 +246,9 @@ class _UnitBanner extends StatelessWidget {
                 ],
               ),
             ),
+          ),
+        ],
+      ),
           ),
         ],
       ),

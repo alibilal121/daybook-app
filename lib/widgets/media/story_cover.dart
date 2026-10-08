@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/lesson/course_visuals.dart';
 import '../../core/media/media_url.dart';
+import '../learning/topic_illustration.dart';
 import '../../models/story.dart';
 
 /// Story picture, same rules as the website's StoryCover:
@@ -36,7 +38,13 @@ class StoryCover extends StatelessWidget {
     return radius == null ? child : ClipRRect(borderRadius: radius!, child: child);
   }
 
-  Widget _placeholder() => Container(
+  Widget _placeholder() {
+    final scene = story.scene ?? unitScene(story.unitId);
+    if (scene != null) return TopicIllustration(scene: scene);
+    return _plain();
+  }
+
+  Widget _plain() => Container(
         color: const Color(0xFFF6F1E5),
         alignment: Alignment.center,
         child: const Icon(LucideIcons.bookOpen, color: Color(0xFFB8AE95), size: 28),
