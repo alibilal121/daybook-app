@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../providers/pro_provider.dart';
+import 'manual_pay_panel.dart';
 import 'pro_texts.dart';
 
 /// Pro status, plans, checkout and billing portal. Same behaviour as the web /pro page.
@@ -128,6 +129,7 @@ class _ProScreenState extends State<ProScreen> {
                                 child: Text(tx.subscribe),
                               ),
                             ),
+                            ManualPayPanel(item: {'plan_code': plan.code}),
                           ],
                         ),
                       ),

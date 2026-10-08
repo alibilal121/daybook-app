@@ -108,4 +108,50 @@ class ProProvider extends ChangeNotifier {
       return null;
     }
   }
+  // ── Pay by transfer: Iraqi wallets, bank, cash, WhatsApp ──────────────
+
+  /// Payment methods the owner switched on in the admin panel.
+  Future<List<Map<String, dynamic>>> loadPayMethods() async {
+    try {
+      final r = await _api.get('/payment-methods');
+      final list = r.data is List ? r.data as List : <dynamic>[];
+      return list.map((j) => Map<String, dynamic>.from(j as Map)).toList();
+    } catch (e) {
+      debugPrint('ProProvider.loadPayMethods: $e');
+      return [];
+    }
+  }
+
+  /// WhatsApp number for "talk to us" (digits with country code), or null.
+  Future<String?> loadWhatsAppContact() async {
+    try {
+      final r = await _api.get('/payment-methods/contact');
+      return r.data is Map ? r.data['number']?.toString() : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /// Starts a transfer payment for [item] (for example {'plan_code': 'pro-month'}).
+  /// Returns the amount, account number, instructions and WhatsApp link, or null on failure.
+  Future<Map<String, dynamic>?> startManualPayment(Map<String, dynamic> item, String methodCode) async {
+    try {
+      final r = await _api.post('/payment-methods/start', data: {...item, 'method_code': methodCode});
+      return r.data is Map ? Map<String, dynamic>.from(r.data as Map) : null;
+    } catch (e) {
+      debugPrint('ProProvider.startManualPayment: $e');
+      return null;
+    }
+  }
+
+  /// Sends the transfer number for review. Returns an error message, or null when it worked.
+  Future<String?> submitPaymentReference(String paymentId, String reference) async {
+    try {
+      await _api.post('/payment-methods/$paymentId/reference', data: {'reference': reference});
+      return null;
+    } catch (e) {
+      debugPrint('ProProvider.submitPaymentReference: $e');
+      return e.toString();
+    }
+  }
 }
