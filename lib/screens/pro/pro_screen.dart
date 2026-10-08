@@ -139,7 +139,7 @@ class _ProScreenState extends State<ProScreen> with TickerProviderStateMixin {
     final isCurrent = p.isPro && p.planCode == plan.code;
     final name = tx.ar && plan.nameAr.isNotEmpty ? plan.nameAr : plan.nameEn;
     final desc = tx.ar && plan.descriptionAr.isNotEmpty ? plan.descriptionAr : plan.descriptionEn;
-    final price = plan.price.toStringAsFixed(plan.price % 1 == 0 ? 0 : 2);
+    final price = groupThousands(plan.price.toStringAsFixed(plan.price % 1 == 0 ? 0 : 2));
     final canBuy = !p.isPro;
 
     return AnimatedContainer(
@@ -495,4 +495,12 @@ class _Header extends StatelessWidget {
       ),
     );
   }
+}
+
+
+/// 20000 -> 20,000 (same as the website's price format).
+String groupThousands(String number) {
+  final parts = number.split('.');
+  final whole = parts.first.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
+  return parts.length > 1 ? '$whole.${parts[1]}' : whole;
 }
