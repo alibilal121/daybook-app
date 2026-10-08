@@ -3,6 +3,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
+import '../pro/pro_banner.dart';
+
 import '../../providers/gamification_provider.dart';
 import '../../providers/learn_path_provider.dart';
 import '../../widgets/learning/unit_section.dart';
@@ -40,6 +42,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
     final c = DbColors.of(context);
     return Scaffold(
       backgroundColor: c.bg,
+      bottomNavigationBar: const ProBanner(),
       body: SafeArea(
         child: Consumer<LearnPathProvider>(
           builder: (context, lp, _) {
