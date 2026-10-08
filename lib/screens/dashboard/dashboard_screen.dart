@@ -17,6 +17,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/i18n/l10n.dart';
 import '../../core/auth/auth_provider.dart';
 import '../../providers/locale_provider.dart';
+import '../pro/pro_upgrade_card.dart';
+import '../../providers/pro_provider.dart';
 import '../../providers/app_settings_provider.dart';
 import '../../providers/chat_provider.dart';
 import '../../providers/profile_provider.dart';
@@ -201,7 +203,6 @@ List<_NavGroup> _navGroups(BuildContext context) => [
           _link(context.t('nav.leaderboard'), LucideIcons.trophy,
               '/gamification/leaderboard'),
           _link(context.t('nav.shop'), LucideIcons.gem, '/gamification/shop'),
-          _link(_tr(context, 'nav.pro', 'Erydu Pro'), LucideIcons.sparkles, '/pro'),
         ],
       ),
       _NavGroup(
@@ -363,6 +364,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     super.initState();
     dashboardTabRequest.addListener(_onTabRequest);
     _preloadDrawerOpenGroups();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<ProProvider>().load();
+    });
   }
 
   @override
@@ -1921,6 +1925,18 @@ class _SidebarState extends State<_Sidebar> {
                   child: Container(height: 1, color: p.line),
                 ),
 
+                // ── Erydu Pro card ──
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: SizedBox(
+                    height: expanded ? null : 44,
+                    child: ProUpgradeCard(
+                      compact: !expanded,
+                      onTap: () => Navigator.pushNamed(context, '/pro'),
+                    ),
+                  ),
+                ),
+
                 // ── Standalone links ──
                 for (final link in _standaloneLinks(context))
                   Padding(
@@ -2607,6 +2623,10 @@ class _MobileDrawerState extends State<_MobileDrawer> {
                 padding: EdgeInsets.fromLTRB(12, 0, 12, mq.padding.bottom + 20),
                 children: [
                   _DrawerLabel(palette: p, text: context.t('nav.explore')),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: ProUpgradeCard(onTap: () => _go('/pro')),
+                  ),
                   for (final g in groups) ...[
                     if (g.items.length == 1)
                       _DrawerCard(
