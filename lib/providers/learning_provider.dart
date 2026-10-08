@@ -197,8 +197,13 @@ class LearningProvider extends ChangeNotifier {
   }
 
   // ── Exercises ───────────────────────────────
+  /// True when the last [loadExercises] was refused because the free plan's
+  /// lesson for today is used up (API code DAILY_LESSON_LIMIT).
+  bool dailyLimitHit = false;
+
   Future<List<Exercise>> loadExercises(String lessonId,
       {bool force = false}) async {
+    dailyLimitHit = false;
     if (_exercisesByLesson.containsKey(lessonId) && !force) {
       return _exercisesByLesson[lessonId]!;
     }
@@ -226,6 +231,12 @@ class LearningProvider extends ChangeNotifier {
       notifyListeners();
       return list;
     } catch (e) {
+      if (e is ApiException && e.code == 'DAILY_LESSON_LIMIT') {
+        // Do not fall back to the offline cache: that would skip the daily limit.
+        dailyLimitHit = true;
+        notifyListeners();
+        return [];
+      }
       debugPrint('loadExercises error: $e (trying cache)');
       // Fallback: read from local cache
       final cached = await LessonCache.getLesson(lessonId);

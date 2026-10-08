@@ -31,6 +31,7 @@ import 'providers/push_provider.dart';
 import 'providers/chat_provider.dart';
 import 'providers/notification_provider.dart';
 import 'providers/payment_provider.dart';
+import 'providers/pro_provider.dart';
 import 'providers/legal_provider.dart';
 import 'providers/gamification_provider.dart';
 import 'providers/health_provider.dart';
@@ -129,6 +130,7 @@ void main() async {
         ),
         ChangeNotifierProvider(create: (_) => NotificationProvider(apiClient)),
         ChangeNotifierProvider(create: (_) => PaymentProvider(apiClient)),
+        ChangeNotifierProvider(create: (_) => ProProvider(apiClient)),
         ChangeNotifierProvider(create: (_) => LegalProvider(apiClient)),
       ],
       child: const DaybookApp(),

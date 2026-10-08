@@ -26,6 +26,7 @@ import '../../features/hear_it/clip_models.dart';
 import '../../features/hear_it/clip_player.dart';
 import '../../features/hear_it/hear_it_button.dart';
 import 'exercises/true_false.dart';
+import '../pro/daily_limit_screen.dart';
 
 /// Exercise runner — matches React pages/learning/Lesson.jsx flow.
 class ExerciseScreen extends StatefulWidget {
@@ -58,6 +59,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   List<int> _wordBankAnswer = [];
   bool? _lastCorrect;
   bool _loading = true;
+  bool _limitReached = false; // free plan: today's lesson is used up
   bool _submitting = false;
   bool _error = false;
   final AudioPlayer _audio = AudioPlayer();
@@ -113,6 +115,10 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
       if (!mounted) return;
 
       final list = await lp.loadExercises(widget.lessonId, force: true);
+      if (lp.dailyLimitHit) {
+        if (mounted) setState(() { _loading = false; _limitReached = true; });
+        return;
+      }
 
       // Fetch full hearts state (current + max + refill rules) from backend.
       int heartsMax = 5;
@@ -607,6 +613,8 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   @override
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
+
+    if (_limitReached) return const DailyLimitScreen();
 
     if (_loading) {
       return Scaffold(

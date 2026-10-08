@@ -73,6 +73,7 @@ import 'screens/settings/blocked_users_screen.dart';
 import 'screens/gamification/wager_screen.dart';
 import 'screens/gamification/match_leaderboard_screen.dart';
 import 'screens/payments/purchases_screen.dart';
+import 'screens/pro/pro_screen.dart';
 import 'screens/notifications/notifications_screen.dart';
 import 'screens/search/search_palette_screen.dart';
 import 'screens/chat/chat_list_screen.dart';
@@ -685,6 +686,8 @@ class DaybookApp extends StatelessWidget {
               case '/payments/purchases':
                 return MaterialPageRoute(
                     builder: (_) => const PurchasesScreen());
+              case '/pro':
+                return MaterialPageRoute(builder: (_) => const ProScreen());
               case '/wager':
                 return MaterialPageRoute(builder: (_) => const WagerScreen());
               case '/match-leaderboard':
