@@ -1,0 +1,129 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../core/api/api_client.dart';
+
+/// Support button: chat with the Erydu team (the normal chat), WhatsApp, email.
+/// Hidden until the owner turns Support on in the admin panel.
+class SupportFab extends StatefulWidget {
+  const SupportFab({super.key});
+  @override
+  State<SupportFab> createState() => _SupportFabState();
+}
+
+class _SupportFabState extends State<SupportFab> {
+  static Map<String, dynamic>? _cache;
+  Map<String, dynamic>? _info = _cache;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_info == null) _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await context.read<ApiClient>().get('/support/info');
+      if (r.data is Map) {
+        _cache = Map<String, dynamic>.from(r.data as Map);
+        if (mounted) setState(() => _info = _cache);
+      }
+    } catch (e) {
+      debugPrint('SupportFab info: $e');
+    }
+  }
+
+  bool get _ar => Localizations.localeOf(context).languageCode == 'ar';
+
+  Future<void> _startChat(BuildContext sheetContext) async {
+    final nav = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final failed = _ar ? 'تعذّر فتح الدردشة. حاول مرة أخرى.' : 'Could not open the chat. Please try again.';
+    try {
+      final r = await context.read<ApiClient>().post('/support/open', data: {'lang': _ar ? 'ar' : 'en'});
+      final id = (r.data['conversation_id'] as num).toInt();
+      if (sheetContext.mounted) Navigator.of(sheetContext).pop();
+      nav.pushNamed('/chat/thread', arguments: {'conversationId': id});
+    } catch (e) {
+      debugPrint('SupportFab open: $e');
+      messenger.showSnackBar(SnackBar(content: Text(failed)));
+    }
+  }
+
+  void _showSheet() {
+    final info = _info!;
+    final ar = _ar;
+    final hours = ar
+        ? (info['hours_ar'] ?? info['hours_en'])?.toString()
+        : (info['hours_en'] ?? info['hours_ar'])?.toString();
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(ar ? 'تحتاج مساعدة؟' : 'Need help?', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              Text(ar ? 'تحدث مع فريق إيريدو.' : 'Talk to the Erydu team.'),
+              const SizedBox(height: 14),
+              if (info['chat_enabled'] == true)
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () => _startChat(sheetContext),
+                    icon: const Icon(Icons.chat_bubble_outline),
+                    label: Text(ar ? 'الدردشة مع الدعم' : 'Chat with support'),
+                  ),
+                ),
+              if ((info['whatsapp_number']?.toString() ?? '').isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(backgroundColor: Colors.green.shade600),
+                      onPressed: () => launchUrl(Uri.parse('https://wa.me/${info['whatsapp_number']}'), mode: LaunchMode.externalApplication),
+                      icon: const Icon(Icons.chat),
+                      label: Text(ar ? 'واتساب' : 'WhatsApp'),
+                    ),
+                  ),
+                ),
+              if ((info['email']?.toString() ?? '').isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () => launchUrl(Uri.parse('mailto:${info['email']}')),
+                      icon: const Icon(Icons.mail_outline),
+                      label: Text(ar ? 'راسلنا بالبريد' : 'Email us'),
+                    ),
+                  ),
+                ),
+              if (hours != null && hours.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text('${ar ? 'أوقات العمل' : 'Hours'}: $hours', style: const TextStyle(fontSize: 12)),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_info == null || _info!['enabled'] != true) return const SizedBox.shrink();
+    return FloatingActionButton.small(
+      heroTag: 'support-fab',
+      tooltip: _ar ? 'الدعم' : 'Support',
+      onPressed: _showSheet,
+      child: const Icon(Icons.support_agent),
+    );
+  }
+}
