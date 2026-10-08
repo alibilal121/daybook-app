@@ -16,6 +16,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/i18n/l10n.dart';
 import '../../core/auth/auth_provider.dart';
+import '../../providers/locale_provider.dart';
 import '../../providers/app_settings_provider.dart';
 import '../../providers/chat_provider.dart';
 import '../../providers/profile_provider.dart';
@@ -80,9 +81,33 @@ class _NavGroup {
 
 /// Translation with an English fallback for keys added after the last
 /// translations import (see erydu-api scripts/add-i18n-platform-refactor.js).
+/// Arabic for the menu words, used when the server's Arabic strings do not
+/// carry the key yet (so the menus never fall back to English in Arabic).
+const Map<String, String> _navAr = {
+  'nav.languages': 'اللغات',
+  'nav.school': 'المدرسة',
+  'nav.schoolGroup': 'المدرسة',
+  'nav.courses': 'الدورات',
+  'nav.wordReview': 'مراجعة الكلمات',
+  'nav.lessonReview': 'مراجعة الدروس',
+  'nav.subjects': 'المواد',
+  'nav.hearIt': 'استماع',
+  'nav.languagePractice': 'تدريب اللغة',
+  'nav.allPractice': 'كل التمارين',
+  'nav.challenges': 'التحديات',
+  'nav.adventureQuests': 'مهام المغامرة',
+  'nav.pro': 'إريدو برو',
+  'quests.progress': 'التقدّم',
+  'auto.daily_quests': 'المهام اليومية',
+};
+
 String _tr(BuildContext context, String key, String fallback) {
   final v = context.t(key);
-  return v == key ? fallback : v;
+  if (v != key) return v;
+  if (context.read<LocaleProvider>().strings.langCode == 'ar') {
+    return _navAr[key] ?? fallback;
+  }
+  return fallback;
 }
 
 /// True when the learner said they are not in school: School leaves the menus
@@ -101,12 +126,12 @@ List<_NavGroup> _navGroups(BuildContext context) => [
       // features; they never share a group.
       _NavGroup(
         id: 'languages',
-        label: _tr(context, 'nav.languageLearning', 'Language learning'),
+        label: _tr(context, 'nav.languages', 'Languages'),
         icon: LucideIcons.languages,
         items: [
           _link(_tr(context, 'nav.courses', 'Courses'), LucideIcons.bookOpen,
               '/learn'),
-          _link(_tr(context, 'nav.wordReview', 'Review'),
+          _link(_tr(context, 'nav.wordReview', 'Word review'),
               LucideIcons.rotateCcw, '/review'),
           _link(_tr(context, 'nav.hearIt', 'Hear it'), LucideIcons.ear,
               '/learn/hear-it'),
@@ -124,8 +149,8 @@ List<_NavGroup> _navGroups(BuildContext context) => [
         items: [
           _link(_tr(context, 'nav.subjects', 'Subjects'),
               LucideIcons.layoutList, '/school'),
-          _link(_tr(context, 'nav.schoolReview', 'Review'),
-              LucideIcons.rotateCcw, '/school/review'),
+          _link(_tr(context, 'nav.lessonReview', 'Lesson review'),
+              LucideIcons.history, '/school/review'),
           _link(context.t('page.mockExams'), LucideIcons.clipboardList,
               '/school/mock-exams'),
           _link(
@@ -268,14 +293,14 @@ List<_NavLink> _mobileTabs(BuildContext context) => [
         route: '/dashboard',
       ),
       _NavLink(
-        label: _tr(context, 'nav.languageLearning', 'Language learning'),
+        label: _tr(context, 'nav.languages', 'Languages'),
         icon: LucideIcons.languages,
         activeIcon: LucideIcons.languages,
         route: '/learn',
       ),
       if (!_schoolTabHidden)
         _NavLink(
-          label: context.t('nav.school'),
+          label: _tr(context, 'nav.school', 'School'),
           icon: LucideIcons.graduationCap,
           activeIcon: LucideIcons.graduationCap,
           route: '/school',
