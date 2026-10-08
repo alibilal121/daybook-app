@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'feedback_sticker.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/i18n/l10n.dart';
 import '../db/db.dart';
 

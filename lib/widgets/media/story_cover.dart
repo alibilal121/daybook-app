@@ -50,8 +50,8 @@ class StoryCover extends StatelessWidget {
   }
 
   Widget _placeholder() {
-    final scene = scene ?? unitScene(unitId);
-    if (scene != null) return TopicIllustration(scene: scene);
+    final resolved = scene ?? unitScene(unitId);
+    if (resolved != null) return TopicIllustration(scene: resolved);
     return _plain();
   }
 
