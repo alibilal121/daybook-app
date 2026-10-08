@@ -16,6 +16,10 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/i18n/l10n.dart';
 import '../../core/auth/auth_provider.dart';
+import '../../providers/locale_provider.dart';
+import '../pro/pro_upgrade_card.dart';
+import '../../widgets/support/support_fab.dart' show showSupportSheet, loadSupportInfo;
+import '../../providers/pro_provider.dart';
 import '../../providers/app_settings_provider.dart';
 import '../../providers/chat_provider.dart';
 import '../../providers/profile_provider.dart';
@@ -80,14 +84,42 @@ class _NavGroup {
 
 /// Translation with an English fallback for keys added after the last
 /// translations import (see erydu-api scripts/add-i18n-platform-refactor.js).
+/// Arabic for the menu words, used when the server's Arabic strings do not
+/// carry the key yet (so the menus never fall back to English in Arabic).
+const Map<String, String> _navAr = {
+  'nav.languages': 'اللغات',
+  'nav.school': 'المدرسة',
+  'nav.schoolGroup': 'المدرسة',
+  'nav.courses': 'الدورات',
+  'nav.wordReview': 'مراجعة الكلمات',
+  'nav.lessonReview': 'مراجعة الدروس',
+  'nav.subjects': 'المواد',
+  'nav.hearIt': 'استماع',
+  'nav.languagePractice': 'تدريب اللغة',
+  'nav.allPractice': 'كل التمارين',
+  'nav.challenges': 'التحديات',
+  'nav.adventureQuests': 'مهام المغامرة',
+  'nav.pro': 'إريدو برو',
+  'nav.support': 'الدعم',
+  'quests.progress': 'التقدّم',
+  'auto.daily_quests': 'المهام اليومية',
+};
+
 String _tr(BuildContext context, String key, String fallback) {
   final v = context.t(key);
-  return v == key ? fallback : v;
+  if (v != key) return v;
+  if (context.read<LocaleProvider>().strings.langCode == 'ar') {
+    return _navAr[key] ?? fallback;
+  }
+  return fallback;
 }
 
 /// True when the learner said they are not in school: School leaves the menus
 /// (set once per build by the dashboard shell before any menu is built).
 bool _schoolTabHidden = false;
+
+/// Support is switched on in the admin panel (set when the dashboard loads).
+bool _supportOn = false;
 
 _NavLink _link(String label, IconData icon, String route) =>
     _NavLink(label: label, icon: icon, activeIcon: icon, route: route);
@@ -101,12 +133,12 @@ List<_NavGroup> _navGroups(BuildContext context) => [
       // features; they never share a group.
       _NavGroup(
         id: 'languages',
-        label: _tr(context, 'nav.languageLearning', 'Language learning'),
+        label: _tr(context, 'nav.languages', 'Languages'),
         icon: LucideIcons.languages,
         items: [
           _link(_tr(context, 'nav.courses', 'Courses'), LucideIcons.bookOpen,
               '/learn'),
-          _link(_tr(context, 'nav.wordReview', 'Review'),
+          _link(_tr(context, 'nav.wordReview', 'Word review'),
               LucideIcons.rotateCcw, '/review'),
           _link(_tr(context, 'nav.hearIt', 'Hear it'), LucideIcons.ear,
               '/learn/hear-it'),
@@ -124,8 +156,8 @@ List<_NavGroup> _navGroups(BuildContext context) => [
         items: [
           _link(_tr(context, 'nav.subjects', 'Subjects'),
               LucideIcons.layoutList, '/school'),
-          _link(_tr(context, 'nav.schoolReview', 'Review'),
-              LucideIcons.rotateCcw, '/school/review'),
+          _link(_tr(context, 'nav.lessonReview', 'Lesson review'),
+              LucideIcons.history, '/school/review'),
           _link(context.t('page.mockExams'), LucideIcons.clipboardList,
               '/school/mock-exams'),
           _link(
@@ -176,7 +208,6 @@ List<_NavGroup> _navGroups(BuildContext context) => [
           _link(context.t('nav.leaderboard'), LucideIcons.trophy,
               '/gamification/leaderboard'),
           _link(context.t('nav.shop'), LucideIcons.gem, '/gamification/shop'),
-          _link(_tr(context, 'nav.pro', 'Erydu Pro'), LucideIcons.sparkles, '/pro'),
         ],
       ),
       _NavGroup(
@@ -216,6 +247,12 @@ List<_NavLink> _standaloneLinks(BuildContext context) => [
           icon: LucideIcons.userCircle,
           activeIcon: LucideIcons.userCircle,
           route: '/profile'),
+      if (_supportOn)
+        _NavLink(
+            label: _tr(context, 'nav.support', 'Support'),
+            icon: LucideIcons.lifeBuoy,
+            activeIcon: LucideIcons.lifeBuoy,
+            route: '/support'),
       _NavLink(
           label: context.t('nav.settings'),
           icon: LucideIcons.settings,
@@ -268,14 +305,14 @@ List<_NavLink> _mobileTabs(BuildContext context) => [
         route: '/dashboard',
       ),
       _NavLink(
-        label: _tr(context, 'nav.languageLearning', 'Language learning'),
+        label: _tr(context, 'nav.languages', 'Languages'),
         icon: LucideIcons.languages,
         activeIcon: LucideIcons.languages,
         route: '/learn',
       ),
       if (!_schoolTabHidden)
         _NavLink(
-          label: context.t('nav.school'),
+          label: _tr(context, 'nav.school', 'School'),
           icon: LucideIcons.graduationCap,
           activeIcon: LucideIcons.graduationCap,
           route: '/school',
@@ -338,6 +375,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     super.initState();
     dashboardTabRequest.addListener(_onTabRequest);
     _preloadDrawerOpenGroups();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<ProProvider>().load();
+      loadSupportInfo(context).then((info) {
+        final on = info != null && info['enabled'] == true;
+        if (mounted && on != _supportOn) setState(() => _supportOn = on);
+      });
+    });
   }
 
   @override
@@ -1896,6 +1940,18 @@ class _SidebarState extends State<_Sidebar> {
                   child: Container(height: 1, color: p.line),
                 ),
 
+                // ── Erydu Pro card ──
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: SizedBox(
+                    height: expanded ? null : 44,
+                    child: ProUpgradeCard(
+                      compact: !expanded,
+                      onTap: () => Navigator.pushNamed(context, '/pro'),
+                    ),
+                  ),
+                ),
+
                 // ── Standalone links ──
                 for (final link in _standaloneLinks(context))
                   Padding(
@@ -1908,7 +1964,9 @@ class _SidebarState extends State<_Sidebar> {
                       isActive: _isActive(link.route),
                       palette: p,
                       onTap: () {
-                        if (_shellSections.contains(link.route)) {
+                        if (link.route == '/support') {
+                          showSupportSheet(context);
+                        } else if (_shellSections.contains(link.route)) {
                           widget.onNavigate(link.route);
                         } else {
                           Navigator.pushNamed(context, link.route);
@@ -2582,6 +2640,10 @@ class _MobileDrawerState extends State<_MobileDrawer> {
                 padding: EdgeInsets.fromLTRB(12, 0, 12, mq.padding.bottom + 20),
                 children: [
                   _DrawerLabel(palette: p, text: context.t('nav.explore')),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: ProUpgradeCard(onTap: () => _go('/pro')),
+                  ),
                   for (final g in groups) ...[
                     if (g.items.length == 1)
                       _DrawerCard(
@@ -2609,6 +2671,24 @@ class _MobileDrawerState extends State<_MobileDrawer> {
                       ),
                     const SizedBox(height: 8),
                   ],
+                  if (_supportOn)
+                    _DrawerCard(
+                      palette: p,
+                      children: [
+                        _DrawerItem(
+                          palette: p,
+                          icon: LucideIcons.lifeBuoy,
+                          label: _tr(context, 'nav.support', 'Support'),
+                          tile: true,
+                          active: false,
+                          onTap: () {
+                            final root = Navigator.of(context).context;
+                            Navigator.pop(context);
+                            showSupportSheet(root);
+                          },
+                        ),
+                      ],
+                    ),
                   const SizedBox(height: 12),
                   Wrap(
                     alignment: WrapAlignment.center,
