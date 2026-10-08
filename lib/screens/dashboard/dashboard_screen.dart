@@ -150,6 +150,17 @@ List<_NavGroup> _navGroups(BuildContext context) => [
               '/learn/vocabulary'),
           _link(context.t('auto.stories'), LucideIcons.library,
               '/learn/stories'),
+          _link(_tr(context, 'nav.allPractice', 'All practice'),
+              LucideIcons.layoutList, '/practice'),
+          _link(context.t('auto.speaking'), LucideIcons.mic,
+              '/practice/speaking'),
+          _link(context.t('page.roleplay'), LucideIcons.drama,
+              '/practice/roleplay'),
+          _link(
+              context.t('page.match'), LucideIcons.shuffle, '/practice/match'),
+          _link(context.t('page.radio'), LucideIcons.radio, '/practice/radio'),
+          _link(_tr(context, 'nav.challenges', 'Challenges'), LucideIcons.flag,
+              '/practice/quests'),
         ],
       ),
       if (!_schoolTabHidden)
@@ -166,24 +177,6 @@ List<_NavGroup> _navGroups(BuildContext context) => [
               '/school/mock-exams'),
           _link(
               context.t('page.mastery'), LucideIcons.target, '/school/mastery'),
-        ],
-      ),
-      _NavGroup(
-        id: 'practice',
-        label: _tr(context, 'nav.languagePractice', context.t('nav.practice')),
-        icon: LucideIcons.dumbbell,
-        items: [
-          _link(_tr(context, 'nav.allPractice', 'All practice'),
-              LucideIcons.layoutList, '/practice'),
-          _link(context.t('auto.speaking'), LucideIcons.mic,
-              '/practice/speaking'),
-          _link(context.t('page.roleplay'), LucideIcons.drama,
-              '/practice/roleplay'),
-          _link(
-              context.t('page.match'), LucideIcons.shuffle, '/practice/match'),
-          _link(context.t('page.radio'), LucideIcons.radio, '/practice/radio'),
-          _link(_tr(context, 'nav.challenges', 'Challenges'), LucideIcons.flag,
-              '/practice/quests'),
         ],
       ),
       _NavGroup(
