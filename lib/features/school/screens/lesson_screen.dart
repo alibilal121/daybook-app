@@ -81,7 +81,7 @@ class _LessonScreenState extends State<LessonScreen> {
     final sp = context.read<SchoolProvider>();
     try {
       final results = await Future.wait<Object>([
-        sp.loadLesson(widget.lessonId, lang),
+        sp.loadLesson(widget.lessonId, 'ar'),
         sp.getBlockAnswers(widget.lessonId),
       ]);
       final lesson = results[0] as SchoolLessonDetail;
@@ -471,7 +471,7 @@ class _LessonScreenState extends State<LessonScreen> {
               layout: lesson.layout!,
               blocks: lesson.blocks,
               initialAnswers: _answeredMap,
-              lang: lang,
+              lang: 'ar',
               keyOf: _keyOfBlock,
               isInteractive: _isInteractive,
               onAnswer: (a) => _handleBlockAnswer(
