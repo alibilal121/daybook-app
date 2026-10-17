@@ -35,6 +35,7 @@ Real-device test matrix (not completed automatically):
 | Language learning | Offline attempt save, answer submission, completion, daily limit and streak reconciliation |
 | Adventure purchases and quests | Simulate lost response; verify reward ledger is not replayed without server assurance |
 | Chat | Queue messages offline under A, switch to B, switch back to A, inspect legacy unowned archive separately |
+| Chat drafts | Save a draft under A, sign in as B with the same conversation ID, verify no draft leak; confirm old owner resumes only their draft |
 | Arabic/English and RTL | Navigation, dashboard, lesson WebView, accessibility 200% text size, screen readers |
 | Push | Register device, logout/unregister, login as another account, notification tap route |
 | App resume | Background/foreground, low-memory restart, missed network connection and socket reconnect |

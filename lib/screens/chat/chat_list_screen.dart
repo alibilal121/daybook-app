@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/i18n/l10n.dart';
+import '../../core/auth/active_account.dart';
+import '../../core/chat/chat_draft_keys.dart';
 import '../../providers/chat_provider.dart';
 import '../../models/chat.dart';
 import '../../widgets/chat/chat_avatar.dart';
@@ -138,16 +140,18 @@ class _ChatListBodyState extends State<_ChatListBody> {
 
   Future<void> _loadDrafts() async {
     try {
+      final ownerUserId = await ActiveAccount.userId();
+      if (ownerUserId == null) return;
       final prefs = await SharedPreferences.getInstance();
-      final keys = prefs.getKeys().where((k) => k.startsWith('chat_draft_'));
       final m = <int, String>{};
-      for (final k in keys) {
-        final id = int.tryParse(k.replaceFirst('chat_draft_', ''));
-        final v = prefs.getString(k);
-        if (id != null && v != null && v.trim().isNotEmpty) {
-          m[id] = v;
+      for (final key in prefs.getKeys()) {
+        final id = ChatDraftKeys.conversationForUser(key, ownerUserId);
+        final draft = id == null ? null : prefs.getString(key);
+        if (id != null && draft != null && draft.trim().isNotEmpty) {
+          m[id] = draft;
         }
       }
+      if (await ActiveAccount.userId() != ownerUserId) return;
       if (mounted) {
         setState(() {
           _drafts = m;

@@ -28,9 +28,19 @@ Native storage relies on platform implementation of `flutter_secure_storage`. On
 
 User profile JSON, course choices, and preferences still reside in SharedPreferences. Avoid placing credentials or recovery secrets in them.
 
+## Route construction and screen decomposition
+
+`app.dart` retains the app theme, authentication gate, startup lifecycle and navigation key. Its former inline route-switch is now in `app_route_factory.part.dart`; `generateAppRoute` preserves the exact routing branches and screen builders. The route body was compared to the previous commit with whitespace-normalized source: identical. `test/app_route_generation_test.dart` guards dashboard, login, legacy aliases and school lesson paths.
+
+`chat_thread_screen.dart` keeps its existing `State`, its `build` method and widget composition. Its composer, attachments, message actions, conversation menu and small display helpers are split into Dart library parts. The full original `build` body is source-identical after whitespace normalization. The existing protected `State.setState` entry point is delegated through `_updateState` so library-part helpers keep normal Flutter lifecycle requirements.
+
 ## Per-account chat storage
 
 Chat now opens `daybook_chat_user_<accountId>.db` rather than the former device-wide `daybook_chat.db`. The historic shared file is **preserved, not deleted**, because no reliable account-ownership metadata existed for it. Previously delivered chat messages can be downloaded again after login; any *unsent* messages in the legacy database require deliberate manual reconciliation rather than unsafe attribution to a different account. Subsequent offline messages remain in their respective account files when users switch accounts.
+
+## Account-owned chat drafts
+
+New draft keys use `chat_draft_user_<accountId>_conversation_<conversationId>`. Chat thread restore, draft persistence and chat-list preview use the authenticated account, and a draft debounce from an older session cannot write under a new session. Historic `chat_draft_<conversationId>` SharedPreferences entries are **preserved but not automatically imported**, because their owner cannot be reliably inferred from the old key format. This is a data-protection change only; message composer and list visual styling were not altered.
 
 ## Offline data and migrations
 
