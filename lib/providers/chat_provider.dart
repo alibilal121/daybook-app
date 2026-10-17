@@ -7,6 +7,7 @@ import 'package:socket_io_client/socket_io_client.dart' as io;
 
 import '../core/api/api_client.dart';
 import '../core/config/app_config.dart';
+import '../core/auth/session_token_store.dart';
 import '../core/db/chat_local_db.dart';
 import '../core/network/connectivity_service.dart';
 import '../models/chat.dart';
@@ -136,14 +137,8 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (_initialized) return;
     _initialized = true;
 
-    // 1. Open local DB
-    try {
-      _db = await ChatLocalDb.open();
-    } catch (e) {
-      debugPrint('chat DB open failed: $e');
-    }
-
-    // 2. Load my user ID
+    // 1. Resolve the owner *before* opening any disk cache. A global chat
+    // database can otherwise expose conversations across account switches.
     try {
       final raw = _prefs.getString(AppConfig.userKey);
       if (_myUserId == null && raw != null && raw.isNotEmpty) {
@@ -151,6 +146,21 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
         if (match != null) _myUserId = int.tryParse(match.group(1) ?? '');
       }
     } catch (_) {}
+    final owner = _myUserId;
+    if (owner == null ||
+        owner <= 0 ||
+        SessionTokenStore.instance.token == null) {
+      _initialized = false;
+      return;
+    }
+
+    // 2. Each account gets a separate SQLite file. The historic unowned
+    // database is left intact but is never automatically reopened.
+    try {
+      _db = await ChatLocalDb.open(userId: owner);
+    } catch (e) {
+      debugPrint('chat DB open failed: $e');
+    }
 
     // 3. Hydrate from DB instantly (offline-first)
     await _hydrateFromDb();
@@ -190,27 +200,13 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// signed in as the old user. When the id changes, drop all of that and
   /// start again for the new account.
   Future<void> bindUser(int userId) async {
-    if (_initialized && _myUserId != null && _myUserId != userId) {
+    if (_myUserId != null && _myUserId != userId) {
       _socketLog('account changed $_myUserId -> $userId: resetting chat');
-      _socket?.dispose();
-      _socket = null;
-      _connected = false;
-      _conversations.clear();
-      _messagesByConv.clear();
-      _typingByConv.clear();
-      _onlineUserIds.clear();
-      _sendingLocalIds.clear();
-      _pinVersion.clear();
-      _unreadCount = 0;
-      try {
-        await _db?.clearAll();
-      } catch (e) {
-        debugPrint('chat clearAll failed: $e');
-      }
+      // Disconnect and close the previous user's cache, without deleting
+      // their unsent messages. The new account opens its own database.
+      await endSession();
       _myUserId = userId;
-      notifyListeners();
-      _connectSocket();
-      unawaited(loadConversations());
+      await init();
       return;
     }
     _myUserId = userId;
@@ -247,8 +243,9 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
     // from prefs. That survives JWT rotation, the case where the old token
     // expired overnight and the client would otherwise keep resending the
     // dead one forever.
-    final initialToken = _prefs.getString(AppConfig.tokenKey);
-    _socketLog('token present = ${initialToken != null && initialToken.isNotEmpty}'
+    final initialToken = SessionTokenStore.instance.token;
+    _socketLog(
+        'token present = ${initialToken != null && initialToken.isNotEmpty}'
         '${initialToken != null && initialToken.length >= 10 ? ' (${initialToken.substring(0, 10)}...)' : ''}');
     if (initialToken == null || initialToken.isEmpty) return;
 
@@ -261,7 +258,7 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
       io.OptionBuilder()
           .setPath(path)
           .setTransports(transports)
-          .setAuthFn((cb) => cb({'token': _prefs.getString(AppConfig.tokenKey)}))
+          .setAuthFn((cb) => cb({'token': SessionTokenStore.instance.token}))
           .enableReconnection()
           .setReconnectionAttempts(20)
           .setReconnectionDelay(1500)
@@ -322,15 +319,15 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
     });
 
     _socket!.onReconnectFailed((_) {
-      _socketLog('RECONNECT_FAILED — giving up after $_reconnectAttempt attempts. '
+      _socketLog(
+          'RECONNECT_FAILED — giving up after $_reconnectAttempt attempts. '
           'Call ChatProvider.reconnectSocket() to retry manually.');
     });
 
     _socket!.on('chat:message', (data) async {
       debugPrint('SOCKET: chat:message received = $data');
       try {
-        final msg = ChatMessage.fromJson(
-            Map<String, dynamic>.from(data as Map),
+        final msg = ChatMessage.fromJson(Map<String, dynamic>.from(data as Map),
             myUserId: _myUserId);
         await _persistMessage(msg);
         await _bumpConversationPreview(msg);
@@ -522,6 +519,29 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
     _connectSocket();
   }
 
+  /// Disconnect on logout/401 and hide all in-memory user state.
+  /// Keep the last owner ID so [bindUser] can erase stale local chat data
+  /// before any different account is allowed to hydrate it.
+  Future<void> endSession() async {
+    _socket?.dispose();
+    _socket = null;
+    _connected = false;
+    _initialized = false;
+    _conversations.clear();
+    _messagesByConv.clear();
+    _typingByConv.clear();
+    _onlineUserIds.clear();
+    _sendingLocalIds.clear();
+    _pinVersion.clear();
+    _unreadCount = 0;
+    _loadingList = false;
+    _loadingThread = false;
+    final previous = _db;
+    _db = null;
+    notifyListeners();
+    await previous?.close();
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -675,8 +695,7 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
       // since this loop already consumed the pending row. A full reload
       // dedupes by real id, which is why refreshing "fixes" it.
       final pendingIdx = msg.isMe
-          ? list.indexWhere(
-              (m) => m.status == 'pending' && m.body == msg.body)
+          ? list.indexWhere((m) => m.status == 'pending' && m.body == msg.body)
           : -1;
       if (pendingIdx >= 0) {
         final localId = list[pendingIdx].localId;

@@ -615,6 +615,13 @@ class LearningProvider extends ChangeNotifier {
     _dailyGoal = null;
     _achievements = [];
     _leaderboard = null;
+    _learningLang = null;
+    _learningCourseId = null;
+    _currentCourseFlag = null;
+    _currentCourseTitle = null;
+    _loadingCourses = false;
+    _loadingProgress = false;
+    dailyLimitHit = false;
     notifyListeners();
   }
 }

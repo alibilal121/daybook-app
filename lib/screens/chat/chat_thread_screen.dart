@@ -1,3 +1,4 @@
+import '../../core/auth/session_token_store.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -11,7 +12,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../core/config/app_config.dart';
 import '../../core/i18n/l10n.dart';
 import '../../core/network/connectivity_service.dart';
 import '../../core/upload/upload_service.dart';
@@ -443,8 +443,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
       _uploadProgress = 0;
     });
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString(AppConfig.tokenKey) ?? '';
+      final token = SessionTokenStore.instance.token ?? '';
       if (token.isEmpty) throw Exception('Not signed in');
 
       final res = await UploadService.upload(

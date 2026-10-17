@@ -312,7 +312,10 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
     final uri = Uri.tryParse(request.url);
     if (uri == null) return NavigationDecision.prevent;
     if (!request.isMainFrame) return NavigationDecision.navigate;
-    if (const {'about', 'data', 'blob', 'javascript'}.contains(uri.scheme)) {
+    // Block script-scheme main-frame navigations, even when generated HTML
+    // happens to contain a javascript: link. Activity events use the bridge.
+    if (uri.scheme == 'javascript') return NavigationDecision.prevent;
+    if (const {'about', 'data', 'blob'}.contains(uri.scheme)) {
       return NavigationDecision.navigate;
     }
     final base = Uri.parse(LessonDocument.baseUrlFor(widget.lessonId));
@@ -394,11 +397,10 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
         ..setBackgroundColor(Colors.transparent)
         ..setNavigationDelegate(NavigationDelegate(
-          onNavigationRequest: (request) =>
-              request.url == 'about:blank' ||
-                      request.url == 'https://math-lesson.invalid/'
-                  ? NavigationDecision.navigate
-                  : NavigationDecision.prevent,
+          onNavigationRequest: (request) => request.url == 'about:blank' ||
+                  request.url == 'https://math-lesson.invalid/'
+              ? NavigationDecision.navigate
+              : NavigationDecision.prevent,
           onPageFinished: (_) => _markReady(),
           onWebResourceError: (error) {
             if (error.isForMainFrame == true && mounted) {

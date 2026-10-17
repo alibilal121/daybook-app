@@ -57,6 +57,18 @@ class SchoolProvider extends ChangeNotifier {
   int get reviewDue => _reviewDue;
   bool get isEnrolled => _curriculum?['grade_id'] != null;
 
+  /// Invalidate account-specific curriculum before another user signs in.
+  void clearSession() {
+    ++_loadGeneration;
+    _curriculum = null;
+    _grades = [];
+    _subjects = [];
+    _reviewDue = 0;
+    _loading = false;
+    _error = null;
+    notifyListeners();
+  }
+
   // ─────────────────────────────────────────────────────
   Future<void> load({String lang = 'en', bool allowCached = true}) async {
     final generation = ++_loadGeneration;
@@ -120,7 +132,8 @@ class SchoolProvider extends ChangeNotifier {
     super.dispose();
   }
 
-  Future<List<SchoolTerm>> loadSubjectTree(String gradeId, String subjectId, String lang) async {
+  Future<List<SchoolTerm>> loadSubjectTree(
+      String gradeId, String subjectId, String lang) async {
     return _repo.subjectTree(gradeId, subjectId, lang);
   }
 
@@ -206,10 +219,16 @@ class SchoolProvider extends ChangeNotifier {
   Future<List<Map<String, dynamic>>> getBlockAnswers(String lessonId) =>
       _api.getBlockAnswers(lessonId);
 
-  Future<List<Map<String, dynamic>>> listAssessments(String gradeId, String lang) => _api.listAssessments(gradeId, lang);
-  Future<Map<String, dynamic>> startAssessment(String assessmentId) => _api.startAssessment(assessmentId);
-  Future<Map<String, dynamic>> getAttempt(String attemptId, String lang) => _api.getAttempt(attemptId, lang);
-  Future<Map<String, dynamic>> submitAttempt(String attemptId, List<Map<String, dynamic>> answers) => _api.submitAttempt(attemptId, answers);
+  Future<List<Map<String, dynamic>>> listAssessments(
+          String gradeId, String lang) =>
+      _api.listAssessments(gradeId, lang);
+  Future<Map<String, dynamic>> startAssessment(String assessmentId) =>
+      _api.startAssessment(assessmentId);
+  Future<Map<String, dynamic>> getAttempt(String attemptId, String lang) =>
+      _api.getAttempt(attemptId, lang);
+  Future<Map<String, dynamic>> submitAttempt(
+          String attemptId, List<Map<String, dynamic>> answers) =>
+      _api.submitAttempt(attemptId, answers);
 
   Future<List<Map<String, dynamic>>> myAssessmentHistory({int limit = 20}) =>
       _api.myAssessmentHistory(limit: limit);
@@ -242,7 +261,8 @@ class SchoolProvider extends ChangeNotifier {
     return rows.map(SchoolReviewItem.fromJson).toList();
   }
 
-  Future<List<SchoolItem>> loadNextItems(String skillId, String lang, {int limit = 10}) async {
+  Future<List<SchoolItem>> loadNextItems(String skillId, String lang,
+      {int limit = 10}) async {
     final rows = await _api.nextItems(skillId, lang, limit: limit);
     return rows.map(SchoolItem.fromJson).toList();
   }

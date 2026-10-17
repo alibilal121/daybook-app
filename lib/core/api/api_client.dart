@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../config/app_config.dart';
+import '../auth/session_token_store.dart';
 import 'api_exception.dart';
 
 class ApiClient {
@@ -17,7 +18,7 @@ class ApiClient {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
-          final token = _prefs.getString(AppConfig.tokenKey);
+          final token = SessionTokenStore.instance.token;
           if (token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
           }
@@ -47,10 +48,15 @@ class ApiClient {
           }
           return handler.next(response);
         },
-        onError: (error, handler) {
-          if (error.response?.statusCode == 401) {
-            _prefs.remove(AppConfig.tokenKey);
-            _prefs.remove(AppConfig.userKey);
+        onError: (error, handler) async {
+          final auth =
+              error.requestOptions.headers['Authorization']?.toString();
+          final sentToken = auth != null && auth.startsWith('Bearer ')
+              ? auth.substring(7)
+              : null;
+          if (error.response?.statusCode == 401 &&
+              await SessionTokenStore.instance.clearIfCurrent(sentToken)) {
+            await _prefs.remove(AppConfig.userKey);
             onUnauthorized?.call();
           }
           return handler.next(error);

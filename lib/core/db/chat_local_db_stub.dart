@@ -5,7 +5,11 @@ library;
 import '../../models/chat.dart';
 
 class ChatLocalDb {
-  static Future<ChatLocalDb> open() async => ChatLocalDb._();
+  static Future<ChatLocalDb> open({required int userId}) async {
+    if (userId <= 0) throw ArgumentError.value(userId, 'userId');
+    return ChatLocalDb._();
+  }
+
   ChatLocalDb._();
 
   Future<void> close() async {}

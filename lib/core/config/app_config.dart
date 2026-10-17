@@ -1,15 +1,19 @@
 /// Central app configuration — no magic strings anywhere else.
 class AppConfig {
   // API
-  static const String apiBaseUrl = 'https://realtime.erydu.com/api';
-  static const String mediaBaseUrl = 'https://realtime.erydu.com/api';
+  static const String apiBaseUrl = String.fromEnvironment('ERYDU_API_BASE_URL',
+      defaultValue: 'https://realtime.erydu.com/api');
+  static const String mediaBaseUrl = String.fromEnvironment(
+      'ERYDU_MEDIA_BASE_URL',
+      defaultValue: 'https://realtime.erydu.com/api');
 
   // User-uploaded media (avatars, covers, clip thumbnails, ...) is served
   // straight off the domain root by the web server, not through the API
   // app -- e.g. a stored path of "/media/images/x.jpg" resolves to
   // https://realtime.erydu.com/media/images/x.jpg, NOT .../api/media/....
   // That second form 401s: it never reaches the static file handler.
-  static const String assetOrigin = 'https://realtime.erydu.com';
+  static const String assetOrigin = String.fromEnvironment('ERYDU_ASSET_ORIGIN',
+      defaultValue: 'https://realtime.erydu.com');
 
   /// Turns a stored relative path like "/media/images/x.jpg" into the
   /// absolute URL it's actually served at. Already-absolute URLs (or

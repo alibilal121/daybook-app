@@ -1,3 +1,4 @@
+import '../../core/auth/session_token_store.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -11,7 +12,6 @@ import '../../providers/speaking_provider.dart';
 import '../../widgets/media/duo_image.dart';
 import '../../core/api/extra_api.dart';
 import '../../core/upload/upload_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 import '../../core/rewards/rewards_service.dart';
 import '../../core/i18n/l10n.dart';
@@ -165,8 +165,7 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
 
     try {
       // 1. Upload the audio file
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('token') ?? '';
+      final token = SessionTokenStore.instance.token ?? '';
       if (token.isEmpty) throw Exception('Not signed in');
 
       final up = await UploadService.upload(
@@ -220,7 +219,9 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
     if (_prompt == null) {
       return Scaffold(
         backgroundColor: c.bg,
-        body: DbEmptyState(icon: LucideIcons.micOff, title: context.t('auto.prompt_not_found')),
+        body: DbEmptyState(
+            icon: LucideIcons.micOff,
+            title: context.t('auto.prompt_not_found')),
       );
     }
 
@@ -248,7 +249,8 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
                       ),
                       const Spacer(),
                       DbPill(
-                        label: '${RewardsService.instance.get('speaking_grade_base', pr.xpReward)} XP',
+                        label:
+                            '${RewardsService.instance.get('speaking_grade_base', pr.xpReward)} XP',
                         icon: LucideIcons.star,
                         color: c.warning,
                       ),
@@ -271,7 +273,8 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
                           children: [
                             if (pr.imageUrl != null)
                               Padding(
-                                padding: const EdgeInsets.only(bottom: DbSpace.x5),
+                                padding:
+                                    const EdgeInsets.only(bottom: DbSpace.x5),
                                 child: DuoImage(
                                   src: pr.imageUrl,
                                   width: 200,
@@ -288,7 +291,8 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
                             Text(
                               pr.targetText,
                               textAlign: TextAlign.center,
-                              style: DbType.display.copyWith(color: c.text, fontSize: 36),
+                              style: DbType.display
+                                  .copyWith(color: c.text, fontSize: 36),
                             ),
                             const SizedBox(height: DbSpace.x2),
                             Text(
@@ -298,7 +302,9 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
                             ),
                             if (pr.pronunciationHint != null) ...[
                               const SizedBox(height: DbSpace.x3),
-                              DbPill(label: pr.pronunciationHint!, color: c.primary),
+                              DbPill(
+                                  label: pr.pronunciationHint!,
+                                  color: c.primary),
                             ],
 
                             const SizedBox(height: DbSpace.x8),
@@ -321,7 +327,8 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
                                       ),
                                     ],
                                   ),
-                                  child: const Icon(LucideIcons.square, color: Colors.white, size: 64),
+                                  child: const Icon(LucideIcons.square,
+                                      color: Colors.white, size: 64),
                                 ),
                               )
                             else if (!_hasRecording)
@@ -341,7 +348,8 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
                                       ),
                                     ],
                                   ),
-                                  child: const Icon(LucideIcons.mic, color: Colors.white, size: 64),
+                                  child: const Icon(LucideIcons.mic,
+                                      color: Colors.white, size: 64),
                                 ),
                               )
                             else
@@ -350,7 +358,9 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
                                 children: [
                                   _circleAction(
                                     context,
-                                    icon: _playingBack ? LucideIcons.pause : LucideIcons.play,
+                                    icon: _playingBack
+                                        ? LucideIcons.pause
+                                        : LucideIcons.play,
                                     color: c.info,
                                     onTap: _playback,
                                   ),
@@ -374,7 +384,8 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
                               const SizedBox(height: DbSpace.x1),
                               Text(
                                 '${seconds}s / 10.0s',
-                                style: DbType.caption.copyWith(color: c.textMuted),
+                                style:
+                                    DbType.caption.copyWith(color: c.textMuted),
                               ),
                             ] else if (_hasRecording) ...[
                               Text(
@@ -384,17 +395,20 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
                               const SizedBox(height: DbSpace.x1),
                               Text(
                                 '${seconds}s',
-                                style: DbType.caption.copyWith(color: c.textMuted),
+                                style:
+                                    DbType.caption.copyWith(color: c.textMuted),
                               ),
                             ] else ...[
                               Text(
                                 context.t('speaking.tapToRecord'),
-                                style: DbType.title.copyWith(color: c.textMuted),
+                                style:
+                                    DbType.title.copyWith(color: c.textMuted),
                               ),
                               const SizedBox(height: DbSpace.x1),
                               Text(
                                 context.t('auto.max_10_seconds'),
-                                style: DbType.caption.copyWith(color: c.textFaint),
+                                style:
+                                    DbType.caption.copyWith(color: c.textFaint),
                               ),
                             ],
 
@@ -434,8 +448,11 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 560),
                       child: DbButton(
-                        label: _submitting ? context.t('practice.submitting') : context.t('speaking.submit'),
-                        onPressed: (_hasRecording && !_submitting) ? _submit : null,
+                        label: _submitting
+                            ? context.t('practice.submitting')
+                            : context.t('speaking.submit'),
+                        onPressed:
+                            (_hasRecording && !_submitting) ? _submit : null,
                         variant: DbButtonVariant.primary,
                         size: DbButtonSize.lg,
                         expand: true,

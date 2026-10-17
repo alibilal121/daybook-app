@@ -1,3 +1,4 @@
+import 'core/navigation/route_aliases.dart';
 import 'screens/learning/vocab_review_screen.dart';
 import 'dart:async';
 
@@ -245,30 +246,8 @@ class DaybookApp extends StatelessWidget {
             },
           ),
           onGenerateRoute: (settings) {
-            // ── React-parity path aliases ──────────────────────────
-            const reactPathAliases = <String, String>{
-              '/': '/dashboard',
-              '/gamification/leaderboard': '/league',
-              '/gamification/quests': '/quests',
-              '/gamification/shop': '/gem-store',
-              '/learn/vocabulary': '/vocabulary',
-              '/learn/stories': '/stories',
-              '/learn/achievements': '/achievements',
-              '/practice/match': '/match-madness',
-              '/practice/radio': '/radio',
-              '/practice/speaking': '/speaking',
-              '/practice/quests': '/side-quests',
-              '/welcome': '/onboarding',
-              '/change-language': '/settings/language',
-            };
-
-            final translatedName = reactPathAliases[settings.name];
-            final effectiveSettings = translatedName != null
-                ? RouteSettings(
-                    name: translatedName,
-                    arguments: settings.arguments,
-                  )
-                : settings;
+            // React-parity URLs are normalized independently of UI routes.
+            final effectiveSettings = canonicalizeRouteSettings(settings);
 
             // ── Prefix route: /school/lessons/<id> ──
             // today_tab.dart pushes URL-style paths with the lesson id

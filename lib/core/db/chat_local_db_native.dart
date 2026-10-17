@@ -8,16 +8,20 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../models/chat.dart';
 
-const _dbName = 'daybook_chat.db';
+// The old shared 'daybook_chat.db' is intentionally preserved as an
+// unassigned legacy archive. Its owner cannot be proven after switching
+// accounts; never automatically attach it to the next login.
+const _dbPrefix = 'daybook_chat_user_';
 const _dbVersion = 1;
 
 class ChatLocalDb {
   ChatLocalDb._(this._db);
   final Database _db;
 
-  static Future<ChatLocalDb> open() async {
+  static Future<ChatLocalDb> open({required int userId}) async {
+    if (userId <= 0) throw ArgumentError.value(userId, 'userId');
     final dir = await getDatabasesPath();
-    final path = p.join(dir, _dbName);
+    final path = p.join(dir, '$_dbPrefix$userId.db');
     final db = await openDatabase(
       path,
       version: _dbVersion,

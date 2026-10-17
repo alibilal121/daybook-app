@@ -11,6 +11,16 @@ class NotificationProvider extends ChangeNotifier {
   int _unread = 0;
   bool _loading = false;
   bool _loaded = false;
+  int _accountGeneration = 0;
+
+  void clearSession() {
+    _accountGeneration++;
+    _items = [];
+    _unread = 0;
+    _loaded = false;
+    _loading = false;
+    notifyListeners();
+  }
 
   List<AppNotification> get items => List.unmodifiable(_items);
   int get unreadCount => _unread;
@@ -18,6 +28,7 @@ class NotificationProvider extends ChangeNotifier {
   bool get loaded => _loaded;
 
   Future<void> load() async {
+    final generation = _accountGeneration;
     _loading = true;
     notifyListeners();
     try {
@@ -28,20 +39,25 @@ class NotificationProvider extends ChangeNotifier {
       final list = (results[0].data as List)
           .map((j) => AppNotification.fromJson(j as Map<String, dynamic>))
           .toList();
+      if (generation != _accountGeneration) return;
       _items = list;
       _unread = (results[1].data?['count'] as int?) ?? 0;
       _loaded = true;
     } catch (e) {
       debugPrint('notifications load: $e');
     } finally {
-      _loading = false;
-      notifyListeners();
+      if (generation == _accountGeneration) {
+        _loading = false;
+        notifyListeners();
+      }
     }
   }
 
   Future<void> refreshCount() async {
+    final generation = _accountGeneration;
     try {
       final r = await _api.get('/notifications/unread-count');
+      if (generation != _accountGeneration) return;
       _unread = (r.data?['count'] as int?) ?? _unread;
       notifyListeners();
     } catch (_) {}

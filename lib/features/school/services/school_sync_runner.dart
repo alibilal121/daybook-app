@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import '../../../core/api/api_exception.dart';
+import '../../../core/auth/active_account.dart';
+import '../../../core/auth/session_token_store.dart';
 import '../../../core/db/offline_local_db.dart';
 import '../../../core/network/connectivity_service.dart';
 import 'school_api.dart';
@@ -66,10 +68,31 @@ class SchoolSyncRunner {
     var synced = 0;
     try {
       final db = _db ??= await OfflineLocalDb.open();
-      final rows = await db.getPendingWrites(feature: 'school');
+      final activeUserId = await ActiveAccount.userId();
+      if (activeUserId == null) return 0;
+      final sessionToken = SessionTokenStore.instance.token;
+      if (sessionToken == null) return 0;
+      await db.requeueInterruptedWrites(
+          feature: 'school', ownerUserId: activeUserId);
+      final rows = await db.getPendingWrites(
+          feature: 'school', ownerUserId: activeUserId);
       for (final row in rows) {
+        // The user may log out or switch accounts while a prior network
+        // operation is awaiting completion. Never send the remaining queue
+        // through another account's freshly installed API credentials.
+        if (SessionTokenStore.instance.token != sessionToken ||
+            await ActiveAccount.userId() != activeUserId) {
+          break;
+        }
+        // A permanent server rejection must not be replayed indefinitely.
+        if (row['status'] == 'failed') continue;
         final id = row['id'] as int;
         await db.markWriteSyncing(id);
+        if (SessionTokenStore.instance.token != sessionToken ||
+            await ActiveAccount.userId() != activeUserId) {
+          await db.markWritePending(id);
+          break;
+        }
 
         final Map<String, dynamic> payload;
         try {
@@ -82,7 +105,8 @@ class SchoolSyncRunner {
         }
 
         try {
-          await _replay(opType: row['op_type'] as String, payload: payload, api: api);
+          await _replay(
+              opType: row['op_type'] as String, payload: payload, api: api);
           await db.removeWrite(id);
           synced++;
         } on ApiException catch (e) {
