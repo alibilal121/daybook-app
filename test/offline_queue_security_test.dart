@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:daybook_app/core/auth/session_token_store.dart';
 import 'package:daybook_app/core/db/offline_local_db.dart';
+import 'package:daybook_app/core/db/offline_write_policy.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -94,6 +95,117 @@ void main() {
         (await db.getPendingWrites(feature: 'adventure', ownerUserId: 42))
             .single;
     expect(recovered['status'], 'pending');
+    await db.close();
+  });
+
+  test('ambiguous online results for rewards and purchases need reconciliation',
+      () async {
+    await SessionTokenStore.instance.save('active-token');
+    final db = await OfflineLocalDb.open();
+    const unsafe = <(String, String)>[
+      ('school', 'finish_lesson'),
+      ('school', 'log_attempt'),
+      ('adventure', 'avatar_buy'),
+      ('adventure', 'quest_claim'),
+      ('adventure', 'progress_advance'),
+      ('learning', 'complete_lesson'),
+    ];
+    for (final item in unsafe) {
+      expect(OfflineWritePolicy.canRetry(feature: item.$1, opType: item.$2),
+          isFalse);
+      await db.enqueueWrite(
+        feature: item.$1,
+        opType: item.$2,
+        payload: {'user_id': 42, 'id': item.$2},
+        ambiguousOutcome: true,
+      );
+    }
+    final rows = await db.getPendingWrites(ownerUserId: 42);
+    expect(rows.length, unsafe.length);
+    for (final row in rows) {
+      expect(row['status'], 'failed');
+      expect(row['last_error'], contains('reconcile'));
+    }
+    await db.close();
+  });
+
+  test('safe updates can retry after a lost response', () async {
+    await SessionTokenStore.instance.save('active-token');
+    final db = await OfflineLocalDb.open();
+    const safe = <(String, String)>[
+      ('school', 'block_answer'),
+      ('adventure', 'avatar_select'),
+      ('adventure', 'avatar_equip'),
+      ('learning', 'submit_answer'),
+      ('learning', 'save_attempt:lesson-id'),
+    ];
+    for (final item in safe) {
+      expect(OfflineWritePolicy.canRetry(feature: item.$1, opType: item.$2),
+          isTrue);
+      await db.enqueueWrite(
+        feature: item.$1,
+        opType: item.$2,
+        payload: {'id': item.$2},
+        ambiguousOutcome: true,
+      );
+    }
+    final rows = await db.getPendingWrites(ownerUserId: 42);
+    expect(rows.length, safe.length);
+    expect(rows.map((row) => row['status']), everyElement('pending'));
+    await db.close();
+  });
+
+  test('genuinely offline nonrepeatable work remains queued once', () async {
+    await SessionTokenStore.instance.save('active-token');
+    final db = await OfflineLocalDb.open();
+    await db.enqueueWrite(
+        feature: 'adventure',
+        opType: 'quest_claim',
+        payload: {'id': 'queued-only'});
+    final rows =
+        await db.getPendingWrites(feature: 'adventure', ownerUserId: 42);
+    expect(rows.single['status'], 'pending');
+    await db.close();
+  });
+
+  test('adventure cache isolates users and preserves old unowned rows',
+      () async {
+    await SessionTokenStore.instance.save('token42');
+    final prefs = await SharedPreferences.getInstance();
+    final db = await OfflineLocalDb.open();
+    await db.setCache('progress', {'xp': 420});
+    expect((await db.getCache('progress'))['xp'], 420);
+
+    await prefs.setString('user', '{"id":43}');
+    await SessionTokenStore.instance.save('token43');
+    expect(await db.getCache('progress'), isNull);
+    await db.setCache('progress', {'xp': 10});
+    expect((await db.getCache('progress'))['xp'], 10);
+
+    await prefs.setString('user', '{"id":42}');
+    await SessionTokenStore.instance.save('token42');
+    expect((await db.getCache('progress'))['xp'], 420);
+    await db.close();
+  });
+
+  test('in-flight write from an older login cannot queue under a new login',
+      () async {
+    await SessionTokenStore.instance.save('account-a');
+    final oldToken = SessionTokenStore.instance.token;
+    final prefs = await SharedPreferences.getInstance();
+    final db = await OfflineLocalDb.open();
+    await prefs.setString('user', '{"id":43}');
+    await SessionTokenStore.instance.save('account-b');
+    await expectLater(
+      db.enqueueWrite(
+        feature: 'school',
+        opType: 'finish_lesson',
+        payload: {'lesson_id': 'a-lesson'},
+        expectedSessionToken: oldToken,
+      ),
+      throwsStateError,
+    );
+    expect(await db.getPendingWrites(ownerUserId: 43), isEmpty);
     await db.close();
   });
 

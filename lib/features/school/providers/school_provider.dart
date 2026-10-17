@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_exception.dart';
+import '../../../core/auth/session_token_store.dart';
 import '../../../core/db/offline_local_db.dart';
 import '../../../core/network/connectivity_service.dart';
 import '../services/school_api.dart';
@@ -166,25 +167,44 @@ class SchoolProvider extends ChangeNotifier {
   /// (4xx, not 401) is rethrown as-is; retrying it unchanged later
   /// wouldn't help.
   Future<Map<String, dynamic>> finishLesson(String lessonId) async {
+    final originalToken = SessionTokenStore.instance.token;
     final payload = <String, dynamic>{'lesson_id': lessonId};
     if (_connectivity.isOnline) {
       try {
         return await _api.finishLesson(lessonId);
       } catch (e) {
         if (_isPermanentApiError(e)) rethrow;
-        return _queueSchoolWrite(opType: 'finish_lesson', payload: payload);
+        return _queueSchoolWrite(
+            opType: 'finish_lesson',
+            payload: payload,
+            ambiguousOutcome: true,
+            expectedSessionToken: originalToken);
       }
     }
-    return _queueSchoolWrite(opType: 'finish_lesson', payload: payload);
+    return _queueSchoolWrite(
+        opType: 'finish_lesson',
+        payload: payload,
+        expectedSessionToken: originalToken);
   }
 
   Future<Map<String, dynamic>> _queueSchoolWrite({
     required String opType,
     required Map<String, dynamic> payload,
+    required String? expectedSessionToken,
+    bool ambiguousOutcome = false,
   }) async {
     final db = await _db;
-    await db.enqueueWrite(feature: 'school', opType: opType, payload: payload);
-    return {'offline_pending': true};
+    await db.enqueueWrite(
+        feature: 'school',
+        opType: opType,
+        payload: payload,
+        ambiguousOutcome: ambiguousOutcome,
+        expectedSessionToken: expectedSessionToken);
+    return {
+      'offline_pending': true,
+      if (ambiguousOutcome && opType != 'block_answer')
+        'needs_reconciliation': true,
+    };
   }
 
   /// Same offline-queue treatment as [finishLesson] — a dropped answer
@@ -196,6 +216,7 @@ class SchoolProvider extends ChangeNotifier {
     required bool isCorrect,
     required Map<String, dynamic> answerJson,
   }) async {
+    final originalToken = SessionTokenStore.instance.token;
     final payload = <String, dynamic>{
       'lesson_id': lessonId,
       'block_id': blockId,
@@ -209,11 +230,17 @@ class SchoolProvider extends ChangeNotifier {
         return;
       } catch (e) {
         if (_isPermanentApiError(e)) rethrow;
-        await _queueSchoolWrite(opType: 'block_answer', payload: payload);
+        await _queueSchoolWrite(
+            opType: 'block_answer',
+            payload: payload,
+            expectedSessionToken: originalToken);
         return;
       }
     }
-    await _queueSchoolWrite(opType: 'block_answer', payload: payload);
+    await _queueSchoolWrite(
+        opType: 'block_answer',
+        payload: payload,
+        expectedSessionToken: originalToken);
   }
 
   Future<List<Map<String, dynamic>>> getBlockAnswers(String lessonId) =>
@@ -240,14 +267,22 @@ class SchoolProvider extends ChangeNotifier {
   /// but worth not losing either, so a failed/offline attempt is queued
   /// best-effort rather than silently dropped.
   Future<void> logAttempt(Map<String, dynamic> body) async {
+    final originalToken = SessionTokenStore.instance.token;
+    var ambiguousOutcome = false;
     if (_connectivity.isOnline) {
       try {
         await _api.logAttempt(body);
         return;
-      } catch (_) {}
+      } catch (_) {
+        ambiguousOutcome = true;
+      }
     }
     try {
-      await _queueSchoolWrite(opType: 'log_attempt', payload: body);
+      await _queueSchoolWrite(
+          opType: 'log_attempt',
+          payload: body,
+          ambiguousOutcome: ambiguousOutcome,
+          expectedSessionToken: originalToken);
     } catch (_) {}
   }
 

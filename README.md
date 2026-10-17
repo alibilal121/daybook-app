@@ -18,7 +18,7 @@ Flutter client for Erydu's school, language-learning, chat, adventure, and study
 | `lib/theme/`, `lib/widgets/` | Theme tokens and shared UI |
 | `test/` | Unit, widget, content parity, and offline behavior tests |
 
-See [docs/architecture.md](docs/architecture.md) for lifecycle and security boundaries.
+See [docs/architecture.md](docs/architecture.md) for lifecycle and security boundaries, [docs/offline-replay-assessment.md](docs/offline-replay-assessment.md) for the backend retry assessment, and [docs/release-verification.md](docs/release-verification.md) for native release gates.
 
 ## Local development
 

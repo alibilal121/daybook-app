@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api/api_client.dart';
 import '../core/api/api_exception.dart';
+import '../core/auth/session_token_store.dart';
 import '../core/cache/lesson_cache.dart';
 import '../core/db/offline_local_db.dart';
 import '../core/network/connectivity_service.dart';
@@ -346,6 +347,8 @@ class LearningProvider extends ChangeNotifier {
       {String? correctAnswer,
       String type = 'multiple-choice',
       Map<String, dynamic> metadata = const {}}) async {
+    final originalToken = SessionTokenStore.instance.token;
+    var ambiguousOutcome = false;
     if (_connectivity.isOnline) {
       try {
         final res =
@@ -358,7 +361,8 @@ class LearningProvider extends ChangeNotifier {
           debugPrint('submitAnswer error: $e');
           return null;
         }
-        // fall through to the offline path below
+        // The server may have accepted this submission before a timeout.
+        ambiguousOutcome = true;
       }
     }
     final db = await _db;
@@ -367,6 +371,8 @@ class LearningProvider extends ChangeNotifier {
     await db.enqueueWrite(
       feature: 'learning',
       opType: 'submit_answer',
+      ambiguousOutcome: ambiguousOutcome,
+      expectedSessionToken: originalToken,
       payload: {
         'user_id': ownerId,
         'exercise_id': exerciseId,
@@ -379,7 +385,10 @@ class LearningProvider extends ChangeNotifier {
             correctAnswer: correctAnswer,
             type: type,
             metadata: metadata);
-    return {'correct': localCorrect, 'offline_pending': true};
+    return {
+      'correct': localCorrect,
+      'offline_pending': true,
+    };
   }
 
   /// Keeps unfinished attempts on the server when online and queues them
@@ -387,12 +396,14 @@ class LearningProvider extends ChangeNotifier {
   /// snapshot so resume is instant without waiting for the next sync.
   Future<void> saveLessonAttempt(String lessonId, int index, int correctCount,
       {bool completed = false}) async {
+    final originalToken = SessionTokenStore.instance.token;
     final payload = {
       'current_exercise': index,
       'correct_count': correctCount,
       'xp_earned': 0,
       'completed': completed,
     };
+    var ambiguousOutcome = false;
     if (_connectivity.isOnline) {
       try {
         await api.post('/learning/progress/attempt/$lessonId', data: payload);
@@ -402,6 +413,7 @@ class LearningProvider extends ChangeNotifier {
           debugPrint('Attempt save rejected: $error');
           return;
         }
+        ambiguousOutcome = true;
       }
     }
     final ownerId = await _currentLearningUserId();
@@ -411,11 +423,15 @@ class LearningProvider extends ChangeNotifier {
         feature: 'learning',
         opType: 'save_attempt:$lessonId',
         coalesce: true,
+        ambiguousOutcome: ambiguousOutcome,
+        expectedSessionToken: originalToken,
         payload: {'user_id': ownerId, 'lesson_id': lessonId, ...payload});
   }
 
   // ── Complete lesson ─────────────────────────
   Future<Map<String, dynamic>?> completeLesson(String lessonId) async {
+    final originalToken = SessionTokenStore.instance.token;
+    var ambiguousOutcome = false;
     if (_connectivity.isOnline) {
       try {
         final res =
@@ -428,7 +444,7 @@ class LearningProvider extends ChangeNotifier {
           debugPrint('completeLesson error: $e');
           return null;
         }
-        // fall through to the offline path below
+        ambiguousOutcome = true;
       }
     }
     final db = await _db;
@@ -436,6 +452,8 @@ class LearningProvider extends ChangeNotifier {
     if (ownerId == null) return null;
     await db.enqueueWrite(
       feature: 'learning',
+      ambiguousOutcome: ambiguousOutcome,
+      expectedSessionToken: originalToken,
       opType: 'complete_lesson',
       payload: {'user_id': ownerId, 'lesson_id': lessonId},
     );
@@ -488,11 +506,12 @@ class LearningProvider extends ChangeNotifier {
   /// offline restart, without pretending that server XP was awarded already.
   Future<void> _mergePendingCompletions() async {
     if (_progress == null) return;
-    final db = await _db;
-    final pending = await db.getPendingWrites(feature: 'learning');
-    final ids = <String>{..._progress!.completedLessons};
     final currentUser = await _currentLearningUserId();
     if (currentUser == null) return;
+    final db = await _db;
+    final pending = await db.getPendingWrites(
+        feature: 'learning', ownerUserId: currentUser);
+    final ids = <String>{..._progress!.completedLessons};
     for (final row in pending) {
       // A server-rejected completion cannot count as confirmed progress.
       if (row['status'] == 'failed') continue;

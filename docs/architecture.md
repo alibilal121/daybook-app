@@ -36,11 +36,11 @@ Chat now opens `daybook_chat_user_<accountId>.db` rather than the former device-
 
 SQLite v3 adds `pending_writes.owner_user_id`, an account/status index, and a migration of older *learning* operations only when their JSON payload already identifies an account. Existing school/adventure operations without reliable owner identity keep a NULL owner and cannot be auto-replayed under any logged-in account.
 
-New operations require an active token and a resolvable account ID. Coalescing of pending operations is scoped to their owner. Each sync runner filters by active account and ignores rejected operations; interrupted `syncing` operations are evaluated under the same owner. Only repeatable avatar-selection/equipment changes and school block-answer upserts are requeued automatically; uncertain progress, rewards and purchases are marked failed with a reconciliation reason and preserved in SQLite.
+New operations require an active token and a resolvable account ID. Coalescing of pending operations is scoped to their owner. Each sync runner filters by active account and ignores rejected operations; interrupted `syncing` operations are evaluated under the same owner. Only confirmed repeatable operations (avatar selection/equipment, school block-answer upserts, language answer grading and lesson-attempt snapshots) may be requeued. Uncertain non-repeatable progress, rewards, purchases and completions are marked failed with a reconciliation reason, not deleted. Online requests that time out are flagged as ambiguous at the time of queuing; an original-session-token check prevents enqueuing after an account switch.
 
 **Important**: crash recovery is not equivalent to exactly-once semantics. An HTTP request may succeed just before the app crashes, leaving a queued write to replay. The current client stores an idempotency key locally, but the backend must enforce idempotency (or provide a reconciliation endpoint) for non-idempotent operations such as cosmetic purchase and some XP events. Do not claim duplicate-prevention for those flows until the server code is verified.
 
-For safety, reconcile ambiguously owned historical entries manually. Do not delete user-progress databases merely because the app was upgraded.
+Adventure caches now also use user-scoped keys, isolating avatar, inventory and progress across account switches while retaining historical unowned cache rows. For safety, reconcile ambiguously owned historical entries manually. Do not delete user-progress databases merely because the app was upgraded. See [offline replay assessment](offline-replay-assessment.md) for the read-only backend evidence.
 
 ## Trust boundaries
 
@@ -52,7 +52,7 @@ For safety, reconcile ambiguously owned historical entries manually. Do not dele
 
 ## Quality gates
 
-Run `flutter pub get`, `flutter analyze --no-pub`, `flutter test --no-pub`, and `flutter build web --release --no-pub` before merging. CI enforces these checks for relevant PRs. Native QA must additionally exercise:
+Run `flutter pub get`, `flutter analyze --no-pub`, `flutter test --no-pub`, and `flutter build web --release --no-pub` before merging. CI enforces these checks for relevant PRs. A complete native QA matrix is in [release verification](release-verification.md). Native QA must additionally exercise:
 
 1. Password, Google and Apple login; registration; 2FA; expired sessions
 2. Logout and account switching while chats and push connections are active
@@ -70,6 +70,6 @@ Run `flutter pub get`, `flutter analyze --no-pub`, `flutter test --no-pub`, and 
 
 These questions do not authorize backend changes. Test against staging or inspect backend source before proposing an API change.
 
-## Future maintainability work
+## Maintainability and remaining work
 
-Large UI modules (`dashboard_screen.dart`, `today_tab.dart`, `chat_thread_screen.dart`, `app.dart`) should be decomposed incrementally by feature responsibility, preserving public routes and screenshots. Introduce stricter Dart inference/cast rules module by module rather than flipping all global rules at once. Add non-destructive integration tests and platform-signed release workflows when CI credentials are available.
+The dashboard, Today tab/extras, adventure world overlays and shared loading skeletons have been decomposed into focused Dart library parts without changing public widget types or routes. Some large stateful widgets, especially `chat_thread_screen.dart` and `app.dart`, remain candidates for incremental responsibility-based extraction with manual screenshot verification. Strict Dart inference/cast/raw-type rules are enabled for the auth and navigation modules, not flipped on globally. Add non-destructive device integration tests and signed release workflows when CI credentials and a safe test-device setup are available.

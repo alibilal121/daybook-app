@@ -4,6 +4,7 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/auth/active_account.dart';
 import '../../../core/auth/session_token_store.dart';
 import '../../../core/db/offline_local_db.dart';
+import '../../../core/db/offline_write_policy.dart';
 import '../../../core/network/connectivity_service.dart';
 import '../world/world_api.dart';
 import 'adventure_api.dart';
@@ -137,13 +138,24 @@ class AdventureSyncRunner {
             continue;
           }
           await db.bumpWriteAttempt(id);
-          await db.markWritePending(id);
+          if (status == 401 ||
+              OfflineWritePolicy.canRetry(
+                  feature: 'adventure', opType: row['op_type'] as String)) {
+            await db.markWritePending(id);
+          } else {
+            await db.markWriteFailed(id, OfflineWritePolicy.uncertainOutcome);
+          }
           break;
         } catch (e) {
           // Anything else (timeout, connection error, cast failure) is
           // treated as transient — stop draining, retry next run.
           await db.bumpWriteAttempt(id);
-          await db.markWritePending(id);
+          if (OfflineWritePolicy.canRetry(
+              feature: 'adventure', opType: row['op_type'] as String)) {
+            await db.markWritePending(id);
+          } else {
+            await db.markWriteFailed(id, OfflineWritePolicy.uncertainOutcome);
+          }
           break;
         }
       }

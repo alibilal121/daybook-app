@@ -6,6 +6,7 @@ import '../../../core/auth/active_account.dart';
 import '../../../core/auth/session_token_store.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/db/offline_local_db.dart';
+import '../../../core/db/offline_write_policy.dart';
 import '../../../core/network/connectivity_service.dart';
 
 /// Drains the `learning` slice of `pending_writes` — the outbound queue
@@ -138,11 +139,22 @@ class LearningSyncRunner {
             continue;
           }
           await db.bumpWriteAttempt(id);
-          await db.markWritePending(id);
+          if (status == 401 ||
+              OfflineWritePolicy.canRetry(
+                  feature: 'learning', opType: row['op_type'] as String)) {
+            await db.markWritePending(id);
+          } else {
+            await db.markWriteFailed(id, OfflineWritePolicy.uncertainOutcome);
+          }
           break;
         } catch (e) {
           await db.bumpWriteAttempt(id);
-          await db.markWritePending(id);
+          if (OfflineWritePolicy.canRetry(
+              feature: 'learning', opType: row['op_type'] as String)) {
+            await db.markWritePending(id);
+          } else {
+            await db.markWriteFailed(id, OfflineWritePolicy.uncertainOutcome);
+          }
           break;
         }
       }

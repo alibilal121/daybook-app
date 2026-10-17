@@ -60,6 +60,8 @@ class OfflineLocalDb {
     required String opType,
     required Map<String, dynamic> payload,
     bool coalesce = false,
+    bool ambiguousOutcome = false,
+    String? expectedSessionToken,
   }) async {}
   Future<void> requeueInterruptedLearningWrites() async {}
   Future<void> requeueInterruptedWrites({

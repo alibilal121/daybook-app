@@ -6,6 +6,8 @@ library;
 
 import 'dart:convert';
 import '../auth/active_account.dart';
+import '../auth/session_token_store.dart';
+import 'offline_write_policy.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
@@ -542,22 +544,36 @@ class OfflineLocalDb {
     return rows.isNotEmpty;
   }
 
-  // ── Adventure cache (generic k/v) ───────────────────────────────
-  Future<void> setCache(String key, dynamic value) => _db.insert(
-        'adventure_cache',
-        {
-          'cache_key': key,
-          'json': jsonEncode(value),
-          'synced_at': DateTime.now().toIso8601String(),
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+  // ── Adventure cache (per-account k/v) ──────────────────────────
+  /// Leave old, unowned cache keys intact instead of assigning them to a
+  /// newly signed-in user. Offline state belongs to an account, not a device.
+  Future<String> _ownedCacheKey(String key) async {
+    final userId = await ActiveAccount.userId();
+    if (userId == null) {
+      throw StateError('Cannot access private cache without an account');
+    }
+    return 'user:$userId:$key';
+  }
+
+  Future<void> setCache(String key, dynamic value) async {
+    final scopedKey = await _ownedCacheKey(key);
+    await _db.insert(
+      'adventure_cache',
+      {
+        'cache_key': scopedKey,
+        'json': jsonEncode(value),
+        'synced_at': DateTime.now().toIso8601String(),
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
 
   Future<dynamic> getCache(String key) async {
+    final scopedKey = await _ownedCacheKey(key);
     final rows = await _db.query(
       'adventure_cache',
       where: 'cache_key = ?',
-      whereArgs: [key],
+      whereArgs: [scopedKey],
       limit: 1,
     );
     if (rows.isEmpty) return null;
@@ -569,10 +585,11 @@ class OfflineLocalDb {
   }
 
   Future<DateTime?> getCacheSyncedAt(String key) async {
+    final scopedKey = await _ownedCacheKey(key);
     final rows = await _db.query(
       'adventure_cache',
       where: 'cache_key = ?',
-      whereArgs: [key],
+      whereArgs: [scopedKey],
       limit: 1,
     );
     if (rows.isEmpty) return null;
@@ -589,8 +606,14 @@ class OfflineLocalDb {
     required String opType,
     required Map<String, dynamic> payload,
     bool coalesce = false,
+    bool ambiguousOutcome = false,
+    String? expectedSessionToken,
   }) async {
     final ownerUserId = await ActiveAccount.userId();
+    if (expectedSessionToken != null &&
+        SessionTokenStore.instance.token != expectedSessionToken) {
+      throw StateError('Session changed before offline write was queued');
+    }
     if (ownerUserId == null) {
       throw StateError('Cannot queue offline work without an active account');
     }
@@ -602,6 +625,10 @@ class OfflineLocalDb {
         whereArgs: [feature, opType, ownerUserId],
       );
     }
+    if (expectedSessionToken != null &&
+        SessionTokenStore.instance.token != expectedSessionToken) {
+      throw StateError('Session changed while offline write was prepared');
+    }
     final now = DateTime.now();
     await _db.insert('pending_writes', {
       'feature': feature,
@@ -609,7 +636,14 @@ class OfflineLocalDb {
       'owner_user_id': ownerUserId,
       'payload_json': jsonEncode(payload),
       'idempotency_key': '${now.microsecondsSinceEpoch}_${payload.hashCode}',
-      'status': 'pending',
+      'status': ambiguousOutcome &&
+              !OfflineWritePolicy.canRetry(feature: feature, opType: opType)
+          ? 'failed'
+          : 'pending',
+      'last_error': ambiguousOutcome &&
+              !OfflineWritePolicy.canRetry(feature: feature, opType: opType)
+          ? OfflineWritePolicy.uncertainOutcome
+          : null,
       'attempt_count': 0,
       'created_at': now.toIso8601String(),
       'updated_at': now.toIso8601String(),
@@ -630,18 +664,14 @@ class OfflineLocalDb {
     for (final row in interrupted) {
       final operation = row['op_type'] as String;
       // A request can have reached the server before an app crash.
-      // Repeating rewards/purchases/completions without server-side
-      // deduplication could double-charge or double-award the learner.
-      final repeatable = (feature == 'adventure' &&
-              (operation == 'avatar_select' || operation == 'avatar_equip')) ||
-          (feature == 'school' && operation == 'block_answer');
+      final repeatable =
+          OfflineWritePolicy.canRetry(feature: feature, opType: operation);
       await _db.update(
           'pending_writes',
           {
             'status': repeatable ? 'pending' : 'failed',
-            'last_error': repeatable
-                ? null
-                : 'Previous request outcome unknown; reconcile before retry',
+            'last_error':
+                repeatable ? null : OfflineWritePolicy.uncertainOutcome,
             'updated_at': timestamp,
           },
           where: 'id = ?',
