@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
 import 'core/api/api_client.dart';
+import 'core/auth/session_token_store.dart';
 import 'core/network/connectivity_service.dart';
 import 'core/rewards/rewards_service.dart';
 import 'core/api/extra_api.dart';
@@ -66,7 +67,32 @@ void main() async {
   await RewardsService.instance.warmUp();
 
   final prefs = await SharedPreferences.getInstance();
+  try {
+    await SessionTokenStore.instance.initialize(prefs);
+  } catch (error) {
+    // Never fall back to saving bearer credentials in ordinary preferences.
+    // The login screen remains available if the native keychain is locked.
+    debugPrint('Secure session storage unavailable: ${error.runtimeType}');
+  }
   final apiClient = ApiClient(prefs);
+  final connectivity = ConnectivityService();
+  final chatProvider = ChatProvider(apiClient, prefs, connectivity);
+  final authProvider = AuthProvider(apiClient, prefs);
+  LearningProvider? learningProvider;
+  SchoolProvider? schoolProvider;
+  PushProvider? pushProvider;
+  NotificationProvider? notificationProvider;
+  authProvider.onBeforeLogout = () async {
+    // Best-effort unregistration while the old token can still authorize it.
+    await pushProvider?.unregisterDevice().timeout(const Duration(seconds: 4));
+  };
+  authProvider.onSessionEnded = () async {
+    await chatProvider.endSession();
+    pushProvider?.clearSession();
+    notificationProvider?.clearSession();
+    learningProvider?.clear();
+    schoolProvider?.clearSession();
+  };
 
   // Preload sound effects (non-blocking)
   SoundService.preload();
@@ -80,8 +106,9 @@ void main() async {
         Provider<SharedPreferences>.value(value: prefs),
         Provider<ApiClient>.value(value: apiClient),
         Provider<ExtraApi>(create: (_) => ExtraApi(apiClient)),
-        ChangeNotifierProvider(create: (_) => ConnectivityService()),
-        ChangeNotifierProvider(create: (_) => AuthProvider(apiClient, prefs)),
+        ChangeNotifierProvider<ConnectivityService>(
+            create: (_) => connectivity),
+        ChangeNotifierProvider<AuthProvider>(create: (_) => authProvider),
         ChangeNotifierProvider(create: (_) => WidgetProvider(apiClient)),
         ChangeNotifierProvider(create: (_) => TaskProvider(apiClient)),
         ChangeNotifierProvider(create: (_) => HealthProvider()),
@@ -91,7 +118,7 @@ void main() async {
         ChangeNotifierProvider(create: (_) => WinProvider()),
         ChangeNotifierProvider(create: (_) => LayoutProvider(apiClient, prefs)),
         ChangeNotifierProvider(
-          create: (ctx) =>
+          create: (ctx) => learningProvider =
               LearningProvider(apiClient, ctx.read<ConnectivityService>()),
         ),
         ChangeNotifierProvider(
@@ -111,7 +138,7 @@ void main() async {
         ChangeNotifierProvider(create: (_) => SideQuestProvider(apiClient)),
         ChangeNotifierProvider(create: (_) => ProfileProvider(apiClient)),
         ChangeNotifierProvider(
-          create: (ctx) =>
+          create: (ctx) => schoolProvider =
               SchoolProvider(apiClient, ctx.read<ConnectivityService>()),
         ),
         ChangeNotifierProvider(
@@ -121,12 +148,12 @@ void main() async {
         ChangeNotifierProvider(create: (_) => LocaleProvider(apiClient, prefs)),
         ChangeNotifierProvider(create: (_) => AppSettingsProvider(prefs)),
         ChangeNotifierProvider(create: (_) => SocialProvider(apiClient)),
-        ChangeNotifierProvider(create: (_) => PushProvider(apiClient, prefs)),
         ChangeNotifierProvider(
-          create: (ctx) =>
-              ChatProvider(apiClient, prefs, ctx.read<ConnectivityService>()),
-        ),
-        ChangeNotifierProvider(create: (_) => NotificationProvider(apiClient)),
+            create: (_) => pushProvider = PushProvider(apiClient, prefs)),
+        ChangeNotifierProvider<ChatProvider>(create: (_) => chatProvider),
+        ChangeNotifierProvider(
+            create: (_) =>
+                notificationProvider = NotificationProvider(apiClient)),
         ChangeNotifierProvider(create: (_) => PaymentProvider(apiClient)),
         ChangeNotifierProvider(create: (_) => ProProvider(apiClient)),
         ChangeNotifierProvider(create: (_) => LegalProvider(apiClient)),

@@ -1,10 +1,12 @@
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/auth/active_account.dart';
+import '../../../core/auth/session_token_store.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/db/offline_local_db.dart';
+import '../../../core/db/offline_write_policy.dart';
 import '../../../core/network/connectivity_service.dart';
 
 /// Drains the `learning` slice of `pending_writes` — the outbound queue
@@ -75,16 +77,22 @@ class LearningSyncRunner {
     var synced = 0;
     try {
       final db = _db ??= await OfflineLocalDb.open();
-      await db.requeueInterruptedLearningWrites();
-      final prefs = await SharedPreferences.getInstance();
-      int? activeUserId;
-      try {
-        final user = jsonDecode(prefs.getString('user') ?? '') as Map;
-        activeUserId = user['id'] is int ? user['id'] as int : null;
-      } catch (_) {}
+      final activeUserId = await ActiveAccount.userId();
       if (activeUserId == null) return 0;
-      final rows = await db.getPendingWrites(feature: 'learning');
+      final sessionToken = SessionTokenStore.instance.token;
+      if (sessionToken == null) return 0;
+      await db.requeueInterruptedWrites(
+          feature: 'learning', ownerUserId: activeUserId);
+      final rows = await db.getPendingWrites(
+          feature: 'learning', ownerUserId: activeUserId);
       for (final row in rows) {
+        // The user may log out or switch accounts while a prior network
+        // operation is awaiting completion. Never send the remaining queue
+        // through another account's freshly installed API credentials.
+        if (SessionTokenStore.instance.token != sessionToken ||
+            await ActiveAccount.userId() != activeUserId) {
+          break;
+        }
         // A rejected 4xx write needs explicit resolution; do not keep
         // re-sending it on every connection change.
         if (row['status'] == 'failed') continue;
@@ -101,6 +109,11 @@ class LearningSyncRunner {
           continue;
         }
         await db.markWriteSyncing(id);
+        if (SessionTokenStore.instance.token != sessionToken ||
+            await ActiveAccount.userId() != activeUserId) {
+          await db.markWritePending(id);
+          break;
+        }
 
         final Map<String, dynamic> payload;
         try {
@@ -126,11 +139,22 @@ class LearningSyncRunner {
             continue;
           }
           await db.bumpWriteAttempt(id);
-          await db.markWritePending(id);
+          if (status == 401 ||
+              OfflineWritePolicy.canRetry(
+                  feature: 'learning', opType: row['op_type'] as String)) {
+            await db.markWritePending(id);
+          } else {
+            await db.markWriteFailed(id, OfflineWritePolicy.uncertainOutcome);
+          }
           break;
         } catch (e) {
           await db.bumpWriteAttempt(id);
-          await db.markWritePending(id);
+          if (OfflineWritePolicy.canRetry(
+              feature: 'learning', opType: row['op_type'] as String)) {
+            await db.markWritePending(id);
+          } else {
+            await db.markWriteFailed(id, OfflineWritePolicy.uncertainOutcome);
+          }
           break;
         }
       }

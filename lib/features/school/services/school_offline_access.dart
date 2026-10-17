@@ -1,3 +1,4 @@
+import '../../../core/auth/session_token_store.dart';
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,7 +11,7 @@ class SchoolOfflineAccess {
 
   static Future<String?> _key() async {
     final prefs = await SharedPreferences.getInstance();
-    if (!(prefs.getString('token')?.isNotEmpty ?? false)) return null;
+    if (!(SessionTokenStore.instance.token?.isNotEmpty ?? false)) return null;
     final raw = prefs.getString('user');
     if (raw == null) return null;
     try {

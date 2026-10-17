@@ -1,3 +1,4 @@
+import '../../core/auth/session_token_store.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
@@ -105,7 +106,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
       }
       final prefs = await SharedPreferences.getInstance();
       Map<String, dynamic> accountSettings = {};
-      if ((prefs.getString(AppConfig.tokenKey) ?? '').isNotEmpty) {
+      if ((SessionTokenStore.instance.token ?? '').isNotEmpty) {
         try {
           final settings = await api.get('/settings');
           if (settings.data is Map) {
@@ -283,7 +284,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
             setState(() => _voiceSelection[locale] = next);
             final prefs = await SharedPreferences.getInstance();
             await prefs.setString('course-voice:$locale', next);
-            if ((prefs.getString(AppConfig.tokenKey) ?? '').isNotEmpty) {
+            if ((SessionTokenStore.instance.token ?? '').isNotEmpty) {
               try {
                 await api.post('/settings', data: {
                   'key': 'course_voice_$locale',

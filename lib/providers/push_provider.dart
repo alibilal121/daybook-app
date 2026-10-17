@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api/api_client.dart';
+import '../core/auth/session_token_store.dart';
 import '../core/push/firebase_service.dart';
 
 class PushProvider extends ChangeNotifier {
@@ -14,6 +15,7 @@ class PushProvider extends ChangeNotifier {
   String? _token;
   bool _registered = false;
   bool _loading = false;
+  int _sessionGeneration = 0;
 
   String? get token => _token;
   bool get registered => _registered;
@@ -24,6 +26,10 @@ class PushProvider extends ChangeNotifier {
 
   /// Called on login (and on app start if already logged in).
   Future<void> registerDevice() async {
+    final generation = _sessionGeneration;
+    if (SessionTokenStore.instance.token == null) {
+      return;
+    }
     _loading = true;
     notifyListeners();
 
@@ -31,6 +37,10 @@ class PushProvider extends ChangeNotifier {
       await FirebaseService.init();
 
       final token = await FirebaseService.requestPermissionAndGetToken();
+      if (generation != _sessionGeneration ||
+          SessionTokenStore.instance.token == null) {
+        return;
+      }
       if (token == null) {
         _loading = false;
         notifyListeners();
@@ -46,6 +56,10 @@ class PushProvider extends ChangeNotifier {
           'platform': kIsWeb ? 'web' : 'mobile',
           'deviceInfo': kIsWeb ? 'Web' : 'Mobile',
         });
+        if (generation != _sessionGeneration ||
+            SessionTokenStore.instance.token == null) {
+          return;
+        }
         _registered = true;
         await prefs.setString(_tokenKey, token);
         await prefs.setBool(_registeredKey, true);
@@ -57,6 +71,10 @@ class PushProvider extends ChangeNotifier {
 
       // Listen for token refresh
       FirebaseService.onTokenRefresh((newToken) async {
+        if (generation != _sessionGeneration ||
+            SessionTokenStore.instance.token == null) {
+          return;
+        }
         _token = newToken;
         try {
           await api.post('/learning/push/register', data: {
@@ -75,12 +93,25 @@ class PushProvider extends ChangeNotifier {
     } catch (e) {
       debugPrint('Push setup error: $e');
     } finally {
-      _loading = false;
-      notifyListeners();
+      if (generation == _sessionGeneration) {
+        _loading = false;
+        notifyListeners();
+      }
     }
   }
 
-  /// Called on logout.
+  /// Drop account-bound UI and force registration for the next account.
+  /// Never route an old notification into a freshly signed-in session.
+  void clearSession() {
+    _sessionGeneration++;
+    _registered = false;
+    _loading = false;
+    _token = null;
+    _pendingChatRoute = null;
+    notifyListeners();
+  }
+
+  /// Called while the old session is still authenticated.
   Future<void> unregisterDevice() async {
     final token = _token ?? prefs.getString(_tokenKey);
     if (token == null) return;
@@ -119,6 +150,10 @@ class PushProvider extends ChangeNotifier {
   }
 
   static void _flushPendingRoute() {
+    if (SessionTokenStore.instance.token == null) {
+      _pendingChatRoute = null;
+      return;
+    }
     final nav = _navKey?.currentState;
     final route = _pendingChatRoute;
     if (nav == null || route == null) return;

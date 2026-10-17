@@ -25,6 +25,10 @@ import 'choose_stage_screen.dart';
 import 'adventure_audio.dart';
 import '../widgets/sound_picker_sheet.dart';
 
+part 'adventure_world_overlays.part.dart';
+part 'adventure_world_hud.part.dart';
+part 'adventure_world_modals.part.dart';
+
 class AdventureWorldScreen extends StatefulWidget {
   const AdventureWorldScreen({super.key});
 
@@ -90,7 +94,6 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
   // Camera tuning.
   static const double _cameraLookahead = 0.22;
   static const double _cameraCatchup = 3.4;
-
 
   bool _worldLoadStarted = false;
 
@@ -175,10 +178,10 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
         final picked = await Navigator.of(context).pushNamed(
           '/adventure/choose',
           arguments: {
-          'baseCode': _baseCode,
-          'locations': books,
-          'selectedId': _chosenMaterialId,
-        },
+            'baseCode': _baseCode,
+            'locations': books,
+            'selectedId': _chosenMaterialId,
+          },
         );
 
         if (picked is String && picked.isNotEmpty) {
@@ -226,7 +229,8 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
 
       debugPrint('[ids] storedMaterial=$storedMaterial');
       debugPrint('[ids] locations ids=${locations.map((l) => l.id).toList()}');
-      debugPrint('[ids] locations codes=${locations.map((l) => l.code).toList()}');
+      debugPrint(
+          '[ids] locations codes=${locations.map((l) => l.code).toList()}');
       final baseCode = me?['base_code']?.toString() ?? 'boy';
       // Same rider the Avatar Customize screen shows — reads equipped
       // hair / top / bottom, and the stored variant key.
@@ -242,7 +246,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
       // 3. Merge gates from world-tree.
       final merged = await _loadChosenGates(storedMaterial);
       debugPrint('[load] merged -> id=${merged?.id} '
-        'gates=${merged?.gates.length} current=${merged?.currentGateId}');
+          'gates=${merged?.gates.length} current=${merged?.currentGateId}');
 
       // 4. Hearts.
       Map<String, dynamic> heartsRes = const {'hearts': 0, 'max': 5};
@@ -260,9 +264,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
           LocInput(
             id: merged.id,
             code: merged.id,
-            title: merged.titleEn.isNotEmpty
-                ? merged.titleEn
-                : merged.titleAr,
+            title: merged.titleEn.isNotEmpty ? merged.titleEn : merged.titleAr,
             accent: merged.color,
             locked: false,
             current: true,
@@ -287,29 +289,32 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
 
       final startGateId = merged?.currentGateId;
       if (merged != null && startGateId != null) {
-        curIdx = merged.gates
-            .indexWhere((g) => g.lessonId == startGateId);
+        curIdx = merged.gates.indexWhere((g) => g.lessonId == startGateId);
         if (curIdx >= 0) {
           startX = targetBook.x +
               AdventureGateGeom.startX +
               curIdx * AdventureGateGeom.spacingFor(_viewportWidth);
-          startY =
-              targetBook.y + math.sin(curIdx / AdventureGateGeom.wavePer) * AdventureGateGeom.waveAmp - 50;
+          startY = targetBook.y +
+              math.sin(curIdx / AdventureGateGeom.wavePer) *
+                  AdventureGateGeom.waveAmp -
+              50;
         }
       }
 
       debugPrint('[load] world.books=${world.books.length} '
-        'firstBook.id=${world.books.first.id} '
-        'firstBook.gates=${world.books.first.gates.length} '
-        'firstBook.currentGateId=${world.books.first.currentGateId}');
-      debugPrint('[load] _chosenMaterialId will be=${merged?.id ?? storedMaterial}');
+          'firstBook.id=${world.books.first.id} '
+          'firstBook.gates=${world.books.first.gates.length} '
+          'firstBook.currentGateId=${world.books.first.currentGateId}');
+      debugPrint(
+          '[load] _chosenMaterialId will be=${merged?.id ?? storedMaterial}');
       // Badge counts for the right rail (React: questCount, bagCount)
       int questCount = 0;
       int bagCount = 0;
       try {
         final qs = await _api.quests();
-        questCount = qs.where((q) =>
-            q['claimed'] != true && q['complete'] == true).length;
+        questCount = qs
+            .where((q) => q['claimed'] != true && q['complete'] == true)
+            .length;
       } catch (_) {}
       try {
         final inv = await _api.inventory();
@@ -325,8 +330,8 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
       final statAtlasTotal = locations.length;
 
       debugPrint('[start] curIdx=$curIdx startX=$startX startY=$startY '
-        'bookX=${targetBook.x} bookY=${targetBook.y} '
-        'currentGateId=$_currentGateId');
+          'bookX=${targetBook.x} bookY=${targetBook.y} '
+          'currentGateId=$_currentGateId');
       if (!mounted) return;
       setState(() {
         _world = world;
@@ -370,7 +375,10 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
 
   Future<_MergedGates?> _loadChosenGates(String? chosenMaterial) async {
     debugPrint('[tree] ==== _loadChosenGates($chosenMaterial) ====');
-    if (chosenMaterial == null) { debugPrint('[tree] null, bail'); return null; }
+    if (chosenMaterial == null) {
+      debugPrint('[tree] null, bail');
+      return null;
+    }
     try {
       final tree = await _api.worldTree();
       debugPrint('[tree] tree.keys=${tree.keys.toList()}');
@@ -380,9 +388,9 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
         final b = books[i];
         if (b is Map) {
           debugPrint('[tree] book[$i] id=${b['id']} '
-            'subject_id=${b['subject_id']} '
-            'subject_name_en=${b['subject_name_en']} '
-            'gates=${(b['gates'] as List?)?.length ?? 0}');
+              'subject_id=${b['subject_id']} '
+              'subject_name_en=${b['subject_name_en']} '
+              'gates=${(b['gates'] as List?)?.length ?? 0}');
         }
       }
 
@@ -442,8 +450,11 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
         }
       }
       debugPrint('[tree] matched.key=${merged?['id']} '
-        'rawGates=${(merged?['gates'] as List?)?.length}');
-      if (merged == null) { debugPrint('[tree] NO MATCH — bail'); return null; }
+          'rawGates=${(merged?['gates'] as List?)?.length}');
+      if (merged == null) {
+        debugPrint('[tree] NO MATCH — bail');
+        return null;
+      }
 
       final rawGates = merged['gates'] as List<Map<String, dynamic>>;
 
@@ -451,11 +462,10 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
       final mergedGates = <WorldGate>[];
       for (var i = 0; i < rawGates.length; i++) {
         final g = rawGates[i];
-        final prevPassed =
-            i == 0 ? true : (rawGates[i - 1]['passed'] == true);
+        final prevPassed = i == 0 ? true : (rawGates[i - 1]['passed'] == true);
         final blockedByRaw = g['blockedBy'];
-        final crossBlocked = blockedByRaw is Map &&
-            blockedByRaw['type'] == 'cross_book_wave';
+        final crossBlocked =
+            blockedByRaw is Map && blockedByRaw['type'] == 'cross_book_wave';
         final isUnlocked = crossBlocked ? false : prevPassed;
 
         mergedGates.add(WorldGate(
@@ -502,7 +512,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
       }
 
       debugPrint('[tree] RETURN id=${merged['id']} '
-        'gates=${mergedGates.length} current=$currentGateId');
+          'gates=${mergedGates.length} current=$currentGateId');
       return _MergedGates(
         id: (merged['id'] ?? '').toString(),
         titleEn: (merged['title_en'] ?? '').toString(),
@@ -532,8 +542,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
     _updateCamera(dt);
     _updateNearBook(dt);
 
-    final speed =
-        math.sqrt(_frame.vx * _frame.vx + _frame.vy * _frame.vy);
+    final speed = math.sqrt(_frame.vx * _frame.vx + _frame.vy * _frame.vy);
     _frame.speed01 = (speed / AdventurePhysics.maxSpeed).clamp(0.0, 1.0);
 
     _frame.publish();
@@ -561,8 +570,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
     _frame.vx *= damping;
     _frame.vy *= damping;
 
-    final speed =
-        math.sqrt(_frame.vx * _frame.vx + _frame.vy * _frame.vy);
+    final speed = math.sqrt(_frame.vx * _frame.vx + _frame.vy * _frame.vy);
     final speedCap = AdventurePhysics.maxSpeed * _speedCapMultiplier;
     if (speed > speedCap) {
       final k = speedCap / speed;
@@ -710,7 +718,9 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
           book.x +
           AdventureGateGeom.startX +
           i * AdventureGateGeom.spacingFor(viewport.width),
-      camSY + book.y + math.sin(i / AdventureGateGeom.wavePer) * AdventureGateGeom.waveAmp,
+      camSY +
+          book.y +
+          math.sin(i / AdventureGateGeom.wavePer) * AdventureGateGeom.waveAmp,
     );
   }
 
@@ -740,8 +750,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
                 'Pass $n gates in another subject first',
                 'اجتز $n بوابات في مادة أخرى أولاً',
               );
-            } else if (b != null &&
-                b['type'] == 'same_book_previous') {
+            } else if (b != null && b['type'] == 'same_book_previous') {
               final tEn = b['title_en'] ?? 'the previous gate';
               final tAr = b['title_ar'] ?? 'البوابة السابقة';
               _showLockedHint(
@@ -862,18 +871,17 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
                   right: 0,
                   child: Center(
                     child: _HudPanel(
-                    palette: _palette,
-                    isAr: Localizations.localeOf(context)
-                            .languageCode ==
-                        'ar',
-                    xp: _xp,
-                    gems: _gems,
-                    steps: _steps,
-                    stepsMax: 3,
-                    atlasUnlocked: _atlasUnlocked,
-                    atlasTotal: _atlasTotal,
-                    hearts: _hearts,
-                    heartsMax: _heartsMax,
+                      palette: _palette,
+                      isAr:
+                          Localizations.localeOf(context).languageCode == 'ar',
+                      xp: _xp,
+                      gems: _gems,
+                      steps: _steps,
+                      stepsMax: 3,
+                      atlasUnlocked: _atlasUnlocked,
+                      atlasTotal: _atlasTotal,
+                      hearts: _hearts,
+                      heartsMax: _heartsMax,
                       onClose: () => Navigator.pop(context),
                     ),
                   ),
@@ -896,8 +904,8 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
                 if (_showNoHearts)
                   Positioned.fill(
                     child: _NoHeartsModal(
-                      isAr: Localizations.localeOf(context).languageCode ==
-                          'ar',
+                      isAr:
+                          Localizations.localeOf(context).languageCode == 'ar',
                       palette: _palette,
                       minutes: _heartsRefillMinutes,
                       onRefresh: _refreshHearts,
@@ -931,15 +939,15 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
                       _Medallion(
                         glyph: '\u{1F5FA}',
                         palette: _palette,
-                        onTap: () => Navigator.pushNamed(
-                            context, '/adventure/passport'),
+                        onTap: () =>
+                            Navigator.pushNamed(context, '/adventure/passport'),
                       ),
                       _Medallion(
                         glyph: '\u{1F4DC}',
                         palette: _palette,
                         badge: _questCount,
-                        onTap: () => Navigator.pushNamed(
-                            context, '/adventure/quests'),
+                        onTap: () =>
+                            Navigator.pushNamed(context, '/adventure/quests'),
                       ),
                       _Medallion(
                         glyph: '\u{1F392}',
@@ -951,8 +959,8 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
                       _Medallion(
                         glyph: '\u{1F3A8}',
                         palette: _palette,
-                        onTap: () => Navigator.pushNamed(
-                            context, '/adventure/avatar'),
+                        onTap: () =>
+                            Navigator.pushNamed(context, '/adventure/avatar'),
                       ),
                       _Medallion(
                         glyph: '\u{1F504}',
@@ -976,596 +984,6 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
             ),
           );
         },
-      ),
-    );
-  }
-}
-
-class _MergedGates {
-  const _MergedGates({
-    required this.id,
-    required this.titleEn,
-    required this.titleAr,
-    required this.color,
-    required this.gates,
-    required this.currentGateId,
-  });
-  final String id;
-  final String titleEn;
-  final String titleAr;
-  final String color;
-  final List<WorldGate> gates;
-  final String? currentGateId;
-}
-
-class _JoystickRing extends StatelessWidget {
-  const _JoystickRing({
-    required this.knob,
-    required this.maxRadius,
-    required this.palette,
-  });
-  final Offset knob;
-  final double maxRadius;
-  final AdventurePalette palette;
-
-  @override
-  Widget build(BuildContext context) {
-    final len = knob.distance;
-    final capped = len > maxRadius ? maxRadius : len;
-    final unit = len > 0 ? knob / len : Offset.zero;
-    final knobPos = unit * capped;
-
-    return SizedBox(
-      width: 120,
-      height: 120,
-      child: Stack(
-        children: [
-          Center(
-            child: Container(
-              width: 110,
-              height: 110,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.10),
-                border: Border.all(
-                  color: palette.goldBright.withValues(alpha: 0.55),
-                  width: 1.5,
-                ),
-              ),
-            ),
-          ),
-          Center(
-            child: Transform.translate(
-              offset: knobPos,
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: palette.goldBright.withValues(alpha: 0.85),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-
-Color? _parseHexColor(String? hex) {
-  if (hex == null || hex.isEmpty) return null;
-  var h = hex.replaceFirst('#', '');
-  if (h.length == 6) h = 'FF$h';
-  final n = int.tryParse(h, radix: 16);
-  return n == null ? null : Color(n);
-}
-
-class _Medallion extends StatelessWidget {
-  const _Medallion({
-    required this.glyph,
-    required this.palette,
-    required this.onTap,
-    this.badge = 0,
-  });
-  final String glyph;
-  final AdventurePalette palette;
-  final VoidCallback onTap;
-  final int badge;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = palette.isDark;
-    final glassA = isDark
-        ? const Color.fromRGBO(20, 24, 46, 0.72)
-        : const Color.fromRGBO(255, 252, 244, 0.74);
-    final glassB = isDark
-        ? const Color.fromRGBO(10, 12, 28, 0.54)
-        : const Color.fromRGBO(250, 238, 214, 0.56);
-    final edge = isDark
-        ? const Color.fromRGBO(232, 200, 122, 0.30)
-        : const Color.fromRGBO(184, 134, 47, 0.42);
-
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        ClipOval(
-          child: BackdropFilter(
-            filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-            child: GestureDetector(
-              onTap: onTap,
-              behavior: HitTestBehavior.opaque,
-              child: Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    center: const Alignment(-0.36, -0.48),
-                    radius: 1.0,
-                    colors: [glassA, glassB],
-                  ),
-                  border: Border.all(color: edge, width: 1.2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: isDark
-                          ? const Color.fromRGBO(0, 0, 0, 0.36)
-                          : const Color.fromRGBO(110, 72, 28, 0.20),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  glyph,
-                  style: const TextStyle(fontSize: 20, height: 1.0),
-                ),
-              ),
-            ),
-          ),
-        ),
-        if (badge > 0)
-          Positioned(
-            top: -4,
-            right: -4,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5),
-              constraints:
-                  const BoxConstraints(minWidth: 16, minHeight: 16),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFFD4A843), Color(0xFFB8862F)],
-                ),
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(
-                  color: Color(0xF2FFFAF0),
-                  width: 1.5,
-                ),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                badge > 99 ? '99+' : '$badge',
-                style: TextStyle(
-                  fontSize: 9,
-                  fontWeight: FontWeight.w900,
-                  color: palette.ink,
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _HudPanel extends StatelessWidget {
-  const _HudPanel({
-    required this.palette,
-    required this.isAr,
-    required this.xp,
-    required this.gems,
-    required this.steps,
-    required this.stepsMax,
-    required this.atlasUnlocked,
-    required this.atlasTotal,
-    required this.hearts,
-    required this.heartsMax,
-    required this.onClose,
-  });
-
-  final AdventurePalette palette;
-  final bool isAr;
-  final int xp;
-  final int gems;
-  final int steps;
-  final int stepsMax;
-  final int atlasUnlocked;
-  final int atlasTotal;
-  final int hearts;
-  final int heartsMax;
-  final VoidCallback onClose;
-
-  @override
-  Widget build(BuildContext context) {
-    final pct = atlasTotal == 0 ? 0.0 : atlasUnlocked / atlasTotal;
-    final isDark = palette.isDark;
-    final glassColor = isDark
-        ? const Color.fromRGBO(9, 11, 26, 0.60)
-        : const Color.fromRGBO(255, 251, 243, 0.66);
-    final edge = isDark
-        ? const Color.fromRGBO(232, 200, 122, 0.24)
-        : const Color.fromRGBO(184, 134, 47, 0.34);
-
-    return Directionality(
-      textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(10),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: Container(
-            decoration: BoxDecoration(
-              color: glassColor,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: edge),
-              boxShadow: [
-                BoxShadow(
-                  color: isDark
-                      ? const Color.fromRGBO(0, 0, 0, 0.45)
-                      : const Color.fromRGBO(110, 72, 28, 0.22),
-                  blurRadius: 28,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 8, 14, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      GestureDetector(
-                        onTap: onClose,
-                        behavior: HitTestBehavior.opaque,
-                        child: Padding(
-                          padding: const EdgeInsets.all(6),
-                          child: Icon(
-                            LucideIcons.x,
-                            size: 16,
-                            color: palette.gold.withValues(alpha: 0.75),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      _HudStat(
-                        label: context.t('adventure.hearts'),
-                        value: '$hearts/$heartsMax',
-                        palette: palette,
-                      ),
-                      _Rune(palette: palette),
-                      _HudStat(
-                        label: context.t('adv.atlas'),
-                        value: '$atlasUnlocked/$atlasTotal',
-                        palette: palette,
-                      ),
-                      _Rune(palette: palette),
-                      _HudStat(
-                        label: context.t('adv.steps'),
-                        value: '$steps/$stepsMax',
-                        palette: palette,
-                      ),
-                      _Rune(palette: palette),
-                      _HudStat(
-                        label: context.t('adv.gems'),
-                        value: '$gems',
-                        palette: palette,
-                      ),
-                      _Rune(palette: palette),
-                      _HudStat(
-                        label: context.t('adv.xp'),
-                        value: '$xp',
-                        palette: palette,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    width: 200,
-                    height: 2,
-                    child: Stack(
-                      children: [
-                        Container(
-                          decoration: BoxDecoration(
-                            color: const Color.fromRGBO(184, 134, 47, 0.18),
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                        FractionallySizedBox(
-                          alignment: Alignment.centerLeft,
-                          widthFactor: pct.clamp(0.0, 1.0),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  const Color.fromRGBO(232, 200, 122, 0.45),
-                                  palette.goldBright,
-                                ],
-                              ),
-                              borderRadius: BorderRadius.circular(2),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _HudStat extends StatelessWidget {
-  const _HudStat({
-    required this.label,
-    required this.value,
-    required this.palette,
-  });
-  final String label;
-  final String value;
-  final AdventurePalette palette;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 8.5,
-              letterSpacing: 0.3,
-              color: palette.gold.withValues(alpha: 0.7),
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            style: TextStyle(
-              fontFamily: 'serif',
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              height: 1.05,
-              color: palette.parchment,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Rune extends StatelessWidget {
-  const _Rune({required this.palette});
-  final AdventurePalette palette;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 2),
-      child: Icon(
-        LucideIcons.chevronRight,
-        size: 10,
-        color: palette.gold.withValues(alpha: 0.4),
-      ),
-    );
-  }
-}
-
-class _NoHeartsModal extends StatelessWidget {
-  const _NoHeartsModal({
-    required this.isAr,
-    required this.palette,
-    required this.minutes,
-    required this.onRefresh,
-    required this.onDismiss,
-  });
-
-  final bool isAr;
-  final AdventurePalette palette;
-  final int minutes;
-  final Future<void> Function() onRefresh;
-  final VoidCallback onDismiss;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: const Color(0xE0080416),
-      alignment: Alignment.center,
-      padding: const EdgeInsets.all(24),
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 400),
-        padding: const EdgeInsets.fromLTRB(36, 36, 36, 32),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xF514102A), Color(0xFA0A081A)],
-          ),
-          border: Border.all(color: const Color(0x8CE8C87A)),
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0xBF000000),
-              blurRadius: 80,
-              offset: Offset(0, 30),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('\u{1F494}', style: TextStyle(fontSize: 64)),
-            const SizedBox(height: 12),
-            Text(
-              isAr ? 'لا قلوب متبقية' : 'Out of hearts',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'serif',
-                fontSize: 28,
-                fontWeight: FontWeight.w600,
-                color: palette.goldBright,
-                letterSpacing: 0.6,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Directionality(
-              textDirection: TextDirection.rtl,
-              child: Text(
-                'لا يمكنك لعب بوابة جديدة الآن',
-                style: TextStyle(
-                  fontFamily: 'Cairo',
-                  fontSize: 16,
-                  color: palette.parchment.withValues(alpha: 0.72),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              isAr
-                  ? 'القلب التالي خلال $minutes دقيقة'
-                  : 'Next heart in $minutes minutes',
-              style: TextStyle(
-                fontSize: 13.5,
-                height: 1.6,
-                color: palette.parchment.withValues(alpha: 0.72),
-              ),
-            ),
-            const SizedBox(height: 24),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                GestureDetector(
-                  onTap: () async {
-                    await onRefresh();
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 28, vertical: 12),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: palette.goldBright),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      isAr ? 'تحديث' : 'Refresh',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: palette.gold,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                GestureDetector(
-                  onTap: onDismiss,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 28, vertical: 12),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFD4A843), Color(0xFFC4765A)],
-                      ),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      isAr ? 'حسنًا' : context.t('common.ok'),
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF0A0818),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _LockedHintToast extends StatelessWidget {
-  const _LockedHintToast({
-    required this.en,
-    required this.ar,
-    required this.palette,
-  });
-
-  final String en;
-  final String ar;
-  final AdventurePalette palette;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 460, minWidth: 320),
-      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
-      decoration: BoxDecoration(
-        color: const Color(0xF014102A),
-        border: Border.all(color: const Color(0x8CE8C87A)),
-        borderRadius: BorderRadius.circular(10),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x8C000000),
-            blurRadius: 40,
-            offset: Offset(0, 14),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '\u{1F512} $en',
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFFF7E3B0),
-              letterSpacing: 0.3,
-            ),
-          ),
-          if (ar.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(
-              ar,
-              textDirection: TextDirection.rtl,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 15,
-                color: Color(0xFFF7E3B0),
-              ),
-            ),
-          ],
-        ],
       ),
     );
   }

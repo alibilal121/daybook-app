@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_exception.dart';
+import '../../../core/auth/session_token_store.dart';
 import '../../../core/db/offline_local_db.dart';
 import '../../../core/network/connectivity_service.dart';
 import '../services/school_api.dart';
@@ -56,6 +57,18 @@ class SchoolProvider extends ChangeNotifier {
   String? get error => _error;
   int get reviewDue => _reviewDue;
   bool get isEnrolled => _curriculum?['grade_id'] != null;
+
+  /// Invalidate account-specific curriculum before another user signs in.
+  void clearSession() {
+    ++_loadGeneration;
+    _curriculum = null;
+    _grades = [];
+    _subjects = [];
+    _reviewDue = 0;
+    _loading = false;
+    _error = null;
+    notifyListeners();
+  }
 
   // ─────────────────────────────────────────────────────
   Future<void> load({String lang = 'en', bool allowCached = true}) async {
@@ -120,7 +133,8 @@ class SchoolProvider extends ChangeNotifier {
     super.dispose();
   }
 
-  Future<List<SchoolTerm>> loadSubjectTree(String gradeId, String subjectId, String lang) async {
+  Future<List<SchoolTerm>> loadSubjectTree(
+      String gradeId, String subjectId, String lang) async {
     return _repo.subjectTree(gradeId, subjectId, lang);
   }
 
@@ -153,25 +167,44 @@ class SchoolProvider extends ChangeNotifier {
   /// (4xx, not 401) is rethrown as-is; retrying it unchanged later
   /// wouldn't help.
   Future<Map<String, dynamic>> finishLesson(String lessonId) async {
+    final originalToken = SessionTokenStore.instance.token;
     final payload = <String, dynamic>{'lesson_id': lessonId};
     if (_connectivity.isOnline) {
       try {
         return await _api.finishLesson(lessonId);
       } catch (e) {
         if (_isPermanentApiError(e)) rethrow;
-        return _queueSchoolWrite(opType: 'finish_lesson', payload: payload);
+        return _queueSchoolWrite(
+            opType: 'finish_lesson',
+            payload: payload,
+            ambiguousOutcome: true,
+            expectedSessionToken: originalToken);
       }
     }
-    return _queueSchoolWrite(opType: 'finish_lesson', payload: payload);
+    return _queueSchoolWrite(
+        opType: 'finish_lesson',
+        payload: payload,
+        expectedSessionToken: originalToken);
   }
 
   Future<Map<String, dynamic>> _queueSchoolWrite({
     required String opType,
     required Map<String, dynamic> payload,
+    required String? expectedSessionToken,
+    bool ambiguousOutcome = false,
   }) async {
     final db = await _db;
-    await db.enqueueWrite(feature: 'school', opType: opType, payload: payload);
-    return {'offline_pending': true};
+    await db.enqueueWrite(
+        feature: 'school',
+        opType: opType,
+        payload: payload,
+        ambiguousOutcome: ambiguousOutcome,
+        expectedSessionToken: expectedSessionToken);
+    return {
+      'offline_pending': true,
+      if (ambiguousOutcome && opType != 'block_answer')
+        'needs_reconciliation': true,
+    };
   }
 
   /// Same offline-queue treatment as [finishLesson] — a dropped answer
@@ -183,6 +216,7 @@ class SchoolProvider extends ChangeNotifier {
     required bool isCorrect,
     required Map<String, dynamic> answerJson,
   }) async {
+    final originalToken = SessionTokenStore.instance.token;
     final payload = <String, dynamic>{
       'lesson_id': lessonId,
       'block_id': blockId,
@@ -196,20 +230,32 @@ class SchoolProvider extends ChangeNotifier {
         return;
       } catch (e) {
         if (_isPermanentApiError(e)) rethrow;
-        await _queueSchoolWrite(opType: 'block_answer', payload: payload);
+        await _queueSchoolWrite(
+            opType: 'block_answer',
+            payload: payload,
+            expectedSessionToken: originalToken);
         return;
       }
     }
-    await _queueSchoolWrite(opType: 'block_answer', payload: payload);
+    await _queueSchoolWrite(
+        opType: 'block_answer',
+        payload: payload,
+        expectedSessionToken: originalToken);
   }
 
   Future<List<Map<String, dynamic>>> getBlockAnswers(String lessonId) =>
       _api.getBlockAnswers(lessonId);
 
-  Future<List<Map<String, dynamic>>> listAssessments(String gradeId, String lang) => _api.listAssessments(gradeId, lang);
-  Future<Map<String, dynamic>> startAssessment(String assessmentId) => _api.startAssessment(assessmentId);
-  Future<Map<String, dynamic>> getAttempt(String attemptId, String lang) => _api.getAttempt(attemptId, lang);
-  Future<Map<String, dynamic>> submitAttempt(String attemptId, List<Map<String, dynamic>> answers) => _api.submitAttempt(attemptId, answers);
+  Future<List<Map<String, dynamic>>> listAssessments(
+          String gradeId, String lang) =>
+      _api.listAssessments(gradeId, lang);
+  Future<Map<String, dynamic>> startAssessment(String assessmentId) =>
+      _api.startAssessment(assessmentId);
+  Future<Map<String, dynamic>> getAttempt(String attemptId, String lang) =>
+      _api.getAttempt(attemptId, lang);
+  Future<Map<String, dynamic>> submitAttempt(
+          String attemptId, List<Map<String, dynamic>> answers) =>
+      _api.submitAttempt(attemptId, answers);
 
   Future<List<Map<String, dynamic>>> myAssessmentHistory({int limit = 20}) =>
       _api.myAssessmentHistory(limit: limit);
@@ -221,14 +267,22 @@ class SchoolProvider extends ChangeNotifier {
   /// but worth not losing either, so a failed/offline attempt is queued
   /// best-effort rather than silently dropped.
   Future<void> logAttempt(Map<String, dynamic> body) async {
+    final originalToken = SessionTokenStore.instance.token;
+    var ambiguousOutcome = false;
     if (_connectivity.isOnline) {
       try {
         await _api.logAttempt(body);
         return;
-      } catch (_) {}
+      } catch (_) {
+        ambiguousOutcome = true;
+      }
     }
     try {
-      await _queueSchoolWrite(opType: 'log_attempt', payload: body);
+      await _queueSchoolWrite(
+          opType: 'log_attempt',
+          payload: body,
+          ambiguousOutcome: ambiguousOutcome,
+          expectedSessionToken: originalToken);
     } catch (_) {}
   }
 
@@ -242,7 +296,8 @@ class SchoolProvider extends ChangeNotifier {
     return rows.map(SchoolReviewItem.fromJson).toList();
   }
 
-  Future<List<SchoolItem>> loadNextItems(String skillId, String lang, {int limit = 10}) async {
+  Future<List<SchoolItem>> loadNextItems(String skillId, String lang,
+      {int limit = 10}) async {
     final rows = await _api.nextItems(skillId, lang, limit: limit);
     return rows.map(SchoolItem.fromJson).toList();
   }
