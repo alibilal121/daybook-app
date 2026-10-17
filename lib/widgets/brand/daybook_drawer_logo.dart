@@ -1,7 +1,14 @@
+
 import 'package:flutter/material.dart';
 
-class DaybookDrawerLogo extends StatelessWidget {
-  const DaybookDrawerLogo({
+import 'erydu_animated_logo.dart';
+
+/// Official interactive Erydu navigation logo.
+///
+/// Uses the same independently animated book-and-leaf symbol
+/// as the splash screen.
+class EryduDrawerLogo extends StatefulWidget {
+  const EryduDrawerLogo({
     super.key,
     this.compact = false,
     this.onTap,
@@ -11,139 +18,81 @@ class DaybookDrawerLogo extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final content = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _DrawerMark(size: compact ? 26 : 30),
-        const SizedBox(width: 10),
-        Text(
-          'Daybook',
-          style: TextStyle(
-            fontSize: compact ? 15 : 16,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.35,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-        ),
-      ],
-    );
+  State<EryduDrawerLogo> createState() => _EryduDrawerLogoState();
+}
 
-    if (onTap == null) {
-      return content;
-    }
+class _EryduDrawerLogoState extends State<EryduDrawerLogo> {
+  final GlobalKey<EryduAnimatedLogoState> _logoKey =
+  GlobalKey<EryduAnimatedLogoState>();
+
+  void _handleTap() {
+    // Replay the independently animated pages and leaves.
+    _logoKey.currentState?.play();
+
+    // Preserve any existing navigation callback.
+    widget.onTap?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final logoSize = widget.compact ? 32.0 : 39.0;
 
     return Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(14),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        onTap: _handleTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 10,
-            vertical: 8,
+          padding: EdgeInsets.symmetric(
+            horizontal: widget.compact ? 6 : 9,
+            vertical: widget.compact ? 5 : 7,
           ),
-          child: content,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            textDirection: TextDirection.ltr,
+            children: [
+              EryduAnimatedLogo(
+                key: _logoKey,
+                size: logoSize,
+                autoPlay: false,
+                holdUntilReady: false,
+                showBackdrop: false,
+                primaryPine: const Color(0xFF2B6E63),
+                darkPine: const Color(0xFF1F544B),
+              ),
+              SizedBox(width: widget.compact ? 8 : 11),
+              Text(
+                'Erydu',
+                textDirection: TextDirection.ltr,
+                maxLines: 1,
+                softWrap: false,
+                style: TextStyle(
+                  fontSize: widget.compact ? 16 : 20,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.5,
+                  color: scheme.onSurface,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _DrawerMark extends StatelessWidget {
-  const _DrawerMark({
-    required this.size,
+/// Backwards-compatible class.
+///
+/// Existing imports and calls to DaybookDrawerLogo keep working.
+/// New code should use EryduDrawerLogo.
+@Deprecated('Use EryduDrawerLogo instead.')
+class DaybookDrawerLogo extends EryduDrawerLogo {
+  const DaybookDrawerLogo({
+    super.key,
+    super.compact,
+    super.onTap,
   });
-
-  final double size;
-
-  static const pine = Color(0xFF2B6E63);
-  static const amber = Color(0xFFF5A300);
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: CustomPaint(
-        painter: _DrawerMarkPainter(),
-      ),
-    );
-  }
-}
-
-class _DrawerMarkPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final s = size.width / 100.0;
-
-    canvas.scale(s);
-
-    // Compact rounded pine tile.
-    final tile = RRect.fromRectAndRadius(
-      const Rect.fromLTWH(2, 2, 96, 96),
-      const Radius.circular(26),
-    );
-
-    canvas.drawRRect(
-      tile,
-      Paint()
-        ..style = PaintingStyle.fill
-        ..color = _DrawerMark.pine,
-    );
-
-    // White D.
-    final d = Path()
-      ..moveTo(28, 22)
-      ..lineTo(48, 22)
-      ..cubicTo(68, 22, 80, 34, 80, 50)
-      ..cubicTo(80, 67, 68, 78, 48, 78)
-      ..lineTo(28, 78)
-      ..close();
-
-    canvas.drawPath(
-      d,
-      Paint()
-        ..style = PaintingStyle.fill
-        ..color = Colors.white,
-    );
-
-    // Cut the inside of the D with pine.
-    final inner = Path()
-      ..moveTo(45, 35)
-      ..lineTo(48, 35)
-      ..cubicTo(58, 35, 64, 40, 64, 50)
-      ..cubicTo(64, 60, 58, 65, 48, 65)
-      ..lineTo(45, 65)
-      ..close();
-
-    canvas.drawPath(
-      inner,
-      Paint()
-        ..style = PaintingStyle.fill
-        ..color = _DrawerMark.pine,
-    );
-
-    // Small amber bookmark accent.
-    final bookmark = Path()
-      ..moveTo(51, 21)
-      ..lineTo(62, 21)
-      ..lineTo(62, 44)
-      ..lineTo(56.5, 40)
-      ..lineTo(51, 44)
-      ..close();
-
-    canvas.drawPath(
-      bookmark,
-      Paint()
-        ..style = PaintingStyle.fill
-        ..color = _DrawerMark.amber,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _DrawerMarkPainter oldDelegate) {
-    return false;
-  }
 }

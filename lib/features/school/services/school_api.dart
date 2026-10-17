@@ -12,14 +12,23 @@ class SchoolApi {
     return List<Map<String, dynamic>>.from(r.data as List);
   }
 
-  Future<List<Map<String, dynamic>>> listSubjects(String gradeId, String lang) async {
+  Future<List<Map<String, dynamic>>> listSubjects(
+      String gradeId, String lang) async {
     final r = await api.get('/school/grades/$gradeId/subjects?lang=$lang');
     return List<Map<String, dynamic>>.from(r.data as List);
   }
 
-  Future<List<Map<String, dynamic>>> subjectTree(String gradeId, String subjectId, String lang) async {
-    final r = await api.get('/school/grades/$gradeId/subjects/$subjectId/tree?lang=$lang');
+  Future<List<Map<String, dynamic>>> subjectTree(
+      String gradeId, String subjectId, String lang) async {
+    final r = await api
+        .get('/school/grades/$gradeId/subjects/$subjectId/tree?lang=$lang');
     return List<Map<String, dynamic>>.from(r.data as List);
+  }
+
+  /// Server-verified Pro permission before saving School lessons offline.
+  Future<Map<String, dynamic>> offlineAccess() async {
+    final response = await api.get('/school/offline-access');
+    return Map<String, dynamic>.from(response.data as Map);
   }
 
   Future<Map<String, dynamic>> getLesson(String lessonId, String lang) async {
@@ -56,7 +65,6 @@ class SchoolApi {
     return Map<String, dynamic>.from(r.data as Map);
   }
 
-
   Future<Map<String, dynamic>> saveBlockAnswer(
     String lessonId,
     String blockId, {
@@ -73,7 +81,9 @@ class SchoolApi {
   Future<List<Map<String, dynamic>>> getBlockAnswers(String lessonId) async {
     try {
       final r = await api.get('/school/lessons/$lessonId/block-answers');
-      if (r.data is List) return List<Map<String, dynamic>>.from(r.data as List);
+      if (r.data is List) {
+        return List<Map<String, dynamic>>.from(r.data as List);
+      }
     } catch (_) {}
     return const [];
   }
@@ -83,7 +93,8 @@ class SchoolApi {
     return Map<String, dynamic>.from(r.data as Map);
   }
 
-  Future<List<Map<String, dynamic>>> listAssessments(String gradeId, String lang) async {
+  Future<List<Map<String, dynamic>>> listAssessments(
+      String gradeId, String lang) async {
     final r = await api.get('/school/assessments?grade_id=$gradeId&lang=$lang');
     return List<Map<String, dynamic>>.from(r.data as List);
   }
@@ -94,11 +105,13 @@ class SchoolApi {
   }
 
   Future<Map<String, dynamic>> getAttempt(String attemptId, String lang) async {
-    final r = await api.get('/school/assessment-attempts/$attemptId?lang=$lang');
+    final r =
+        await api.get('/school/assessment-attempts/$attemptId?lang=$lang');
     return Map<String, dynamic>.from(r.data as Map);
   }
 
-  Future<List<Map<String, dynamic>>> myAssessmentHistory({int limit = 20}) async {
+  Future<List<Map<String, dynamic>>> myAssessmentHistory(
+      {int limit = 20}) async {
     final r = await api.get('/school/me/assessment-history?limit=$limit');
     return List<Map<String, dynamic>>.from(r.data as List);
   }
@@ -108,8 +121,10 @@ class SchoolApi {
     return Map<String, dynamic>.from(r.data as Map);
   }
 
-  Future<Map<String, dynamic>> submitAttempt(String attemptId, List<Map<String, dynamic>> answers) async {
-    final r = await api.post('/school/assessment-attempts/$attemptId/submit', data: {'answers': answers});
+  Future<Map<String, dynamic>> submitAttempt(
+      String attemptId, List<Map<String, dynamic>> answers) async {
+    final r = await api.post('/school/assessment-attempts/$attemptId/submit',
+        data: {'answers': answers});
     return Map<String, dynamic>.from(r.data as Map);
   }
 
@@ -124,7 +139,8 @@ class SchoolApi {
     return Map<String, dynamic>.from(r.data as Map);
   }
 
-  Future<Map<String, dynamic>> enroll(String gradeId, {String? branchId}) async {
+  Future<Map<String, dynamic>> enroll(String gradeId,
+      {String? branchId}) async {
     final r = await api.post('/school/me/enroll', data: {
       'grade_id': gradeId,
       if (branchId != null) 'branch_id': branchId,
@@ -143,8 +159,10 @@ class SchoolApi {
     return (r.data as Map)['due'] as int? ?? 0;
   }
 
-  Future<List<Map<String, dynamic>>> nextItems(String skillId, String lang, {int limit = 10}) async {
-    final r = await api.get('/school/review/next-items/$skillId?lang=$lang&limit=$limit');
+  Future<List<Map<String, dynamic>>> nextItems(String skillId, String lang,
+      {int limit = 10}) async {
+    final r = await api
+        .get('/school/review/next-items/$skillId?lang=$lang&limit=$limit');
     return List<Map<String, dynamic>>.from(r.data as List);
   }
 }

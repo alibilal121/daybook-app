@@ -1,3 +1,4 @@
+import '../brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 
 class StreakBadge extends StatelessWidget {
@@ -18,7 +19,7 @@ class StreakBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('🔥', style: TextStyle(fontSize: fontSize)),
+          EryduArt('flame', size: fontSize + 4, fallback: '🔥'),
           const SizedBox(width: 4),
           Text(
             '$days',

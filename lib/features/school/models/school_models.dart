@@ -183,7 +183,13 @@ class SchoolBlock {
   factory SchoolBlock.fromJson(Map<String, dynamic> j) => SchoolBlock(
     id: j['id']?.toString() ?? '',
     type: j['type']?.toString() ?? '',
-    props: Map<String, dynamic>.from((j['props'] as Map?) ?? {}),
+    // BlockNote keeps text spans beside props. Both native renderers and the
+    // local WebView consume props, so carry the authored content into that
+    // payload without flattening spans or mutating the API response.
+    props: {
+      ...Map<String, dynamic>.from((j['props'] as Map?) ?? {}),
+      if (j['content'] != null) 'content': j['content'],
+    },
   );
 }
 
@@ -246,7 +252,10 @@ class SchoolLessonDetail {
 
     // Published: accept not_published OR status-based shape.
     final status = j['status']?.toString();
-    final notPublished = j['not_published'] == true ||
+    // A published preview is not a playable lesson. The server blocks
+    // completion until its real content is ready.
+    final isPlaceholder = content?['is_placeholder'] == true;
+    final notPublished = isPlaceholder || j['not_published'] == true ||
         (status != null && status != 'published' && status != 'active');
 
     // Layout is optional — only custom-layout lessons have it.

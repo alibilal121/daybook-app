@@ -9,7 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 const _dbName = 'daybook_offline.db';
-const _dbVersion = 1;
+const _dbVersion = 2;
 
 class OfflineLocalDb {
   OfflineLocalDb._(this._db);
@@ -34,9 +34,10 @@ class OfflineLocalDb {
   /// user with no migration path. Nothing to migrate yet (still v1).
   static Future<void> _onUpgrade(
       Database db, int oldVersion, int newVersion) async {
-    // if (oldVersion < 2) {
-    //   await db.execute('ALTER TABLE ... ADD COLUMN ...');
-    // }
+    if (oldVersion < 2) {
+      await db.execute(
+          'ALTER TABLE learning_units ADD COLUMN illustration_url TEXT');
+    }
   }
 
   static Future<void> _onCreate(Database db, int version) async {
@@ -224,6 +225,7 @@ class OfflineLocalDb {
         description TEXT,
         order_number INTEGER NOT NULL DEFAULT 0,
         vocab_count INTEGER NOT NULL DEFAULT 0,
+        illustration_url TEXT,
         synced_at TEXT NOT NULL
       )
     ''');
@@ -302,8 +304,7 @@ class OfflineLocalDb {
   Future<List<Map<String, dynamic>>> getSubjects(String gradeId,
           {required String lang}) =>
       _db.query('school_subjects',
-          where: 'grade_id = ? AND lang = ?',
-          whereArgs: [gradeId, lang]);
+          where: 'grade_id = ? AND lang = ?', whereArgs: [gradeId, lang]);
 
   Future<void> upsertTerms(List<Map<String, dynamic>> rows) =>
       _upsertAll('school_terms', rows);
@@ -332,8 +333,7 @@ class OfflineLocalDb {
           whereArgs: [unitId, lang],
           orderBy: 'rank_order ASC');
 
-  Future<void> _upsertAll(
-      String table, List<Map<String, dynamic>> rows) async {
+  Future<void> _upsertAll(String table, List<Map<String, dynamic>> rows) async {
     if (rows.isEmpty) return;
     final batch = _db.batch();
     for (final row in rows) {
@@ -398,13 +398,13 @@ class OfflineLocalDb {
       _db.query('school_media_files',
           where: 'lesson_id = ?', whereArgs: [lessonId]);
 
-  Future<void> updateMediaFileFields(int id, Map<String, dynamic> fields) =>
-      _db.update('school_media_files', fields,
-          where: 'id = ?', whereArgs: [id]);
+  Future<void> updateMediaFileFields(int id, Map<String, dynamic> fields) => _db
+      .update('school_media_files', fields, where: 'id = ?', whereArgs: [id]);
 
   /// Whether any *other* lesson's media row still points at [localPath] —
   /// used to decide if it's safe to delete the physical file.
-  Future<bool> hasOtherReferences(String localPath, String excludeLessonId) async {
+  Future<bool> hasOtherReferences(
+      String localPath, String excludeLessonId) async {
     final rows = await _db.query(
       'school_media_files',
       where: 'local_path = ? AND lesson_id != ?',
@@ -432,8 +432,7 @@ class OfflineLocalDb {
 
   Future<void> upsertLearningLessonsIndex(List<Map<String, dynamic>> rows) =>
       _upsertAll('learning_lessons_index', rows);
-  Future<List<Map<String, dynamic>>> getLearningLessonsIndex(
-          String unitId) =>
+  Future<List<Map<String, dynamic>>> getLearningLessonsIndex(String unitId) =>
       _db.query('learning_lessons_index',
           where: 'unit_id = ?',
           whereArgs: [unitId],
@@ -483,15 +482,13 @@ class OfflineLocalDb {
   }
 
   // ── Media files (learning feature) ───────────────────────────────
-  Future<void> upsertLearningMediaFile(Map<String, dynamic> row) =>
-      _db.insert(
+  Future<void> upsertLearningMediaFile(Map<String, dynamic> row) => _db.insert(
         'learning_media_files',
         row,
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
 
-  Future<List<Map<String, dynamic>>> getLearningMediaFiles(
-          String lessonId) =>
+  Future<List<Map<String, dynamic>>> getLearningMediaFiles(String lessonId) =>
       _db.query('learning_media_files',
           where: 'lesson_id = ?', whereArgs: [lessonId]);
 
@@ -579,6 +576,14 @@ class OfflineLocalDb {
       'created_at': now.toIso8601String(),
       'updated_at': now.toIso8601String(),
     });
+  }
+
+  /// Recover writes left in 'syncing' if the process died mid-request.
+  /// Completion requests are idempotent on the server (already-done earns 0 XP).
+  Future<void> requeueInterruptedLearningWrites() async {
+    await _db.update('pending_writes',
+        {'status': 'pending', 'updated_at': DateTime.now().toIso8601String()},
+        where: "feature = 'learning' AND status = 'syncing'");
   }
 
   Future<List<Map<String, dynamic>>> getPendingWrites({String? feature}) =>

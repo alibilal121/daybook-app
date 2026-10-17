@@ -173,18 +173,128 @@
     node.classList.add(className);
   }
 
+  // Escape authored text before adding a small, explicit formatting vocabulary.
+  // Never interpret inline content as raw HTML or executable attributes.
+  function inlineHtml(value) {
+    if (value === null || value === undefined) return '';
+    if (Array.isArray(value)) return value.map(inlineHtml).join('');
+    if (typeof value !== 'object') return rich(String(value));
+    if (value.type === 'hardBreak') return '<br>';
+    var html = value.content !== undefined ? inlineHtml(value.content) : rich(String(value.text || ''));
+    var styles = value.styles || {};
+    if (styles.bold) html = '<strong>' + html + '</strong>';
+    if (styles.italic) html = '<em>' + html + '</em>';
+    if (styles.underline) html = '<u>' + html + '</u>';
+    if (styles.strike) html = '<s>' + html + '</s>';
+    if (styles.code) html = '<code>' + html + '</code>';
+    if (value.type === 'link' && typeof value.href === 'string') {
+      try {
+        var url = new URL(value.href, document.baseURI);
+        if (/^(https?|mailto|tel):$/.test(url.protocol)) {
+          html = '<a href="' + escapeHtml(url.href) + '">' + html + '</a>';
+        }
+      } catch (_) { /* Keep the link text when the URL is invalid. */ }
+    }
+    return html;
+  }
+
+  function blockHtml(p) {
+    return p.content !== undefined && p.content !== null ? inlineHtml(p.content) : rich(textOf(p));
+  }
+
   function renderParagraph(block) {
-    var text = textOf(block.props || {});
-    if (!text) return h('div', { class: 'db-empty' });
-    return h('p', { class: 'db-paragraph', html: rich(text) });
+    var p = block.props || {};
+    var html = blockHtml(p);
+    if (!html) return h('div', { class: 'db-empty' });
+    if (p.islamicRole === 'verse') return renderRecitation(p);
+    if (p.islamicRole === 'question' || p.islamicRole === 'notes') {
+      return h('ul', { class: 'islamic-lines' }, html.split('<br>').filter(function (line) {
+        return line.trim();
+      }).map(function (line) { return h('li', { html: line }); }));
+    }
+    return h('p', { class: 'db-paragraph', html: html });
   }
 
   function renderHeading(block) {
     var p = block.props || {};
-    var text = textOf(p);
-    if (!text) return h('div', { class: 'db-empty' });
-    var level = Math.min(6, Math.max(2, toIndex(p.level) || 2));
-    return h('h' + level, { class: 'db-heading db-heading--' + level, html: rich(text) });
+    var html = blockHtml(p);
+    if (!html) return h('div', { class: 'db-empty' });
+    var level = Math.min(6, Math.max(1, toIndex(p.level) || 2));
+    return h('h' + level, { class: 'db-heading db-heading--' + level, html: html });
+  }
+
+  // Match the website's Quran verse/audio contract. Invalid timing data
+  // disables highlighting, while the verse and recording remain usable.
+  function renderRecitation(p) {
+    var words = textOf(p).replace(/[﴿﴾]/g, '').trim().split(/\s+/).filter(Boolean).reduce(function (all, word) {
+      if (/^[\u0610-\u061a\u06d6-\u06ed]+$/.test(word) && all.length) all[all.length - 1] += ' ' + word;
+      else all.push(word);
+      return all;
+    }, []);
+    var spans = words.map(function (word, i) {
+      return h('span', { class: 'quran-word', text: word + (i < words.length - 1 ? ' ' : '') });
+    });
+    var section = h('section', { class: 'quran-recitation', dir: 'rtl' }, [
+      h('p', { class: 'quran-recitation-text' }, ['﴿'].concat(spans, ['﴾']))
+    ]);
+    var src = '';
+    try { var url = new URL(p.quranAudioUrl); if (url.protocol === 'https:') src = url.href; } catch (_) {}
+    if (!src) return section;
+    var rows = [];
+    try {
+      var parsed = typeof p.quranTimings === 'string' ? JSON.parse(p.quranTimings) : p.quranTimings;
+      var previous = -1;
+      if (Array.isArray(parsed) && parsed.every(function (r) {
+        if (!Array.isArray(r) || r.length !== 3 || !Number.isInteger(r[0]) || r[0] < 1 || r[0] > words.length ||
+            !Number.isFinite(r[1]) || !Number.isFinite(r[2]) || r[1] < 0 || r[2] <= r[1] || r[1] < previous) return false;
+        previous = r[1];
+        return true;
+      })) rows = parsed;
+    } catch (_) {}
+    function normalized(word) {
+      return String(word).normalize('NFKC').replace(/\u0670/g, 'ا')
+        .replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g, '')
+        .replace(/ءا/g, 'ا').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/\s/g, '');
+    }
+    if (p.quranAlignedWords && (!Array.isArray(p.quranAlignedWords) || p.quranAlignedWords.length !== words.length ||
+        !words.every(function (w, i) { return normalized(w) === normalized(p.quranAlignedWords[i]); }))) rows = [];
+    var audio = h('audio', { src: src, controls: true, preload: 'none',
+      'aria-label': isArabic ? 'تشغيل تلاوة القرآن' : 'Play Quran recitation' });
+    var error = h('p', { role: 'alert', hidden: true,
+      text: isArabic ? 'تعذر تحميل التسجيل، يرجى المحاولة مجددًا.' : 'The recording could not load. Please try again.' });
+    var frame = null;
+    function paint() {
+      var ms = audio.currentTime * 1000;
+      spans.forEach(function (span, i) {
+        span.classList.toggle('is-active', rows.some(function (r) { return r[0] === i + 1 && r[1] <= ms && ms < r[2]; }));
+      });
+    }
+    function stop() { if (frame !== null) cancelAnimationFrame(frame); frame = null; }
+    function tick() {
+      paint();
+      if (!audio.paused && audio.isConnected) frame = requestAnimationFrame(tick);
+      else frame = null;
+    }
+    audio.addEventListener('timeupdate', paint);
+    audio.addEventListener('seeked', paint);
+    audio.addEventListener('pause', stop);
+    audio.addEventListener('play', function () {
+      error.hidden = true;
+      document.querySelectorAll('.quran-recitation audio').forEach(function (other) { if (other !== audio) other.pause(); });
+      stop(); tick();
+    });
+    audio.addEventListener('ended', function () {
+      stop(); spans.forEach(function (span) { span.classList.remove('is-active'); });
+      if (p.quranAutoAdvance === true) {
+        var tracks = Array.prototype.slice.call(document.querySelectorAll('.quran-recitation audio'));
+        var next = tracks[tracks.indexOf(audio) + 1];
+        if (next) next.play().catch(function () {});
+      }
+    });
+    audio.addEventListener('error', function () { stop(); error.hidden = false; });
+    window.addEventListener('pagehide', function () { audio.pause(); stop(); });
+    section.appendChild(h('div', { class: 'quran-audio-card' }, [audio, error]));
+    return section;
   }
 
   function renderDivider() {
@@ -491,6 +601,7 @@
     host.textContent = '';
     host.classList.add('db-host');
     host.setAttribute('data-db-key', block.key);
+    host.setAttribute('data-block-render', block.id);
     host.setAttribute('data-db-type', block.type);
     if (block.interactive) host.setAttribute('data-db-interactive', '1');
     var saved = answered[block.key] || null;
@@ -612,11 +723,11 @@
     var ready = false;
     var queue = [];
     function inApp() {
-      return !!(window.flutter_inappwebview && typeof window.flutter_inappwebview.callHandler === 'function');
+      return !!(window.DaybookBridge && typeof window.DaybookBridge.postMessage === 'function');
     }
     function post(msg) {
       try {
-        window.flutter_inappwebview.callHandler(HANDLER, msg);
+        window.DaybookBridge.postMessage(JSON.stringify(msg));
       } catch (err) {
         console.warn('[lesson] bridge failed', err);
       }

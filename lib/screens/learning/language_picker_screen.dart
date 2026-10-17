@@ -83,7 +83,35 @@ class _LanguagePickerScreenState extends State<LanguagePickerScreen> {
       // 1. Persist the language choice.
       await lp.setLearningLang(_selected);
 
-      // 2. Find the first course for that language.
+      // 2. Resume an existing course from the account on any device.
+      var savedCourseId = lp.learningCourseId;
+      if (savedCourseId == null || savedCourseId.isEmpty) {
+        try {
+          final response = await lp.api.get('/enrollment/enrolled');
+          final entries = response.data is Map
+              ? (response.data['enrolled'] as List? ?? [])
+              : const [];
+          for (final entry in entries) {
+            if (entry is Map &&
+                entry['language'] == _selected &&
+                entry['course_id'] != null) {
+              savedCourseId = entry['course_id'].toString();
+              break;
+            }
+          }
+        } catch (error) {
+          debugPrint('Saved course lookup unavailable: $error');
+        }
+      }
+      if (savedCourseId != null && savedCourseId.isNotEmpty) {
+        await lp.setLearningCourseId(savedCourseId);
+        if (!mounted) return;
+        dashboardTabRequest.value = '/learn';
+        Navigator.of(context).popUntil((route) => route.isFirst);
+        return;
+      }
+
+      // Otherwise find the first course for a new language.
       Course? match;
       for (final c in lp.courses) {
         if (c.language == _selected) {
@@ -119,7 +147,7 @@ class _LanguagePickerScreenState extends State<LanguagePickerScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not save: $e')),
+        SnackBar(content: Text(context.t('auto.failed_to_save_language'))),
       );
     } finally {
       if (mounted) setState(() => _saving = false);

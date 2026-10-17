@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 
 import '../../../core/api/api_client.dart';
@@ -73,9 +75,31 @@ class LearningSyncRunner {
     var synced = 0;
     try {
       final db = _db ??= await OfflineLocalDb.open();
+      await db.requeueInterruptedLearningWrites();
+      final prefs = await SharedPreferences.getInstance();
+      int? activeUserId;
+      try {
+        final user = jsonDecode(prefs.getString('user') ?? '') as Map;
+        activeUserId = user['id'] is int ? user['id'] as int : null;
+      } catch (_) {}
+      if (activeUserId == null) return 0;
       final rows = await db.getPendingWrites(feature: 'learning');
       for (final row in rows) {
+        // A rejected 4xx write needs explicit resolution; do not keep
+        // re-sending it on every connection change.
+        if (row['status'] == 'failed') continue;
         final id = row['id'] as int;
+        // Never replay one account's offline work under another account.
+        // Legacy unowned writes remain pending for manual reconciliation.
+        Map? ownership;
+        try {
+          ownership = jsonDecode(row['payload_json'] as String) as Map;
+        } catch (_) {}
+        if (ownership?['user_id'] != activeUserId) {
+          debugPrint(
+              'Skipping offline learning write without matching account: $id');
+          continue;
+        }
         await db.markWriteSyncing(id);
 
         final Map<String, dynamic> payload;
@@ -89,7 +113,8 @@ class LearningSyncRunner {
         }
 
         try {
-          await _replay(opType: row['op_type'] as String, payload: payload, api: api);
+          await _replay(
+              opType: row['op_type'] as String, payload: payload, api: api);
           await db.removeWrite(id);
           synced++;
         } on ApiException catch (e) {
@@ -120,12 +145,21 @@ class LearningSyncRunner {
     required Map<String, dynamic> payload,
     required ApiClient api,
   }) async {
-    switch (opType) {
+    switch (opType.startsWith('save_attempt:') ? 'save_attempt' : opType) {
       case 'submit_answer':
         await api.post(
           '/learning/exercises/${payload['exercise_id']}/submit',
           data: {'answer': payload['answer']},
         );
+        return;
+      case 'save_attempt':
+        await api
+            .post('/learning/progress/attempt/${payload['lesson_id']}', data: {
+          'current_exercise': payload['current_exercise'],
+          'correct_count': payload['correct_count'],
+          'xp_earned': payload['xp_earned'],
+          'completed': payload['completed'],
+        });
         return;
       case 'complete_lesson':
         await api.post(

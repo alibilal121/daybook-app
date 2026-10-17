@@ -16,8 +16,10 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.erydu.daybook"
-    compileSdk = flutter.compileSdkVersion
+    namespace = "com.erydu.book"
+    // permission_handler_android requires Android API 37. Keep targetSdk
+    // separate so the change does not alter app permission behavior.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -27,10 +29,12 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.erydu.daybook"
+        applicationId = "com.erydu.book"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // pedometer_2 5.0.4 explicitly requires Android 10 / API 29.
+        // Do not override its native minimum; older OS releases are unsafe.
+        minSdk = 29
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName

@@ -10,11 +10,15 @@ import '../../../theme/app_theme.dart';
 class MatchingExercise extends StatefulWidget {
   final Exercise exercise;
   final ValueChanged<String> onComplete;
+  final ValueChanged<int>? onPronounce;
+  final VoidCallback? onWrongPair;
 
   const MatchingExercise({
     super.key,
     required this.exercise,
     required this.onComplete,
+    this.onPronounce,
+    this.onWrongPair,
   });
 
   @override
@@ -72,6 +76,7 @@ class _MatchingExerciseState extends State<MatchingExercise> {
       }
     } else {
       sfx('wrong');
+      widget.onWrongPair?.call();
       _busy = true;
       setState(() => _mistakes++);
       final generation = _generation;
@@ -128,6 +133,7 @@ class _MatchingExerciseState extends State<MatchingExercise> {
                         : () {
                             sfx('tap');
                             setState(() => _selectedLeft = pair.id);
+                            widget.onPronounce?.call(pair.id * 2);
                             _tryMatch();
                           },
                   );

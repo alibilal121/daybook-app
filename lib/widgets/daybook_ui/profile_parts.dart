@@ -1,3 +1,4 @@
+import '../brand/erydu_icons.dart';
 // ═══════════════════════════════════════════════════════════════════════════
 // Profile parts — shared visual pieces for "my profile" (ProfileScreen) and
 // "someone else's profile" (UserProfileScreen), so both read as one family.
@@ -225,7 +226,7 @@ class PfSummary extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(d.icon, size: 17, color: d.tint),
+          EryduSymbol(icon: d.icon, size: 26, color: d.tint),
           const SizedBox(height: 6),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -317,7 +318,7 @@ class PfStatGrid extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        DayIconTile(icon: d.icon, tint: d.tint, size: 36),
+        EryduSymbol(icon: d.icon, color: d.tint, size: 45),
         const SizedBox(height: 10),
         FittedBox(
           fit: BoxFit.scaleDown,
@@ -364,7 +365,7 @@ class PfMiniStat extends StatelessWidget {
     final c = DbColors.of(context);
     return Row(
       children: [
-        DayIconTile(icon: icon, tint: tint, size: 36),
+        EryduSymbol(icon: icon, color: tint, size: 43),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -422,8 +423,7 @@ class PfHeatmap extends StatelessWidget {
         LayoutBuilder(
           builder: (context, constraints) {
             const gap = 5.0;
-            final cell =
-                (constraints.maxWidth - (columns - 1) * gap) / columns;
+            final cell = (constraints.maxWidth - (columns - 1) * gap) / columns;
             return Wrap(
               spacing: gap,
               runSpacing: gap,
@@ -445,8 +445,7 @@ class PfHeatmap extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            Text(lessLabel,
-                style: DbType.caption.copyWith(color: c.textFaint)),
+            Text(lessLabel, style: DbType.caption.copyWith(color: c.textFaint)),
             const SizedBox(width: 6),
             for (final l in const [0.0, 0.35, 0.7, 1.0]) ...[
               Container(
@@ -460,8 +459,7 @@ class PfHeatmap extends StatelessWidget {
               const SizedBox(width: 3),
             ],
             const SizedBox(width: 3),
-            Text(moreLabel,
-                style: DbType.caption.copyWith(color: c.textFaint)),
+            Text(moreLabel, style: DbType.caption.copyWith(color: c.textFaint)),
           ],
         ),
       ],

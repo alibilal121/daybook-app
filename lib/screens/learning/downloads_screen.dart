@@ -28,8 +28,8 @@ class LearningDownloadsScreen extends StatelessWidget {
               return DbEmptyState(
                 icon: LucideIcons.downloadCloud,
                 title: context.t('auto.no_downloads_yet'),
-                body:
-                    context.t('auto.download_a_lesson_unit_or_course_from_learn_to_use_it_with_n'),
+                body: context.t(
+                    'auto.download_a_lesson_unit_or_course_from_learn_to_use_it_with_n'),
               );
             }
             return ListView.separated(
@@ -41,6 +41,9 @@ class LearningDownloadsScreen extends StatelessWidget {
                 return _DownloadRow(
                   progress: d,
                   onDelete: () => mgr.deleteDownload(d.lessonId),
+                  onRetry: d.status == LearningDownloadStatus.failed
+                      ? () => mgr.enqueueLesson(d.lessonId, title: d.title)
+                      : null,
                 );
               },
             );
@@ -52,10 +55,12 @@ class LearningDownloadsScreen extends StatelessWidget {
 }
 
 class _DownloadRow extends StatelessWidget {
-  const _DownloadRow({required this.progress, required this.onDelete});
+  const _DownloadRow(
+      {required this.progress, required this.onDelete, this.onRetry});
 
   final LearningDownloadProgress progress;
   final VoidCallback onDelete;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -84,8 +89,9 @@ class _DownloadRow extends StatelessWidget {
         break;
     }
 
-    final indeterminate = progress.status == LearningDownloadStatus.downloading &&
-        progress.mediaTotal == 0;
+    final indeterminate =
+        progress.status == LearningDownloadStatus.downloading &&
+            progress.mediaTotal == 0;
 
     return DbCard(
       child: Column(
@@ -98,13 +104,22 @@ class _DownloadRow extends StatelessWidget {
                   (progress.title?.isNotEmpty ?? false)
                       ? progress.title!
                       : progress.lessonId,
-                  style: DbType.titleLg.copyWith(color: c.text),
+                  style: DbType.titleLg.copyWith(color: c.text, fontSize: 14),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
+              if (onRetry != null)
+                IconButton(
+                  onPressed: onRetry,
+                  icon: Icon(LucideIcons.refreshCw, size: 18, color: c.primary),
+                  tooltip: 'Retry failed download',
+                  visualDensity: VisualDensity.compact,
+                ),
               IconButton(
-                onPressed: onDelete,
+                onPressed: progress.status == LearningDownloadStatus.downloading
+                    ? null
+                    : onDelete,
                 icon: Icon(LucideIcons.trash2, size: 18, color: c.danger),
                 tooltip: context.t('auto.remove_download'),
                 visualDensity: VisualDensity.compact,

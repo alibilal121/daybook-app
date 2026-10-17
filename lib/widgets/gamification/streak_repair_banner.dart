@@ -1,3 +1,4 @@
+import '../brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -67,7 +68,6 @@ class _StreakRepairBannerState extends State<StreakRepairBanner> {
     if (streak > 0 || longest < 2) return const SizedBox.shrink();
     if (gems < kRepairCost) return const SizedBox.shrink();
 
-
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
@@ -102,7 +102,7 @@ class _StreakRepairBannerState extends State<StreakRepairBanner> {
                   children: [
                     FilledButton.icon(
                       onPressed: _repairing ? null : _repair,
-                      icon: const Icon(LucideIcons.gem, size: 14),
+                      icon: const EryduArt('gem', size: 22, fallback: '💎'),
                       label: Text(_repairing
                           ? 'Repairing…'
                           : 'Repair for $kRepairCost'),

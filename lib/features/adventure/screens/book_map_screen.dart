@@ -1,3 +1,4 @@
+import '../../../widgets/brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -110,7 +111,9 @@ class _BookMapScreenState extends State<BookMapScreen> {
         appBar: AppBar(title: Text(isAr ? 'الخريطة' : context.t('auto.map'))),
         body: DbEmptyState(
           icon: LucideIcons.wifiOff,
-          title: isAr ? 'تعذر تحميل الكتاب' : context.t('auto.couldnt_load_this_book'),
+          title: isAr
+              ? 'تعذر تحميل الكتاب'
+              : context.t('auto.couldnt_load_this_book'),
           body: _error ?? '',
           actionLabel: isAr ? 'حاول مجدداً' : context.t('common.retry'),
           onAction: _load,
@@ -119,7 +122,8 @@ class _BookMapScreenState extends State<BookMapScreen> {
     }
 
     final book = Map<String, dynamic>.from(_data!['book'] as Map? ?? {});
-    final progress = Map<String, dynamic>.from(_data!['progress'] as Map? ?? {});
+    final progress =
+        Map<String, dynamic>.from(_data!['progress'] as Map? ?? {});
     final balance = Map<String, dynamic>.from(_data!['balance'] as Map? ?? {});
     final nextTerm = _data!['next_term'] as Map?;
     final currentGateId = _data!['currentGateId']?.toString();
@@ -150,10 +154,11 @@ class _BookMapScreenState extends State<BookMapScreen> {
       final orphanGates = gatesRaw.where((g) {
         final m = Map<String, dynamic>.from(g);
         final uid = m['unit_id']?.toString();
-        return uid == null || !unitsRaw.any((u) {
-          final um = Map<String, dynamic>.from(u);
-          return um['id']?.toString() == uid;
-        });
+        return uid == null ||
+            !unitsRaw.any((u) {
+              final um = Map<String, dynamic>.from(u);
+              return um['id']?.toString() == uid;
+            });
       }).toList();
       if (orphanGates.isNotEmpty) {
         gateGroups.add({
@@ -167,8 +172,10 @@ class _BookMapScreenState extends State<BookMapScreen> {
     final passed = (progress['passed'] as num?)?.toInt() ?? 0;
     final total = (progress['total'] as num?)?.toInt() ?? 0;
 
-    final title = (isAr ? book['subject_name_ar'] : book['subject_name_en'])
-        ?? book['title_ar'] ?? book['title_en'] ?? '';
+    final title = (isAr ? book['subject_name_ar'] : book['subject_name_en']) ??
+        book['title_ar'] ??
+        book['title_en'] ??
+        '';
     final termLabel = isAr ? book['term_name_ar'] : book['term_name_en'];
     final accent = _hex(book['subject_color'] as String?) ?? c.primary;
     final isFocus = balance['is_target'] == true;
@@ -184,13 +191,16 @@ class _BookMapScreenState extends State<BookMapScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    termLabel == null ? title.toString() : '$title · $termLabel',
+                    termLabel == null
+                        ? title.toString()
+                        : '$title · $termLabel',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: DbType.title.copyWith(color: c.text),
                   ),
                   Text(
-                    isAr ? '$passed من $total · ${(pct * 100).round()}%'
+                    isAr
+                        ? '$passed من $total · ${(pct * 100).round()}%'
                         : '$passed / $total passed · ${(pct * 100).round()}%',
                     style: DbType.caption.copyWith(color: c.textMuted),
                   ),
@@ -267,10 +277,12 @@ class _BookMapScreenState extends State<BookMapScreen> {
                 isFocus
                     ? (isAr
                         ? '⭐ هذا الكتاب متأخر — إكماله يوازن تقدمك.'
-                        : context.t('auto.this_book_is_behind_finishing_it_will_balance_your_progress'))
+                        : context.t(
+                            'auto.this_book_is_behind_finishing_it_will_balance_your_progress'))
                     : (isAr
                         ? 'واصل. كل بوابة تبني على ما قبلها.'
-                        : context.t('auto.keep_going_every_gate_builds_on_the_last')),
+                        : context.t(
+                            'auto.keep_going_every_gate_builds_on_the_last')),
                 textAlign: TextAlign.center,
                 style: DbType.caption.copyWith(color: c.textFaint),
               ),
@@ -314,7 +326,9 @@ class _UnitBand extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
     final title = (isAr ? unit['title_ar'] : unit['title_en']) ??
-        unit['title_en'] ?? unit['title_ar'] ?? 'Unit';
+        unit['title_en'] ??
+        unit['title_ar'] ??
+        'Unit';
     final complete = unit['complete'] == true;
     final passedCount = (unit['passed_count'] as num?)?.toInt() ??
         gates.where((g) => g['passed'] == true).length;
@@ -363,14 +377,14 @@ class _UnitBand extends StatelessWidget {
           height: 165,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(
-                DbSpace.x2, 46, DbSpace.x2, 8),
+            padding: const EdgeInsets.fromLTRB(DbSpace.x2, 46, DbSpace.x2, 8),
             itemCount: gates.length,
             separatorBuilder: (_, __) => const SizedBox(width: 18),
             itemBuilder: (context, i) {
               final g = Map<String, dynamic>.from(gates[i]);
               final isCurrent = g['lesson_id']?.toString() == currentGateId;
-              final prev = i > 0 ? Map<String, dynamic>.from(gates[i - 1]) : null;
+              final prev =
+                  i > 0 ? Map<String, dynamic>.from(gates[i - 1]) : null;
               return _GateTile(
                 gate: g,
                 isCurrent: isCurrent,
@@ -415,7 +429,9 @@ class _GateTile extends StatelessWidget {
     final starred = gate['starred'] == true;
     final index = (gate['index'] as num?)?.toInt() ?? 1;
     final title = (isAr ? gate['title_ar'] : gate['title_en']) ??
-        gate['title_en'] ?? gate['title_ar'] ?? 'Gate $index';
+        gate['title_en'] ??
+        gate['title_ar'] ??
+        'Gate $index';
 
     // Colours — matching React's tone map
     late Color bg, border, fg, iconColor;
@@ -454,9 +470,7 @@ class _GateTile extends StatelessWidget {
         ? null
         : (prevPassed && passed
             ? const Color(0xFF10B981)
-            : (prevPassed
-                ? const Color(0xFFFBBF24)
-                : c.border));
+            : (prevPassed ? const Color(0xFFFBBF24) : c.border));
 
     return SizedBox(
       width: 92,
@@ -517,7 +531,7 @@ class _GateTile extends StatelessWidget {
                                 height: 1.0,
                               )),
                           const SizedBox(height: 2),
-                          Icon(icon, size: 15, color: iconColor),
+                          EryduSymbol(icon: icon, size: 22, color: iconColor),
                         ],
                       ),
                     ),
@@ -531,8 +545,10 @@ class _GateTile extends StatelessWidget {
                             color: c.surface,
                             shape: BoxShape.circle,
                           ),
-                          child: Icon(LucideIcons.star,
-                              size: 14, color: c.warning),
+                          child: EryduSymbol(
+                              icon: LucideIcons.star,
+                              size: 14,
+                              color: c.warning),
                         ),
                       ),
                   ],
@@ -605,10 +621,11 @@ class _NextTermDoor extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
     final unlocked = term['unlocked'] == true;
-    final termName = (isAr ? term['term_name_ar'] : term['term_name_en'])
-        ?? term['term_name_en'] ?? term['term_name_ar'] ?? 'Next term';
-    final unlockPct =
-        ((term['unlock_percent'] as num?) ?? 0.5).toDouble();
+    final termName = (isAr ? term['term_name_ar'] : term['term_name_en']) ??
+        term['term_name_en'] ??
+        term['term_name_ar'] ??
+        'Next term';
+    final unlockPct = ((term['unlock_percent'] as num?) ?? 0.5).toDouble();
 
     if (unlocked) {
       return Material(
@@ -629,7 +646,7 @@ class _NextTermDoor extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(LucideIcons.unlock, size: 18, color: c.success),
+                const EryduArt('unlock', size: 26, fallback: '🔓'),
                 const SizedBox(width: DbSpace.x2),
                 Text(
                   isAr ? 'افتح $termName' : 'Open $termName',
@@ -689,7 +706,7 @@ class _MiniRiderPainter extends CustomPainter {
       canvas,
       0,
       0,
-      0,          // static — no ticker to save CPU
+      0, // static — no ticker to save CPU
       0,
       0.35,
       variant: seeker,

@@ -1,9 +1,66 @@
 import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
 
 import '../../../core/db/offline_local_db.dart';
 import '../../../core/network/connectivity_service.dart';
 import '../models/school_models.dart';
 import 'school_api.dart';
+import 'school_offline_access.dart';
+import '../../../core/api/api_exception.dart';
+
+/// Always ask the server for the current lesson before considering a cache.
+/// The caller provides an offline fallback only after validating a bounded
+/// Pro entitlement. Never bypass an HTTP denial with cached content.
+Future<SchoolLessonDetail> fetchSchoolLessonWithOfflineFallback({
+  required Future<Map<String, dynamic>> Function() fetchLive,
+  SchoolLessonDetail Function()? authorizedOfflineFallback,
+}) async {
+  late final Map<String, dynamic> row;
+  try {
+    row = await fetchLive();
+  } catch (error) {
+    if (error is ApiException && error.statusCode != null) rethrow;
+    if (authorizedOfflineFallback != null) {
+      return authorizedOfflineFallback();
+    }
+    rethrow;
+  }
+  // Keep decoding outside the network catch; malformed lesson data should
+  // surface as a data error, never silently show old content.
+  return SchoolLessonDetail.fromJson(row);
+}
+
+/// Catalog reads always try the API, even if the reachability hint is stale.
+/// Permission errors and malformed responses must not be hidden by a cache.
+Future<List<T>> fetchSchoolCatalogWithOfflineFallback<T>({
+  required Future<List<T>> Function() fetchLive,
+  required Future<List<T>> Function() readCached,
+  bool allowCached = true,
+}) async {
+  try {
+    return await fetchLive();
+  } catch (error) {
+    if (!allowCached || error is! ApiException ||
+        (error.statusCode != null && error.statusCode! < 500)) {
+      rethrow;
+    }
+    try {
+      final cached = await readCached();
+      if (cached.isNotEmpty) return cached;
+    } catch (_) {
+      // Preserve the original network error if the optional cache fails.
+    }
+    rethrow;
+  }
+}
+
+/// Namespace the existing index tables without touching downloaded lessons.
+/// Old, unscoped cache entries cannot be mistaken for this grade or branch.
+String schoolCatalogScope(String gradeId,
+        {String? subjectId, String? branchId}) =>
+    jsonEncode(['school-v2', gradeId, subjectId, branchId]);
 
 /// A single, memoized [OfflineLocalDb] connection shared by every part of
 /// the school offline stack ([SchoolRepository] and
@@ -15,20 +72,20 @@ class SchoolOfflineDb {
   SchoolOfflineDb._();
   static Future<OfflineLocalDb>? _future;
 
-  static Future<OfflineLocalDb> instance() =>
-      _future ??= OfflineLocalDb.open();
+  static Future<OfflineLocalDb> instance() => _future ??= OfflineLocalDb.open();
 }
 
-/// Wraps [SchoolApi] with an offline-first cache backed by
+/// Wraps [SchoolApi] with a curriculum cache backed by
 /// [OfflineLocalDb]. Online: fetch live, write through to the curriculum
 /// index tables, return live data (falling back to cache if the request
 /// fails despite being "online"). Offline: read straight from the local
 /// tables and reconstruct the same model shapes [SchoolProvider] already
 /// expects.
 ///
-/// For [getLesson] specifically: a fully-downloaded lesson
-/// (`school_downloads.status == 'complete'`) is always preferred, even
-/// when online — this avoids re-streaming media that's already on disk.
+/// For subjects, subject trees and [getLesson]: attempt the live request
+/// regardless of the reachability probe, which can temporarily say offline
+/// even while the API is reachable. Use downloaded Pro content only as an
+/// offline fallback when a valid account-scoped lease permits it.
 class SchoolRepository {
   SchoolRepository(this._api, this._connectivity);
 
@@ -57,7 +114,8 @@ class SchoolRepository {
     return _readGrades(lang);
   }
 
-  Future<void> _cacheGrades(List<Map<String, dynamic>> rows, String lang) async {
+  Future<void> _cacheGrades(
+      List<Map<String, dynamic>> rows, String lang) async {
     final db = await _db;
     final out = <Map<String, dynamic>>[];
     for (var i = 0; i < rows.length; i++) {
@@ -67,7 +125,8 @@ class SchoolRepository {
         'code': j['code'],
         'name': j['name'],
         'rank_order': (j['rank_order'] as num?)?.toInt() ?? i,
-        'is_exam_year': (j['is_exam_year'] == true || j['is_exam_year'] == 1) ? 1 : 0,
+        'is_exam_year':
+            (j['is_exam_year'] == true || j['is_exam_year'] == 1) ? 1 : 0,
         'lang': lang,
         'synced_at': _nowIso,
       });
@@ -82,19 +141,21 @@ class SchoolRepository {
   }
 
   // ── Subjects ────────────────────────────────────────────────────
-  Future<List<SchoolSubject>> listSubjects(String gradeId, String lang) async {
-    if (_online) {
-      try {
+  Future<List<SchoolSubject>> listSubjects(String gradeId, String lang,
+      {String? branchId, bool allowCached = true}) {
+    final scope = schoolCatalogScope(gradeId, branchId: branchId);
+    return fetchSchoolCatalogWithOfflineFallback(
+      allowCached: allowCached,
+      fetchLive: () async {
         final rows = await _api.listSubjects(gradeId, lang);
-        unawaited(_cacheSubjects(rows, gradeId, lang));
-        return rows.map(SchoolSubject.fromJson).toList();
-      } catch (_) {
-        final cached = await _readSubjects(gradeId, lang);
-        if (cached.isNotEmpty) return cached;
-        rethrow;
-      }
-    }
-    return _readSubjects(gradeId, lang);
+        final subjects = rows.map(SchoolSubject.fromJson).toList();
+        unawaited(_cacheSubjects(rows, scope, lang).catchError((Object error) {
+          debugPrint('[school-cache] could not save subjects: $error');
+        }));
+        return subjects;
+      },
+      readCached: () => _readSubjects(scope, lang),
+    );
   }
 
   Future<void> _cacheSubjects(
@@ -123,19 +184,19 @@ class SchoolRepository {
 
   // ── Subject tree (terms → units → lessons) ─────────────────────
   Future<List<SchoolTerm>> subjectTree(
-      String gradeId, String subjectId, String lang) async {
-    if (_online) {
-      try {
+      String gradeId, String subjectId, String lang) {
+    final scope = schoolCatalogScope(gradeId, subjectId: subjectId);
+    return fetchSchoolCatalogWithOfflineFallback(
+      fetchLive: () async {
         final rows = await _api.subjectTree(gradeId, subjectId, lang);
-        unawaited(_cacheSubjectTree(rows, subjectId, lang));
-        return rows.map(SchoolTerm.fromJson).toList();
-      } catch (_) {
-        final cached = await _readSubjectTree(subjectId, lang);
-        if (cached.isNotEmpty) return cached;
-        rethrow;
-      }
-    }
-    return _readSubjectTree(subjectId, lang);
+        final terms = rows.map(SchoolTerm.fromJson).toList();
+        unawaited(_cacheSubjectTree(rows, scope, lang).catchError((Object error) {
+          debugPrint('[school-cache] could not save lesson index: $error');
+        }));
+        return terms;
+      },
+      readCached: () => _readSubjectTree(scope, lang),
+    );
   }
 
   Future<void> _cacheSubjectTree(
@@ -184,10 +245,12 @@ class SchoolRepository {
             'code': l['code'],
             'title': l['title'],
             'summary': l['summary'],
-            'estimated_minutes': (l['estimated_minutes'] as num?)?.toInt() ?? 10,
+            'estimated_minutes':
+                (l['estimated_minutes'] as num?)?.toInt() ?? 10,
             'item_count': (l['item_count'] as num?)?.toInt() ?? 0,
             'block_count': (l['block_count'] as num?)?.toInt() ?? 0,
-            'exercise_block_count': (l['exercise_block_count'] as num?)?.toInt() ?? 0,
+            'exercise_block_count':
+                (l['exercise_block_count'] as num?)?.toInt() ?? 0,
             'has_custom_layout': (l['has_custom_layout'] == true ||
                     l['has_custom_layout'] == 1 ||
                     l['has_custom_layout'] == '1')
@@ -210,7 +273,8 @@ class SchoolRepository {
     await db.upsertLessonsIndex(lessonRows);
   }
 
-  Future<List<SchoolTerm>> _readSubjectTree(String subjectId, String lang) async {
+  Future<List<SchoolTerm>> _readSubjectTree(
+      String subjectId, String lang) async {
     final db = await _db;
     final termRowsRaw = await db.getTerms(subjectId, lang: lang);
     final terms = <SchoolTerm>[];
@@ -261,8 +325,8 @@ class SchoolRepository {
       );
 
   // ── Lesson detail ───────────────────────────────────────────────
-  /// Always prefers a fully-downloaded lesson over the network, even when
-  /// online, so already-saved media/content isn't re-streamed.
+  /// Fetch the published version directly; a reachability probe is not an
+  /// authorization decision and must never prevent attempting a lesson.
   Future<SchoolLessonDetail> getLesson(String lessonId, String lang) async {
     final db = await _db;
     final downloaded = await db.getDownload(lessonId, lang: lang);
@@ -270,29 +334,38 @@ class SchoolRepository {
     // disk but the only media found was an un-downloadable YouTube video —
     // still perfectly usable offline for everything but that video.
     final isUsable = downloaded != null &&
-        (downloaded['status'] == 'complete' || downloaded['status'] == 'unsupported') &&
+        (downloaded['status'] == 'complete' ||
+            downloaded['status'] == 'unsupported') &&
         downloaded['content_json'] != null;
 
-    if (isUsable) {
-      return _lessonFromDownloadRow(downloaded);
-    }
-
-    if (_online) {
-      try {
-        final row = await _api.getLesson(lessonId, lang);
-        return SchoolLessonDetail.fromJson(row);
-      } catch (_) {
-        if (downloaded != null && downloaded['content_json'] != null) {
-          return _lessonFromDownloadRow(downloaded);
+    // Cached School lessons belong to the Pro offline capability, not to
+    // the public free tier. When online, validate membership again before
+    // using a cached lesson; an HTTP 403 must never fall back to cached data.
+    var cacheAllowed = false;
+    if (isUsable || (downloaded?['content_json'] != null)) {
+      cacheAllowed = await SchoolOfflineAccess.allowed();
+      if (_online && cacheAllowed) {
+        try {
+          final fresh = await _api.offlineAccess();
+          await SchoolOfflineAccess.update(fresh);
+          cacheAllowed = fresh['can_download'] == true;
+        } catch (e) {
+          // Only connection failures permit fallback to an unexpired lease.
+          if (e is ApiException && e.statusCode != null) {
+            cacheAllowed = false;
+          }
         }
-        rethrow;
       }
     }
 
-    if (downloaded != null && downloaded['content_json'] != null) {
-      return _lessonFromDownloadRow(downloaded);
-    }
-    throw StateError('Lesson $lessonId is not available offline.');
+    // Do not trust the reachability probe to decide if the lesson API is
+    // reachable. A false negative previously blocked every new lesson.
+    return fetchSchoolLessonWithOfflineFallback(
+      fetchLive: () => _api.getLesson(lessonId, lang),
+      authorizedOfflineFallback: isUsable && cacheAllowed
+          ? () => _lessonFromDownloadRow(downloaded)
+          : null,
+    );
   }
 
   SchoolLessonDetail _lessonFromDownloadRow(Map<String, dynamic> row) {

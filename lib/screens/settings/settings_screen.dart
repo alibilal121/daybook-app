@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 
 import '../../core/api/api_client.dart';
+import '../../features/school/providers/school_provider.dart';
 import '../../core/audio/sound_service.dart';
 import '../../core/auth/auth_provider.dart';
 import '../../providers/app_settings_provider.dart';
@@ -16,6 +17,7 @@ import '../legal/legal_screen.dart';
 import '../../providers/push_provider.dart';
 import '../../widgets/account/delete_account_modal.dart';
 import '../../widgets/daybook_ui/daybook_ui.dart' show dayTr;
+import 'study_level_picker_sheet.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -35,14 +37,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Map<String, dynamic>? _currentGrade;
   Map<String, dynamic>? _currentBranch;
   final Map<String, List<Map<String, dynamic>>> _branchesByGrade = {};
-  bool _studyOpen = false;
   String _whoCanMessage = 'everyone';
   String _whoCanSearch = 'everyone';
   bool _showInSearch = true;
   String _showStats = 'everyone';
   bool _showOnlineStatus = true;
-  String _step = 'grade';
-  String? _pendingGrade;
   bool _changingGrade = false;
 
   @override
@@ -79,11 +78,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _grades = (gRes.data as List).cast<Map<String, dynamic>>();
     } catch (_) {}
 
+    String? savedBranchId;
     try {
       final cRes = await api.get('/school/me/curriculum');
       if (cRes.data is Map) {
         final c = Map<String, dynamic>.from(cRes.data as Map);
         final gid = c['grade_id']?.toString();
+        savedBranchId = c['branch_id']?.toString();
         if (gid != null) {
           _currentGrade = _grades.firstWhere(
             (g) => g['id']?.toString() == gid,
@@ -100,6 +101,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
         final gid = m['grade_id']?.toString();
         if (gid == null) continue;
         _branchesByGrade.putIfAbsent(gid, () => []).add(m);
+      }
+      if (savedBranchId != null) {
+        for (final branch in _branchesByGrade.values.expand((list) => list)) {
+          if (branch['id']?.toString() == savedBranchId) {
+            _currentBranch = branch;
+            break;
+          }
+        }
       }
     } catch (_) {}
 
@@ -153,15 +162,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Future<void> _submitEnroll(String gradeId, String? branchId) async {
+  Future<bool> _submitEnroll(String gradeId, String? branchId) async {
     setState(() => _changingGrade = true);
     try {
-      final api = context.read<ApiClient>();
+      final school = context.read<SchoolProvider>();
       final lang = context.read<LocaleProvider>().locale.languageCode;
-      await api.post('/school/me/enroll', data: {
-        'grade_id': gradeId,
-        if (branchId != null) 'branch_id': branchId
-      });
+      await school.enroll(gradeId, branchId: branchId, lang: lang);
+      if (!mounted) return true;
       final gr = _grades.firstWhere(
         (g) => g['id']?.toString() == gradeId,
         orElse: () => {'id': gradeId, 'name_ar': gradeId, 'name_en': gradeId},
@@ -177,12 +184,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         } else {
           _currentBranch = null;
         }
-        _studyOpen = false;
       });
       _snack(
           lang == 'ar' ? 'تم تحديث المرحلة الدراسية' : 'Study level updated');
+      return true;
     } catch (_) {
       if (mounted) _snack(context.t('auto.failed_to_change_level'));
+      return false;
     } finally {
       if (mounted) setState(() => _changingGrade = false);
     }
@@ -363,18 +371,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   c,
                   icon: LucideIcons.languages,
                   label: t.t('settings.interfaceLanguage'),
-                  sub: lang == 'ar' ? 'العربية' : 'English',
+                  sub: context.watch<LocaleProvider>().current.nativeName,
                   trailing: DropdownButton<String>(
-                    value: lang == 'ar' ? 'ar' : 'en',
+                    value: context.watch<LocaleProvider>().current.code,
                     underline: const SizedBox.shrink(),
                     style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: c.text),
-                    items: const [
-                      DropdownMenuItem(value: 'en', child: Text('English')),
-                      DropdownMenuItem(value: 'ar', child: Text('العربية')),
-                    ],
+                    items:
+                        context.watch<LocaleProvider>().languages.map((uiLang) {
+                      return DropdownMenuItem<String>(
+                        value: uiLang.code,
+                        child: Text(uiLang.code == 'fr'
+                            ? (lang == 'ar'
+                                ? 'Français (غير مكتملة)'
+                                : 'Français (partial)')
+                            : uiLang.nativeName),
+                      );
+                    }).toList(),
                     onChanged: (v) {
                       if (v != null) {
                         context.read<LocaleProvider>().setLanguage(v);
@@ -398,8 +413,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _rowWithAction(
                   c,
                   icon: LucideIcons.clock,
-                  label: 'Time format',
-                  sub: 'How message times are displayed',
+                  label: lang == 'ar' ? 'تنسيق الوقت' : 'Time format',
+                  sub: lang == 'ar'
+                      ? 'طريقة عرض وقت الرسائل'
+                      : 'How message times are displayed',
                   trailing: DropdownButton<String>(
                     value: settings.timeFormat,
                     underline: const SizedBox.shrink(),
@@ -407,9 +424,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: c.text),
-                    items: const [
-                      DropdownMenuItem(value: '24h', child: Text('24-hour')),
-                      DropdownMenuItem(value: '12h', child: Text('12-hour')),
+                    items: [
+                      DropdownMenuItem(
+                        value: '24h',
+                        child: Text(lang == 'ar' ? 'نظام ٢٤ ساعة' : '24-hour'),
+                      ),
+                      DropdownMenuItem(
+                        value: '12h',
+                        child: Text(lang == 'ar' ? 'نظام ١٢ ساعة' : '12-hour'),
+                      ),
                     ],
                     onChanged: (v) {
                       if (v != null) settings.setTimeFormat(v);
@@ -417,17 +440,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
               ]),
-              _section(context.t('setup.weeklyGoalLabel') == 'setup.weeklyGoalLabel' ? (lang == 'ar' ? 'هدف الكلمات الأسبوعي' : 'Weekly word goal') : context.t('setup.weeklyGoalLabel'), c, const [
-                WeeklyGoalCard(editable: true),
-              ]),
+              _section(
+                  context.t('setup.weeklyGoalLabel') == 'setup.weeklyGoalLabel'
+                      ? (lang == 'ar'
+                          ? 'هدف الكلمات الأسبوعي'
+                          : 'Weekly word goal')
+                      : context.t('setup.weeklyGoalLabel'),
+                  c,
+                  const [
+                    WeeklyGoalCard(editable: true),
+                  ]),
               _privacySection(c),
               _section(lang == 'ar' ? 'المرحلة الدراسية' : 'Study Level', c, [
                 _studyLevelHeader(c, lang),
-                if (_studyOpen) _studyLevelBody(c, lang),
               ]),
               _section(t.t('settings.about'), c, [
                 _row(c, LucideIcons.info, t.t('settings.about'),
                     'Daybook Mobile v1.0'),
+                _actionRow(
+                  c,
+                  LucideIcons.fileText,
+                  lang == 'ar'
+                      ? 'تراخيص المصادر المفتوحة'
+                      : 'Open-source licenses',
+                  'Microsoft Fluent Emoji · MIT',
+                  () => showLicensePage(
+                      context: context, applicationName: 'Erydu'),
+                ),
               ]),
               const SizedBox(height: 8),
               _legalSection(c),
@@ -854,6 +893,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Future<void> _showStudyLevelPicker(String lang) async {
+    if (_changingGrade) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      showDragHandle: false,
+      builder: (_) => Center(
+        heightFactor: 1,
+        child: StudyLevelPickerSheet(
+          language: lang,
+          grades: _grades,
+          branchesByGrade: _branchesByGrade,
+          currentGradeId: _currentGrade?['id']?.toString(),
+          currentBranchId: _currentBranch?['id']?.toString(),
+          onSelected: _submitEnroll,
+        ),
+      ),
+    );
+  }
+
   Widget _studyLevelHeader(DbColors c, String lang) {
     final gradeName = _currentGrade == null
         ? null
@@ -870,21 +931,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ? 'غير محدد — اضغط للاختيار'
             : 'Not set — tap to choose')
         : [gradeName, branchName]
-            .where((x) => x != null && '$x'.isNotEmpty)
+            .where((value) => value != null && '$value'.isNotEmpty)
             .join(' · ');
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () => setState(() {
-          if (_studyOpen && _step == 'grade') {
-            _studyOpen = false;
-          } else {
-            _studyOpen = true;
-            _step = 'grade';
-            _pendingGrade = null;
-          }
-        }),
+        onTap: _changingGrade ? null : () => _showStudyLevelPicker(lang),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
@@ -900,174 +953,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: c.text)),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 3),
                     Text(sub,
-                        style: TextStyle(fontSize: 12, color: c.textMuted)),
+                        style: TextStyle(
+                            fontSize: 12, color: c.textMuted, height: 1.4)),
                   ],
                 ),
               ),
-              AnimatedRotation(
-                turns: _studyOpen ? 0.5 : 0,
-                duration: const Duration(milliseconds: 200),
-                child:
-                    Icon(LucideIcons.chevronDown, size: 20, color: c.textMuted),
+              Icon(
+                Directionality.of(context) == TextDirection.rtl
+                    ? LucideIcons.chevronLeft
+                    : LucideIcons.chevronRight,
+                size: 20,
+                color: c.textMuted,
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _studyLevelBody(DbColors c, String lang) {
-    if (_step == 'branch') {
-      final branches = _branchesByGrade[_pendingGrade] ?? [];
-      return Container(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        color: c.bg.withValues(alpha: 0.5),
-        child: Column(
-          children: [
-            InkWell(
-              onTap: () => setState(() {
-                _step = 'grade';
-                _pendingGrade = null;
-              }),
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                child: Row(
-                  children: [
-                    Icon(LucideIcons.chevronLeft, size: 16, color: c.textMuted),
-                    const SizedBox(width: 6),
-                    Text(context.t('common.back'),
-                        style: TextStyle(fontSize: 12, color: c.textMuted)),
-                  ],
-                ),
-              ),
-            ),
-            for (final b in branches)
-              InkWell(
-                onTap: _changingGrade
-                    ? null
-                    : () => _submitEnroll(_pendingGrade!, b['id'].toString()),
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                            '${lang == 'ar' ? (b['name_ar'] ?? b['name_en']) : (b['name_en'] ?? b['name_ar'])}',
-                            style: TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w600,
-                                color: c.text)),
-                      ),
-                      Icon(LucideIcons.chevronRight,
-                          size: 16, color: c.textMuted),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      color: c.bg.withValues(alpha: 0.5),
-      child: _grades.isEmpty
-          ? Padding(
-              padding: const EdgeInsets.all(24),
-              child: Center(
-                child: Text(
-                    lang == 'ar'
-                        ? 'لا توجد مراحل متاحة'
-                        : 'No levels available',
-                    style: TextStyle(fontSize: 12, color: c.textMuted)),
-              ),
-            )
-          : Column(
-              children: [
-                for (final g in _grades) _gradeRow(c, lang, g),
-              ],
-            ),
-    );
-  }
-
-  Widget _gradeRow(DbColors c, String lang, Map<String, dynamic> g) {
-    final id = g['id'].toString();
-    final isCurrent = _currentGrade?['id']?.toString() == id;
-    final hasBranch = (_branchesByGrade[id] ?? []).isNotEmpty;
-    final name = lang == 'ar'
-        ? (g['name_ar'] ?? g['name_en'])
-        : (g['name_en'] ?? g['name_ar']);
-
-    return InkWell(
-      onTap: _changingGrade
-          ? null
-          : () {
-              if (hasBranch && !isCurrent) {
-                setState(() {
-                  _pendingGrade = id;
-                  _step = 'branch';
-                });
-              } else if (isCurrent) {
-                setState(() => _studyOpen = false);
-              } else {
-                _submitEnroll(id, null);
-              }
-            },
-      child: Container(
-        color:
-            isCurrent ? c.primary.withValues(alpha: 0.08) : Colors.transparent,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        child: Row(
-          children: [
-            Expanded(
-              child: Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text('$name',
-                      style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight:
-                              isCurrent ? FontWeight.w700 : FontWeight.w600,
-                          color: isCurrent ? c.primary : c.text)),
-                  if (hasBranch)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: c.primary.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        lang == 'ar' ? 'فرع' : 'BRANCH',
-                        style: TextStyle(
-                            fontSize: 9,
-                            letterSpacing: 0.8,
-                            fontWeight: FontWeight.w700,
-                            color: c.primary),
-                      ),
-                    ),
-                  if (isCurrent)
-                    Text(
-                      lang == 'ar' ? 'الحالية' : 'CURRENT',
-                      style: TextStyle(
-                          fontSize: 9,
-                          letterSpacing: 0.8,
-                          fontWeight: FontWeight.w700,
-                          color: c.primary),
-                    ),
-                ],
-              ),
-            ),
-            Icon(LucideIcons.chevronRight, size: 16, color: c.textMuted),
-          ],
         ),
       ),
     );

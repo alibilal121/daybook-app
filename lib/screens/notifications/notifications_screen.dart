@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/i18n/l10n.dart';
 import '../../providers/notification_provider.dart';
+import '../../widgets/brand/erydu_icons.dart';
 import '../../widgets/db/db.dart';
 import '../../widgets/daybook_ui/daybook_ui.dart';
 import '../../widgets/daybook_ui/day_skeletons.dart';
@@ -152,15 +153,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           Consumer<NotificationProvider>(
             builder: (context, n, _) => n.unreadCount > 0
                 ? TextButton(
-              onPressed: n.markAllRead,
-              child: Text(
-                context.t('auto.mark_all'),
-                style: DbType.body.copyWith(
-                  color: c.primary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            )
+                    onPressed: n.markAllRead,
+                    child: Text(
+                      context.t('auto.mark_all'),
+                      style: DbType.body.copyWith(
+                        color: c.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  )
                 : const SizedBox.shrink(),
           ),
           const SizedBox(width: 4),
@@ -174,8 +175,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
           // Chat has its own tab + unread badge, so chat notifications
           // are not listed here.
-          final all =
-              n.items.where((i) => i.category != 'chat').toList();
+          final all = n.items.where((i) => i.category != 'chat').toList();
           final unreadHere = all.where((i) => i.isUnread == true).length;
           final present = <String>{
             for (final i in all) (i.category as String? ?? 'system'),
@@ -188,8 +188,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           ];
           // A category filter that no longer has items falls back to All.
           final filter = (_filter == 'all' ||
-              _filter == 'unread' ||
-              present.contains(_filter))
+                  _filter == 'unread' ||
+                  present.contains(_filter))
               ? _filter
               : 'all';
 
@@ -234,11 +234,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       tint: filter == 'unread' ? DayTone.green : DayTone.gray,
                       title: filter == 'unread'
                           ? dayTr(context, 'notif.allCaughtUp',
-                          "You're all caught up")
+                              "You're all caught up")
                           : context.t('auto.no_notifications_yet'),
-                      subtitle: dayTr(
-                          context,
-                          'notif.emptyHint',
+                      subtitle: dayTr(context, 'notif.emptyHint',
                           'Lessons, friends and achievements will show up here.'),
                     ),
                   )
@@ -246,7 +244,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   for (final b in bucketKeys) ...[
                     Padding(
                       padding:
-                      const EdgeInsetsDirectional.fromSTEB(6, 18, 6, 8),
+                          const EdgeInsetsDirectional.fromSTEB(6, 18, 6, 8),
                       child: Text(
                         _bucketLabel(context, b),
                         style: DbType.body.copyWith(
@@ -335,9 +333,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
     return Dismissible(
       key: ValueKey(item.id),
-      direction: isUnread
-          ? DismissDirection.horizontal
-          : DismissDirection.endToStart,
+      direction:
+          isUnread ? DismissDirection.horizontal : DismissDirection.endToStart,
       background: isUnread ? readBg : deleteBg,
       secondaryBackground: isUnread ? deleteBg : null,
       confirmDismiss: (dir) async {
@@ -349,9 +346,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       },
       onDismissed: (_) => n.remove(item.id),
       child: Material(
-        color: isUnread
-            ? c.primary.withValues(alpha: 0.05)
-            : Colors.transparent,
+        color:
+            isUnread ? c.primary.withValues(alpha: 0.05) : Colors.transparent,
         child: InkWell(
           onTap: () {
             if (isUnread) n.markRead(item.id);
@@ -375,7 +371,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   ),
                   alignment: Alignment.center,
                   child: icon != null && icon.isNotEmpty
-                      ? Text(icon, style: const TextStyle(fontSize: 21))
+                      ? EryduBadgeIcon(icon, size: 20, color: tint)
                       : Icon(_categoryIcon(category), color: tint, size: 20),
                 ),
                 const SizedBox(width: 12),
@@ -406,8 +402,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               Text(
                                 _time(context, item.createdAt as DateTime),
                                 style: DbType.caption.copyWith(
-                                  color:
-                                  isUnread ? c.primary : c.textFaint,
+                                  color: isUnread ? c.primary : c.textFaint,
                                   fontWeight: isUnread
                                       ? FontWeight.w700
                                       : FontWeight.w500,

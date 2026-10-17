@@ -11,11 +11,29 @@ class PrefsProvider extends ChangeNotifier {
   bool _loading = false;
   bool _loaded = false;
   bool _loadFailed = false;
+  int? _accountId;
+  int _generation = 0;
+
+  bool loadedForAccount(int? userId) =>
+      userId != null && _accountId == userId && _loaded;
+
+  /// Account changes must never reuse the previous user's first-run flag.
+  void resetForAccount(int? userId) {
+    if (_accountId == userId) return;
+    _generation++;
+    _accountId = userId;
+    _prefs = UserPrefs.empty;
+    _loading = false;
+    _loaded = false;
+    _loadFailed = false;
+    notifyListeners();
+  }
 
   UserPrefs get prefs => _prefs;
   bool get loading => _loading;
   bool get loaded => _loaded;
   bool get loadFailed => _loadFailed;
+
   /// A fetch failure (offline, timeout) still flips [loaded] to `true` in
   /// `load()`'s `finally` — otherwise the app would hang forever waiting
   /// on a network call that's never coming. But that means `_prefs` is
@@ -29,28 +47,35 @@ class PrefsProvider extends ChangeNotifier {
   bool get needsOnboarding =>
       _loaded && !_loadFailed && !_prefs.onboardingComplete;
 
-  Future<void> load({bool force = false}) async {
+  Future<void> load({bool force = false, int? userId}) async {
+    if (userId != null && _accountId != userId) resetForAccount(userId);
+    final generation = _generation;
     if (_loading || (_loaded && !force)) return;
     _loading = true;
     notifyListeners();
     try {
       final res = await api.get('/user/prefs');
+      if (generation != _generation) return;
       _prefs = UserPrefs.fromJson(res.data as Map<String, dynamic>);
       _loadFailed = false;
     } catch (e) {
       debugPrint('load prefs: $e');
+      if (generation != _generation) return;
       _loadFailed = true;
     } finally {
-      _loading = false;
-      _loaded = true;
-      notifyListeners();
+      if (generation == _generation) {
+        _loading = false;
+        _loaded = true;
+        notifyListeners();
+      }
     }
   }
 
   Future<bool> setDailyGoal(int minutes) async {
     try {
       await api.post('/user/prefs/daily-goal', data: {'minutes': minutes});
-      _prefs = _prefs.copyWith(dailyGoalMinutes: minutes, onboardingComplete: true);
+      _prefs =
+          _prefs.copyWith(dailyGoalMinutes: minutes, onboardingComplete: true);
       notifyListeners();
       return true;
     } catch (e) {

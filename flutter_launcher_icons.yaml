@@ -1,6 +1,6 @@
 flutter_launcher_icons:
-  # Source PNG (1024×1024, opaque) — the new "D" bookmark mark.
-  image_path: "assets/branding/png/app_icon_1024.png"
+  # Source PNG (1024×1024, opaque) — new Erydu book-and-leaf symbol.
+  image_path: "assets/branding/png/erydu_app_icon_1024.png"
 
   # iOS
   ios: true
@@ -9,15 +9,13 @@ flutter_launcher_icons:
   # Android legacy icon
   android: "launcher_icon"
 
-  # Android adaptive icon — foreground is transparent-cornered, safe-zone
-  # padded, with the squircle body baked in, so the background just needs
-  # to match its fill color for a seamless edge under any launcher mask.
-  adaptive_icon_background: "#2E5F55"
-  adaptive_icon_foreground: "assets/branding/png/adaptive_foreground_1024.png"
+  # Android adaptive icon — transparent foreground with safe-zone padding.
+  adaptive_icon_background: "#2B6E63"
+  adaptive_icon_foreground: "assets/branding/png/erydu_adaptive_foreground_1024.png"
 
   # Web (only if a web target exists — the generator is a no-op otherwise)
   web:
     generate: true
-    image_path: "assets/branding/png/app_icon_1024.png"
-    background_color: "#2E5F55"
-    theme_color: "#2E5F55"
+    image_path: "assets/branding/png/erydu_app_icon_1024.png"
+    background_color: "#2B6E63"
+    theme_color: "#2B6E63"

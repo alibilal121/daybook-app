@@ -1,0 +1,4 @@
+Microsoft Fluent Emoji — MIT license. Assets © Microsoft.
+Source: https://github.com/microsoft/fluentui-emoji
+Unicode mapping fork: https://github.com/shuding/fluentui-emoji-unicode
+See the LICENSE in the upstream repositories.

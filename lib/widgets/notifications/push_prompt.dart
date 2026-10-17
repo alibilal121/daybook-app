@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/push/firebase_service.dart';
 import '../../core/auth/auth_provider.dart';
 import '../../core/i18n/l10n.dart';
 import '../db/db.dart';
@@ -62,7 +63,8 @@ class _PushPromptState extends State<PushPrompt> {
 
     // Already authorized or hard-denied → nothing to ask
     try {
-      final settings = await FirebaseMessaging.instance.getNotificationSettings();
+      final settings =
+          await FirebaseMessaging.instance.getNotificationSettings();
       final status = settings.authorizationStatus;
       if (status == AuthorizationStatus.authorized ||
           status == AuthorizationStatus.provisional ||
@@ -94,14 +96,7 @@ class _PushPromptState extends State<PushPrompt> {
         throw Exception('permission_denied');
       }
 
-      // Give APNs a beat to hand over the token
-      await Future.delayed(const Duration(seconds: 1));
-      var token = await FirebaseMessaging.instance.getToken();
-      if (token == null || token.isEmpty) {
-        // Retry once more — iOS can be slow
-        await Future.delayed(const Duration(seconds: 2));
-        token = await FirebaseMessaging.instance.getToken();
-      }
+      final token = await FirebaseService.requestPermissionAndGetToken();
       if (token == null || token.isEmpty) {
         throw Exception('no_token');
       }
@@ -113,8 +108,7 @@ class _PushPromptState extends State<PushPrompt> {
       });
 
       await prefs.setString(_tokenKey, token);
-      await prefs.setInt(
-          _dismissKey, DateTime.now().millisecondsSinceEpoch);
+      await prefs.setInt(_dismissKey, DateTime.now().millisecondsSinceEpoch);
 
       if (!mounted) return;
       setState(() => _visible = false);
@@ -124,7 +118,8 @@ class _PushPromptState extends State<PushPrompt> {
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(
-        SnackBar(content: Text(context.t('auto.could_not_enable_notifications'))),
+        SnackBar(
+            content: Text(context.t('auto.could_not_enable_notifications'))),
       );
     } finally {
       if (mounted) setState(() => _enabling = false);
@@ -199,15 +194,18 @@ class _PushPromptState extends State<PushPrompt> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    context.t('auto.get_notified_about_friend_requests_achievements_and_streak_r'),
-                    style: DbType.caption.copyWith(
-                        color: c.textMuted, height: 1.35),
+                    context.t(
+                        'auto.get_notified_about_friend_requests_achievements_and_streak_r'),
+                    style: DbType.caption
+                        .copyWith(color: c.textMuted, height: 1.35),
                   ),
                   const SizedBox(height: DbSpace.x3),
                   Row(
                     children: [
                       DbButton(
-                        label: _enabling ? context.t('settings.enabling') : context.t('settings.enable'),
+                        label: _enabling
+                            ? context.t('settings.enabling')
+                            : context.t('settings.enable'),
                         size: DbButtonSize.sm,
                         onPressed: _enabling ? null : _enable,
                       ),

@@ -17,6 +17,7 @@ class AppConfig {
   static String? resolveAssetUrl(String? path) {
     if (path == null || path.isEmpty) return path;
     if (path.startsWith('http://') || path.startsWith('https://')) return path;
+    if (path.startsWith('/story-covers/')) return 'https://erydu.com$path';
     return path.startsWith('/') ? '$assetOrigin$path' : '$assetOrigin/$path';
   }
 

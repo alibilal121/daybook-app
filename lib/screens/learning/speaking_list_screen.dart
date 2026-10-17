@@ -1,3 +1,4 @@
+import '../../widgets/brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -36,8 +37,7 @@ class _SpeakingListScreenState extends State<SpeakingListScreen> {
           IconButton(
             icon: const Icon(LucideIcons.history),
             tooltip: context.t('auto.past_submissions'),
-            onPressed: () =>
-                Navigator.pushNamed(context, '/speaking/review'),
+            onPressed: () => Navigator.pushNamed(context, '/speaking/review'),
           ),
         ],
       ),
@@ -59,7 +59,8 @@ class _SpeakingListScreenState extends State<SpeakingListScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          context.t('auto.record_yourself_get_scored_by_our_team'),
+                          context
+                              .t('auto.record_yourself_get_scored_by_our_team'),
                           style: DbType.body.copyWith(color: c.textMuted),
                         ),
                         const SizedBox(height: DbSpace.x6),
@@ -70,25 +71,34 @@ class _SpeakingListScreenState extends State<SpeakingListScreen> {
                           child: sp.loading && sp.prompts.isEmpty
                               ? const Padding(
                                   key: ValueKey('loading'),
-                                  padding: EdgeInsets.symmetric(vertical: DbSpace.x2),
-                                  child: DbListSkeleton(rows: 4, showAvatar: true),
+                                  padding: EdgeInsets.symmetric(
+                                      vertical: DbSpace.x2),
+                                  child:
+                                      DbListSkeleton(rows: 4, showAvatar: true),
                                 )
                               : sp.prompts.isEmpty
                                   ? Padding(
                                       key: const ValueKey('empty'),
-                                      padding: const EdgeInsets.symmetric(vertical: DbSpace.x8),
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: DbSpace.x8),
                                       child: sp.promptsFailed
                                           ? DbEmptyState(
                                               icon: LucideIcons.wifiOff,
-                                              title: context.t('auto.couldnt_load_prompts'),
-                                              body: context.t('auto.check_your_connection_and_try_again'),
-                                              actionLabel: context.t('common.retry'),
-                                              onAction: () => sp.loadPrompts(force: true),
+                                              title: context.t(
+                                                  'auto.couldnt_load_prompts'),
+                                              body: context.t(
+                                                  'auto.check_your_connection_and_try_again'),
+                                              actionLabel:
+                                                  context.t('common.retry'),
+                                              onAction: () =>
+                                                  sp.loadPrompts(force: true),
                                             )
                                           : DbEmptyState(
                                               icon: LucideIcons.mic,
-                                              title: context.t('auto.no_speaking_prompts_yet'),
-                                              body: context.t('auto.new_prompts_will_appear_as_you_progress'),
+                                              title: context.t(
+                                                  'auto.no_speaking_prompts_yet'),
+                                              body: context.t(
+                                                  'auto.new_prompts_will_appear_as_you_progress'),
                                             ),
                                     )
                                   : Column(
@@ -96,14 +106,16 @@ class _SpeakingListScreenState extends State<SpeakingListScreen> {
                                       children: [
                                         for (final pr in sp.prompts)
                                           Padding(
-                                            padding: const EdgeInsets.only(bottom: DbSpace.x3),
+                                            padding: const EdgeInsets.only(
+                                                bottom: DbSpace.x3),
                                             child: _PromptCard(
                                               prompt: pr,
                                               onTap: () => Navigator.pushNamed(
                                                 context,
                                                 '/speaking/prompt',
                                                 arguments: {'promptId': pr.id},
-                                              ).then((_) => sp.loadPrompts(force: true)),
+                                              ).then((_) =>
+                                                  sp.loadPrompts(force: true)),
                                             ),
                                           ),
                                       ],
@@ -163,7 +175,7 @@ class _PromptCard extends StatelessWidget {
                 color: color.withValues(alpha: 0.12),
                 borderRadius: DbRadius.rMd,
               ),
-              child: Icon(LucideIcons.megaphone, color: color, size: 28),
+              child: const EryduArt('microphone', size: 43, fallback: '🎤'),
             ),
           Expanded(
             child: Column(
@@ -195,7 +207,8 @@ class _PromptCard extends StatelessWidget {
                     if (prompt.attempts > 0) ...[
                       DbPill(
                         icon: LucideIcons.mic,
-                        label: '${prompt.attempts} attempt${prompt.attempts == 1 ? "" : "s"}',
+                        label:
+                            '${prompt.attempts} attempt${prompt.attempts == 1 ? "" : "s"}',
                         color: c.primary,
                       ),
                       const SizedBox(width: DbSpace.x2),
@@ -209,7 +222,8 @@ class _PromptCard extends StatelessWidget {
                     else
                       DbPill(
                         icon: LucideIcons.star,
-                        label: '+${RewardsService.instance.get('speaking_grade_base', prompt.xpReward)} XP',
+                        label:
+                            '+${RewardsService.instance.get('speaking_grade_base', prompt.xpReward)} XP',
                         color: c.warning,
                       ),
                   ],

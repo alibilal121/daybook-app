@@ -8,6 +8,7 @@ class Course {
     required this.level,
     this.imageUrl,
     this.audioUrl,
+    this.unitCount,
   });
 
   factory Course.fromJson(Map<String, dynamic> json) {
@@ -20,8 +21,15 @@ class Course {
       level: json['level'] ?? 'Beginner',
       imageUrl: json['image_url'],
       audioUrl: json['audio_url'],
+      unitCount: json['units_count'] == null
+          ? null
+          : int.tryParse(json['units_count'].toString()),
     );
   }
+
+  /// The reserved school gateway is not a language course.
+  bool get isLanguageCourse => id != 'school';
+
   final String id;
   final String language;
   final String name;
@@ -30,4 +38,7 @@ class Course {
   final String level;
   final String? imageUrl;
   final String? audioUrl;
+
+  /// Count supplied by the API. Null means unknown, not zero.
+  final int? unitCount;
 }

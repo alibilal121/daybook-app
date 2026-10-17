@@ -5,6 +5,7 @@ import 'multiple_choice_renderer.dart';
 import 'fill_blank_renderer.dart';
 import 'drag_match_renderer.dart';
 import 'sorting_renderer.dart';
+import 'sort_order_renderer.dart';
 import 'step_solver_renderer.dart';
 import 'timed_mock_renderer.dart';
 
@@ -46,6 +47,7 @@ import 'media/divider_block.dart';
 import 'games/flashcards_game.dart';
 
 import '../../../../core/i18n/l10n.dart';
+
 typedef AnswerCallback = void Function({
   required bool isCorrect,
   required double score,
@@ -101,9 +103,14 @@ Widget buildRenderer({
           payload: payload, rtl: rtl, onAnswer: onAnswer, locked: locked);
 
     case 'sorting':
+      return SortingRenderer(
+          payload: payload, rtl: rtl, onAnswer: onAnswer, locked: locked);
+
+    // Ordered steps are NOT category-sorting objects. The API stores this
+    // activity as a flat list of strings; use its dedicated reorder renderer.
     case 'sortOrder':
     case 'sort_order':
-      return SortingRenderer(
+      return SortOrderRenderer(
           payload: payload, rtl: rtl, onAnswer: onAnswer, locked: locked);
 
     case 'step_solver':

@@ -72,23 +72,28 @@ class _FriendsScreenState extends State<FriendsScreen> {
                             // Requests banner
                             if (social.incomingRequests.isNotEmpty)
                               Padding(
-                                padding: const EdgeInsets.only(bottom: DbSpace.x4),
+                                padding:
+                                    const EdgeInsets.only(bottom: DbSpace.x4),
                                 child: DbCard(
-                                  onTap: () => Navigator.pushNamed(context, '/social/requests'),
+                                  onTap: () => Navigator.pushNamed(
+                                      context, '/social/requests'),
                                   color: c.primarySubtle,
                                   borderColor: c.primary,
                                   padding: const EdgeInsets.all(DbSpace.x4),
                                   child: Row(
                                     children: [
-                                      Icon(LucideIcons.bellRing, color: c.primary),
+                                      Icon(LucideIcons.bellRing,
+                                          color: c.primary),
                                       const SizedBox(width: DbSpace.x3),
                                       Expanded(
                                         child: Text(
                                           '${social.incomingRequests.length} pending friend request${social.incomingRequests.length == 1 ? '' : 's'}',
-                                          style: DbType.title.copyWith(color: c.text),
+                                          style: DbType.title
+                                              .copyWith(color: c.text),
                                         ),
                                       ),
-                                      Icon(LucideIcons.chevronRight, color: c.primary),
+                                      Icon(LucideIcons.chevronRight,
+                                          color: c.primary),
                                     ],
                                   ),
                                 ),
@@ -101,36 +106,53 @@ class _FriendsScreenState extends State<FriendsScreen> {
                               child: social.loading && social.friends.isEmpty
                                   ? const Padding(
                                       key: ValueKey('loading'),
-                                      padding: EdgeInsets.symmetric(vertical: DbSpace.x2),
-                                      child: DbListSkeleton(rows: 5, showAvatar: true),
+                                      padding: EdgeInsets.symmetric(
+                                          vertical: DbSpace.x2),
+                                      child: DbListSkeleton(
+                                          rows: 5, showAvatar: true),
                                     )
-                                  : (social.error != null && social.friends.isEmpty)
+                                  : (social.error != null &&
+                                          social.friends.isEmpty)
                                       ? DbEmptyState(
                                           key: const ValueKey('error'),
                                           icon: LucideIcons.wifiOff,
                                           title: "Couldn't load friends",
                                           body: social.error,
-                                          actionLabel: strings.t('common.retry'),
+                                          actionLabel:
+                                              strings.t('common.retry'),
                                           onAction: () => social.loadAll(),
                                         )
                                       : social.friends.isEmpty
-                                      ? DbEmptyState(
-                                          key: const ValueKey('empty'),
-                                          icon: LucideIcons.users,
-                                          title: strings.t('auto.no_friends_yet'),
-                                          body: strings.t('auto.add_friends_to_compare_progress_and_stay_motivated'),
-                                          actionLabel: strings.t('auto.add_a_friend'),
-                                          onAction: () => Navigator.pushNamed(context, '/social/add'),
-                                        )
-                                      : Column(
-                                          key: const ValueKey('loaded'),
-                                          children: social.friends
-                                              .map((f) => Padding(
-                                                    padding: const EdgeInsets.only(bottom: DbSpace.x3),
-                                                    child: _FriendCard(friend: f, onMore: () => _showFriendActions(f)),
-                                                  ))
-                                              .toList(),
-                                        ),
+                                          ? DbEmptyState(
+                                              key: const ValueKey('empty'),
+                                              icon: LucideIcons.users,
+                                              title: strings
+                                                  .t('auto.no_friends_yet'),
+                                              body: strings.t(
+                                                  'auto.add_friends_to_compare_progress_and_stay_motivated'),
+                                              actionLabel: strings
+                                                  .t('auto.add_a_friend'),
+                                              onAction: () =>
+                                                  Navigator.pushNamed(
+                                                      context, '/social/add'),
+                                            )
+                                          : Column(
+                                              key: const ValueKey('loaded'),
+                                              children: social.friends
+                                                  .map((f) => Padding(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .only(
+                                                                bottom:
+                                                                    DbSpace.x3),
+                                                        child: _FriendCard(
+                                                            friend: f,
+                                                            onMore: () =>
+                                                                _showFriendActions(
+                                                                    f)),
+                                                      ))
+                                                  .toList(),
+                                            ),
                             ),
                           ],
                         ),
@@ -168,7 +190,8 @@ class _FriendsScreenState extends State<FriendsScreen> {
             ),
             ListTile(
               leading: Icon(LucideIcons.userMinus, color: c.danger),
-              title: Text(context.t('auto.remove_friend'), style: TextStyle(color: c.danger)),
+              title: Text(context.t('auto.remove_friend'),
+                  style: TextStyle(color: c.danger)),
               onTap: () async {
                 Navigator.pop(context);
                 final confirm = await showDialog<bool>(
@@ -183,7 +206,8 @@ class _FriendsScreenState extends State<FriendsScreen> {
                       ),
                       TextButton(
                         onPressed: () => Navigator.pop(context, true),
-                        child: Text(context.t('common.remove'), style: TextStyle(color: c.danger)),
+                        child: Text(context.t('common.remove'),
+                            style: TextStyle(color: c.danger)),
                       ),
                     ],
                   ),
@@ -215,10 +239,13 @@ class _FriendCard extends StatelessWidget {
           Container(
             width: 52,
             height: 52,
-            decoration: BoxDecoration(color: c.primarySubtle, borderRadius: DbRadius.rLg),
+            decoration: BoxDecoration(
+                color: c.primarySubtle, borderRadius: DbRadius.rLg),
             child: Center(
               child: Text(
-                friend.username.isNotEmpty ? friend.username[0].toUpperCase() : '?',
+                friend.username.isNotEmpty
+                    ? friend.username[0].toUpperCase()
+                    : '?',
                 style: DbType.display.copyWith(color: c.primary, fontSize: 22),
               ),
             ),
@@ -228,13 +255,12 @@ class _FriendCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(friend.username, style: DbType.titleLg.copyWith(color: c.text)),
+                Text(friend.username,
+                    style: DbType.titleLg.copyWith(color: c.text)),
                 const SizedBox(height: DbSpace.x1),
                 Row(
                   children: [
-                    Text('🔥 ${friend.streak}', style: DbType.caption.copyWith(color: c.textMuted)),
-                    const SizedBox(width: DbSpace.x3),
-                    Text('⭐ ${friend.totalXp}', style: DbType.caption.copyWith(color: c.textMuted)),
+                    _socialStats(friend.streak, friend.totalXp, c.textMuted),
                   ],
                 ),
               ],
@@ -249,3 +275,17 @@ class _FriendCard extends StatelessWidget {
     );
   }
 }
+
+/// Consistent compact stat symbols shared with the learning UI.
+Widget _socialStats(int streak, int xp, Color color) => Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 5,
+      runSpacing: 2,
+      children: [
+        const Icon(LucideIcons.flame, size: 13, color: Color(0xFFE88A28)),
+        Text('$streak', style: DbType.caption.copyWith(color: color)),
+        const SizedBox(width: 5),
+        const Icon(LucideIcons.star, size: 13, color: Color(0xFFE4A42A)),
+        Text('$xp', style: DbType.caption.copyWith(color: color)),
+      ],
+    );

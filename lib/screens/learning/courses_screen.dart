@@ -1,9 +1,12 @@
+import '../../widgets/brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../providers/gamification_provider.dart';
 import '../../providers/learning_provider.dart';
+import '../../models/course.dart';
 import '../../widgets/db/db.dart';
 import '../../widgets/gamification/gamification_bar.dart';
 import '../../widgets/learning/daily_goal_widget.dart';
@@ -27,6 +30,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
   // Guards the catalog from flashing before we know whether there's a
   // saved course to show instead (see build()).
   bool _hydrated = false;
+  Set<String> _enrolledIds = {};
 
   @override
   void initState() {
@@ -39,32 +43,108 @@ class _CoursesScreenState extends State<CoursesScreen> {
       await lp.hydratePersistedChoice();
       if (!mounted) return;
       setState(() => _hydrated = true);
+      _loadSavedCourses();
+
+      // The selected course still needs the learner's progress. Previously
+      // this load was skipped whenever an enrolled course was restored, so
+      // every lesson looked locked after a cold start or offline restart.
+      lp.loadProgress();
+      lp.loadDailyGoal();
+      gp.loadSummary();
 
       // A saved course renders CourseDetailScreen embedded instead of the
       // catalog (see build()) — unless the user explicitly asked to browse
       // (tapped the globe) — so the catalog's own data only needs loading
       // when the catalog is actually what's showing.
       final String? savedId = lp.learningCourseId;
-      if (!widget.browse && savedId != null && savedId.isNotEmpty) return;
+      if (!widget.browse &&
+          savedId != null &&
+          savedId.isNotEmpty &&
+          savedId != 'school') {
+        return;
+      }
 
       lp.loadCourses();
-      lp.loadProgress();
-      lp.loadDailyGoal();
-      gp.loadSummary();
     });
+  }
+
+  Future<void> _loadSavedCourses() async {
+    try {
+      final response = await context
+          .read<LearningProvider>()
+          .api
+          .get('/enrollment/enrolled');
+      if (!mounted) return;
+      final rows = response.data is Map
+          ? (response.data['enrolled'] as List? ?? [])
+          : const [];
+      setState(() => _enrolledIds = rows
+          .whereType<Map>()
+          .map((entry) => entry['course_id']?.toString() ?? '')
+          .where((id) => id.isNotEmpty)
+          .toSet());
+    } catch (error) {
+      debugPrint('Cannot read saved course list: $error');
+    }
+  }
+
+  Future<void> _removeSavedCourse(dynamic course) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Remove saved course?'),
+        content: Text(
+            'Remove ${course.name} from your saved list? Your learning progress will be kept.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Remove')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      final lp = context.read<LearningProvider>();
+      await lp.api
+          .delete('/enrollment/enroll/${Uri.encodeComponent(course.id)}');
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getString('learning_course_for_${course.language}') ==
+          course.id) {
+        await prefs.remove('learning_course_for_${course.language}');
+      }
+      if (lp.learningCourseId == course.id) await lp.hydratePersistedChoice();
+      if (!mounted) return;
+      setState(() => _enrolledIds.remove(course.id));
+      await _loadSavedCourses();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Could not remove saved course. Try again.')));
+      }
+    }
   }
 
   Future<void> _refresh() async {
     final lp = context.read<LearningProvider>();
     final gp = context.read<GamificationProvider>();
     await lp.loadCourses(force: true);
+    await _loadSavedCourses();
     await lp.loadProgress(force: true);
     await lp.loadDailyGoal();
     await gp.loadSummary(force: true);
   }
 
   void _onCourseTap(dynamic course) {
-    // Winding path — CourseDetailScreen, not the older flat UnitsScreen.
+    // School Curriculum is a catalog entry, not a language course.
+    // It has grades/subjects/books rather than language learning units.
+    // Sending it through CourseDetailScreen caused an empty lesson path.
+    if (course.id == 'school') {
+      Navigator.pushNamed(context, '/school');
+      return;
+    }
     Navigator.pushNamed(
       context,
       '/learn/course',
@@ -84,7 +164,10 @@ class _CoursesScreenState extends State<CoursesScreen> {
         // would leave the bottom nav behind it). Matches the picker/
         // enrolled pattern already used for the School tab.
         final savedId = lp.learningCourseId;
-        if (!widget.browse && savedId != null && savedId.isNotEmpty) {
+        if (!widget.browse &&
+            savedId != null &&
+            savedId.isNotEmpty &&
+            savedId != 'school') {
           return CourseDetailScreen(courseId: savedId, embedded: true);
         }
         if (!_hydrated) {
@@ -194,25 +277,67 @@ class _CoursesScreenState extends State<CoursesScreen> {
                                     )
                                   : Column(
                                       key: const ValueKey('loaded'),
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
-                                        for (final course in lp.courses)
+                                        for (final group in _groupedCourses(
+                                                lp.courses, _enrolledIds)
+                                            .entries) ...[
                                           Padding(
-                                            padding: const EdgeInsets.only(
-                                                bottom: DbSpace.x3),
-                                            child: _CourseCard(
-                                              course: course,
-                                              onTap: () => _onCourseTap(course),
-                                              onProgressTap: () =>
-                                                  Navigator.pushNamed(
-                                                context,
-                                                '/progress',
-                                                arguments: {
-                                                  'courseId': course.id,
-                                                  'courseName': course.name,
-                                                },
+                                            padding: const EdgeInsetsDirectional
+                                                .fromSTEB(3, 18, 3, 10),
+                                            child: Row(children: [
+                                              Text(
+                                                  _courseLanguageFlag(
+                                                      group.key),
+                                                  style: const TextStyle(
+                                                      fontSize: 22)),
+                                              const SizedBox(width: 9),
+                                              Expanded(
+                                                  child: Text(group.key,
+                                                      style: DbType.titleLg
+                                                          .copyWith(
+                                                              color: c.text,
+                                                              fontSize: 16,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w700))),
+                                              Text('${group.value.length}',
+                                                  style: DbType.caption
+                                                      .copyWith(
+                                                          color: c.textMuted)),
+                                            ]),
+                                          ),
+                                          for (final course in group.value)
+                                            Padding(
+                                              padding: const EdgeInsets.only(
+                                                  bottom: DbSpace.x3),
+                                              child: _CourseCard(
+                                                course: course,
+                                                isSaved: _enrolledIds
+                                                    .contains(course.id),
+                                                onRemove: _enrolledIds
+                                                        .contains(course.id)
+                                                    ? () => _removeSavedCourse(
+                                                        course)
+                                                    : null,
+                                                onTap: () =>
+                                                    _onCourseTap(course),
+                                                onProgressTap: course.id ==
+                                                        'school'
+                                                    ? null
+                                                    : () => Navigator.pushNamed(
+                                                            context,
+                                                            '/progress',
+                                                            arguments: {
+                                                              'courseId':
+                                                                  course.id,
+                                                              'courseName':
+                                                                  course.name,
+                                                            }),
                                               ),
                                             ),
-                                          ),
+                                        ],
                                       ],
                                     ),
                         ),
@@ -234,126 +359,179 @@ class _CoursesScreenState extends State<CoursesScreen> {
 // ═══════════════════════════════════════════════════════════════════
 //  Course card
 // ═══════════════════════════════════════════════════════════════════
+const _courseLanguageFlags = <String, String>{
+  'English': '🇬🇧',
+  'Chinese': '🇨🇳',
+  'Mandarin': '🇨🇳',
+  'Spanish': '🇪🇸',
+  'French': '🇫🇷',
+  'German': '🇩🇪',
+  'Italian': '🇮🇹',
+  'Japanese': '🇯🇵',
+  'Korean': '🇰🇷',
+  'Arabic': '🇸🇦',
+  'Turkish': '🇹🇷',
+  'Russian': '🇷🇺',
+  'Portuguese': '🇵🇹',
+  'Hindi': '🇮🇳',
+};
+String _courseLanguageFlag(String language) =>
+    _courseLanguageFlags[language] ?? '🌐';
+
+/// Saved courses lead within their language. Keep the language groups stable
+/// so opening or closing the catalog never shuffles the learner's choices.
+Map<String, List<Course>> _groupedCourses(
+    List<Course> courses, Set<String> savedIds) {
+  final groups = <String, List<Course>>{};
+  for (final course in courses) {
+    groups.putIfAbsent(course.language, () => []).add(course);
+  }
+  for (final entries in groups.values) {
+    entries.sort((a, b) {
+      final bySaved = (savedIds.contains(b.id) ? 1 : 0)
+          .compareTo(savedIds.contains(a.id) ? 1 : 0);
+      return bySaved != 0 ? bySaved : a.name.compareTo(b.name);
+    });
+  }
+  return Map.fromEntries(
+      groups.entries.toList()..sort((a, b) => a.key.compareTo(b.key)));
+}
+
 class _CourseCard extends StatelessWidget {
   const _CourseCard({
     required this.course,
     required this.onTap,
+    this.isSaved = false,
     this.onProgressTap,
+    this.onRemove,
   });
 
-  final dynamic course;
+  final Course course;
   final VoidCallback onTap;
+  final bool isSaved;
   final VoidCallback? onProgressTap;
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
-
     return DbCard(
       onTap: onTap,
-      padding: const EdgeInsets.all(DbSpace.x4),
-      child: Row(
-        children: [
-          // Icon tile
+      radius: DbRadius.xl,
+      color: c.surface,
+      borderColor: isSaved ? c.primary.withValues(alpha: 0.32) : c.border,
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: c.primarySubtle,
-              borderRadius: DbRadius.rLg,
-            ),
+            width: 48,
+            height: 48,
             alignment: Alignment.center,
-            child: Text(
-              course.icon ?? '📘',
-              style: const TextStyle(fontSize: 26),
-            ),
+            decoration: BoxDecoration(
+                color: c.primarySubtle, borderRadius: DbRadius.rLg),
+            child: Text(course.icon,
+                style: const TextStyle(fontSize: 24, height: 1.0)),
           ),
-          const SizedBox(width: DbSpace.x4),
-
-          // Info
+          const SizedBox(width: 12),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  course.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: DbType.titleLg.copyWith(color: c.text),
-                ),
-                const SizedBox(height: 3),
-                Row(
-                  children: [
-                    if (course.language != null) ...[
-                      Text(
-                        course.language,
-                        style: DbType.caption.copyWith(
-                          color: c.textMuted,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(width: DbSpace.x2),
-                    ],
-                    if (course.level != null)
-                      DbPill(label: course.level, color: c.textMuted),
-                  ],
-                ),
-                if (course.description != null &&
-                    course.description!.isNotEmpty) ...[
-                  const SizedBox(height: DbSpace.x2),
-                  Text(
-                    course.description!,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: DbType.body.copyWith(color: c.textMuted),
-                  ),
-                ],
-              ],
-            ),
-          ),
-
-          // Trailing — download + progress + chevron
-          const SizedBox(width: DbSpace.x2),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.end,
+              child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    onPressed: () {
-                      context
-                          .read<CourseDownloadManager>()
-                          .enqueueCourse(course.id);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                              'Downloading "${course.name}" for offline use…'),
-                        ),
-                      );
-                    },
-                    icon: Icon(LucideIcons.downloadCloud,
-                        size: 18, color: c.textMuted),
-                    tooltip: context.t('auto.download_for_offline'),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  if (onProgressTap != null)
-                    IconButton(
-                      onPressed: onProgressTap,
-                      icon: Icon(LucideIcons.barChart,
-                          size: 18, color: c.textMuted),
-                      tooltip: context.t('quests.progress'),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                ],
+              Text(course.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: DbType.titleLg.copyWith(
+                      color: c.text,
+                      fontSize: 14,
+                      height: 1.26,
+                      fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(course.level,
+                        style: DbType.caption.copyWith(color: c.textMuted)),
+                    if (isSaved)
+                      Row(mainAxisSize: MainAxisSize.min, children: [
+                        const EryduArt('check', size: 20, fallback: '✅'),
+                        const SizedBox(width: 4),
+                        Text('Saved',
+                            style: DbType.caption.copyWith(color: c.success)),
+                      ]),
+                  ]),
+            ],
+          )),
+          Icon(LucideIcons.chevronRight, size: 18, color: c.textFaint),
+        ]),
+        if (course.description.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text(course.description,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: DbType.caption.copyWith(color: c.textMuted)),
+        ],
+        if (course.unitCount != null || course.id == 'school') ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Icon(LucideIcons.bookOpen, size: 14, color: c.textMuted),
+              const SizedBox(width: 6),
+              Text(
+                course.id == 'school'
+                    ? (Localizations.localeOf(context).languageCode == 'ar'
+                        ? 'الكتب والمواد'
+                        : 'Books & subjects')
+                    : context.t(
+                        'learn.unitsCount', {'n': course.unitCount.toString()}),
+                style: DbType.caption.copyWith(color: c.textMuted),
               ),
-              Icon(LucideIcons.chevronRight, size: 18, color: c.textFaint),
             ],
           ),
         ],
-      ),
+        const SizedBox(height: 8),
+        Divider(height: 1, color: c.border.withValues(alpha: 0.55)),
+        Wrap(spacing: 0, runSpacing: 0, children: [
+          if (course.id != 'school')
+            TextButton.icon(
+              onPressed: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                try {
+                  await context
+                      .read<CourseDownloadManager>()
+                      .enqueueCourse(course.id);
+                  if (!context.mounted) return;
+                  messenger.showSnackBar(SnackBar(
+                      content: Text(
+                          'Preparing ${course.name} for offline use. Track progress in Downloads.')));
+                } catch (error) {
+                  if (!context.mounted) return;
+                  messenger.showSnackBar(const SnackBar(
+                      content: Text(
+                          'Offline downloads require Pro or a purchased course. Please check your subscription or purchase.')));
+                }
+              },
+              icon: Icon(LucideIcons.downloadCloud, size: 16, color: c.primary),
+              label: Text('Offline',
+                  style: TextStyle(color: c.primary, fontSize: 12)),
+            ),
+          if (onProgressTap != null)
+            TextButton.icon(
+              onPressed: onProgressTap,
+              icon: Icon(LucideIcons.barChart3, size: 16, color: c.textMuted),
+              label: Text('Progress',
+                  style: TextStyle(color: c.textMuted, fontSize: 12)),
+            ),
+          if (onRemove != null)
+            TextButton.icon(
+              onPressed: onRemove,
+              icon: Icon(LucideIcons.trash2, size: 15, color: c.textMuted),
+              label: Text('Remove',
+                  style: TextStyle(color: c.textMuted, fontSize: 12)),
+            ),
+        ]),
+      ]),
     );
   }
 }

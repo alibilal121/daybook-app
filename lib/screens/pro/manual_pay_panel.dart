@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -124,7 +125,7 @@ class _ManualPayPanelState extends State<ManualPayPanel> {
           if (_contact != null)
             TextButton.icon(
               onPressed: () => _launch('https://wa.me/$_contact'),
-              icon: const Icon(Icons.chat_bubble_outline, size: 18),
+              icon: const Icon(LucideIcons.messageCircle, size: 18),
               label: Text(tx.payTalk),
             ),
         ],
@@ -190,7 +191,7 @@ class _ManualPayPanelState extends State<ManualPayPanel> {
           children: [
             Flexible(child: SelectableText(account, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
             IconButton(
-              icon: const Icon(Icons.copy, size: 18),
+              icon: const Icon(LucideIcons.copy, size: 18),
               onPressed: () => Clipboard.setData(ClipboardData(text: account)),
             ),
           ],
@@ -210,7 +211,7 @@ class _ManualPayPanelState extends State<ManualPayPanel> {
             child: FilledButton.icon(
               style: FilledButton.styleFrom(backgroundColor: Colors.green.shade600),
               onPressed: () => _launch(wa),
-              icon: const Icon(Icons.chat_bubble_outline),
+              icon: const Icon(LucideIcons.messageCircle),
               label: Text(tx.payWhatsApp),
             ),
           ),

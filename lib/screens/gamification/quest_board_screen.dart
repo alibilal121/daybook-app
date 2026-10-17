@@ -1,3 +1,4 @@
+import '../../widgets/brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -55,36 +56,57 @@ class _QuestBoardScreenState extends State<QuestBoardScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(daybookDateLine(Localizations.localeOf(context).languageCode == 'ar'), style: DbType.label.copyWith(color: c.textMuted)),
+                          Text(
+                              daybookDateLine(Localizations.localeOf(context)
+                                      .languageCode ==
+                                  'ar'),
+                              style: DbType.label.copyWith(color: c.textMuted)),
                           const SizedBox(height: DbSpace.x2 + 2),
-                          Text(context.t('auto.todays_challenges'), style: DbType.heading.copyWith(color: c.text)),
+                          Text(context.t('auto.todays_challenges'),
+                              style: DbType.heading.copyWith(color: c.text)),
                           const SizedBox(height: DbSpace.x1 + 2),
                           Text(
                             loading
                                 ? context.t('auto.loading_quests')
-                                : (Localizations.localeOf(context).languageCode == 'ar'
+                                : (Localizations.localeOf(context)
+                                            .languageCode ==
+                                        'ar'
                                     ? 'أكملت $doneCount من ${quests.length}'
                                     : '$doneCount of ${quests.length} complete'),
                             style: DbType.body.copyWith(color: c.textMuted),
                           ),
                           const SizedBox(height: DbSpace.x5),
-
                           if (summary != null)
                             DbCard(
                               padding: const EdgeInsets.all(DbSpace.x4),
                               child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceAround,
                                 children: [
-                                  _miniStat(c, LucideIcons.gem, '${summary.gems}', context.t('game.gems')),
-                                  _miniStat(c, LucideIcons.flame, '${summary.streak}', context.t('game.streak')),
-                                  _miniStat(c, LucideIcons.star, '${summary.totalXp}', context.t('auto.total_xp')),
-                                  _miniStat(c, LucideIcons.snowflake, '${summary.streakFreezes}', context.t('auto.freezes')),
+                                  _miniStat(
+                                      c,
+                                      LucideIcons.gem,
+                                      '${summary.gems}',
+                                      context.t('game.gems')),
+                                  _miniStat(
+                                      c,
+                                      LucideIcons.flame,
+                                      '${summary.streak}',
+                                      context.t('game.streak')),
+                                  _miniStat(
+                                      c,
+                                      LucideIcons.star,
+                                      '${summary.totalXp}',
+                                      context.t('auto.total_xp')),
+                                  _miniStat(
+                                      c,
+                                      LucideIcons.snowflake,
+                                      '${summary.streakFreezes}',
+                                      context.t('auto.freezes')),
                                 ],
                               ),
                             ),
-
                           DbSectionHeader(title: context.t('auto.quests')),
-
                           AnimatedSwitcher(
                             duration: DbMotion.base,
                             switchInCurve: DbMotion.easeOut,
@@ -92,22 +114,27 @@ class _QuestBoardScreenState extends State<QuestBoardScreen> {
                             child: loading
                                 ? const Padding(
                                     key: ValueKey('loading'),
-                                    padding: EdgeInsets.symmetric(vertical: DbSpace.x2),
-                                    child: DbListSkeleton(rows: 4, showAvatar: true),
+                                    padding: EdgeInsets.symmetric(
+                                        vertical: DbSpace.x2),
+                                    child: DbListSkeleton(
+                                        rows: 4, showAvatar: true),
                                   )
                                 : quests.isEmpty
                                     ? DbEmptyState(
                                         key: const ValueKey('empty'),
                                         icon: LucideIcons.target,
-                                        title: context.t('auto.no_quests_today'),
-                                        body: context.t('auto.check_back_tomorrow_for_new_challenges'),
+                                        title:
+                                            context.t('auto.no_quests_today'),
+                                        body: context.t(
+                                            'auto.check_back_tomorrow_for_new_challenges'),
                                       )
                                     : Column(
                                         key: const ValueKey('loaded'),
                                         children: [
                                           for (final q in quests)
                                             Padding(
-                                              padding: const EdgeInsets.only(bottom: DbSpace.x3),
+                                              padding: const EdgeInsets.only(
+                                                  bottom: DbSpace.x3),
                                               child: _QuestCard(quest: q),
                                             ),
                                         ],
@@ -130,13 +157,15 @@ class _QuestBoardScreenState extends State<QuestBoardScreen> {
   Widget _miniStat(DbColors c, IconData icon, String value, String label) {
     return Column(
       children: [
-        Icon(icon, size: 20, color: c.textMuted),
+        EryduSymbol(icon: icon, size: 27, color: c.textMuted),
         const SizedBox(height: DbSpace.x1 + 2),
         Text(
           value,
-          style: DbType.title.copyWith(color: c.text, fontSize: 16, letterSpacing: -0.4),
+          style: DbType.title
+              .copyWith(color: c.text, fontSize: 16, letterSpacing: -0.4),
         ),
-        Text(label, style: DbType.caption.copyWith(color: c.textMuted, fontSize: 10.5)),
+        Text(label,
+            style: DbType.caption.copyWith(color: c.textMuted, fontSize: 10.5)),
       ],
     );
   }
@@ -153,7 +182,8 @@ class _QuestCard extends StatelessWidget {
 
     return DbCard(
       padding: const EdgeInsets.all(DbSpace.x4),
-      borderColor: quest.completed ? c.primary.withValues(alpha: 0.4) : c.border,
+      borderColor:
+          quest.completed ? c.primary.withValues(alpha: 0.4) : c.border,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -167,7 +197,7 @@ class _QuestCard extends StatelessWidget {
                   borderRadius: DbRadius.rLg,
                 ),
                 child: Center(
-                  child: Text(quest.icon, style: const TextStyle(fontSize: 22)),
+                  child: EryduBadgeIcon(quest.icon, size: 34),
                 ),
               ),
               const SizedBox(width: DbSpace.x4),
@@ -175,24 +205,29 @@ class _QuestCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(quest.title, style: DbType.title.copyWith(color: c.text)),
+                    Text(quest.title,
+                        style: DbType.title.copyWith(color: c.text)),
                     if (quest.description != null) ...[
                       const SizedBox(height: 2),
-                      Text(quest.description!, style: DbType.caption.copyWith(color: c.textMuted)),
+                      Text(quest.description!,
+                          style: DbType.caption.copyWith(color: c.textMuted)),
                     ],
                     const SizedBox(height: DbSpace.x1),
                     Row(
                       children: [
                         Text(
                           '${quest.currentValue} / ${quest.targetValue}',
-                          textDirection: TextDirection.ltr, // "0 / 50" must not flip in Arabic
-                          style: DbType.caption.copyWith(color: accent, fontWeight: FontWeight.w700),
+                          textDirection: TextDirection
+                              .ltr, // "0 / 50" must not flip in Arabic
+                          style: DbType.caption.copyWith(
+                              color: accent, fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(width: DbSpace.x2),
                         Text(
                           '· +${quest.xpReward} XP',
                           textDirection: TextDirection.ltr,
-                          style: DbType.caption.copyWith(color: c.warning, fontWeight: FontWeight.w600),
+                          style: DbType.caption.copyWith(
+                              color: c.warning, fontWeight: FontWeight.w600),
                         ),
                       ],
                     ),
@@ -200,7 +235,7 @@ class _QuestCard extends StatelessWidget {
                 ),
               ),
               if (quest.completed)
-                Icon(LucideIcons.checkCircle, color: c.primary, size: 26),
+                const EryduArt('check', size: 33, fallback: '✅'),
             ],
           ),
           const SizedBox(height: DbSpace.x3),

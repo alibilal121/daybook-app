@@ -1,3 +1,4 @@
+import '../../widgets/brand/erydu_icons.dart';
 import '../../providers/auto_steps_provider.dart';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -13,6 +14,8 @@ import '../../core/api/api_client.dart';
 import '../../core/auth/auth_provider.dart';
 import '../../core/i18n/l10n.dart';
 import '../../features/adventure/services/adventure_api.dart';
+import '../../features/adventure/world/broomrider/br_painter.dart';
+import '../../features/adventure/world/broomrider/br_variants.dart';
 import '../../features/school/providers/school_provider.dart';
 import '../../features/school/screens/mastery_screen.dart';
 import '../../features/school/screens/mock_exam_list_screen.dart';
@@ -30,7 +33,6 @@ import '../learning/mistakes_review_screen.dart';
 import '../learning/vocab_review_screen.dart';
 import '../library/chapter_reader_screen.dart';
 import '../marketplace/marketplace_api.dart';
-import '../marketplace/widgets/book_card.dart';
 import '../onboarding/daily_goal_screen.dart';
 import '../../widgets/daybook_ui/day_skeletons.dart';
 
@@ -49,7 +51,7 @@ part 'today_extras.dart';
 //   6. Your day — water (one-tap +1), steps, meds, today's focus
 //   7. League — rank this week, XP to pass the next person
 //   8. Explore — "Try today" daily pick + 4 shortcuts
-//   9. Keep exploring — Adventure progress + your library books
+//   9. Keep exploring — Adventure character, bookshop discoveries + your library
 //  10. Friends' activity
 //
 // Cards 3–9 load their own data from existing providers and hide
@@ -216,10 +218,10 @@ class _TodayBody extends StatelessWidget {
   Widget build(BuildContext context) {
     // Up next: a lesson already in progress wins; otherwise school first
     // (ministerial-exam prep is the core promise for school students).
-    final lang =
-    continueLesson == null ? null : _Next.language(context, continueLesson!);
-    final school =
-    _showSchool ? _Next.school(context, schoolContinue!) : null;
+    final lang = continueLesson == null
+        ? null
+        : _Next.language(context, continueLesson!);
+    final school = _showSchool ? _Next.school(context, schoolContinue!) : null;
     final langInProgress = (lang?.progress ?? 0) > 0;
     final primary = langInProgress ? lang : (school ?? lang);
     final secondary = primary == lang ? school : lang;
@@ -254,7 +256,7 @@ class _TodayBody extends StatelessWidget {
         _YourDayCard(tick: tick, onNavigate: onNavigate),
         _LeagueCard(tick: tick),
         _Gap(
-          child: _Shortcuts(
+          child: TodayJumpToSection(
             pendingRequests: pendingRequests,
             onNavigate: onNavigate,
           ),
@@ -290,34 +292,21 @@ class _Header extends StatelessWidget {
     final greeting = hour < 12
         ? dayTr(context, 'today.goodMorning', 'Good morning')
         : hour < 18
-        ? dayTr(context, 'today.goodAfternoon', 'Good afternoon')
-        : dayTr(context, 'today.goodEvening', 'Good evening');
+            ? dayTr(context, 'today.goodAfternoon', 'Good afternoon')
+            : dayTr(context, 'today.goodEvening', 'Good evening');
     final rawName = context.watch<AuthProvider>().user?.username ?? '';
     final name = rawName.trim().split(RegExp(r'\s+')).first;
-    final date =
-    MaterialLocalizations.of(context).formatFullDate(DateTime.now());
-
     final streak = dayInt(progress['streak']);
     final gems = dayInt(progress['gems']);
     final hearts = dayInt(progress['hearts']);
     final heartsMax =
-    progress['hearts_max'] == null ? 5 : dayInt(progress['hearts_max']);
+        progress['hearts_max'] == null ? 5 : dayInt(progress['hearts_max']);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            date,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: DbType.caption.copyWith(
-              color: c.textMuted,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 2),
           Text(
             name.isEmpty ? greeting : '$greeting, $name',
             maxLines: 2,
@@ -396,7 +385,7 @@ class _StatPill extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 16, color: tint),
+              EryduSymbol(icon: icon, size: 23, color: tint),
               const SizedBox(width: 6),
               Text(
                 text,
@@ -435,8 +424,8 @@ class _Next {
 
   factory _Next.language(BuildContext context, Map<String, dynamic> l) {
     final title =
-    (l['title'] ?? l['name'] ?? context.t('auto.continue_learning'))
-        .toString();
+        (l['title'] ?? l['name'] ?? context.t('auto.continue_learning'))
+            .toString();
     final id = l['id']?.toString();
     return _Next(
       eyebrow: dayTr(context, 'today.continue', 'Continue'),
@@ -448,10 +437,10 @@ class _Next {
       onTap: id == null
           ? null
           : (ctx) => Navigator.pushNamed(
-        ctx,
-        '/lessons',
-        arguments: {'lessonId': id, 'lessonTitle': title},
-      ),
+                ctx,
+                '/lessons',
+                arguments: {'lessonId': id, 'lessonTitle': title},
+              ),
     );
   }
 
@@ -464,8 +453,8 @@ class _Next {
         if (subject != null && subject.isNotEmpty) subject,
       ].join(' · '),
       title: (d['lesson_title'] ??
-          d['lessonTitle'] ??
-          context.t('auto.continue_lesson'))
+              d['lessonTitle'] ??
+              context.t('auto.continue_lesson'))
           .toString(),
       subtitle: d['unit_title']?.toString(),
       icon: LucideIcons.graduationCap,
@@ -513,14 +502,12 @@ class _UpNextHero extends StatelessWidget {
               Positioned(
                 right: -50,
                 top: -60,
-                child:
-                DayBlob(size: 190, color: white.withValues(alpha: 0.12)),
+                child: DayBlob(size: 190, color: white.withValues(alpha: 0.12)),
               ),
               Positioned(
                 left: -40,
                 bottom: -80,
-                child:
-                DayBlob(size: 170, color: white.withValues(alpha: 0.07)),
+                child: DayBlob(size: 170, color: white.withValues(alpha: 0.07)),
               ),
               Padding(
                 padding: const EdgeInsets.all(20),
@@ -604,9 +591,8 @@ class _UpNextHero extends StatelessWidget {
                           ),
                           alignment: Alignment.center,
                           child: Padding(
-                            padding:
-                            const EdgeInsetsDirectional.only(start: 3),
-                            child: Icon(Icons.play_arrow_rounded,
+                            padding: const EdgeInsetsDirectional.only(start: 3),
+                            child: Icon(LucideIcons.play,
                                 size: 32, color: c.primary),
                           ),
                         ),
@@ -715,7 +701,15 @@ class _TodayCardState extends State<_TodayCard> {
   @override
   void didUpdateWidget(covariant _TodayCard old) {
     super.didUpdateWidget(old);
-    if (old.tick != widget.tick) _fetch(true);
+    if (old.tick != widget.tick) {
+      // A provider's synchronous notifyListeners() cannot run while Flutter
+      // is updating this widget (e.g. after pull-to-refresh / hot reload).
+      // Defer the refresh until the current frame has finished building.
+      final tick = widget.tick;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && tick == widget.tick) _fetch(true);
+      });
+    }
   }
 
   void _fetch(bool force) {
@@ -788,8 +782,8 @@ class _TodayCardState extends State<_TodayCard> {
                       ),
                       const Spacer(),
                       TextButton(
-                        onPressed: () => Navigator.pushNamed(
-                            context, DayDest.quests.route),
+                        onPressed: () =>
+                            Navigator.pushNamed(context, DayDest.quests.route),
                         style: TextButton.styleFrom(
                           padding: const EdgeInsets.symmetric(horizontal: 10),
                           minimumSize: const Size(0, 32),
@@ -862,28 +856,28 @@ class _GoalRow extends StatelessWidget {
             child: Center(
               child: complete
                   ? const Icon(LucideIcons.check,
-                  size: 28, color: DayTone.green)
+                      size: 28, color: DayTone.green)
                   : Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '$done',
-                    style: DbType.titleLg.copyWith(
-                      color: c.text,
-                      fontSize: 22,
-                      height: 1,
-                      fontWeight: FontWeight.w800,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '$done',
+                          style: DbType.titleLg.copyWith(
+                            color: c.text,
+                            fontSize: 22,
+                            height: 1,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          '/ $target',
+                          style: DbType.caption.copyWith(
+                            color: c.textMuted,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  Text(
-                    '/ $target',
-                    style: DbType.caption.copyWith(
-                      color: c.textMuted,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
             ),
           ),
         ),
@@ -911,7 +905,7 @@ class _GoalRow extends StatelessWidget {
                 complete
                     ? context.t('auto.completed_nice_work')
                     : _tx(context, 'today.lessonsLeft',
-                    '{n} more lesson(s) to go', {'n': '$remaining'}),
+                        '{n} more lesson(s) to go', {'n': '$remaining'}),
                 style: DbType.caption.copyWith(color: c.textMuted),
               ),
               const SizedBox(height: 12),
@@ -972,7 +966,11 @@ class _QuestRow extends StatelessWidget {
             borderRadius: BorderRadius.circular(11),
           ),
           alignment: Alignment.center,
-          child: Text(icon, style: const TextStyle(fontSize: 17)),
+          child: EryduBadgeIcon(
+            icon,
+            size: 18,
+            color: tint,
+          ),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -990,21 +988,21 @@ class _QuestRow extends StatelessWidget {
                         color: completed ? c.textMuted : c.text,
                         fontWeight: FontWeight.w600,
                         decoration:
-                        completed ? TextDecoration.lineThrough : null,
+                            completed ? TextDecoration.lineThrough : null,
                       ),
                     ),
                   ),
                   const SizedBox(width: 8),
                   completed
                       ? const Icon(LucideIcons.checkCircle,
-                      size: 18, color: DayTone.green)
+                          size: 18, color: DayTone.green)
                       : Text(
-                    '$current/$target',
-                    style: DbType.caption.copyWith(
-                      color: c.textMuted,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                          '$current/$target',
+                          style: DbType.caption.copyWith(
+                            color: c.textMuted,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                 ],
               ),
               const SizedBox(height: 6),
@@ -1092,7 +1090,12 @@ class _ReviewCardState extends State<_ReviewCard> {
   @override
   void didUpdateWidget(covariant _ReviewCard old) {
     super.didUpdateWidget(old);
-    if (old.tick != widget.tick) _fetch(true);
+    if (old.tick != widget.tick) {
+      final tick = widget.tick;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && tick == widget.tick) _fetch(true);
+      });
+    }
   }
 
   Future<void> _fetch(bool force) async {
@@ -1200,8 +1203,7 @@ class _ReviewRow extends StatelessWidget {
                 ),
               ),
               Container(
-                padding:
-                const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                 decoration: BoxDecoration(
                   color: tint.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(999),
@@ -1247,7 +1249,12 @@ class _ExamCardState extends State<_ExamCard> {
   @override
   void didUpdateWidget(covariant _ExamCard old) {
     super.didUpdateWidget(old);
-    if (old.tick != widget.tick) _fetch(true);
+    if (old.tick != widget.tick) {
+      final tick = widget.tick;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && tick == widget.tick) _fetch(true);
+      });
+    }
   }
 
   Future<void> _fetch(bool force) async {
@@ -1327,8 +1334,8 @@ class _ExamCardState extends State<_ExamCard> {
                                     'auto.timed_exams_like_the_ministerial_format'),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: DbType.caption
-                                    .copyWith(color: c.textMuted),
+                                style:
+                                    DbType.caption.copyWith(color: c.textMuted),
                               ),
                             ],
                           ),
@@ -1360,8 +1367,8 @@ class _ExamCardState extends State<_ExamCard> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  dayTr(context, 'today.focusNext',
-                                      'Focus next'),
+                                  dayTr(
+                                      context, 'today.focusNext', 'Focus next'),
                                   style: DbType.caption.copyWith(
                                     color: DayTone.orange,
                                     fontWeight: FontWeight.w700,
@@ -1379,8 +1386,7 @@ class _ExamCardState extends State<_ExamCard> {
                                 const SizedBox(height: 6),
                                 DayProgressBar(
                                   value: (w.score as num).toDouble(),
-                                  track:
-                                  DayTone.orange.withValues(alpha: 0.14),
+                                  track: DayTone.orange.withValues(alpha: 0.14),
                                   fill: DayTone.orange,
                                   height: 5,
                                 ),
@@ -1449,7 +1455,12 @@ class _LeagueCardState extends State<_LeagueCard> {
   @override
   void didUpdateWidget(covariant _LeagueCard old) {
     super.didUpdateWidget(old);
-    if (old.tick != widget.tick) _fetch(true);
+    if (old.tick != widget.tick) {
+      final tick = widget.tick;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && tick == widget.tick) _fetch(true);
+      });
+    }
   }
 
   void _fetch(bool force) {
@@ -1475,12 +1486,13 @@ class _LeagueCardState extends State<_LeagueCard> {
     final gap = above.isEmpty ? 0 : above.first.weeklyXp - d.weeklyXp + 1;
 
     final (statusText, statusTint) = promo
-        ? (dayTr(context, 'today.promotionZone', 'Promotion zone'),
-    DayTone.green)
+        ? (
+            dayTr(context, 'today.promotionZone', 'Promotion zone'),
+            DayTone.green
+          )
         : demo
-        ? (dayTr(context, 'today.demotionZone', 'Danger zone'),
-    DayTone.red)
-        : (dayTr(context, 'today.safeZone', 'Keep going'), c.textMuted);
+            ? (dayTr(context, 'today.demotionZone', 'Danger zone'), DayTone.red)
+            : (dayTr(context, 'today.safeZone', 'Keep going'), c.textMuted);
 
     return _Gap(
       child: DaySection(
@@ -1507,7 +1519,7 @@ class _LeagueCardState extends State<_LeagueCard> {
                             color: tint.withValues(alpha: 0.5), width: 2),
                       ),
                       alignment: Alignment.center,
-                      child: Text(emoji, style: const TextStyle(fontSize: 24)),
+                      child: EryduBadgeIcon(emoji, size: 36),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -1558,7 +1570,7 @@ class _LeagueCardState extends State<_LeagueCard> {
                   const SizedBox(height: 12),
                   Container(
                     padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                     decoration: BoxDecoration(
                       color: tint.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(12),
@@ -1571,9 +1583,9 @@ class _LeagueCardState extends State<_LeagueCard> {
                           child: Text(
                             _tx(context, 'today.xpToPass',
                                 '{n} XP to pass {name}', {
-                                  'n': '$gap',
-                                  'name': above.first.username,
-                                }),
+                              'n': '$gap',
+                              'name': above.first.username,
+                            }),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: DbType.caption.copyWith(
@@ -1612,22 +1624,22 @@ class _FriendsActivity extends StatelessWidget {
       child: DaySurface(
         child: shown.isEmpty
             ? DayEmpty(
-          icon: LucideIcons.sparkles,
-          tint: DayTone.purple,
-          title: context.t('auto.no_activity_yet'),
-          subtitle:
-          context.t('auto.complete_a_lesson_to_appear_in_the_feed'),
-        )
+                icon: LucideIcons.sparkles,
+                tint: DayTone.purple,
+                title: context.t('auto.no_activity_yet'),
+                subtitle:
+                    context.t('auto.complete_a_lesson_to_appear_in_the_feed'),
+              )
             : Column(
-          children: [
-            for (var i = 0; i < shown.length; i++) ...[
-              if (i > 0) Divider(height: 1, color: c.border, indent: 68),
-              _FeedRow(
-                item: Map<String, dynamic>.from(shown[i] as Map),
+                children: [
+                  for (var i = 0; i < shown.length; i++) ...[
+                    if (i > 0) Divider(height: 1, color: c.border, indent: 68),
+                    _FeedRow(
+                      item: Map<String, dynamic>.from(shown[i] as Map),
+                    ),
+                  ],
+                ],
               ),
-            ],
-          ],
-        ),
       ),
     );
   }
@@ -1659,7 +1671,7 @@ class _FeedRow extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
             alignment: Alignment.center,
-            child: Text(icon, style: const TextStyle(fontSize: 19)),
+            child: EryduBadgeIcon(icon, size: 20, color: c.textMuted),
           ),
           const SizedBox(width: 14),
           Expanded(

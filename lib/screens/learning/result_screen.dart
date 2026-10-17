@@ -1,3 +1,5 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../widgets/brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:daybook_app/widgets/db/db.dart';
@@ -13,6 +15,7 @@ import '../../core/i18n/l10n.dart';
 class ResultScreen extends StatefulWidget {
   final String lessonId;
   final int xpEarned;
+  final bool offlinePending;
   final int correctCount;
   final int totalCount;
   final String lessonTitle;
@@ -27,6 +30,7 @@ class ResultScreen extends StatefulWidget {
     super.key,
     required this.lessonId,
     required this.xpEarned,
+    this.offlinePending = false,
     required this.correctCount,
     required this.totalCount,
     required this.lessonTitle,
@@ -107,6 +111,7 @@ class _ResultScreenState extends State<ResultScreen> {
           children: [
             Consumer2<LearningProvider, GamificationProvider>(
               builder: (context, lp, gp, _) {
+                final nextLesson = lp.nextLessonAfter(widget.lessonId);
                 final goal = lp.dailyGoal;
                 final summary = gp.summary;
 
@@ -141,8 +146,31 @@ class _ResultScreenState extends State<ResultScreen> {
                                 textAlign: TextAlign.center,
                                 style: DbType.body.copyWith(color: c.textMuted),
                               ),
-                              const SizedBox(height: DbSpace.x8),
-
+                              const SizedBox(height: DbSpace.x4),
+                              if (widget.offlinePending) ...[
+                                DbCard(
+                                  color: c.info.withValues(alpha: 0.07),
+                                  borderColor: c.info.withValues(alpha: 0.3),
+                                  padding: const EdgeInsets.all(DbSpace.x4),
+                                  child: Row(children: [
+                                    Icon(LucideIcons.cloudOff,
+                                        color: c.info, size: 21),
+                                    const SizedBox(width: DbSpace.x3),
+                                    Expanded(
+                                        child: Text(
+                                      Localizations.localeOf(context)
+                                                  .languageCode ==
+                                              'ar'
+                                          ? 'حُفظ تقدمك على الجهاز. ستتم مزامنته عند عودة الاتصال، وستظهر نقاط الخبرة بعدها.'
+                                          : 'Saved on this device. Progress will sync when you reconnect; XP updates after syncing.',
+                                      style: DbType.caption
+                                          .copyWith(color: c.text),
+                                    )),
+                                  ]),
+                                ),
+                                const SizedBox(height: DbSpace.x4),
+                              ],
+                              const SizedBox(height: DbSpace.x4),
                               Row(
                                 children: [
                                   Expanded(
@@ -174,9 +202,7 @@ class _ResultScreenState extends State<ResultScreen> {
                                   ),
                                 ],
                               ),
-
                               const SizedBox(height: DbSpace.x8),
-
                               if (summary != null)
                                 DbCard(
                                   color: c.primarySubtle,
@@ -221,7 +247,6 @@ class _ResultScreenState extends State<ResultScreen> {
                                     ],
                                   ),
                                 ),
-
                               if (goal != null) ...[
                                 const SizedBox(height: DbSpace.x3),
                                 DbCard(
@@ -238,7 +263,8 @@ class _ResultScreenState extends State<ResultScreen> {
                                         children: [
                                           Text(
                                             goal.isComplete
-                                                ? context.t('auto.daily_goal_complete')
+                                                ? context.t(
+                                                    'auto.daily_goal_complete')
                                                 : context.t('auto.daily_goal'),
                                             style: DbType.titleLg.copyWith(
                                               fontSize: 14,
@@ -273,9 +299,7 @@ class _ResultScreenState extends State<ResultScreen> {
                                   ),
                                 ),
                               ],
-
                               const SizedBox(height: DbSpace.x8),
-
                               ShareResultButton(
                                 payload: {
                                   'kind': 'lesson',
@@ -295,8 +319,20 @@ class _ResultScreenState extends State<ResultScreen> {
                                 size: DbButtonSize.lg,
                                 expand: true,
                                 onPressed: () {
-                                  Navigator.of(context)
-                                      .popUntil((route) => route.isFirst);
+                                  if (nextLesson != null) {
+                                    Navigator.pushReplacementNamed(
+                                      context,
+                                      '/exercise',
+                                      arguments: {
+                                        'lessonId': nextLesson.id,
+                                        'lessonTitle': nextLesson.title,
+                                        'unitTitle': widget.unitTitle,
+                                      },
+                                    );
+                                  } else {
+                                    Navigator.of(context)
+                                        .popUntil((route) => route.isFirst);
+                                  }
                                 },
                               ),
                             ],
@@ -308,7 +344,6 @@ class _ResultScreenState extends State<ResultScreen> {
                 );
               },
             ),
-
             if (_showLevelUp)
               Positioned.fill(
                 child: LevelUpOverlay(
@@ -317,7 +352,6 @@ class _ResultScreenState extends State<ResultScreen> {
                   onContinue: _onLevelUpContinue,
                 ),
               ),
-
             if (_currentToast != null)
               AchievementToast(
                 key: ValueKey(_currentToast!['id']),
@@ -360,7 +394,7 @@ class _StatTile extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Text(icon, style: const TextStyle(fontSize: 24)),
+          EryduBadgeIcon(icon, size: 32),
           const SizedBox(height: DbSpace.x2),
           Text(
             value,

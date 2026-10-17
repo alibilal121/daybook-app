@@ -1,3 +1,4 @@
+import '../../widgets/brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -44,7 +45,9 @@ class _GemStoreScreenState extends State<GemStoreScreen> {
       );
     } else {
       final err = res['error'] ?? context.t('auto.failed');
-      final msg = err == 'not_enough_gems' ? context.t('shop.notEnough') : err.toString();
+      final msg = err == 'not_enough_gems'
+          ? context.t('shop.notEnough')
+          : err.toString();
       messenger.showSnackBar(
         SnackBar(
           content: Text(msg),
@@ -109,17 +112,20 @@ class _GemStoreScreenState extends State<GemStoreScreen> {
                               ),
                             ),
                           const SizedBox(height: DbSpace.x3),
-                          Text(context.t('nav.gamification'), style: DbType.heading.copyWith(color: c.text)),
+                          Text(context.t('nav.gamification'),
+                              style: DbType.heading.copyWith(color: c.text)),
                           const SizedBox(height: DbSpace.x1 + 2),
                           Text(
-                            context.t('auto.use_gems_for_power_ups_and_shortcuts'),
+                            context
+                                .t('auto.use_gems_for_power_ups_and_shortcuts'),
                             style: DbType.body.copyWith(color: c.textMuted),
                           ),
                           const SizedBox(height: DbSpace.x6),
                           _StoreItem(
                             icon: '❄️',
                             name: context.t('shop.streakFreeze'),
-                            desc: context.t('auto.protect_your_streak_for_one_missed_day'),
+                            desc: context.t(
+                                'auto.protect_your_streak_for_one_missed_day'),
                             price: 50,
                             canAfford: (s?.gems ?? 0) >= 50,
                             buying: _buying,
@@ -129,21 +135,25 @@ class _GemStoreScreenState extends State<GemStoreScreen> {
                           _StoreItem(
                             icon: '❤️',
                             name: context.t('auto.heart_refill'),
-                            desc: context.t('auto.restore_all_hearts_instantly'),
+                            desc:
+                                context.t('auto.restore_all_hearts_instantly'),
                             price: 30,
                             canAfford: (s?.gems ?? 0) >= 30,
                             buying: _buying,
-                            onBuy: () => _buy('heart_refill', context.t('auto.heart_refill')),
+                            onBuy: () => _buy(
+                                'heart_refill', context.t('auto.heart_refill')),
                           ),
                           const SizedBox(height: DbSpace.x3),
                           _StoreItem(
                             icon: '💡',
                             name: context.t('auto.hint_pack'),
-                            desc: context.t('auto.get_5_hints_to_use_during_exercises'),
+                            desc: context
+                                .t('auto.get_5_hints_to_use_during_exercises'),
                             price: 20,
                             canAfford: (s?.gems ?? 0) >= 20,
                             buying: _buying,
-                            onBuy: () => _buy('hint_pack', context.t('auto.hint_pack')),
+                            onBuy: () =>
+                                _buy('hint_pack', context.t('auto.hint_pack')),
                           ),
                           const SizedBox(height: DbSpace.x6),
                         ],
@@ -193,7 +203,7 @@ class _StoreItem extends StatelessWidget {
               borderRadius: DbRadius.rLg,
             ),
             child: Center(
-              child: Text(icon, style: const TextStyle(fontSize: 24)),
+              child: EryduBadgeIcon(icon, size: 32),
             ),
           ),
           const SizedBox(width: DbSpace.x4),

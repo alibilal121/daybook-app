@@ -1,3 +1,4 @@
+import '../../widgets/brand/erydu_icons.dart';
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
@@ -239,12 +240,21 @@ class _MatchMadnessScreenState extends State<MatchMadnessScreen> {
                     splashRadius: 22,
                   ),
                   const Spacer(),
-                  _Stat(label: context.t('game.time').toUpperCase(), value: '${sec}s', color: c.info),
+                  _Stat(
+                      label: context.t('game.time').toUpperCase(),
+                      value: '${sec}s',
+                      color: c.info),
                   const SizedBox(width: DbSpace.x4),
-                  _Stat(label: context.t('game.score').toUpperCase(), value: '$_score', color: c.warning),
+                  _Stat(
+                      label: context.t('game.score').toUpperCase(),
+                      value: '$_score',
+                      color: c.warning),
                   const SizedBox(width: DbSpace.x4),
                   if (_combo >= 2)
-                    _Stat(label: context.t('game.combo').toUpperCase(), value: 'x$_combo', color: c.danger),
+                    _Stat(
+                        label: context.t('game.combo').toUpperCase(),
+                        value: 'x$_combo',
+                        color: c.danger),
                 ],
               ),
             ),
@@ -254,11 +264,13 @@ class _MatchMadnessScreenState extends State<MatchMadnessScreen> {
               padding: const EdgeInsets.symmetric(horizontal: DbSpace.x6),
               child: Row(
                 children: [
-                  Text(context.t('practice.matchMadness').toUpperCase(), style: DbType.label.copyWith(color: c.textMuted)),
+                  Text(context.t('practice.matchMadness').toUpperCase(),
+                      style: DbType.label.copyWith(color: c.textMuted)),
                   const Spacer(),
                   Text(
                     '$_matched / ${_pairs.length}',
-                    style: DbType.caption.copyWith(color: c.textMuted, fontWeight: FontWeight.w800),
+                    style: DbType.caption.copyWith(
+                        color: c.textMuted, fontWeight: FontWeight.w800),
                   ),
                 ],
               ),
@@ -346,21 +358,38 @@ class _MatchMadnessScreenState extends State<MatchMadnessScreen> {
               const SizedBox(height: DbSpace.x5),
               const Text('🎉', style: TextStyle(fontSize: 80)),
               const SizedBox(height: DbSpace.x4),
-              Text(context.t('auto.all_matched'), style: DbType.display.copyWith(color: c.text, fontSize: 32)),
+              Text(context.t('auto.all_matched'),
+                  style: DbType.display.copyWith(color: c.text, fontSize: 32)),
               const SizedBox(height: DbSpace.x8),
               Row(
                 children: [
-                  Expanded(child: _FinishStat(label: context.t('game.score').toUpperCase(), value: '$_score', color: c.warning)),
+                  Expanded(
+                      child: _FinishStat(
+                          label: context.t('game.score').toUpperCase(),
+                          value: '$_score',
+                          color: c.warning)),
                   const SizedBox(width: DbSpace.x3),
-                  Expanded(child: _FinishStat(label: context.t('game.time').toUpperCase(), value: '${sec}s', color: c.info)),
+                  Expanded(
+                      child: _FinishStat(
+                          label: context.t('game.time').toUpperCase(),
+                          value: '${sec}s',
+                          color: c.info)),
                 ],
               ),
               const SizedBox(height: DbSpace.x3),
               Row(
                 children: [
-                  Expanded(child: _FinishStat(label: 'BEST COMBO', value: 'x$_bestCombo', color: c.danger)),
+                  Expanded(
+                      child: _FinishStat(
+                          label: 'BEST COMBO',
+                          value: 'x$_bestCombo',
+                          color: c.danger)),
                   const SizedBox(width: DbSpace.x3),
-                  Expanded(child: _FinishStat(label: context.t('lesson.accuracy').toUpperCase(), value: '$accuracy%', color: c.success)),
+                  Expanded(
+                      child: _FinishStat(
+                          label: context.t('lesson.accuracy').toUpperCase(),
+                          value: '$accuracy%',
+                          color: c.success)),
                 ],
               ),
               const SizedBox(height: DbSpace.x10),
@@ -410,7 +439,11 @@ class _MatchMadnessSkeleton extends StatelessWidget {
       child: Column(
         children: [
           const SizedBox(height: DbSpace.x6),
-          Row(children: [column(), const SizedBox(width: DbSpace.x3), column()]),
+          Row(children: [
+            column(),
+            const SizedBox(width: DbSpace.x3),
+            column()
+          ]),
         ],
       ),
     );
@@ -465,7 +498,8 @@ class _TileWidget extends StatelessWidget {
         onTap: tile.matched ? null : onTap,
         child: AnimatedContainer(
           duration: DbMotion.fast,
-          padding: const EdgeInsets.symmetric(horizontal: DbSpace.x3 + 2, vertical: DbSpace.x4),
+          padding: const EdgeInsets.symmetric(
+              horizontal: DbSpace.x3 + 2, vertical: DbSpace.x4),
           decoration: BoxDecoration(
             color: bg,
             borderRadius: DbRadius.rLg,
@@ -487,7 +521,7 @@ class _TileWidget extends StatelessWidget {
                 ),
               ),
               if (tile.matched)
-                Icon(LucideIcons.checkCircle, color: c.success, size: 18),
+                const EryduArt('check', size: 23, fallback: '✅'),
             ],
           ),
         ),
@@ -508,8 +542,11 @@ class _Stat extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Text(label, style: DbType.label.copyWith(color: c.textFaint, fontSize: 9)),
-        Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: color)),
+        Text(label,
+            style: DbType.label.copyWith(color: c.textFaint, fontSize: 9)),
+        Text(value,
+            style: TextStyle(
+                fontSize: 18, fontWeight: FontWeight.w800, color: color)),
       ],
     );
   }
@@ -529,7 +566,8 @@ class _FinishStat extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: DbSpace.x5, horizontal: DbSpace.x3),
+      padding: const EdgeInsets.symmetric(
+          vertical: DbSpace.x5, horizontal: DbSpace.x3),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
         borderRadius: DbRadius.rXl,
@@ -537,7 +575,12 @@ class _FinishStat extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Text(value, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: color)),
+          Text(value,
+              style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.5,
+                  color: color)),
           const SizedBox(height: DbSpace.x1),
           Text(label, style: DbType.label.copyWith(color: c.textFaint)),
         ],

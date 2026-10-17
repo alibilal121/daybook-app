@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import '../../models/side_quest.dart';
-import '../../providers/side_quest_provider.dart';
-import 'package:daybook_app/widgets/db/db.dart';
-import '../../core/rewards/rewards_service.dart';
+
 import '../../core/i18n/l10n.dart';
+import '../../core/rewards/rewards_service.dart';
+import '../../models/side_quest.dart';
+import '../../providers/locale_provider.dart';
+import '../../providers/side_quest_provider.dart';
+import '../../widgets/brand/erydu_icons.dart';
+import '../../widgets/db/db.dart';
 
 class SideQuestListScreen extends StatefulWidget {
   const SideQuestListScreen({super.key});
@@ -19,6 +22,7 @@ class _SideQuestListScreenState extends State<SideQuestListScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       context.read<SideQuestProvider>().loadQuests(force: true);
     });
   }
@@ -26,184 +30,285 @@ class _SideQuestListScreenState extends State<SideQuestListScreen> {
   @override
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
-
+    final lang = context.watch<LocaleProvider>().locale.languageCode;
+    final ar = lang == 'ar';
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: Text(context.t('practice.sideQuests'))),
+      appBar: AppBar(title: Text(ar ? 'تحديات سريعة' : 'Side Quests')),
       body: Consumer<SideQuestProvider>(
-        builder: (context, sp, _) {
-          return LayoutBuilder(
-            builder: (context, constraints) {
-              final wide = constraints.maxWidth >= 900;
-              return SingleChildScrollView(
-                padding: EdgeInsets.symmetric(
-                  horizontal: wide ? DbSpace.x10 : DbSpace.x5,
-                  vertical: wide ? DbSpace.x8 : DbSpace.x5,
-                ),
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 800),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          context.t('auto.race_the_clock_earn_bonus_xp'),
-                          style: DbType.body.copyWith(color: c.textMuted),
-                        ),
-                        const SizedBox(height: DbSpace.x6),
-                        AnimatedSwitcher(
-                          duration: DbMotion.base,
-                          switchInCurve: DbMotion.easeOut,
-                          switchOutCurve: DbMotion.easeIn,
-                          child: sp.loading && sp.quests.isEmpty
-                              ? const Padding(
-                                  key: ValueKey('loading'),
-                                  padding: EdgeInsets.symmetric(vertical: DbSpace.x2),
-                                  child: DbListSkeleton(rows: 4, showAvatar: false),
-                                )
-                              : sp.quests.isEmpty
-                                  ? Padding(
-                                      key: const ValueKey('empty'),
-                                      padding: const EdgeInsets.symmetric(vertical: DbSpace.x8),
-                                      child: sp.questsFailed
-                                          ? DbEmptyState(
-                                              icon: LucideIcons.wifiOff,
-                                              title: context.t('auto.couldnt_load_side_quests'),
-                                              body: context.t('auto.check_your_connection_and_try_again'),
-                                              actionLabel: context.t('common.retry'),
-                                              onAction: () => sp.loadQuests(force: true),
-                                            )
-                                          : DbEmptyState(
-                                              icon: LucideIcons.zap,
-                                              title: context.t('auto.no_side_quests_yet'),
-                                              body: context.t('auto.new_quests_will_appear_soon'),
-                                            ),
-                                    )
-                                  : Column(
-                                      key: const ValueKey('loaded'),
-                                      children: [
-                                        for (final q in sp.quests)
-                                          Padding(
-                                            padding: const EdgeInsets.only(bottom: DbSpace.x3),
-                                            child: _QuestCard(
-                                              quest: q,
-                                              onTap: () async {
-                                                await Navigator.pushNamed(
-                                                  context,
-                                                  '/side-quest',
-                                                  arguments: {'questId': q.id},
-                                                );
-                                                if (context.mounted) {
-                                                  sp.loadQuests(force: true);
-                                                }
-                                              },
-                                            ),
+        builder: (context, sp, _) => RefreshIndicator(
+          onRefresh: () => sp.loadQuests(force: true),
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.symmetric(
+                horizontal:
+                    constraints.maxWidth >= 700 ? DbSpace.x8 : DbSpace.x4,
+                vertical: DbSpace.x4,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 640),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: c.primarySubtle,
+                              borderRadius: DbRadius.rLg,
+                            ),
+                            child: Icon(LucideIcons.zap,
+                                size: 22, color: c.primary),
+                          ),
+                          const SizedBox(width: DbSpace.x3),
+                          Expanded(
+                            child: Text(
+                              ar
+                                  ? 'تحديات قصيرة، وقت محدود، ومكافآت إضافية'
+                                  : 'Quick challenges. Beat the clock and earn XP.',
+                              style: DbType.body.copyWith(
+                                color: c.textMuted,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: DbSpace.x5),
+                      AnimatedSwitcher(
+                        duration: DbMotion.base,
+                        child: sp.loading && sp.quests.isEmpty
+                            ? const DbListSkeleton(
+                                key: ValueKey('loading'),
+                                rows: 3,
+                                showAvatar: false,
+                              )
+                            : sp.quests.isEmpty
+                                ? Padding(
+                                    key: const ValueKey('empty'),
+                                    padding:
+                                        const EdgeInsets.only(top: DbSpace.x8),
+                                    child: sp.questsFailed
+                                        ? DbEmptyState(
+                                            icon: LucideIcons.wifiOff,
+                                            title: context.t(
+                                                'auto.couldnt_load_side_quests'),
+                                            body: context.t(
+                                                'auto.check_your_connection_and_try_again'),
+                                            actionLabel:
+                                                context.t('common.retry'),
+                                            onAction: () =>
+                                                sp.loadQuests(force: true),
+                                          )
+                                        : DbEmptyState(
+                                            icon: LucideIcons.zap,
+                                            title: context
+                                                .t('auto.no_side_quests_yet'),
+                                            body: context.t(
+                                                'auto.new_quests_will_appear_soon'),
                                           ),
+                                  )
+                                : Column(
+                                    key: const ValueKey('loaded'),
+                                    children: [
+                                      for (final quest in sp.quests) ...[
+                                        SideQuestCard(
+                                          key: ValueKey('quest-${quest.id}'),
+                                          quest: quest,
+                                          lang: lang,
+                                          onTap: () async {
+                                            await Navigator.pushNamed(
+                                              context,
+                                              '/side-quest',
+                                              arguments: {'questId': quest.id},
+                                            );
+                                            if (context.mounted) {
+                                              sp.loadQuests(force: true);
+                                            }
+                                          },
+                                        ),
+                                        const SizedBox(height: DbSpace.x3),
                                       ],
-                                    ),
-                        ),
-                        const SizedBox(height: DbSpace.x8),
-                      ],
-                    ),
+                                    ],
+                                  ),
+                      ),
+                      const SizedBox(height: DbSpace.x8),
+                    ],
                   ),
                 ),
-              );
-            },
-          );
-        },
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
-class _QuestCard extends StatelessWidget {
-  final SideQuest quest;
-  final VoidCallback onTap;
+/// Compact, responsive quest tile. All the content (including badges) is a
+/// single tap target; soft accent colors indicate the activity, not failure.
+class SideQuestCard extends StatelessWidget {
+  const SideQuestCard({
+    super.key,
+    required this.quest,
+    required this.lang,
+    required this.onTap,
+  });
 
-  const _QuestCard({required this.quest, required this.onTap});
+  final SideQuest quest;
+  final String lang;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
-    final color = quest.completed ? c.success : c.danger;
+    final ar = lang == 'ar';
+    final accent = quest.completed
+        ? c.success
+        : quest.icon == '🔥'
+            ? c.warning
+            : quest.icon == '💨'
+                ? c.info
+                : c.primary;
+    final title = quest.localizedTitle(lang);
+    final description = quest.localizedDescription(lang);
+    final xp = RewardsService.instance.get('side_quest_base', quest.xpReward);
+    TextDirection textDirection(String s) =>
+        RegExp(r'[\u0600-\u06FF]').hasMatch(s)
+            ? TextDirection.rtl
+            : TextDirection.ltr;
 
-    return DbCard(
-      onTap: onTap,
-      borderColor: color,
-      child: Row(
-        children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: DbRadius.rLg,
-            ),
-            child: Center(
-              child: Text(quest.icon, style: const TextStyle(fontSize: 30)),
-            ),
-          ),
-          const SizedBox(width: DbSpace.x4),
-          Expanded(
-            child: Column(
+    return Semantics(
+      button: true,
+      label: title,
+      child: DbCard(
+        onTap: onTap,
+        padding: const EdgeInsets.all(DbSpace.x4),
+        borderColor:
+            quest.completed ? c.success.withValues(alpha: .4) : c.border,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        quest.title,
-                        style: DbType.titleLg.copyWith(color: c.text),
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: .10),
+                    borderRadius: DbRadius.rLg,
+                  ),
+                  child: Center(
+                    child: EryduBadgeIcon(quest.icon, size: 27, color: accent),
+                  ),
+                ),
+                const SizedBox(width: DbSpace.x3),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              title,
+                              textDirection: textDirection(title),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: DbType.title.copyWith(
+                                color: c.text,
+                                fontWeight: FontWeight.w800,
+                                height: 1.22,
+                              ),
+                            ),
+                          ),
+                          if (quest.completed) ...[
+                            const SizedBox(width: 6),
+                            Icon(LucideIcons.checkCircle2,
+                                size: 18, color: c.success),
+                          ],
+                        ],
                       ),
-                    ),
-                    if (quest.completed)
-                      Icon(LucideIcons.checkCircle, color: c.success, size: 20),
-                  ],
-                ),
-                if (quest.description.isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    quest.description,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: DbType.caption.copyWith(color: c.textMuted),
+                      if (description.isNotEmpty) ...[
+                        const SizedBox(height: 5),
+                        Text(
+                          description,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textDirection: textDirection(description),
+                          style: DbType.caption.copyWith(
+                            color: c.textMuted,
+                            height: 1.35,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                ],
-                const SizedBox(height: DbSpace.x2),
-                Row(
-                  children: [
-                    DbPill(
-                      icon: LucideIcons.timer,
-                      label: '${quest.timeLimitSeconds}s',
-                      color: c.info,
-                    ),
-                    const SizedBox(width: DbSpace.x2),
-                    DbPill(
-                      icon: LucideIcons.helpCircle,
-                      label: '${quest.exerciseCount} Q',
-                      color: c.textMuted,
-                    ),
-                    const SizedBox(width: DbSpace.x2),
-                    DbPill(
-                      icon: LucideIcons.star,
-                      label: '+${RewardsService.instance.get('side_quest_base', quest.xpReward)} XP',
-                      color: c.warning,
-                    ),
-                  ],
                 ),
-                if (quest.attempts > 0) ...[
-                  const SizedBox(height: DbSpace.x2),
-                  Text(
-                    'Best score: ${quest.bestScore} · ${quest.attempts} attempt${quest.attempts == 1 ? "" : "s"}',
-                    style: DbType.label.copyWith(color: c.textFaint, fontSize: 11),
+                const SizedBox(width: 4),
+                Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: Icon(
+                    Directionality.of(context) == TextDirection.rtl
+                        ? LucideIcons.chevronLeft
+                        : LucideIcons.chevronRight,
+                    size: 20,
+                    color: c.textMuted,
                   ),
-                ],
+                ),
               ],
             ),
-          ),
-          Icon(LucideIcons.chevronRight, color: color, size: 26),
-        ],
+            const SizedBox(height: DbSpace.x3),
+            Wrap(
+              spacing: DbSpace.x2,
+              runSpacing: DbSpace.x2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: DbPill(
+                    icon: LucideIcons.timer,
+                    label: '${quest.timeLimitSeconds}s',
+                    color: c.info,
+                  ),
+                ),
+                DbPill(
+                  icon: LucideIcons.listChecks,
+                  label: ar
+                      ? '${quest.exerciseCount} أسئلة'
+                      : '${quest.exerciseCount} questions',
+                  color: c.textMuted,
+                ),
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: DbPill(
+                    icon: LucideIcons.star,
+                    label: '+$xp XP',
+                    color: c.warning,
+                  ),
+                ),
+              ],
+            ),
+            if (quest.attempts > 0) ...[
+              const SizedBox(height: DbSpace.x2),
+              Text(
+                ar
+                    ? 'أفضل نتيجة: ${quest.bestScore}'
+                    : 'Best score: ${quest.bestScore} · ${quest.attempts} attempts',
+                style: DbType.caption.copyWith(
+                  color: c.textFaint,
+                  fontSize: 11,
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

@@ -1,0 +1,15 @@
+path,kind,size_bytes
+assets/branding/erydu-logo-original.png,png,1094070
+assets/branding/erydu-logo.png,png,131254
+assets/branding/erydu-mark.svg,svg,175190
+assets/branding/logo-lockup-ar.svg,svg,175294
+assets/branding/logo-lockup-bilingual.svg,svg,175390
+assets/branding/logo-lockup-mono.svg,svg,175279
+assets/branding/logo-lockup.svg,svg,175279
+assets/branding/png/adaptive_foreground_1024.png,png,163985
+assets/branding/png/app_icon_1024.png,png,278052
+assets/branding/png/erydu_adaptive_foreground_1024.png,png,261866
+assets/branding/png/erydu_app_icon_1024.png,png,372491
+assets/course_units/lesson-feedback-correct.svg,svg,1110
+assets/course_units/lesson-feedback-idle.svg,svg,966
+assets/course_units/lesson-feedback-wrong.svg,svg,1051

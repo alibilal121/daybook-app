@@ -61,7 +61,6 @@ class _SearchPaletteScreenState extends State<SearchPaletteScreen> {
     '/learn',
     '/school',
     '/review',
-    '/practice',
     '/social/friends',
     '/settings',
   ];
@@ -200,13 +199,13 @@ class _SearchPaletteScreenState extends State<SearchPaletteScreen> {
   }
 
   SearchResult _recentToSearchResult(Map<String, dynamic> m) => SearchResult(
-    id: (m['id'] as num?)?.toInt() ?? 0,
-    username: m['username']?.toString() ?? '',
-    totalXp: 0,
-    streak: 0,
-    isFriend: false,
-    alreadyRequested: false,
-  );
+        id: (m['id'] as num?)?.toInt() ?? 0,
+        username: m['username']?.toString() ?? '',
+        totalXp: 0,
+        streak: 0,
+        isFriend: false,
+        alreadyRequested: false,
+      );
 
   void _goPerson(SearchResult person) {
     _pushRecent(person);
@@ -312,8 +311,8 @@ class _SearchPaletteScreenState extends State<SearchPaletteScreen> {
       case _Scope.messages:
         return dayTr(context, 'search.hintMessages', 'Search your messages');
       case _Scope.all:
-        return dayTr(context, 'search.hintAll',
-            'Search people, pages or messages');
+        return dayTr(
+            context, 'search.hintAll', 'Search people, pages or messages');
     }
   }
 
@@ -362,26 +361,26 @@ class _SearchPaletteScreenState extends State<SearchPaletteScreen> {
 
     final guide = <(_Scope, IconData, Color, String, String)>[
       (
-      _Scope.people,
-      LucideIcons.users,
-      DayTone.green,
-      context.t('search.people'),
-      dayTr(context, 'search.guidePeople', 'Find friends by their username'),
+        _Scope.people,
+        LucideIcons.users,
+        DayTone.green,
+        context.t('search.people'),
+        dayTr(context, 'search.guidePeople', 'Find friends by their username'),
       ),
       (
-      _Scope.pages,
-      LucideIcons.layoutGrid,
-      DayTone.purple,
-      dayTr(context, 'search.pagesFeatures', 'Pages & features'),
-      dayTr(context, 'search.guidePages',
-          'Lessons, practice, school, settings…'),
+        _Scope.pages,
+        LucideIcons.layoutGrid,
+        DayTone.purple,
+        dayTr(context, 'search.pagesFeatures', 'Pages & features'),
+        dayTr(context, 'search.guidePages',
+            'Lessons, practice, school, settings…'),
       ),
       (
-      _Scope.messages,
-      LucideIcons.messageCircle,
-      DayTone.blue,
-      context.t('search.messages'),
-      dayTr(context, 'search.guideMessages', 'Words from any of your chats'),
+        _Scope.messages,
+        LucideIcons.messageCircle,
+        DayTone.blue,
+        context.t('search.messages'),
+        dayTr(context, 'search.guideMessages', 'Words from any of your chats'),
       ),
     ];
 
@@ -389,8 +388,7 @@ class _SearchPaletteScreenState extends State<SearchPaletteScreen> {
       for (final r in _quickRoutes)
         ...allNav.where((e) => e.route == r).take(1),
     ];
-    final quickLinks =
-    quick.isNotEmpty ? quick : allNav.take(6).toList();
+    final quickLinks = quick.isNotEmpty ? quick : allNav.take(6).toList();
 
     return _list(ValueKey('idle-$_scope'), [
       if (showRecent) ...[
@@ -409,8 +407,7 @@ class _SearchPaletteScreenState extends State<SearchPaletteScreen> {
                 _RecentPerson(
                   username: r['username']?.toString() ?? '',
                   onTap: () => _goPerson(_recentToSearchResult(r)),
-                  onRemove: () =>
-                      _removeRecent(_recentToSearchResult(r).id),
+                  onRemove: () => _removeRecent(_recentToSearchResult(r).id),
                 ),
             ],
           ),
@@ -465,8 +462,7 @@ class _SearchPaletteScreenState extends State<SearchPaletteScreen> {
         ),
       ],
 
-      if (_scope == _Scope.pages)
-        ..._pagesBySection(context, allNav, ''),
+      if (_scope == _Scope.pages) ..._pagesBySection(context, allNav, ''),
     ]);
   }
 
@@ -640,7 +636,6 @@ class _SearchPaletteScreenState extends State<SearchPaletteScreen> {
       '/gamification': LucideIcons.listChecks,
       '/quests': LucideIcons.listChecks,
       '/adventure': LucideIcons.compass,
-      '/marketplace': LucideIcons.store,
       '/notifications': LucideIcons.bell,
       '/settings': LucideIcons.settings,
       '/profile': LucideIcons.userCircle,
@@ -705,23 +700,23 @@ class _SearchField extends StatelessWidget {
           contentPadding: const EdgeInsets.symmetric(vertical: 11),
           prefixIcon: Icon(LucideIcons.search, color: c.textMuted, size: 19),
           prefixIconConstraints:
-          const BoxConstraints(minWidth: 42, minHeight: 20),
+              const BoxConstraints(minWidth: 42, minHeight: 20),
           suffixIcon: controller.text.isEmpty
               ? null
               : IconButton(
-            icon: Container(
-              width: 20,
-              height: 20,
-              decoration: BoxDecoration(
-                color: c.textFaint,
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: Icon(LucideIcons.x, color: c.surface, size: 13),
-            ),
-            splashRadius: 16,
-            onPressed: onClear,
-          ),
+                  icon: Container(
+                    width: 20,
+                    height: 20,
+                    decoration: BoxDecoration(
+                      color: c.textFaint,
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(LucideIcons.x, color: c.surface, size: 13),
+                  ),
+                  splashRadius: 16,
+                  onPressed: onClear,
+                ),
         ),
       ),
     );
@@ -763,7 +758,8 @@ class _ScopeChip extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 14, color: selected ? Colors.white : c.textMuted),
+                Icon(icon,
+                    size: 14, color: selected ? Colors.white : c.textMuted),
                 const SizedBox(width: 6),
                 Text(
                   label,

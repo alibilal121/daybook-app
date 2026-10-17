@@ -96,25 +96,27 @@ class _RequestsScreenState extends State<RequestsScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _sectionHeader(c, context.t('auto.incoming'), social.incomingRequests.length),
+                            _sectionHeader(c, context.t('auto.incoming'),
+                                social.incomingRequests.length),
                             const SizedBox(height: DbSpace.x2 + 2),
                             if (social.incomingRequests.isEmpty)
                               _empty(c, context.t('social.noIncoming'))
                             else
                               ...social.incomingRequests.map((r) => Padding(
-                                    padding: const EdgeInsets.only(bottom: DbSpace.x2 + 2),
+                                    padding: const EdgeInsets.only(
+                                        bottom: DbSpace.x2 + 2),
                                     child: _incomingCard(c, r, social),
                                   )),
-
                             const SizedBox(height: DbSpace.x6),
-
-                            _sectionHeader(c, context.t('social.sent'), social.outgoingRequests.length),
+                            _sectionHeader(c, context.t('social.sent'),
+                                social.outgoingRequests.length),
                             const SizedBox(height: DbSpace.x2 + 2),
                             if (social.outgoingRequests.isEmpty)
                               _empty(c, context.t('auto.no_sent_requests'))
                             else
                               ...social.outgoingRequests.map((r) => Padding(
-                                    padding: const EdgeInsets.only(bottom: DbSpace.x2 + 2),
+                                    padding: const EdgeInsets.only(
+                                        bottom: DbSpace.x2 + 2),
                                     child: _outgoingCard(c, r, social),
                                   )),
                           ],
@@ -134,7 +136,8 @@ class _RequestsScreenState extends State<RequestsScreen> {
   Widget _sectionHeader(DbColors c, String label, int count) {
     return Row(
       children: [
-        Text(label.toUpperCase(), style: DbType.label.copyWith(color: c.textMuted)),
+        Text(label.toUpperCase(),
+            style: DbType.label.copyWith(color: c.textMuted)),
         const SizedBox(width: DbSpace.x2),
         DbPill(label: '$count', color: c.textMuted),
       ],
@@ -158,7 +161,8 @@ class _RequestsScreenState extends State<RequestsScreen> {
           Container(
             width: 46,
             height: 46,
-            decoration: BoxDecoration(color: c.primarySubtle, borderRadius: DbRadius.rLg),
+            decoration: BoxDecoration(
+                color: c.primarySubtle, borderRadius: DbRadius.rLg),
             child: Center(
               child: Text(
                 r.username.isNotEmpty ? r.username[0].toUpperCase() : '?',
@@ -171,9 +175,11 @@ class _RequestsScreenState extends State<RequestsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(r.username, style: DbType.titleLg.copyWith(color: c.text, fontSize: 15)),
+                Text(r.username,
+                    style:
+                        DbType.titleLg.copyWith(color: c.text, fontSize: 15)),
                 const SizedBox(height: 2),
-                Text('🔥 ${r.streak}  ·  ⭐ ${r.totalXp}', style: DbType.caption.copyWith(color: c.textMuted)),
+                _socialStats(r.streak, r.totalXp, c.textMuted),
               ],
             ),
           ),
@@ -188,17 +194,22 @@ class _RequestsScreenState extends State<RequestsScreen> {
             )
           else ...[
             IconButton(
-              onPressed: () =>
-                  _act(r.id, social.rejectRequest, context.t('auto.failed_to_decline_request')),
+              onPressed: () => _act(r.id, social.rejectRequest,
+                  context.t('auto.failed_to_decline_request')),
               icon: Icon(LucideIcons.x, size: 18, color: c.textMuted),
-              style: IconButton.styleFrom(backgroundColor: c.surfaceAlt, shape: RoundedRectangleBorder(borderRadius: DbRadius.rMd)),
+              style: IconButton.styleFrom(
+                  backgroundColor: c.surfaceAlt,
+                  shape: RoundedRectangleBorder(borderRadius: DbRadius.rMd)),
             ),
             const SizedBox(width: DbSpace.x2),
             IconButton(
-              onPressed: () =>
-                  _act(r.id, social.acceptRequest, context.t('auto.failed_to_accept_request')),
-              icon: const Icon(LucideIcons.check, size: 18, color: Colors.white),
-              style: IconButton.styleFrom(backgroundColor: c.primary, shape: RoundedRectangleBorder(borderRadius: DbRadius.rMd)),
+              onPressed: () => _act(r.id, social.acceptRequest,
+                  context.t('auto.failed_to_accept_request')),
+              icon:
+                  const Icon(LucideIcons.check, size: 18, color: Colors.white),
+              style: IconButton.styleFrom(
+                  backgroundColor: c.primary,
+                  shape: RoundedRectangleBorder(borderRadius: DbRadius.rMd)),
             ),
           ],
         ],
@@ -215,17 +226,20 @@ class _RequestsScreenState extends State<RequestsScreen> {
           Container(
             width: 46,
             height: 46,
-            decoration: BoxDecoration(color: c.surfaceAlt, borderRadius: DbRadius.rLg),
+            decoration:
+                BoxDecoration(color: c.surfaceAlt, borderRadius: DbRadius.rLg),
             child: Center(
               child: Text(
                 r.username.isNotEmpty ? r.username[0].toUpperCase() : '?',
-                style: DbType.titleLg.copyWith(color: c.textMuted, fontSize: 20),
+                style:
+                    DbType.titleLg.copyWith(color: c.textMuted, fontSize: 20),
               ),
             ),
           ),
           const SizedBox(width: DbSpace.x3),
           Expanded(
-            child: Text(r.username, style: DbType.titleLg.copyWith(color: c.text, fontSize: 15)),
+            child: Text(r.username,
+                style: DbType.titleLg.copyWith(color: c.text, fontSize: 15)),
           ),
           DbButton(
             label: context.t('common.cancel'),
@@ -234,10 +248,25 @@ class _RequestsScreenState extends State<RequestsScreen> {
             loading: busy,
             onPressed: busy
                 ? null
-                : () => _act(r.id, social.cancelRequest, context.t('auto.failed_to_cancel_request')),
+                : () => _act(r.id, social.cancelRequest,
+                    context.t('auto.failed_to_cancel_request')),
           ),
         ],
       ),
     );
   }
 }
+
+/// Consistent compact stat symbols shared with the learning UI.
+Widget _socialStats(int streak, int xp, Color color) => Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 5,
+      runSpacing: 2,
+      children: [
+        const Icon(LucideIcons.flame, size: 13, color: Color(0xFFE88A28)),
+        Text('$streak', style: DbType.caption.copyWith(color: color)),
+        const SizedBox(width: 5),
+        const Icon(LucideIcons.star, size: 13, color: Color(0xFFE4A42A)),
+        Text('$xp', style: DbType.caption.copyWith(color: color)),
+      ],
+    );

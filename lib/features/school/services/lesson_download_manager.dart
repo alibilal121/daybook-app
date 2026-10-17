@@ -11,6 +11,7 @@ import '../../../core/db/offline_local_db.dart';
 import '../models/school_models.dart';
 import 'school_api.dart';
 import 'school_repository.dart';
+import 'school_offline_access.dart';
 
 /// UI-facing status of a single lesson's offline download.
 enum LessonDlStatus {
@@ -122,10 +123,33 @@ class LessonDownloadManager extends ChangeNotifier {
       return;
     }
 
+    // Free learners cannot use offline school downloads. A Pro session
+    // obtains a bounded offline lease before any content is stored.
+    try {
+      final access = await _api.offlineAccess();
+      await SchoolOfflineAccess.update(access);
+      if (access['can_download'] != true) {
+        _progress[key] = const LessonDlProgress(
+          status: LessonDlStatus.failed,
+          error: 'Erydu Pro is required for offline lessons.',
+        );
+        notifyListeners();
+        return;
+      }
+    } catch (error) {
+      _progress[key] = LessonDlProgress(
+        status: LessonDlStatus.failed,
+        error: 'Cannot verify offline access: $error',
+      );
+      notifyListeners();
+      return;
+    }
+
     final db = await _db;
     final existing = await db.getDownload(lessonId, lang: useLang);
     if (existing != null && existing['status'] == 'complete') {
-      _progress[key] = const LessonDlProgress(status: LessonDlStatus.complete, percent: 1);
+      _progress[key] =
+          const LessonDlProgress(status: LessonDlStatus.complete, percent: 1);
       notifyListeners();
       return;
     }
@@ -174,7 +198,8 @@ class LessonDownloadManager extends ChangeNotifier {
     final key = _key(lessonId, useLang);
     _canceledKeys.add(key);
     _queue.removeWhere((j) => j.key == key);
-    _progress[key] = const LessonDlProgress(status: LessonDlStatus.failed, error: 'Canceled');
+    _progress[key] = const LessonDlProgress(
+        status: LessonDlStatus.failed, error: 'Canceled');
     notifyListeners();
     unawaited(() async {
       try {
@@ -200,7 +225,8 @@ class LessonDownloadManager extends ChangeNotifier {
         for (final row in mediaRows) {
           final localPath = row['local_path'] as String?;
           if (localPath == null || localPath.isEmpty) continue;
-          final stillReferenced = await db.hasOtherReferences(localPath, lessonId);
+          final stillReferenced =
+              await db.hasOtherReferences(localPath, lessonId);
           if (stillReferenced) continue;
           try {
             final f = File(localPath);
@@ -220,7 +246,8 @@ class LessonDownloadManager extends ChangeNotifier {
     final db = await _db;
     final rows = await db.getAllDownloads();
     for (final row in rows) {
-      await deleteDownload(row['lesson_id'] as String, lang: row['lang'] as String);
+      await deleteDownload(row['lesson_id'] as String,
+          lang: row['lang'] as String);
     }
   }
 
@@ -246,18 +273,20 @@ class LessonDownloadManager extends ChangeNotifier {
         final key = _key(lessonId, lang);
         switch (status) {
           case 'complete':
-            _progress[key] = const LessonDlProgress(status: LessonDlStatus.complete, percent: 1);
+            _progress[key] = const LessonDlProgress(
+                status: LessonDlStatus.complete, percent: 1);
             break;
           case 'unsupported':
-            _progress[key] =
-                const LessonDlProgress(status: LessonDlStatus.unsupported, percent: 1);
+            _progress[key] = const LessonDlProgress(
+                status: LessonDlStatus.unsupported, percent: 1);
             break;
           case 'failed':
-            _progress[key] =
-                LessonDlProgress(status: LessonDlStatus.failed, error: row['error'] as String?);
+            _progress[key] = LessonDlProgress(
+                status: LessonDlStatus.failed, error: row['error'] as String?);
             break;
           default:
-            _progress[key] = const LessonDlProgress(status: LessonDlStatus.queued);
+            _progress[key] =
+                const LessonDlProgress(status: LessonDlStatus.queued);
             _queue.add(_Job(lessonId, lang));
         }
       }
@@ -289,18 +318,31 @@ class LessonDownloadManager extends ChangeNotifier {
       return;
     }
 
-    _progress[key] = const LessonDlProgress(status: LessonDlStatus.downloading, percent: 0);
+    _progress[key] =
+        const LessonDlProgress(status: LessonDlStatus.downloading, percent: 0);
     notifyListeners();
 
     final db = await _db;
     try {
-      await db.updateDownloadFields(job.lessonId, job.lang, {'status': 'downloading'});
+      await db.updateDownloadFields(
+          job.lessonId, job.lang, {'status': 'downloading'});
 
+      // Resumed queues must revalidate membership; an earlier queued
+      // download must not start after Pro has expired or been revoked.
+      final access = await _api.offlineAccess();
+      await SchoolOfflineAccess.update(access);
+      if (access['can_download'] != true) {
+        throw StateError('Erydu Pro is required for offline lessons.');
+      }
       final row = await _api.getLesson(job.lessonId, job.lang);
       if (_canceledKeys.remove(key)) return;
 
-      final title =
-          (row['title'] ?? row['title_en'] ?? row['title_ar'] ?? row['title_ku'] ?? '').toString();
+      final title = (row['title'] ??
+              row['title_en'] ??
+              row['title_ar'] ??
+              row['title_ku'] ??
+              '')
+          .toString();
       final contentJsonStr = _extractContentJsonString(row);
       final lesson = SchoolLessonDetail.fromJson(row);
 
@@ -419,7 +461,8 @@ class LessonDownloadManager extends ChangeNotifier {
         final total = downloadable.length;
         final settled = done + failed;
         final percent = total == 0 ? 1.0 : settled / total;
-        _progress[key] = LessonDlProgress(status: LessonDlStatus.downloading, percent: percent);
+        _progress[key] = LessonDlProgress(
+            status: LessonDlStatus.downloading, percent: percent);
         notifyListeners();
         await db.updateDownloadFields(job.lessonId, job.lang, {
           'media_done': done,
@@ -440,7 +483,8 @@ class LessonDownloadManager extends ChangeNotifier {
       if (_canceledKeys.remove(key)) {
         await db.updateDownloadFields(
             job.lessonId, job.lang, {'status': 'failed', 'error': 'Canceled'});
-        _progress[key] = const LessonDlProgress(status: LessonDlStatus.failed, error: 'Canceled');
+        _progress[key] = const LessonDlProgress(
+            status: LessonDlStatus.failed, error: 'Canceled');
         notifyListeners();
         return;
       }
@@ -469,7 +513,9 @@ class LessonDownloadManager extends ChangeNotifier {
               status: LessonDlStatus.failed,
               error: '$failed of ${downloadable.length} media file(s) failed.')
           : LessonDlProgress(
-              status: youtubeOnly ? LessonDlStatus.unsupported : LessonDlStatus.complete,
+              status: youtubeOnly
+                  ? LessonDlStatus.unsupported
+                  : LessonDlStatus.complete,
               percent: 1);
       notifyListeners();
     } catch (e) {
@@ -479,11 +525,13 @@ class LessonDownloadManager extends ChangeNotifier {
 
   Future<void> _fail(_Job job, String error) async {
     final key = job.key;
-    _progress[key] = LessonDlProgress(status: LessonDlStatus.failed, error: error);
+    _progress[key] =
+        LessonDlProgress(status: LessonDlStatus.failed, error: error);
     notifyListeners();
     try {
       final db = await _db;
-      await db.updateDownloadFields(job.lessonId, job.lang, {'status': 'failed', 'error': error});
+      await db.updateDownloadFields(
+          job.lessonId, job.lang, {'status': 'failed', 'error': error});
     } catch (_) {}
   }
 
@@ -535,7 +583,9 @@ class LessonDownloadManager extends ChangeNotifier {
       final ext = _extOf(url);
       final looksLikeMediaKey = _mediaKeyPattern.hasMatch(keyHint);
       final looksLikeMediaExt = ext != null &&
-          (_videoExts.contains(ext) || _audioExts.contains(ext) || _imageExts.contains(ext));
+          (_videoExts.contains(ext) ||
+              _audioExts.contains(ext) ||
+              _imageExts.contains(ext));
       if (!looksLikeMediaKey && !looksLikeMediaExt) return;
       if (seen.contains(url)) return;
       seen.add(url);

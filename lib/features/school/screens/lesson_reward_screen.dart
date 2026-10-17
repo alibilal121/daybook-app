@@ -1,3 +1,4 @@
+import '../../../widgets/brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -53,7 +54,6 @@ class LessonRewardScreen extends StatelessWidget {
     final c = DbColors.of(context);
     final emerald900 = c.primary;
     final emerald700 = c.primary;
-    final emerald600 = c.primary;
     final emerald200 = c.primary.withValues(alpha: 0.30);
     final emerald50 = c.primarySubtle;
     final sky900 = c.info;
@@ -79,7 +79,8 @@ class LessonRewardScreen extends StatelessWidget {
     final steps = (adv['steps_within_segment'] as num?)?.toInt();
 
     final nextLesson = (result['next_lesson'] as Map?)?.cast<String, dynamic>();
-    final unitSummary = (result['unit_summary'] as Map?)?.cast<String, dynamic>();
+    final unitSummary =
+        (result['unit_summary'] as Map?)?.cast<String, dynamic>();
 
     final score = (result['score'] as num?)?.toDouble() ?? 1.0;
     final stats = (result['stats'] as Map?)?.cast<String, dynamic>() ?? {};
@@ -94,8 +95,12 @@ class LessonRewardScreen extends StatelessWidget {
     final gemsEarned = (result['gems_earned'] as num?)?.toInt() ?? 0;
 
     final nextTitle = isArabic
-        ? (nextLesson?['title_ar'] ?? nextLesson?['title_en'] ?? nextLesson?['id'])
-        : (nextLesson?['title_en'] ?? nextLesson?['title_ar'] ?? nextLesson?['id']);
+        ? (nextLesson?['title_ar'] ??
+            nextLesson?['title_en'] ??
+            nextLesson?['id'])
+        : (nextLesson?['title_en'] ??
+            nextLesson?['title_ar'] ??
+            nextLesson?['id']);
 
     return Scaffold(
       backgroundColor: c.surface,
@@ -121,8 +126,8 @@ class LessonRewardScreen extends StatelessWidget {
                           border: Border.all(color: emerald200, width: 6),
                         ),
                         alignment: Alignment.center,
-                        child: Icon(LucideIcons.trophy,
-                            size: 30, color: emerald600),
+                        child:
+                            const EryduArt('trophy', size: 53, fallback: '🏆'),
                       ),
 
                       const SizedBox(height: 16),
@@ -130,8 +135,12 @@ class LessonRewardScreen extends StatelessWidget {
                       // Title
                       Text(
                         isUnitComplete
-                            ? (isArabic ? '🎉 اكتملت الوحدة!' : '🎉 Unit complete!')
-                            : (isArabic ? 'أحسنت! اكتمل الدرس' : context.t('learn.lessonComplete')),
+                            ? (isArabic
+                                ? '🎉 اكتملت الوحدة!'
+                                : '🎉 Unit complete!')
+                            : (isArabic
+                                ? 'أحسنت! اكتمل الدرس'
+                                : context.t('learn.lessonComplete')),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 24,
@@ -160,8 +169,7 @@ class LessonRewardScreen extends StatelessWidget {
                                           : rose700,
                                 ),
                               ),
-                              if (isPerfect)
-                                const TextSpan(text: '  ⭐'),
+                              if (isPerfect) const TextSpan(text: '  ⭐'),
                             ],
                           ),
                           textAlign: TextAlign.center,
@@ -202,11 +210,13 @@ class LessonRewardScreen extends StatelessWidget {
                                   Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Icon(LucideIcons.zap,
-                                          size: 14, color: emerald700),
+                                      const EryduArt('lightning',
+                                          size: 22, fallback: '⚡'),
                                       const SizedBox(width: 4),
                                       Text(
-                                        isArabic ? 'نقاط الخبرة' : context.t('game.xpEarned'),
+                                        isArabic
+                                            ? 'نقاط الخبرة'
+                                            : context.t('game.xpEarned'),
                                         style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w500,
@@ -221,7 +231,9 @@ class LessonRewardScreen extends StatelessWidget {
                                         fontSize: 30,
                                         fontWeight: FontWeight.w600,
                                         color: emerald900,
-                                        fontFeatures: [FontFeature.tabularFigures()],
+                                        fontFeatures: [
+                                          FontFeature.tabularFigures()
+                                        ],
                                       )),
                                 ],
                               ),
@@ -241,11 +253,13 @@ class LessonRewardScreen extends StatelessWidget {
                                   Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Icon(LucideIcons.gem,
-                                          size: 14, color: sky800),
+                                      const EryduArt('gem',
+                                          size: 22, fallback: '💎'),
                                       const SizedBox(width: 4),
                                       Text(
-                                        isArabic ? 'الجواهر' : context.t('game.gems'),
+                                        isArabic
+                                            ? 'الجواهر'
+                                            : context.t('game.gems'),
                                         style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w500,
@@ -260,7 +274,9 @@ class LessonRewardScreen extends StatelessWidget {
                                         fontSize: 30,
                                         fontWeight: FontWeight.w600,
                                         color: sky900,
-                                        fontFeatures: [FontFeature.tabularFigures()],
+                                        fontFeatures: [
+                                          FontFeature.tabularFigures()
+                                        ],
                                       )),
                                 ],
                               ),
@@ -284,8 +300,8 @@ class LessonRewardScreen extends StatelessWidget {
                             children: [
                               Row(
                                 children: [
-                                  Icon(LucideIcons.wallet,
-                                      size: 16, color: violet900),
+                                  const EryduArt('gift',
+                                      size: 23, fallback: '🎁'),
                                   const SizedBox(width: 8),
                                   Text(
                                     isArabic
@@ -309,7 +325,8 @@ class LessonRewardScreen extends StatelessWidget {
                                     children: [
                                       Expanded(
                                         child: Text(
-                                          (q['title_en'] ?? q['title_ar'] ?? '').toString(),
+                                          (q['title_en'] ?? q['title_ar'] ?? '')
+                                              .toString(),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
@@ -324,7 +341,9 @@ class LessonRewardScreen extends StatelessWidget {
                                         style: TextStyle(
                                           fontSize: 12,
                                           color: Color(0xFF6D28D9),
-                                          fontFeatures: [FontFeature.tabularFigures()],
+                                          fontFeatures: [
+                                            FontFeature.tabularFigures()
+                                          ],
                                         ),
                                       ),
                                     ],
@@ -340,7 +359,8 @@ class LessonRewardScreen extends StatelessWidget {
                           adv['location_reward'] != null) ...[
                         const SizedBox(height: 12),
                         Builder(builder: (_) {
-                          final lr = (adv['location_reward'] as Map).cast<String, dynamic>();
+                          final lr = (adv['location_reward'] as Map)
+                              .cast<String, dynamic>();
                           return Container(
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
@@ -353,13 +373,14 @@ class LessonRewardScreen extends StatelessWidget {
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Icon(LucideIcons.mapPin,
-                                        size: 16, color: amber900),
+                                    const EryduArt('world_map',
+                                        size: 24, fallback: '🗺️'),
                                     const SizedBox(width: 6),
                                     Text(
                                       isArabic
                                           ? 'تم فتح موقع جديد!'
-                                          : context.t('auto.new_location_unlocked'),
+                                          : context
+                                              .t('auto.new_location_unlocked'),
                                       style: TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w500,
@@ -374,7 +395,9 @@ class LessonRewardScreen extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: amber800,
-                                    fontFeatures: [FontFeature.tabularFigures()],
+                                    fontFeatures: [
+                                      FontFeature.tabularFigures()
+                                    ],
                                   ),
                                 ),
                               ],
@@ -489,7 +512,8 @@ class LessonRewardScreen extends StatelessWidget {
                     if (onBackToSubjects != null)
                       Expanded(
                         child: _OutlineAction(
-                          label: isArabic ? 'المواد' : context.t('auto.subjects'),
+                          label:
+                              isArabic ? 'المواد' : context.t('auto.subjects'),
                           borderColor: zinc300,
                           onTap: onBackToSubjects,
                         ),

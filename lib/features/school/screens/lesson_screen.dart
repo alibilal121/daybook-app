@@ -4,6 +4,10 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/i18n/l10n.dart';
+import '../../../core/api/api_exception.dart';
+import '../../../core/auth/auth_provider.dart';
+import '../../../providers/pro_provider.dart';
+import '../../../screens/pro/daily_limit_screen.dart';
 import '../../../providers/locale_provider.dart';
 import '../../../widgets/db/db.dart';
 import '../models/school_models.dart';
@@ -73,6 +77,9 @@ class _LessonScreenState extends State<LessonScreen> {
   void initState() {
     super.initState();
     _load();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<ProProvider>().load();
+    });
   }
 
   Future<void> _load() async {
@@ -102,6 +109,8 @@ class _LessonScreenState extends State<LessonScreen> {
         _loadError = null;
         _loading = false;
       });
+      // Keep the parent School page's remaining daily lesson count fresh.
+      context.read<ProProvider>().load();
     } catch (e, st) {
       debugPrint('[LessonScreen] load failed for ${widget.lessonId}: $e\n$st');
       if (mounted) {
@@ -176,7 +185,9 @@ class _LessonScreenState extends State<LessonScreen> {
       if (!mounted) return;
       messenger.showSnackBar(
         SnackBar(
-          content: Text(isAr ? 'لم تُحفَظ إجابتك' : context.t('auto.your_answer_wasnt_saved')),
+          content: Text(isAr
+              ? 'لم تُحفَظ إجابتك'
+              : context.t('auto.your_answer_wasnt_saved')),
           action: SnackBarAction(
             label: isAr ? 'إعادة الحفظ' : context.t('auto.save_again'),
             onPressed: () =>
@@ -229,7 +240,8 @@ class _LessonScreenState extends State<LessonScreen> {
       if (!mounted) return;
       setState(() => _finishError = isAr
           ? 'تعذّر إنهاء الدرس. تحقّق من اتصالك ثم أعد المحاولة.'
-          : context.t('auto.couldnt_finish_the_lesson_check_your_connection_then_try_aga'));
+          : context.t(
+              'auto.couldnt_finish_the_lesson_check_your_connection_then_try_aga'));
     } finally {
       if (mounted) setState(() => _finishing = false);
     }
@@ -277,12 +289,18 @@ class _LessonScreenState extends State<LessonScreen> {
 
     final lesson = _lesson;
     if (lesson == null) {
+      final error = _loadError;
+      if (error is ApiException && error.code == 'DAILY_LESSON_LIMIT') {
+        return const DailyLimitScreen();
+      }
       debugPrint('[LessonScreen] showing error state: $_loadError');
       return Scaffold(
         appBar: AppBar(),
         body: DbEmptyState(
           icon: LucideIcons.cloudOff,
-          title: isAr ? 'تعذّر تحميل الدرس' : context.t('auto.couldnt_load_this_lesson'),
+          title: isAr
+              ? 'تعذّر تحميل الدرس'
+              : context.t('auto.couldnt_load_this_lesson'),
           body: isAr
               ? 'تحقّق من اتصالك ثم أعد المحاولة.'
               : context.t('auto.check_your_connection_then_try_again'),
@@ -314,7 +332,8 @@ class _LessonScreenState extends State<LessonScreen> {
         appBar: AppBar(title: Text(lesson.title)),
         body: DbEmptyState(
           icon: LucideIcons.inbox,
-          title: isAr ? 'لا توجد أسئلة بعد' : context.t('auto.no_questions_yet'),
+          title:
+              isAr ? 'لا توجد أسئلة بعد' : context.t('auto.no_questions_yet'),
         ),
       );
     }
@@ -369,7 +388,8 @@ class _LessonScreenState extends State<LessonScreen> {
         ],
       ),
       actions: [
-        if (!kIsWeb) _LessonDownloadAction(lessonId: widget.lessonId, isAr: isAr),
+        if (!kIsWeb)
+          _LessonDownloadAction(lessonId: widget.lessonId, isAr: isAr),
         if (total > 0)
           Padding(
             padding: const EdgeInsetsDirectional.only(
@@ -423,18 +443,26 @@ class _LessonScreenState extends State<LessonScreen> {
                       ),
                     Row(
                       children: [
-                        Icon(LucideIcons.checkCircle, color: c.primary, size: 20),
+                        Icon(LucideIcons.checkCircle,
+                            color: c.primary, size: 20),
                         const SizedBox(width: DbSpace.x2 + 2),
                         Expanded(
                           child: Text(
                             total == 0
-                                ? (isAr ? 'وصلت إلى نهاية الدرس' : context.t('auto.youve_reached_the_end'))
-                                : (isAr ? 'أكملت جميع التمارين' : context.t('auto.all_exercises_done')),
-                            style: DbType.title.copyWith(color: c.text, fontSize: 13.5),
+                                ? (isAr
+                                    ? 'وصلت إلى نهاية الدرس'
+                                    : context.t('auto.youve_reached_the_end'))
+                                : (isAr
+                                    ? 'أكملت جميع التمارين'
+                                    : context.t('auto.all_exercises_done')),
+                            style: DbType.title
+                                .copyWith(color: c.text, fontSize: 13.5),
                           ),
                         ),
                         DbButton(
-                          label: isAr ? 'إنهاء الدرس' : context.t('auto.finish_lesson'),
+                          label: isAr
+                              ? 'إنهاء الدرس'
+                              : context.t('auto.finish_lesson'),
                           loading: _finishing,
                           onPressed: _finishing ? null : _finish,
                         ),
@@ -460,7 +488,10 @@ class _LessonScreenState extends State<LessonScreen> {
     return Scaffold(
       backgroundColor: c.surface,
       appBar: _lessonAppBar(c,
-          title: lesson.title, answered: p.answered, total: p.total, isAr: isAr),
+          title: lesson.title,
+          answered: p.answered,
+          total: p.total,
+          isAr: isAr),
       body: Column(
         children: [
           Expanded(
@@ -510,7 +541,8 @@ class _LessonScreenState extends State<LessonScreen> {
             body: isAr
                 ? 'أجبت على كل الأسئلة بشكل صحيح.'
                 : context.t('auto.you_got_every_question_right'),
-            actionLabel: isAr ? 'عد إلى الدرس' : context.t('auto.back_to_lesson'),
+            actionLabel:
+                isAr ? 'عد إلى الدرس' : context.t('auto.back_to_lesson'),
             onAction: () => _openLesson(widget.lessonId),
           ),
         );
@@ -525,7 +557,10 @@ class _LessonScreenState extends State<LessonScreen> {
     return Scaffold(
       backgroundColor: c.surface,
       appBar: _lessonAppBar(c,
-          title: _lesson!.title, answered: p.answered, total: p.total, isAr: isAr),
+          title: _lesson!.title,
+          answered: p.answered,
+          total: p.total,
+          isAr: isAr),
       body: Directionality(
         textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
         child: Column(
@@ -547,22 +582,27 @@ class _LessonScreenState extends State<LessonScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              isAr ? 'وضع المراجعة' : context.t('auto.review_mode'),
-                              style: DbType.title.copyWith(color: c.text, fontSize: 13),
+                              isAr
+                                  ? 'وضع المراجعة'
+                                  : context.t('auto.review_mode'),
+                              style: DbType.title
+                                  .copyWith(color: c.text, fontSize: 13),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               isAr
                                   ? 'أعد المحاولة على ${blocks.length} سؤال'
                                   : 'Retry ${blocks.length} question${blocks.length == 1 ? '' : 's'} you got wrong',
-                              style: DbType.caption.copyWith(color: c.textMuted),
+                              style:
+                                  DbType.caption.copyWith(color: c.textMuted),
                             ),
                           ],
                         ),
                       ),
                       TextButton(
                         onPressed: () => _openLesson(widget.lessonId),
-                        child: Text(isAr ? 'إلغاء' : context.t('common.cancel')),
+                        child:
+                            Text(isAr ? 'إلغاء' : context.t('common.cancel')),
                       ),
                     ],
                   ),
@@ -690,15 +730,21 @@ class _LessonScreenState extends State<LessonScreen> {
                   child: Row(
                     children: [
                       Icon(
-                        correct ? LucideIcons.checkCircle : LucideIcons.alertCircle,
+                        correct
+                            ? LucideIcons.checkCircle
+                            : LucideIcons.alertCircle,
                         color: correct ? c.primary : c.danger,
                       ),
                       const SizedBox(width: DbSpace.x2),
                       Expanded(
                         child: Text(
                           correct
-                              ? (isAr ? 'إجابة صحيحة' : context.t('lesson.correctCount'))
-                              : (isAr ? 'ليست صحيحة' : context.t('lesson.wrong')),
+                              ? (isAr
+                                  ? 'إجابة صحيحة'
+                                  : context.t('lesson.correctCount'))
+                              : (isAr
+                                  ? 'ليست صحيحة'
+                                  : context.t('lesson.wrong')),
                           style: DbType.titleLg.copyWith(
                             color: correct ? c.primary : c.danger,
                           ),
@@ -737,6 +783,17 @@ class _LessonDownloadAction extends StatelessWidget {
     final c = DbColors.of(context);
     final mgr = context.watch<LessonDownloadManager>();
     final progress = mgr.progressOf(lessonId);
+    final pro = context.watch<ProProvider>().isPro;
+    final role = context.read<AuthProvider>().user?.role;
+    final canDownload =
+        pro || const {'admin', 'developer', 'teacher'}.contains(role);
+    void startOrUpgrade() {
+      if (canDownload) {
+        mgr.enqueueLesson(lessonId);
+      } else {
+        Navigator.pushNamed(context, '/pro');
+      }
+    }
 
     switch (progress.status) {
       case LessonDlStatus.queued:
@@ -749,7 +806,8 @@ class _LessonDownloadAction extends StatelessWidget {
               height: 18,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                value: progress.status == LessonDlStatus.downloading && progress.percent > 0
+                value: progress.status == LessonDlStatus.downloading &&
+                        progress.percent > 0
                     ? progress.percent
                     : null,
                 color: c.primary,
@@ -766,20 +824,32 @@ class _LessonDownloadAction extends StatelessWidget {
       case LessonDlStatus.unsupported:
         return IconButton(
           icon: Icon(LucideIcons.cloudOff, color: c.warning),
-          tooltip: isAr ? 'يتطلب اتصالاً بالإنترنت' : context.t('auto.requires_internet'),
+          tooltip: isAr
+              ? 'يتطلب اتصالاً بالإنترنت'
+              : context.t('auto.requires_internet'),
           onPressed: null,
         );
       case LessonDlStatus.failed:
         return IconButton(
           icon: Icon(LucideIcons.refreshCw, color: c.danger),
           tooltip: isAr ? 'إعادة المحاولة' : context.t('auto.retry_download'),
-          onPressed: () => mgr.retryDownload(lessonId),
+          onPressed: canDownload
+              ? () => mgr.retryDownload(lessonId)
+              : () => Navigator.pushNamed(context, '/pro'),
         );
       case LessonDlStatus.none:
         return IconButton(
-          icon: Icon(LucideIcons.cloudDownload, color: c.textMuted),
-          tooltip: isAr ? 'تنزيل للاستخدام دون اتصال' : context.t('auto.download_for_offline'),
-          onPressed: () => mgr.enqueueLesson(lessonId),
+          icon: Icon(
+              canDownload ? LucideIcons.cloudDownload : LucideIcons.lockKeyhole,
+              color: canDownload ? c.textMuted : c.primary),
+          tooltip: canDownload
+              ? (isAr
+                  ? 'تنزيل للاستخدام دون اتصال'
+                  : context.t('auto.download_for_offline'))
+              : (isAr
+                  ? 'تنزيل الدرس متاح لمشتركي برو'
+                  : 'Go Pro to download offline'),
+          onPressed: startOrUpgrade,
         );
     }
   }

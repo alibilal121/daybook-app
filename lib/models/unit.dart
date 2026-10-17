@@ -6,6 +6,7 @@ class Unit {
     required this.description,
     required this.orderNumber,
     required this.vocabCount,
+    this.illustrationUrl,
   });
 
   factory Unit.fromJson(Map<String, dynamic> json) {
@@ -16,6 +17,7 @@ class Unit {
       description: json['description'] ?? '',
       orderNumber: json['order_number'] ?? 0,
       vocabCount: json['vocab_count'] ?? 0,
+      illustrationUrl: json['illustration_url']?.toString(),
     );
   }
   final String id;
@@ -24,4 +26,5 @@ class Unit {
   final String description;
   final int orderNumber;
   final int vocabCount;
+  final String? illustrationUrl;
 }

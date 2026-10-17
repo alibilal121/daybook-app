@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 import '../../models/story.dart';
 import '../../providers/content_provider.dart';
 import '../../providers/learn_path_provider.dart';
-import '../../widgets/media/duo_image.dart';
+import '../../providers/learning_provider.dart';
+import '../../core/learning/selected_content_course.dart';
+import '../../widgets/learning/story_cover_tile.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 import '../../core/rewards/rewards_service.dart';
 import '../../core/i18n/l10n.dart';
@@ -19,18 +21,53 @@ class StoriesScreen extends StatefulWidget {
 
 class _StoriesScreenState extends State<StoriesScreen> {
   String? _cid;
+  bool _resolving = true;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final lp = context.read<LearnPathProvider>();
-      _cid = widget.courseId ?? lp.path.active?.id;
-      if (_cid != null) {
-        context.read<ContentProvider>().loadStories(_cid!);
-      }
+      if (mounted) _loadForLearningChoice();
     });
   }
+
+  Future<void> _loadForLearningChoice() async {
+    if (!mounted) return;
+    setState(() => _resolving = true);
+    final learning = context.read<LearningProvider>();
+    // The language picker and React use LearningProvider's persisted choice.
+    // LearnPathProvider is legacy and can still point to the OLD course.
+    await learning.loadCourses();
+    if (!mounted) return;
+    final course = selectedContentCourse(
+      learning.courses,
+      courseId: learning.learningCourseId,
+      learningLanguage: learning.learningLang,
+    );
+    final legacyId = learning.learningLang == null &&
+            learning.learningCourseId == null &&
+            widget.courseId == null &&
+            course == null
+        ? context.read<LearnPathProvider>().path.active?.id
+        : null;
+    final id = widget.courseId ??
+        selectedContentCourseId(
+          learning.courses,
+          courseId: learning.learningCourseId,
+          learningLanguage: learning.learningLang,
+        ) ??
+        legacyId;
+    if (!mounted) return;
+    setState(() {
+      _cid = id;
+      _resolving = false;
+    });
+    if (id != null && id.isNotEmpty) {
+      await context.read<ContentProvider>().loadStories(id, force: true);
+    }
+  }
+
+  void _openLearn() => Navigator.pushNamed(context, '/learn');
 
   @override
   Widget build(BuildContext context) {
@@ -39,11 +76,24 @@ class _StoriesScreenState extends State<StoriesScreen> {
       body: Consumer<ContentProvider>(
         builder: (context, cp, _) {
           Widget child;
-          if (_cid == null) {
+          if (_resolving) {
+            child = const Padding(
+              key: ValueKey('resolving'),
+              padding: EdgeInsets.all(DbSpace.x4),
+              child: DbListSkeleton(rows: 4, showAvatar: true),
+            );
+          } else if (_cid == null) {
             child = DbEmptyState(
               key: const ValueKey('no-course'),
               icon: LucideIcons.bookmark,
               title: context.t('auto.no_active_course'),
+              body: Localizations.localeOf(context).languageCode == 'ar'
+                  ? 'افتح قسم التعلّم لتحديد دورتك. ستستخدم القصص الدورة المختارة تلقائيًا.'
+                  : 'Open Learn to set your course. Stories will use it automatically.',
+              actionLabel: Localizations.localeOf(context).languageCode == 'ar'
+                  ? 'افتح التعلّم'
+                  : 'Open Learn',
+              onAction: _openLearn,
             );
           } else if (cp.loadingStories && cp.storiesFor(_cid!).isEmpty) {
             child = const Padding(
@@ -59,16 +109,20 @@ class _StoriesScreenState extends State<StoriesScreen> {
                       key: const ValueKey('error'),
                       icon: LucideIcons.wifiOff,
                       title: context.t('auto.couldnt_load_stories'),
-                      body: context.t('auto.check_your_connection_and_try_again'),
+                      body:
+                          context.t('auto.check_your_connection_and_try_again'),
                       actionLabel: context.t('common.retry'),
-                      onAction: () =>
-                          context.read<ContentProvider>().loadStories(_cid!, force: true),
+                      onAction: () => context
+                          .read<ContentProvider>()
+                          .loadStories(_cid!, force: true),
                     )
                   : DbEmptyState(
                       key: const ValueKey('empty'),
                       icon: LucideIcons.bookmark,
                       title: context.t('learn.noStories'),
-                      body: context.t('auto.stories_will_appear_here_soon'),
+                      body: Localizations.localeOf(context).languageCode == 'ar'
+                          ? 'لم تُنشر قصص لهذه الدورة بعد.'
+                          : 'No stories are published for your current course yet.',
                     );
             } else {
               child = ListView.builder(
@@ -80,11 +134,13 @@ class _StoriesScreenState extends State<StoriesScreen> {
                     padding: const EdgeInsets.only(bottom: DbSpace.x3),
                     child: _StoryCard(
                       story: stories[i],
-                      onTap: !stories[i].available ? null : () => Navigator.pushNamed(
-                        context,
-                        '/story',
-                        arguments: {'storyId': stories[i].id},
-                      ),
+                      onTap: !stories[i].available
+                          ? null
+                          : () => Navigator.pushNamed(
+                                context,
+                                '/story',
+                                arguments: {'storyId': stories[i].id},
+                              ),
                     ),
                   );
                 },
@@ -118,8 +174,9 @@ class _StoryCard extends StatelessWidget {
       padding: const EdgeInsets.all(DbSpace.x3 + 2),
       child: Row(
         children: [
-          DuoImage(
+          StoryCoverTile(
             src: story.imageUrl,
+            imageIndex: story.imageIndex,
             width: 72,
             height: 72,
             radius: DbRadius.rLg,
@@ -129,20 +186,26 @@ class _StoryCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(story.titleFor(ar), style: DbType.titleLg.copyWith(color: c.text, fontSize: 16)),
+                Text(story.titleFor(ar),
+                    style:
+                        DbType.titleLg.copyWith(color: c.text, fontSize: 16)),
                 if (story.descriptionFor(ar).isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(
                     story.descriptionFor(ar),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: DbType.caption.copyWith(color: c.textMuted, height: 1.35),
+                    style: DbType.caption
+                        .copyWith(color: c.textMuted, height: 1.35),
                   ),
                 ],
                 const SizedBox(height: DbSpace.x2),
                 Row(
                   children: [
-                    DbPill(label: '+${RewardsService.instance.get('lesson_complete', story.xpReward)} XP', color: c.accent),
+                    DbPill(
+                        label:
+                            '+${RewardsService.instance.get('lesson_complete', story.xpReward)} XP',
+                        color: c.accent),
                     const SizedBox(width: DbSpace.x2),
                     if (!story.available) ...[
                       Icon(LucideIcons.lock, size: 14, color: c.textFaint),

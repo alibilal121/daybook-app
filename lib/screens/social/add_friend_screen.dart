@@ -56,7 +56,9 @@ class _AddFriendScreenState extends State<AddFriendScreen> {
     final c = DbColors.of(context);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(ok ? 'Request sent to ${r.username}' : context.t('chat.sendFailed')),
+        content: Text(ok
+            ? 'Request sent to ${r.username}'
+            : context.t('chat.sendFailed')),
         backgroundColor: ok ? c.success : c.danger,
       ),
     );
@@ -87,7 +89,10 @@ class _AddFriendScreenState extends State<AddFriendScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(context.t('auto.search_by_username_to_send_a_request'), style: DbType.body.copyWith(color: c.textMuted)),
+                      Text(
+                          context
+                              .t('auto.search_by_username_to_send_a_request'),
+                          style: DbType.body.copyWith(color: c.textMuted)),
                       const SizedBox(height: DbSpace.x5),
                       TextField(
                         controller: _controller,
@@ -106,22 +111,29 @@ class _AddFriendScreenState extends State<AddFriendScreen> {
                         child: _searching
                             ? const Padding(
                                 key: ValueKey('loading'),
-                                padding: EdgeInsets.symmetric(vertical: DbSpace.x2),
-                                child: DbListSkeleton(rows: 3, showAvatar: true),
+                                padding:
+                                    EdgeInsets.symmetric(vertical: DbSpace.x2),
+                                child:
+                                    DbListSkeleton(rows: 3, showAvatar: true),
                               )
                             : (_results.isEmpty && _controller.text.length >= 2)
                                 ? Padding(
                                     key: const ValueKey('empty'),
-                                    padding: const EdgeInsets.symmetric(vertical: DbSpace.x6),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: DbSpace.x6),
                                     child: Center(
-                                      child: Text(context.t('auto.no_users_found'), style: DbType.body.copyWith(color: c.textMuted)),
+                                      child: Text(
+                                          context.t('auto.no_users_found'),
+                                          style: DbType.body
+                                              .copyWith(color: c.textMuted)),
                                     ),
                                   )
                                 : Column(
                                     key: const ValueKey('results'),
                                     children: _results
                                         .map((r) => Padding(
-                                              padding: const EdgeInsets.only(bottom: DbSpace.x2 + 2),
+                                              padding: const EdgeInsets.only(
+                                                  bottom: DbSpace.x2 + 2),
                                               child: _resultCard(c, r, social),
                                             ))
                                         .toList(),
@@ -150,7 +162,8 @@ class _AddFriendScreenState extends State<AddFriendScreen> {
           Container(
             width: 46,
             height: 46,
-            decoration: BoxDecoration(color: c.primarySubtle, borderRadius: DbRadius.rLg),
+            decoration: BoxDecoration(
+                color: c.primarySubtle, borderRadius: DbRadius.rLg),
             child: Center(
               child: Text(
                 r.username.isNotEmpty ? r.username[0].toUpperCase() : '?',
@@ -163,16 +176,22 @@ class _AddFriendScreenState extends State<AddFriendScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(r.username, style: DbType.titleLg.copyWith(color: c.text, fontSize: 15)),
+                Text(r.username,
+                    style:
+                        DbType.titleLg.copyWith(color: c.text, fontSize: 15)),
                 const SizedBox(height: 2),
-                Text('🔥 ${r.streak}  ·  ⭐ ${r.totalXp}', style: DbType.caption.copyWith(color: c.textMuted)),
+                _socialStats(r.streak, r.totalXp, c.textMuted),
               ],
             ),
           ),
           if (alreadyFriend)
-            Text(context.t('auto.friends'), style: DbType.caption.copyWith(color: c.primary, fontWeight: FontWeight.w700))
+            Text(context.t('auto.friends'),
+                style: DbType.caption
+                    .copyWith(color: c.primary, fontWeight: FontWeight.w700))
           else if (pending)
-            Text(context.t('social.pending'), style: DbType.caption.copyWith(color: c.textMuted, fontWeight: FontWeight.w700))
+            Text(context.t('social.pending'),
+                style: DbType.caption
+                    .copyWith(color: c.textMuted, fontWeight: FontWeight.w700))
           else
             DbButton(
               label: context.t('auto.add'),
@@ -185,3 +204,17 @@ class _AddFriendScreenState extends State<AddFriendScreen> {
     );
   }
 }
+
+/// Consistent compact stat symbols shared with the learning UI.
+Widget _socialStats(int streak, int xp, Color color) => Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 5,
+      runSpacing: 2,
+      children: [
+        const Icon(LucideIcons.flame, size: 13, color: Color(0xFFE88A28)),
+        Text('$streak', style: DbType.caption.copyWith(color: color)),
+        const SizedBox(width: 5),
+        const Icon(LucideIcons.star, size: 13, color: Color(0xFFE4A42A)),
+        Text('$xp', style: DbType.caption.copyWith(color: color)),
+      ],
+    );

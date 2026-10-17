@@ -10,6 +10,7 @@ class LearningProgress {
     this.streak = 0,
     this.longestStreak = 0,
     this.hearts = 5,
+    this.heartsMax,
   });
 
   factory LearningProgress.fromJson(Map<String, dynamic> json) {
@@ -32,14 +33,15 @@ class LearningProgress {
       completedUnits: json['completed_units'] != null
           ? List<String>.from(json['completed_units'])
           : const [],
-      currentUnitId: (json['current_unit_id'] ?? json['currentUnitId']) as String?,
+      currentUnitId:
+          (json['current_unit_id'] ?? json['currentUnitId']) as String?,
       currentLessonId:
           (json['current_lesson_id'] ?? json['currentLessonId']) as String?,
       totalXp: pickNum(['total_xp', 'totalXp'])?.toInt() ?? 0,
       streak: pickNum(['streak'])?.toInt() ?? 0,
-      longestStreak:
-          pickNum(['longest_streak', 'longestStreak'])?.toInt() ?? 0,
+      longestStreak: pickNum(['longest_streak', 'longestStreak'])?.toInt() ?? 0,
       hearts: pickNum(['hearts'])?.toInt() ?? 5,
+      heartsMax: pickNum(['hearts_max', 'maxHearts'])?.toInt(),
     );
   }
   final int userId;
@@ -52,4 +54,6 @@ class LearningProgress {
   final int streak;
   final int longestStreak;
   final int hearts;
+  // Null = server has not supplied a confirmed admin cap. Never assume 5.
+  final int? heartsMax;
 }

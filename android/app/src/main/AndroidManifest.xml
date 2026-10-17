@@ -29,7 +29,7 @@
     <!-- allowBackup=false: keeps the login token (shared_prefs) out of cloud/adb backups. -->
     <application
         android:allowBackup="false"
-        android:label="Daybook"
+        android:label="Erydu"
         android:name="${applicationName}"
         android:icon="@mipmap/launcher_icon">
         <activity

@@ -1,3 +1,4 @@
+import '../brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../models/lesson.dart';
@@ -64,15 +65,9 @@ class LessonCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Center(
-                    child: Text(
-                      icon,
-                      style: TextStyle(
-                        fontSize: 18,
-                        color: accent,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
+                      child: icon == '✓'
+                          ? const EryduArt('check', size: 32, fallback: '✅')
+                          : EryduBadgeIcon(icon, size: 35)),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -128,7 +123,7 @@ class LessonCard extends StatelessWidget {
                   ),
                 ),
                 if (completed)
-                  Icon(LucideIcons.checkCircle, color: p.pine, size: 22)
+                  const EryduArt('check', size: 30, fallback: '✅')
                 else if (!locked)
                   Icon(LucideIcons.chevronRight, color: p.slate, size: 22),
               ],

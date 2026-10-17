@@ -87,9 +87,9 @@ class Guidebook {
   final String? id;
   final String unitId;
   final String title;
-  final String grammarNotes;
-  final String keyPhrases;
-  final String tips;
+  final dynamic grammarNotes;
+  final dynamic keyPhrases;
+  final dynamic tips;
 
   Guidebook({
     this.id,
@@ -104,9 +104,9 @@ class Guidebook {
         id: j['id']?.toString(),
         unitId: j['unitId']?.toString() ?? '',
         title: j['title']?.toString() ?? '',
-        grammarNotes: j['grammarNotes']?.toString() ?? '',
-        keyPhrases: j['keyPhrases']?.toString() ?? '',
-        tips: j['tips']?.toString() ?? '',
+        grammarNotes: j['grammarNotes'] ?? '',
+        keyPhrases: j['keyPhrases'] ?? '',
+        tips: j['tips'] ?? '',
       );
 }
 

@@ -1,3 +1,4 @@
+import '../brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -21,7 +22,10 @@ class _StreakRepairCardState extends State<StreakRepairCard> {
       final ok = await context.read<ExtraApi>().repairStreak();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(ok ? context.t('auto.streak_repaired') : context.t('auto.could_not_repair'))),
+        SnackBar(
+            content: Text(ok
+                ? context.t('auto.streak_repaired')
+                : context.t('auto.could_not_repair'))),
       );
       if (ok) {
         context.read<GamificationProvider>().loadSummary(force: true);
@@ -37,7 +41,10 @@ class _StreakRepairCardState extends State<StreakRepairCard> {
       final ok = await context.read<ExtraApi>().freezeStreak();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(ok ? context.t('auto.streak_frozen') : context.t('auto.could_not_freeze'))),
+        SnackBar(
+            content: Text(ok
+                ? context.t('auto.streak_frozen')
+                : context.t('auto.could_not_freeze'))),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -55,16 +62,17 @@ class _StreakRepairCardState extends State<StreakRepairCard> {
           children: [
             Row(
               children: [
-                Icon(LucideIcons.snowflake, color: Colors.blue.shade400),
+                const EryduArt('freeze', size: 33, fallback: '❄️'),
                 const SizedBox(width: 8),
                 Text(context.t('auto.streak_protection'),
-                    style:
-                        const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.bold)),
               ],
             ),
             const SizedBox(height: 8),
             Text(
-              context.t('auto.use_a_freeze_to_save_your_streak_for_one_day_or_repair_a_bro'),
+              context.t(
+                  'auto.use_a_freeze_to_save_your_streak_for_one_day_or_repair_a_bro'),
               style: TextStyle(fontSize: 12, color: theme.disabledColor),
             ),
             const SizedBox(height: 14),

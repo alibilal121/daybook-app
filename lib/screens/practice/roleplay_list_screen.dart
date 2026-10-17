@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
+import 'package:dio/dio.dart';
 
 import '../../core/api/api_client.dart';
+import '../../providers/learning_provider.dart';
+import '../../core/learning/selected_content_course.dart';
+import '../../widgets/brand/erydu_icons.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 import '../../core/i18n/l10n.dart';
 
@@ -16,12 +20,15 @@ class RoleplayListScreen extends StatefulWidget {
 class _RoleplayListScreenState extends State<RoleplayListScreen> {
   bool _loading = true;
   bool _error = false;
+  bool _noCourse = false;
   List<Map<String, dynamic>> _items = [];
 
   @override
   void initState() {
     super.initState();
-    _load();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _load();
+    });
   }
 
   Future<void> _load() async {
@@ -29,10 +36,35 @@ class _RoleplayListScreenState extends State<RoleplayListScreen> {
     setState(() {
       _loading = true;
       _error = false;
+      _noCourse = false;
     });
     try {
       final api = context.read<ApiClient>();
-      final r = await api.get('/practice/roleplay/scenarios');
+      final learning = context.read<LearningProvider>();
+      await learning.loadCourses();
+      if (!mounted) return;
+      final courseId = selectedContentCourseId(
+        learning.courses,
+        courseId: learning.learningCourseId,
+        learningLanguage: learning.learningLang,
+      );
+      if (courseId == null) {
+        setState(() {
+          _noCourse = true;
+          _items = [];
+          _loading = false;
+        });
+        return;
+      }
+      // The already-selected learning course is the ONLY source of scenarios.
+      // Explicitly override the persisted header as well as the query: the
+      // backend gives x-learning-course higher precedence than course_id.
+      // An old course header could otherwise serve the wrong language.
+      final r = await api.dio.get(
+        '/learning/roleplay/scenarios',
+        queryParameters: {'course_id': courseId},
+        options: Options(headers: {'x-learning-course': courseId}),
+      );
       final raw = r.data;
       List<Map<String, dynamic>> list = const [];
       if (raw is List) {
@@ -100,23 +132,50 @@ class _RoleplayListScreenState extends State<RoleplayListScreen> {
                         ],
                       )
                     : _items.isEmpty
-                    ? ListView(
-                        children: [
-                          const SizedBox(height: DbSpace.x16),
-                          DbEmptyState(
-                            icon: LucideIcons.messagesSquare,
-                            title: context.t('auto.no_scenarios_yet'),
-                            body: context.t('auto.roleplay_scenarios_will_appear_here_once_they_are_added'),
+                        ? ListView(
+                            children: [
+                              const SizedBox(height: DbSpace.x16),
+                              DbEmptyState(
+                                icon: LucideIcons.messagesSquare,
+                                title: _noCourse
+                                    ? (Localizations.localeOf(context)
+                                                .languageCode ==
+                                            'ar'
+                                        ? 'لا توجد دورة تعلم محددة'
+                                        : 'No learning course selected')
+                                    : context.t('auto.no_scenarios_yet'),
+                                body: Localizations.localeOf(context)
+                                            .languageCode ==
+                                        'ar'
+                                    ? (_noCourse
+                                        ? 'اختر دورتك من قسم التعلّم. ستستخدم المحادثات الدورة نفسها تلقائيًا، دون تغيير لغة التطبيق.'
+                                        : 'لم تُنشر محادثات تمثيل الأدوار لهذه الدورة بعد.')
+                                    : (_noCourse
+                                        ? 'Open Learn to set your course. Roleplay will use it automatically without changing the app language.'
+                                        : 'No roleplay scenarios are published for your current course yet.'),
+                                actionLabel: _noCourse
+                                    ? (Localizations.localeOf(context)
+                                                .languageCode ==
+                                            'ar'
+                                        ? 'افتح التعلّم'
+                                        : 'Open Learn')
+                                    : null,
+                                onAction: _noCourse
+                                    ? () =>
+                                        Navigator.pushNamed(context, '/learn')
+                                    : null,
+                              ),
+                            ],
+                          )
+                        : ListView.separated(
+                            padding: const EdgeInsets.fromLTRB(
+                                DbSpace.x4, DbSpace.x4, DbSpace.x4, DbSpace.x8),
+                            itemCount: _items.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: DbSpace.x3),
+                            itemBuilder: (ctx, i) =>
+                                _ScenarioCard(item: _items[i]),
                           ),
-                        ],
-                      )
-                    : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(
-                            DbSpace.x4, DbSpace.x4, DbSpace.x4, DbSpace.x8),
-                        itemCount: _items.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: DbSpace.x3),
-                        itemBuilder: (ctx, i) => _ScenarioCard(item: _items[i]),
-                      ),
               ),
       ),
     );
@@ -132,14 +191,24 @@ class _ScenarioCard extends StatelessWidget {
     final c = DbColors.of(context);
 
     final id = item['id'] ?? item['scenarioId'] ?? item['scenario_id'];
-    final title = (item['title'] ?? item['name'] ?? context.t('auto.scenario')).toString();
-    final desc = (item['description'] ?? item['desc'] ?? '').toString();
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final title = ((ar ? item['title_ar'] : null) ??
+            item['title'] ??
+            item['name'] ??
+            context.t('auto.scenario'))
+        .toString();
+    final desc = ((ar ? item['description_ar'] : null) ??
+            item['description'] ??
+            item['desc'] ??
+            '')
+        .toString();
     final difficulty = (item['difficulty'] ?? item['level'] ?? '').toString();
     final emoji = (item['emoji'] ?? item['icon'] ?? '🎭').toString();
+    final locked = item['locked'] == true;
     final minutes = item['duration'] ?? item['durationMinutes'];
 
     return DbCard(
-      onTap: id == null
+      onTap: id == null || locked
           ? null
           : () => Navigator.pushNamed(
                 context,
@@ -165,7 +234,7 @@ class _ScenarioCard extends StatelessWidget {
                   borderRadius: DbRadius.rMd,
                 ),
                 alignment: Alignment.center,
-                child: Text(emoji, style: const TextStyle(fontSize: 22)),
+                child: EryduBadgeIcon(emoji, size: 22, color: c.primary),
               ),
               const SizedBox(width: DbSpace.x3),
               Expanded(
@@ -185,7 +254,8 @@ class _ScenarioCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(LucideIcons.chevronRight, color: c.textMuted),
+              Icon(locked ? LucideIcons.lock : LucideIcons.chevronRight,
+                  color: c.textMuted),
             ],
           ),
           if (desc.isNotEmpty) ...[
@@ -203,7 +273,8 @@ class _ScenarioCard extends StatelessWidget {
               children: [
                 Icon(LucideIcons.clock, size: 14, color: c.textFaint),
                 const SizedBox(width: DbSpace.x1),
-                Text('$minutes min', style: DbType.caption.copyWith(color: c.textMuted)),
+                Text('$minutes min',
+                    style: DbType.caption.copyWith(color: c.textMuted)),
               ],
             ),
           ],

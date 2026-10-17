@@ -1,3 +1,4 @@
+import '../brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 
 class XPBadge extends StatelessWidget {
@@ -19,7 +20,7 @@ class XPBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('⭐', style: TextStyle(fontSize: fontSize)),
+          EryduArt('star', size: fontSize + 4, fallback: '⭐'),
           const SizedBox(width: 4),
           Text(
             '$xp XP',

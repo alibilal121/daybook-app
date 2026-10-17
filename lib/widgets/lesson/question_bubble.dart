@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import '../../core/i18n/l10n.dart';
 import '../../theme/tokens.dart';
+import 'erydu_feedback_owl.dart';
 
-/// Owl + speech bubble — matches React components/lesson/QuestionBubble.jsx.
+/// Code-drawn Erydu owl + speech bubble for lesson questions.
 class QuestionBubble extends StatelessWidget {
-  const QuestionBubble({super.key, required this.question});
+  const QuestionBubble({super.key, required this.question, this.status});
   final String question;
+  final bool? status;
 
   @override
   Widget build(BuildContext context) {
@@ -14,7 +17,14 @@ class QuestionBubble extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const Text('🦉', style: TextStyle(fontSize: 46)),
+          EryduFeedbackOwl(
+            isCorrect: status,
+            size: DbSpace.x16 + DbSpace.x4,
+            correctColor: c.success,
+            incorrectColor: c.danger,
+            correctLabel: context.t('auto.nicely_done'),
+            incorrectLabel: context.t('auto.not_quite_try_again'),
+          ),
           const SizedBox(width: DbSpace.x2),
           Expanded(
             child: Stack(

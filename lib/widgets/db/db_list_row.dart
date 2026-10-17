@@ -1,3 +1,4 @@
+import '../brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import '../../theme/tokens.dart';
 
@@ -31,13 +32,15 @@ class DbListRow extends StatelessWidget {
         children: [
           if (leadingIcon != null) ...[
             Container(
-              width: 36, height: 36,
+              width: 36,
+              height: 36,
               decoration: BoxDecoration(
                 color: c.surfaceAlt,
                 borderRadius: DbRadius.rMd,
               ),
               alignment: Alignment.center,
-              child: Icon(leadingIcon, size: 18, color: c.textMuted),
+              child:
+                  EryduSymbol(icon: leadingIcon!, size: 29, color: c.textMuted),
             ),
             const SizedBox(width: DbSpace.x3),
           ],

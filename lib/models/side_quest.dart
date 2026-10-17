@@ -2,6 +2,8 @@ class SideQuest {
   final String id;
   final String title;
   final String description;
+  final String? titleAr;
+  final String? descriptionAr;
   final String icon;
   final int timeLimitSeconds;
   final int exerciseCount;
@@ -14,6 +16,8 @@ class SideQuest {
     required this.id,
     required this.title,
     required this.description,
+    this.titleAr,
+    this.descriptionAr,
     required this.icon,
     required this.timeLimitSeconds,
     required this.exerciseCount,
@@ -23,10 +27,20 @@ class SideQuest {
     required this.attempts,
   });
 
+  String localizedTitle(String lang) =>
+      lang == 'ar' && (titleAr?.trim().isNotEmpty ?? false) ? titleAr! : title;
+
+  String localizedDescription(String lang) =>
+      lang == 'ar' && (descriptionAr?.trim().isNotEmpty ?? false)
+          ? descriptionAr!
+          : description;
+
   factory SideQuest.fromJson(Map<String, dynamic> j) => SideQuest(
         id: j['id'].toString(),
         title: j['title']?.toString() ?? '',
         description: j['description']?.toString() ?? '',
+        titleAr: j['title_ar']?.toString(),
+        descriptionAr: j['description_ar']?.toString(),
         icon: j['icon']?.toString() ?? '⚡',
         timeLimitSeconds: (j['timeLimitSeconds'] as num?)?.toInt() ?? 90,
         exerciseCount: (j['exerciseCount'] as num?)?.toInt() ?? 5,

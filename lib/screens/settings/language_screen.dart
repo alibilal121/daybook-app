@@ -131,6 +131,19 @@ class LanguageScreen extends StatelessWidget {
                                                 color: p.slate,
                                               ),
                                             ),
+                                            if (lang.code == 'fr') ...[
+                                              const SizedBox(height: 5),
+                                              Text(
+                                                loc.current.code == 'ar'
+                                                    ? 'الترجمة الفرنسية غير مكتملة؛ ستظهر بعض العبارات بالإنجليزية.'
+                                                    : 'French translation is still in progress; some labels appear in English.',
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  color: p.slate,
+                                                  height: 1.4,
+                                                ),
+                                              ),
+                                            ],
                                           ],
                                         ),
                                       ),

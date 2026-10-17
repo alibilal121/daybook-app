@@ -1,5 +1,5 @@
+import '../brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/extra_api.dart';
@@ -24,7 +24,9 @@ class _LegendaryButtonState extends State<LegendaryButton> {
       if (!mounted) return;
       if (data == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.t('auto.legendary_mode_not_available_yet'))),
+          SnackBar(
+              content:
+                  Text(context.t('auto.legendary_mode_not_available_yet'))),
         );
         return;
       }
@@ -47,8 +49,10 @@ class _LegendaryButtonState extends State<LegendaryButton> {
   @override
   Widget build(BuildContext context) {
     return OutlinedButton.icon(
-      icon: const Icon(LucideIcons.sparkles, size: 18),
-      label: Text(_busy ? context.t('common.loading') : context.t('auto.legendary_mode')),
+      icon: const EryduArt('sparkle', size: 24, fallback: '✨'),
+      label: Text(_busy
+          ? context.t('common.loading')
+          : context.t('auto.legendary_mode')),
       style: OutlinedButton.styleFrom(
         foregroundColor: Colors.purple.shade700,
         side: BorderSide(color: Colors.purple.shade200),

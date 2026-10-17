@@ -1,3 +1,4 @@
+import '../../../widgets/brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -80,7 +81,8 @@ class _AdventureShelfScreenState extends State<AdventureShelfScreen> {
           'id': bookId,
           'title_en': bookMap['title_en'] ?? bookMap['subject_name_en'] ?? '',
           'title_ar': bookMap['title_ar'] ?? bookMap['subject_name_ar'] ?? '',
-          'color': bookMap['accent_color'] ?? bookMap['subject_color'] ?? '#2B6E63',
+          'color':
+              bookMap['accent_color'] ?? bookMap['subject_color'] ?? '#2B6E63',
           'percent': percent,
           'passed': passedGates,
           'total': total,
@@ -106,8 +108,7 @@ class _AdventureShelfScreenState extends State<AdventureShelfScreen> {
         setState(() => _error = e.toString());
       } else {
         // Refresh failed — keep showing the previously loaded subjects.
-        final isAr =
-            context.read<LocaleProvider>().locale.languageCode == 'ar';
+        final isAr = context.read<LocaleProvider>().locale.languageCode == 'ar';
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(isAr
@@ -139,10 +140,12 @@ class _AdventureShelfScreenState extends State<AdventureShelfScreen> {
 
     if (_error != null && subjects == null) {
       return AdventureScaffold(
-        appBar: AdventureAppBar(title: Text(isAr ? 'الأطلس' : context.t('auto.the_atlas'))),
+        appBar: AdventureAppBar(
+            title: Text(isAr ? 'الأطلس' : context.t('auto.the_atlas'))),
         body: DbEmptyState(
           icon: LucideIcons.wifiOff,
-          title: isAr ? 'تعذر التحميل' : context.t('auto.couldnt_load_the_atlas'),
+          title:
+              isAr ? 'تعذر التحميل' : context.t('auto.couldnt_load_the_atlas'),
           body: _error,
           actionLabel: isAr ? 'حاول مجدداً' : context.t('common.retry'),
           onAction: () {
@@ -155,7 +158,8 @@ class _AdventureShelfScreenState extends State<AdventureShelfScreen> {
 
     if (subjects == null) {
       return AdventureScaffold(
-        appBar: AdventureAppBar(title: Text(isAr ? 'الأطلس' : context.t('auto.the_atlas'))),
+        appBar: AdventureAppBar(
+            title: Text(isAr ? 'الأطلس' : context.t('auto.the_atlas'))),
         body: const Padding(
           padding: EdgeInsets.all(DbSpace.x5),
           child: DbListSkeleton(rows: 4),
@@ -176,7 +180,8 @@ class _AdventureShelfScreenState extends State<AdventureShelfScreen> {
                       body: isAr
                           ? 'اختر صفّك أولاً.'
                           : context.t('auto.pick_your_grade_first_2'),
-                      actionLabel: isAr ? 'المدرسة' : context.t('auto.go_to_school'),
+                      actionLabel:
+                          isAr ? 'المدرسة' : context.t('auto.go_to_school'),
                       onAction: () => Navigator.pushNamed(context, '/school'),
                     )
                   : ListView(
@@ -189,8 +194,9 @@ class _AdventureShelfScreenState extends State<AdventureShelfScreen> {
                             isAr: isAr,
                             open: s['id'] == _expandedId,
                             onToggle: () => setState(() {
-                              _expandedId =
-                                  _expandedId == s['id'] ? null : s['id'] as String;
+                              _expandedId = _expandedId == s['id']
+                                  ? null
+                                  : s['id'] as String;
                             }),
                             onGateTap: _openGate,
                           ),
@@ -216,14 +222,15 @@ class _AdventureShelfScreenState extends State<AdventureShelfScreen> {
             children: [
               Expanded(
                 child: DbCard(
-                glass: true,
+                  glass: true,
                   padding: const EdgeInsets.symmetric(
                       horizontal: DbSpace.x4, vertical: DbSpace.x3),
                   child: Row(
                     children: [
                       _stat(c, context.t('adv.xp'), '$_xp'),
                       _rune(c),
-                      _stat(c, isAr ? 'جواهر' : context.t('adv.gems'), '$_gems'),
+                      _stat(
+                          c, isAr ? 'جواهر' : context.t('adv.gems'), '$_gems'),
                       _rune(c),
                       _stat(c, isAr ? 'الأطلس' : context.t('adv.atlas'),
                           '$_atlasPassed/$_atlasTotal'),
@@ -240,8 +247,7 @@ class _AdventureShelfScreenState extends State<AdventureShelfScreen> {
               }),
               const SizedBox(width: DbSpace.x2),
               _iconRound(c,
-                  icon: LucideIcons.x,
-                  onTap: () => Navigator.pop(context)),
+                  icon: LucideIcons.x, onTap: () => Navigator.pop(context)),
             ],
           ),
           if (_atlasTotal > 0) ...[
@@ -268,13 +274,16 @@ class _AdventureShelfScreenState extends State<AdventureShelfScreen> {
         children: [
           Text(label.toUpperCase(),
               style: DbType.label.copyWith(
-                color: c.warning, fontSize: 9, letterSpacing: 1.6,
+                color: c.warning,
+                fontSize: 9,
+                letterSpacing: 1.6,
                 fontWeight: FontWeight.w700,
               )),
           const SizedBox(height: 2),
           Text(value,
               style: DbType.titleLg.copyWith(
-                color: c.text, fontWeight: FontWeight.w700,
+                color: c.text,
+                fontWeight: FontWeight.w700,
               )),
         ],
       ),
@@ -290,7 +299,8 @@ class _AdventureShelfScreenState extends State<AdventureShelfScreen> {
     );
   }
 
-  Widget _iconRound(DbColors c, {required IconData icon, required VoidCallback onTap}) {
+  Widget _iconRound(DbColors c,
+      {required IconData icon, required VoidCallback onTap}) {
     return Material(
       color: c.surface,
       shape: const CircleBorder(),
@@ -333,19 +343,22 @@ class _SubjectRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
     final title = (isAr ? subject['title_ar'] : subject['title_en']) ??
-        subject['title_en'] ?? subject['title_ar'] ?? '';
+        subject['title_en'] ??
+        subject['title_ar'] ??
+        '';
     final alt = (isAr ? subject['title_en'] : subject['title_ar']) ?? '';
     final pct = ((subject['percent'] as num?) ?? 0).toDouble().clamp(0.0, 1.0);
     final color = _hex(subject['color'] as String?) ?? c.primary;
     final passed = (subject['passed'] as num?)?.toInt() ?? 0;
     final total = (subject['total'] as num?)?.toInt() ?? 0;
     final units = (subject['units'] as num?)?.toInt() ?? 0;
-    final gates = (subject['gates'] as List?)?.cast<Map<String, dynamic>>() ?? const [];
+    final gates =
+        (subject['gates'] as List?)?.cast<Map<String, dynamic>>() ?? const [];
 
     return Padding(
       padding: const EdgeInsets.only(bottom: DbSpace.x3),
       child: DbCard(
-                glass: true,
+        glass: true,
         padding: EdgeInsets.zero,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -416,7 +429,9 @@ class _SubjectRow extends StatelessWidget {
                           const SizedBox(height: 4),
                           Text(
                             total == 0
-                                ? (isAr ? 'لا دروس بعد' : context.t('auto.no_lessons_yet'))
+                                ? (isAr
+                                    ? 'لا دروس بعد'
+                                    : context.t('auto.no_lessons_yet'))
                                 : '$units ${isAr ? "وحدات" : context.t('book.units')} · $total ${isAr ? "بوابة" : "gates"}',
                             style: DbType.label.copyWith(
                               color: c.textMuted,
@@ -446,7 +461,8 @@ class _SubjectRow extends StatelessWidget {
                         child: Text(
                           isAr
                               ? 'لا توجد دروس منشورة في هذا الكتاب بعد.'
-                              : context.t('auto.no_published_lessons_in_this_book_yet'),
+                              : context.t(
+                                  'auto.no_published_lessons_in_this_book_yet'),
                           style: DbType.body.copyWith(color: c.textMuted),
                         ),
                       )
@@ -459,8 +475,7 @@ class _SubjectRow extends StatelessWidget {
                             const SizedBox(width: DbSpace.x3),
                         itemBuilder: (context, i) {
                           final g = gates[i];
-                          final offset =
-                              (i.isEven ? 8.0 : -8.0); // gentle bob
+                          final offset = (i.isEven ? 8.0 : -8.0); // gentle bob
                           return Transform.translate(
                             offset: Offset(0, offset),
                             child: _GateBubble(
@@ -509,7 +524,10 @@ class _SubjectRow extends StatelessWidget {
       ),
       child: dim
           ? Center(
-              child: Icon(LucideIcons.lock, size: size * 0.4, color: Colors.white70),
+              child: EryduSymbol(
+                  icon: LucideIcons.lock,
+                  size: size * 0.47,
+                  color: Colors.white70),
             )
           : null,
     );
@@ -547,7 +565,9 @@ class _GateBubble extends StatelessWidget {
     final playable = passed || unlocked;
     final index = (gate['index'] as num?)?.toInt() ?? 1;
     final title = (isAr ? gate['title_ar'] : gate['title_en']) ??
-        gate['title_en'] ?? gate['title_ar'] ?? '';
+        gate['title_en'] ??
+        gate['title_ar'] ??
+        '';
 
     // Colours
     late Color bg, fg, border;
@@ -607,10 +627,9 @@ class _GateBubble extends StatelessWidget {
             ),
             alignment: Alignment.center,
             child: passed
-                ? Icon(LucideIcons.check, size: 26, color: fg)
+                ? const EryduArt('check', size: 36, fallback: '✅')
                 : !unlocked
-                    ? Icon(LucideIcons.lock,
-                        size: 22, color: fg)
+                    ? const EryduArt('lock', size: 34, fallback: '🔒')
                     : Text('$index',
                         style: TextStyle(
                           fontSize: 22,

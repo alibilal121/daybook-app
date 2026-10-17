@@ -10,29 +10,44 @@ class OfflineLocalDb {
 
   // ── Curriculum index ────────────────────────────────────────────
   Future<void> upsertGrades(List<Map<String, dynamic>> rows) async {}
-  Future<List<Map<String, dynamic>>> getGrades({required String lang}) async => [];
+  Future<List<Map<String, dynamic>>> getGrades({required String lang}) async =>
+      [];
   Future<void> upsertSubjects(List<Map<String, dynamic>> rows) async {}
-  Future<List<Map<String, dynamic>>> getSubjects(String gradeId, {required String lang}) async => [];
+  Future<List<Map<String, dynamic>>> getSubjects(String gradeId,
+          {required String lang}) async =>
+      [];
   Future<void> upsertTerms(List<Map<String, dynamic>> rows) async {}
-  Future<List<Map<String, dynamic>>> getTerms(String subjectId, {required String lang}) async => [];
+  Future<List<Map<String, dynamic>>> getTerms(String subjectId,
+          {required String lang}) async =>
+      [];
   Future<void> upsertUnits(List<Map<String, dynamic>> rows) async {}
-  Future<List<Map<String, dynamic>>> getUnits(String termId, {required String lang}) async => [];
+  Future<List<Map<String, dynamic>>> getUnits(String termId,
+          {required String lang}) async =>
+      [];
   Future<void> upsertLessonsIndex(List<Map<String, dynamic>> rows) async {}
-  Future<List<Map<String, dynamic>>> getLessonsIndex(String unitId, {required String lang}) async => [];
+  Future<List<Map<String, dynamic>>> getLessonsIndex(String unitId,
+          {required String lang}) async =>
+      [];
 
   // ── Downloaded lesson content ───────────────────────────────────
   Future<void> upsertDownload(Map<String, dynamic> row) async {}
-  Future<Map<String, dynamic>?> getDownload(String lessonId, {required String lang}) async => null;
+  Future<Map<String, dynamic>?> getDownload(String lessonId,
+          {required String lang}) async =>
+      null;
   Future<List<Map<String, dynamic>>> getAllDownloads() async => [];
-  Future<void> updateDownloadFields(String lessonId, String lang, Map<String, dynamic> fields) async {}
+  Future<void> updateDownloadFields(
+      String lessonId, String lang, Map<String, dynamic> fields) async {}
   Future<void> deleteDownload(String lessonId, {required String lang}) async {}
   Future<void> clearAllDownloads() async {}
 
   // ── Media files ──────────────────────────────────────────────────
   Future<void> upsertMediaFile(Map<String, dynamic> row) async {}
   Future<List<Map<String, dynamic>>> getMediaFiles(String lessonId) async => [];
-  Future<void> updateMediaFileFields(int id, Map<String, dynamic> fields) async {}
-  Future<bool> hasOtherReferences(String localPath, String excludeLessonId) async => false;
+  Future<void> updateMediaFileFields(
+      int id, Map<String, dynamic> fields) async {}
+  Future<bool> hasOtherReferences(
+          String localPath, String excludeLessonId) async =>
+      false;
 
   // ── Adventure cache (generic k/v) ───────────────────────────────
   Future<void> setCache(String key, dynamic value) async {}
@@ -46,7 +61,10 @@ class OfflineLocalDb {
     required Map<String, dynamic> payload,
     bool coalesce = false,
   }) async {}
-  Future<List<Map<String, dynamic>>> getPendingWrites({String? feature}) async => [];
+  Future<void> requeueInterruptedLearningWrites() async {}
+  Future<List<Map<String, dynamic>>> getPendingWrites(
+          {String? feature}) async =>
+      [];
   Future<int> countPendingWrites({String? feature}) async => 0;
   Future<void> markWriteSyncing(int id) async {}
   Future<void> removeWrite(int id) async {}
@@ -58,23 +76,34 @@ class OfflineLocalDb {
   Future<void> upsertLearningCourses(List<Map<String, dynamic>> rows) async {}
   Future<List<Map<String, dynamic>>> getLearningCourses() async => [];
   Future<void> upsertLearningUnits(List<Map<String, dynamic>> rows) async {}
-  Future<List<Map<String, dynamic>>> getLearningUnits(String courseId) async => [];
-  Future<void> upsertLearningLessonsIndex(List<Map<String, dynamic>> rows) async {}
-  Future<List<Map<String, dynamic>>> getLearningLessonsIndex(String unitId) async => [];
+  Future<List<Map<String, dynamic>>> getLearningUnits(String courseId) async =>
+      [];
+  Future<void> upsertLearningLessonsIndex(
+      List<Map<String, dynamic>> rows) async {}
+  Future<List<Map<String, dynamic>>> getLearningLessonsIndex(
+          String unitId) async =>
+      [];
 
   // ── Downloaded lesson content (learning feature) ────────────────
   Future<void> upsertLearningDownload(Map<String, dynamic> row) async {}
-  Future<Map<String, dynamic>?> getLearningDownload(String lessonId) async => null;
+  Future<Map<String, dynamic>?> getLearningDownload(String lessonId) async =>
+      null;
   Future<List<Map<String, dynamic>>> getAllLearningDownloads() async => [];
-  Future<void> updateLearningDownloadFields(String lessonId, Map<String, dynamic> fields) async {}
+  Future<void> updateLearningDownloadFields(
+      String lessonId, Map<String, dynamic> fields) async {}
   Future<void> deleteLearningDownload(String lessonId) async {}
   Future<void> clearAllLearningDownloads() async {}
 
   // ── Media files (learning feature) ───────────────────────────────
   Future<void> upsertLearningMediaFile(Map<String, dynamic> row) async {}
-  Future<List<Map<String, dynamic>>> getLearningMediaFiles(String lessonId) async => [];
-  Future<void> updateLearningMediaFileFields(int id, Map<String, dynamic> fields) async {}
-  Future<bool> hasOtherLearningReferences(String localPath, String excludeLessonId) async => false;
+  Future<List<Map<String, dynamic>>> getLearningMediaFiles(
+          String lessonId) async =>
+      [];
+  Future<void> updateLearningMediaFileFields(
+      int id, Map<String, dynamic> fields) async {}
+  Future<bool> hasOtherLearningReferences(
+          String localPath, String excludeLessonId) async =>
+      false;
 
   // ── Maintenance (learning feature) ──────────────────────────────
   Future<void> clearAllLearningData() async {}

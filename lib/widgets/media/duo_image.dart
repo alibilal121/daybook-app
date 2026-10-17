@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:daybook_app/theme/tokens.dart';
+import '../../core/config/app_config.dart';
 import '../db/db_skeleton.dart';
 
 /// Renders an image from either:
@@ -25,15 +26,9 @@ class DuoImage extends StatelessWidget {
   final BorderRadius? radius;
 
   String? _resolve(String? s) {
-    if (s == null || s.isEmpty) return null;
-    if (s.startsWith('http')) return s;
-    if (s.startsWith('/media/')) {
-      // Backend base URL strips the /api for static files? No — static is on /api/media/...
-      // But our upload returns /media/... and serves at /api/media/...
-      // So we need to prefix with the API base URL.
-      return 'https://realtime.erydu.com/api$s';
-    }
-    return s;
+    if (s == null || s.trim().isEmpty) return null;
+    if (s.startsWith('file://')) return s;
+    return AppConfig.resolveAssetUrl(s);
   }
 
   @override

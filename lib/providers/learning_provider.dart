@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -14,6 +15,7 @@ import '../models/leaderboard.dart';
 import '../models/lesson.dart';
 import '../models/progress.dart';
 import '../models/unit.dart';
+import '../screens/learning/services/offline_answer_grader.dart';
 import '../screens/learning/services/learning_repository.dart';
 import '../screens/learning/services/learning_sync_runner.dart';
 
@@ -81,8 +83,53 @@ class LearningProvider extends ChangeNotifier {
   Future<void> hydratePersistedChoice() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (prefs.getString('learning_course_id') == 'school') {
+        final oldLanguage = prefs.getString('learning_lang');
+        if (oldLanguage != null &&
+            prefs.getString('learning_course_for_$oldLanguage') == 'school') {
+          await prefs.remove('learning_course_for_$oldLanguage');
+        }
+        await prefs.remove('learning_course_id');
+        await prefs.remove('learning_lang');
+      }
       _learningLang = prefs.getString('learning_lang');
       _learningCourseId = prefs.getString('learning_course_id');
+      if (_learningLang != null) {
+        _learningCourseId =
+            prefs.getString('learning_course_for_$_learningLang') ??
+                _learningCourseId;
+      }
+      // Paint the saved choice immediately, even without any connection.
+      notifyListeners();
+      // Reconcile with account enrollments, but do not block the offline
+      // course screen on a full API timeout after an airplane-mode launch.
+      try {
+        if (!_connectivity.isOnline) return;
+        final response = await api
+            .get('/enrollment/enrolled')
+            .timeout(const Duration(seconds: 5));
+        final data = response.data;
+        // No active server enrollment must not erase a locally selected
+        // language/course. The enrollment may not have synced yet.
+        if (data is Map && data['active'] is Map) {
+          final active = data['active'] as Map;
+          final course = active['course_id']?.toString();
+          final language = active['language']?.toString();
+          if (course != null &&
+              course != 'school' &&
+              course.isNotEmpty &&
+              language != null &&
+              language.isNotEmpty) {
+            _learningLang = language;
+            _learningCourseId = course;
+            await prefs.setString('learning_lang', language);
+            await prefs.setString('learning_course_id', course);
+            await prefs.setString('learning_course_for_$language', course);
+          }
+        }
+      } catch (error) {
+        debugPrint('Using cached learning course: $error');
+      }
       notifyListeners();
     } catch (e) {
       debugPrint('hydratePersistedChoice error: $e');
@@ -91,6 +138,7 @@ class LearningProvider extends ChangeNotifier {
 
   /// Called from the course screen after a successful load.
   Future<void> setLearningCourseId(String? id) async {
+    if (id == 'school') return;
     try {
       final prefs = await SharedPreferences.getInstance();
       if (id == null || id.isEmpty) {
@@ -98,6 +146,9 @@ class LearningProvider extends ChangeNotifier {
         _learningCourseId = null;
       } else {
         await prefs.setString('learning_course_id', id);
+        if (_learningLang != null) {
+          await prefs.setString('learning_course_for_$_learningLang', id);
+        }
         _learningCourseId = id;
         // Remember the choice on the server too, so every endpoint (and the
         // web app) resolves the same learning course.
@@ -118,6 +169,14 @@ class LearningProvider extends ChangeNotifier {
   Future<void> setLearningLang(String? code) async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      // Migrate the previously active course into its own language slot before
+      // switching, including installations created before per-language saves.
+      if (_learningLang != null &&
+          _learningCourseId != null &&
+          _learningCourseId!.isNotEmpty) {
+        await prefs.setString(
+            'learning_course_for_$_learningLang', _learningCourseId!);
+      }
       if (code == null || code.isEmpty) {
         await prefs.remove('learning_lang');
         await prefs.remove('learning_course_id');
@@ -125,9 +184,14 @@ class LearningProvider extends ChangeNotifier {
         _learningCourseId = null;
       } else {
         await prefs.setString('learning_lang', code);
-        await prefs.remove('learning_course_id');
+        final savedCourse = prefs.getString('learning_course_for_$code');
+        if (savedCourse == null) {
+          await prefs.remove('learning_course_id');
+        } else {
+          await prefs.setString('learning_course_id', savedCourse);
+        }
         _learningLang = code;
-        _learningCourseId = null;
+        _learningCourseId = savedCourse;
       }
       notifyListeners();
     } catch (e) {
@@ -136,7 +200,9 @@ class LearningProvider extends ChangeNotifier {
   }
 
   // Getters
-  List<Course> get courses => _courses;
+  List<Course> get courses => _courses
+      .where((course) => course.isLanguageCourse)
+      .toList(growable: false);
   LearningProgress? get progress => _progress;
   DailyGoal? get dailyGoal => _dailyGoal;
   List<Achievement> get achievements => _achievements;
@@ -146,6 +212,22 @@ class LearningProvider extends ChangeNotifier {
 
   List<Unit> unitsFor(String courseId) => _unitsByCourse[courseId] ?? [];
   List<Lesson> lessonsFor(String unitId) => _lessonsByUnit[unitId] ?? [];
+
+  /// The next lesson in the same unit, already loaded by the course path.
+  /// Never return the lesson that the learner has just completed.
+  Lesson? nextLessonAfter(String lessonId) {
+    for (final lessons in _lessonsByUnit.values) {
+      final index = lessons.indexWhere((lesson) => lesson.id == lessonId);
+      if (index >= 0) {
+        for (var i = index + 1; i < lessons.length; i++) {
+          if (!isLessonCompleted(lessons[i].id)) return lessons[i];
+        }
+        return null;
+      }
+    }
+    return null;
+  }
+
   List<Exercise> exercisesFor(String lessonId) =>
       _exercisesByLesson[lessonId] ?? [];
 
@@ -260,8 +342,10 @@ class LearningProvider extends ChangeNotifier {
   /// offline use has to be gradeable with zero network, so a failed/queued
   /// submission is graded locally (normalized string match) for instant
   /// feedback, then replayed for real once back online.
-  Future<Map<String, dynamic>?> submitAnswer(
-      String exerciseId, String answer, {String? correctAnswer}) async {
+  Future<Map<String, dynamic>?> submitAnswer(String exerciseId, String answer,
+      {String? correctAnswer,
+      String type = 'multiple-choice',
+      Map<String, dynamic> metadata = const {}}) async {
     if (_connectivity.isOnline) {
       try {
         final res =
@@ -278,17 +362,57 @@ class LearningProvider extends ChangeNotifier {
       }
     }
     final db = await _db;
+    final ownerId = await _currentLearningUserId();
+    if (ownerId == null) return null;
     await db.enqueueWrite(
       feature: 'learning',
       opType: 'submit_answer',
-      payload: {'exercise_id': exerciseId, 'answer': answer},
+      payload: {
+        'user_id': ownerId,
+        'exercise_id': exerciseId,
+        'answer': answer
+      },
     );
     final localCorrect = correctAnswer != null &&
-        _normalizeAnswer(answer) == _normalizeAnswer(correctAnswer);
+        gradeOfflineAnswer(
+            answer: answer,
+            correctAnswer: correctAnswer,
+            type: type,
+            metadata: metadata);
     return {'correct': localCorrect, 'offline_pending': true};
   }
 
-  String _normalizeAnswer(String s) => s.trim().toLowerCase();
+  /// Keeps unfinished attempts on the server when online and queues them
+  /// under the current account when offline. The UI also stores a local
+  /// snapshot so resume is instant without waiting for the next sync.
+  Future<void> saveLessonAttempt(String lessonId, int index, int correctCount,
+      {bool completed = false}) async {
+    final payload = {
+      'current_exercise': index,
+      'correct_count': correctCount,
+      'xp_earned': 0,
+      'completed': completed,
+    };
+    if (_connectivity.isOnline) {
+      try {
+        await api.post('/learning/progress/attempt/$lessonId', data: payload);
+        return;
+      } catch (error) {
+        if (_isPermanentApiError(error)) {
+          debugPrint('Attempt save rejected: $error');
+          return;
+        }
+      }
+    }
+    final ownerId = await _currentLearningUserId();
+    if (ownerId == null) return;
+    final db = await _db;
+    await db.enqueueWrite(
+        feature: 'learning',
+        opType: 'save_attempt:$lessonId',
+        coalesce: true,
+        payload: {'user_id': ownerId, 'lesson_id': lessonId, ...payload});
+  }
 
   // ── Complete lesson ─────────────────────────
   Future<Map<String, dynamic>?> completeLesson(String lessonId) async {
@@ -308,12 +432,93 @@ class LearningProvider extends ChangeNotifier {
       }
     }
     final db = await _db;
+    final ownerId = await _currentLearningUserId();
+    if (ownerId == null) return null;
     await db.enqueueWrite(
       feature: 'learning',
       opType: 'complete_lesson',
-      payload: {'lesson_id': lessonId},
+      payload: {'user_id': ownerId, 'lesson_id': lessonId},
     );
+    // Immediately unlock the next locally downloaded lesson. This state is
+    // provisional and reconciles with the authoritative server on reconnect.
+    if (_progress != null && !_progress!.completedLessons.contains(lessonId)) {
+      final p = _progress!;
+      _progress = LearningProgress(
+        userId: p.userId,
+        courseId: p.courseId,
+        completedLessons: [...p.completedLessons, lessonId],
+        completedUnits: p.completedUnits,
+        currentUnitId: p.currentUnitId,
+        currentLessonId: p.currentLessonId,
+        totalXp: p.totalXp,
+        streak: p.streak,
+        longestStreak: p.longestStreak,
+        hearts: p.hearts,
+      );
+      notifyListeners();
+    }
     return {'offline_pending': true};
+  }
+
+  Future<int?> _currentLearningUserId() async {
+    final prefs = await SharedPreferences.getInstance();
+    try {
+      final user = jsonDecode(prefs.getString('user') ?? '') as Map;
+      final id = user['id'];
+      return id is int && id > 0 ? id : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Cache progress only under the authenticated account, never a global
+  /// device key (multiple accounts can use the same phone).
+  Future<String?> _progressCacheKey() async {
+    final prefs = await SharedPreferences.getInstance();
+    try {
+      final user = jsonDecode(prefs.getString('user') ?? '') as Map;
+      final id = user['id'];
+      return id is int && id > 0 ? 'learning_progress_v1:$id' : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Locally queued lesson completions remain visibly completed across an
+  /// offline restart, without pretending that server XP was awarded already.
+  Future<void> _mergePendingCompletions() async {
+    if (_progress == null) return;
+    final db = await _db;
+    final pending = await db.getPendingWrites(feature: 'learning');
+    final ids = <String>{..._progress!.completedLessons};
+    final currentUser = await _currentLearningUserId();
+    if (currentUser == null) return;
+    for (final row in pending) {
+      // A server-rejected completion cannot count as confirmed progress.
+      if (row['status'] == 'failed') continue;
+      if (row['op_type'] != 'complete_lesson') continue;
+      try {
+        final payload = jsonDecode(row['payload_json'] as String) as Map;
+        if (payload['user_id'] != currentUser) continue;
+        final lessonId = payload['lesson_id']?.toString();
+        if (lessonId != null && lessonId.isNotEmpty) ids.add(lessonId);
+      } catch (_) {}
+    }
+    if (ids.length != _progress!.completedLessons.length) {
+      _progress = LearningProgress(
+        userId: _progress!.userId,
+        courseId: _progress!.courseId,
+        completedLessons: ids.toList(),
+        completedUnits: _progress!.completedUnits,
+        currentUnitId: _progress!.currentUnitId,
+        currentLessonId: _progress!.currentLessonId,
+        totalXp: _progress!.totalXp,
+        streak: _progress!.streak,
+        longestStreak: _progress!.longestStreak,
+        hearts: _progress!.hearts,
+        heartsMax: _progress!.heartsMax,
+      );
+    }
   }
 
   // ── Progress ────────────────────────────────
@@ -321,20 +526,39 @@ class LearningProvider extends ChangeNotifier {
     if (_progress != null && !force) return;
     _loadingProgress = true;
     notifyListeners();
+    final key = await _progressCacheKey();
     try {
-      final res = await api.get('/learning/gamification/summary');
-      final data = res.data as Map<String, dynamic>;
-      try {
-        _progress = LearningProgress.fromJson(data);
-      } catch (parseErr) {
-        // Print the raw payload so we can pinpoint the missing field.
-        debugPrint('loadProgress parse failed: $parseErr');
-        debugPrint('loadProgress raw payload: $data');
-        _progress = null;
+      // Always attempt a live refresh. The connectivity probe may still be
+      // settling after launch; a failed request uses the local snapshot.
+      final res = await api
+          .get('/learning/progress')
+          .timeout(const Duration(seconds: 8));
+      final data = Map<String, dynamic>.from(res.data as Map);
+      _progress = LearningProgress.fromJson(data);
+      if (key != null && _progress!.userId > 0) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(key, jsonEncode(data));
       }
     } catch (e) {
-      debugPrint('loadProgress error: $e');
+      debugPrint('loadProgress offline: $e');
+      if (key != null) {
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          final raw = prefs.getString(key);
+          if (raw != null) {
+            _progress = LearningProgress.fromJson(
+                Map<String, dynamic>.from(jsonDecode(raw) as Map));
+          }
+        } catch (cacheError) {
+          debugPrint('Cached progress unavailable: $cacheError');
+        }
+      }
     } finally {
+      try {
+        await _mergePendingCompletions();
+      } catch (e) {
+        debugPrint('Pending progress overlay failed: $e');
+      }
       _loadingProgress = false;
       notifyListeners();
     }

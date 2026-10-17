@@ -10,6 +10,8 @@ class SideQuestProvider extends ChangeNotifier {
   List<SideQuest> _quests = [];
   bool _loading = false;
   bool _questsError = false;
+  String? startError;
+  String? submitError;
 
   List<SideQuest> get quests => _quests;
   bool get loading => _loading;
@@ -21,7 +23,7 @@ class SideQuestProvider extends ChangeNotifier {
     _questsError = false;
     notifyListeners();
     try {
-      final res = await api.get('/learning/side-quests');
+      final res = await api.get('/side-quests');
       _quests = (res.data as List)
           .map((j) => SideQuest.fromJson(j as Map<String, dynamic>))
           .toList();
@@ -36,14 +38,31 @@ class SideQuestProvider extends ChangeNotifier {
   }
 
   Future<SideQuestSession?> startQuest(String questId) async {
+    startError = null;
     try {
       final res = await api.post(
-        '/learning/side-quests/$questId/start',
+        '/side-quests/${Uri.encodeComponent(questId)}/start',
         data: {},
       );
-      return SideQuestSession.fromJson(res.data as Map<String, dynamic>);
+      // The list endpoint includes localized titles, while the start payload
+      // currently only includes English. Carry its translations into play.
+      final raw = Map<String, dynamic>.from(res.data as Map);
+      final quest = raw['quest'];
+      if (quest is Map) {
+        final details = Map<String, dynamic>.from(quest);
+        for (final item in _quests) {
+          if (item.id == questId) {
+            details['title_ar'] ??= item.titleAr;
+            details['description_ar'] ??= item.descriptionAr;
+            break;
+          }
+        }
+        raw['quest'] = details;
+      }
+      return SideQuestSession.fromJson(raw);
     } catch (e) {
       debugPrint('startQuest: $e');
+      startError = e.toString();
       return null;
     }
   }
@@ -54,9 +73,10 @@ class SideQuestProvider extends ChangeNotifier {
     required int totalCount,
     required int timeLeftMs,
   }) async {
+    submitError = null;
     try {
       final res = await api.post(
-        '/learning/side-quests/$questId/submit',
+        '/side-quests/${Uri.encodeComponent(questId)}/submit',
         data: {
           'correctCount': correctCount,
           'totalCount': totalCount,
@@ -67,6 +87,7 @@ class SideQuestProvider extends ChangeNotifier {
       return SideQuestResult.fromJson(res.data as Map<String, dynamic>);
     } catch (e) {
       debugPrint('submitQuest: $e');
+      submitError = e.toString();
       return null;
     }
   }

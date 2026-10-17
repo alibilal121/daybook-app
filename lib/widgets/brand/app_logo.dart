@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../theme/tokens.dart';
-import 'daybook_animated_logo.dart';
+import 'erydu_animated_logo.dart';
 
-/// Flutter port of `Logo.jsx` from the Daybook brand kit.
+/// Official Erydu brand logo.
 ///
-/// The `mark` variant is drawn entirely in code by [DaybookAnimatedLogo].
-/// The lockup variants remain SVG because they contain wordmark typography.
+/// Variants:
+/// - mark: symbol only
+/// - lockup: symbol + Erydu
+/// - bilingual: symbol + Erydu + إريدو
+///
+/// The brand symbol is drawn entirely in Flutter using
+/// [EryduAnimatedLogo]. No image or SVG assets are required.
 enum AppLogoVariant {
   mark,
   lockup,
@@ -30,95 +34,140 @@ class AppLogo extends StatelessWidget {
   final bool mono;
   final Color? monoColor;
 
-  static const _brandDir = 'assets/branding';
-
-  String _lockupAsset() {
-    if (mono) {
-      return '$_brandDir/logo-lockup-mono.svg';
-    }
-
-    if (variant == AppLogoVariant.bilingual) {
-      return '$_brandDir/logo-lockup-bilingual.svg';
-    }
-
-    final isRtl = lang == 'ar' || lang == 'ku';
-
-    return isRtl
-        ? '$_brandDir/logo-lockup-ar.svg'
-        : '$_brandDir/logo-lockup.svg';
-  }
+  // Official Erydu brand palette.
+  static const Color _pine = Color(0xFF2B6E63);
+  static const Color _darkPine = Color(0xFF1F544B);
+  static const Color _paper = Color(0xFFF1F4F0);
+  static const Color _lightPine = Color(0xFFDCEBE5);
 
   @override
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
 
-    // Keep very small marks readable.
-    final effective =
-    (variant == AppLogoVariant.mark && size < 16)
-        ? 16.0
-        : (size < 20 ? 20.0 : size);
+    // Maintain legibility for small logos.
+    final effective = variant == AppLogoVariant.mark
+        ? size.clamp(16.0, double.infinity).toDouble()
+        : size.clamp(20.0, double.infinity).toDouble();
+
+    final tint = monoColor ?? c.text;
+
+    final symbol = EryduAnimatedLogo(
+      size: effective,
+      autoPlay: false,
+      holdUntilReady: false,
+      primaryPine: mono ? tint : _pine,
+      darkPine: mono ? tint : _darkPine,
+      paper: mono ? tint : _paper,
+      lightBackground: _lightPine,
+      shadowColor: Colors.transparent,
+      showBackdrop: false,
+      monochrome: mono,
+    );
 
     Widget logo;
 
-    if (variant == AppLogoVariant.mark) {
-      if (mono) {
-        // Monochrome mark:
-        // everything in the vector logo uses the same tint.
-        //
-        // The background is transparent so the mark can sit on any
-        // surface while the D + bookmark/sun become the mono silhouette.
-        final tint = monoColor ?? c.text;
+    switch (variant) {
+      case AppLogoVariant.mark:
+        logo = symbol;
+        break;
 
-        logo = DaybookAnimatedLogo(
-          size: effective,
-          autoPlay: false,
-          background: Colors.transparent,
-          letter: tint,
-          accent: tint,
-          showSun: true,
+      case AppLogoVariant.lockup:
+        logo = _buildLockup(
+          context: context,
+          symbol: symbol,
+          effective: effective,
+          textColor: tint,
+          bilingual: false,
         );
-      } else {
-        // Normal brand mark.
-        //
-        // Uses the approved brand defaults:
-        // Pine   #2B6E63
-        // White  #FFFFFF
-        // Amber  #F5A300
-        logo = DaybookAnimatedLogo(
-          size: effective,
-          autoPlay: false,
-          background: const Color(0xFF2B6E63),
-          letter: Colors.white,
-          accent: const Color(0xFFF5A300),
-          showSun: true,
-        );
-      }
-    } else {
-      // Lockups keep their SVG because they contain wordmark typography.
-      logo = SvgPicture.asset(
-        _lockupAsset(),
-        height: effective,
-        fit: BoxFit.contain,
-      );
+        break;
 
-      if (mono) {
-        final tint = monoColor ?? c.text;
-
-        logo = ColorFiltered(
-          colorFilter: ColorFilter.mode(
-            tint,
-            BlendMode.srcIn,
-          ),
-          child: logo,
+      case AppLogoVariant.bilingual:
+        logo = _buildLockup(
+          context: context,
+          symbol: symbol,
+          effective: effective,
+          textColor: tint,
+          bilingual: true,
         );
-      }
+        break;
     }
 
-    final clear = effective * 0.2;
+    // Clear space around the complete brand mark.
+    final clearSpace = effective * 0.2;
 
     return Padding(
-      padding: EdgeInsets.all(clear),
+      padding: EdgeInsets.all(clearSpace),
       child: logo,
+    );
+  }
+
+  Widget _buildLockup({
+    required BuildContext context,
+    required Widget symbol,
+    required double effective,
+    required Color textColor,
+    required bool bilingual,
+  }) {
+    final isArabic = lang?.toLowerCase().startsWith('ar') ?? false;
+
+    final englishName = Text(
+      'Erydu',
+      maxLines: 1,
+      softWrap: false,
+      style: TextStyle(
+        color: textColor,
+        fontSize: effective * 0.68,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.65,
+        height: 1.0,
+      ),
+    );
+
+    final arabicName = Text(
+      'إريدو',
+      maxLines: 1,
+      softWrap: false,
+      textDirection: TextDirection.rtl,
+      style: TextStyle(
+        color: textColor,
+        fontSize: effective * 0.40,
+        fontWeight: FontWeight.w700,
+        height: 1.2,
+      ),
+    );
+
+    Widget wordmark;
+
+    if (bilingual) {
+      wordmark = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: isArabic
+            ? [
+                arabicName,
+                SizedBox(height: effective * 0.06),
+                englishName,
+              ]
+            : [
+                englishName,
+                SizedBox(height: effective * 0.06),
+                arabicName,
+              ],
+      );
+    } else {
+      // Keep the official Erydu name in both locales.
+      wordmark = englishName;
+    }
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      textDirection: TextDirection.ltr,
+      children: [
+        symbol,
+        SizedBox(width: effective * 0.28),
+        wordmark,
+      ],
     );
   }
 }

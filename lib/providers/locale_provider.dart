@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api/api_client.dart';
@@ -8,14 +9,14 @@ import '../core/i18n/language.dart';
 
 class LocaleProvider extends ChangeNotifier {
   static const _prefsKey = 'ui_locale_code';
-  static const _cachePrefix = 'i18n_cache_v6_';
+  static const _cachePrefix = 'i18n_cache_v7_';
 
   final ApiClient api;
   final SharedPreferences prefs;
 
   LocaleProvider(this.api, this.prefs);
 
-  List<Language> _languages = [Language.defaultLanguage];
+  List<Language> _languages = [Language.defaultLanguage, Language.english];
   Language _current = Language.defaultLanguage;
   AppStrings _strings = AppStrings.fallbackAr;
   bool _loading = true;
@@ -34,49 +35,27 @@ class LocaleProvider extends ChangeNotifier {
     try {
       final saved = prefs.getString(_prefsKey);
 
-      // Step 0 — the very first frame is already in the right language and
-      // direction (Arabic by default), so nothing flashes or flips later.
-      if (saved == null || saved == 'ar' || saved == 'en') {
-        _strings = AppStrings.fallbackFor(saved);
-        if (saved == 'en') _current = Language.english;
+      // Apply the saved interface locale before network access. A complete
+      // Arabic/English catalog ships with the app, so first launch or an
+      // offline boot does not expose translation keys. Never use the opposite
+      // language's previous screen while switching.
+      if (saved == 'en') {
+        _current = Language.english;
+      } else if (saved != null && saved != 'ar') {
+        final placeholder = Language(
+          code: saved,
+          name: saved,
+          nativeName: saved,
+          flag: '🌐',
+          direction: saved == 'ku' || saved == 'fa' ? 'rtl' : 'ltr',
+          isDefault: false,
+        );
+        _current = placeholder;
+        _languages = [..._languages, placeholder];
       }
-
-      // Step 1 — instant cold-start from cache if available
-      if (saved != null) {
-        final cached = _readCache(saved);
-        if (cached != null && cached.isNotEmpty) {
-          final savedIsRtl = saved == 'ar' || saved == 'ku';
-          _strings = AppStrings(
-            strings: cached,
-            langCode: saved,
-            isRtl: savedIsRtl,
-          );
-          // Keep `_current`/`_languages` in sync with what's actually being
-          // shown. Without this, `_current` stays `Language.defaultLanguage`
-          // (English/LTR) until the `/i18n/languages` fetch below succeeds —
-          // if that fetch fails (offline, timeout, etc.), the app would be
-          // stuck showing cached non-English strings while `locale`/`isRtl`
-          // (which read off `_current`) still report English/LTR, and the
-          // language picker would show only English as a choice even though
-          // a different language is actually selected and cached.
-          if (saved != _current.code) {
-            final placeholder = Language(
-              code: saved,
-              name: saved,
-              nativeName: saved,
-              flag: '🌐',
-              direction: savedIsRtl ? 'rtl' : 'ltr',
-              isDefault: false,
-            );
-            _current = placeholder;
-            if (!_languages.any((l) => l.code == saved)) {
-              _languages = [..._languages, placeholder];
-            }
-          }
-          _loading = false;
-          notifyListeners();
-        }
-      }
+      await _showAvailableStrings(_current.code);
+      _loading = false;
+      notifyListeners();
 
       // Step 2 — fetch languages from backend
       final langRes = await api.get('/i18n/languages');
@@ -111,7 +90,9 @@ class LocaleProvider extends ChangeNotifier {
       await _loadStrings();
     } catch (e) {
       debugPrint('LocaleProvider init error: $e');
-      if (_strings.keys.isEmpty) _strings = AppStrings.fallbackFor(_current.code);
+      if (_strings.keys.isEmpty) {
+        _strings = AppStrings.fallbackFor(_current.code);
+      }
     } finally {
       _loading = false;
       notifyListeners();
@@ -126,20 +107,8 @@ class LocaleProvider extends ChangeNotifier {
       final target = _languages.firstWhere((l) => l.code == code);
       _current = target;
 
-      // Instant swap: apply cache for the new lang first
-      final cached = _readCache(code);
-      if (cached != null && cached.isNotEmpty) {
-        _strings = AppStrings(
-          strings: cached,
-          langCode: code,
-          isRtl: target.isRtl,
-        );
-        _loading = false;
-        notifyListeners();
-      } else {
-        _loading = true;
-        notifyListeners();
-      }
+      _loading = true;
+      await _showAvailableStrings(code);
 
       await prefs.setString(_prefsKey, code);
       await _loadStrings();
@@ -149,6 +118,36 @@ class LocaleProvider extends ChangeNotifier {
       _loading = false;
       notifyListeners();
     }
+  }
+
+  Future<Map<String, String>?> _readBundled(String code) async {
+    // Fully translated catalogs ship for Arabic/English. French is only
+    // partially translated on the server and uses an English safety fallback
+    // for missing keys, not an Arabic dictionary under an LTR locale.
+    final bundledCode = code == 'ar' ? 'ar' : 'en';
+    try {
+      final raw = await rootBundle.loadString('assets/i18n/$bundledCode.json');
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      return decoded.map((key, value) => MapEntry(key, value.toString()));
+    } catch (e) {
+      debugPrint('i18n bundle load error for $bundledCode: $e');
+      return null;
+    }
+  }
+
+  Future<void> _showAvailableStrings(String code) async {
+    final bundled = await _readBundled(code);
+    final cached = _readCache(code);
+    if (_current.code != code) return; // Rapid locale switches.
+    final map = <String, String>{
+      ...?bundled,
+      ...?cached,
+    };
+    _strings = map.isEmpty
+        ? AppStrings.fallbackFor(code)
+        : AppStrings(strings: map, langCode: code, isRtl: _current.isRtl);
+    _loading = false;
+    notifyListeners();
   }
 
   Map<String, String>? _readCache(String code) {
@@ -172,23 +171,28 @@ class LocaleProvider extends ChangeNotifier {
   }
 
   Future<void> _loadStrings() async {
+    final code = _current.code;
     try {
-      final res = await api.get('/i18n/translations/${_current.code}');
+      final res = await api.get('/i18n/translations/$code');
       final map = Map<String, String>.from(res.data as Map);
-      if (map.isEmpty) {
-        debugPrint('loadStrings: empty map for ${_current.code}');
-        return;
-      }
+      if (map.isEmpty || _current.code != code) return;
+      // The server may lag behind the versioned bundle for newly introduced
+      // labels. Merge only within the requested interface language.
+      final bundled = await _readBundled(code);
+      if (_current.code != code) return;
       _strings = AppStrings(
-        strings: map,
-        langCode: _current.code,
+        strings: {...?bundled, ...map},
+        langCode: code,
         isRtl: _current.isRtl,
       );
-      await _writeCache(_current.code, map);
-      debugPrint('✅ Loaded ${map.length} strings for ${_current.code} (cached)');
+      await _writeCache(code, map);
+      debugPrint('✅ Loaded ${map.length} strings for $code (cached)');
     } catch (e) {
-      debugPrint('loadStrings error: $e');
-      if (_strings.keys.isEmpty) _strings = AppStrings.fallbackFor(_current.code);
+      debugPrint('loadStrings error for $code: $e');
+      // Keep the cached/bundled strings for THIS locale on a network failure.
+      if (_current.code == code && _strings.langCode != code) {
+        await _showAvailableStrings(code);
+      }
     }
   }
 

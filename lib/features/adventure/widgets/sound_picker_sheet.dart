@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/i18n/l10n.dart';
@@ -242,7 +243,7 @@ class _SoundPickerSheetState extends State<_SoundPickerSheet> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.graphic_eq, size: 14, color: _goldLit),
+          const Icon(LucideIcons.audioLines, size: 14, color: _goldLit),
           const SizedBox(width: 10),
           Expanded(
             child: Text(t.label,

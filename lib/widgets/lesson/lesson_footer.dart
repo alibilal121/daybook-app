@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/i18n/l10n.dart';
 import '../db/db.dart';
 
@@ -18,6 +17,7 @@ class LessonFooter extends StatelessWidget {
     required this.disabled,
     this.completed = false,
     this.isLast = false,
+    this.correctAnswer,
   });
 
   final VoidCallback onCheck;
@@ -25,6 +25,7 @@ class LessonFooter extends StatelessWidget {
   final bool disabled;
   final bool completed;
   final bool isLast;
+  final String? correctAnswer;
 
   @override
   Widget build(BuildContext context) {
@@ -94,24 +95,22 @@ class LessonFooter extends StatelessWidget {
     );
   }
 
-  Widget _feedback(BuildContext context, DbColors c, bool isCorrect, bool isWrong) {
+  Widget _feedback(
+      BuildContext context, DbColors c, bool isCorrect, bool isWrong) {
     if (!isCorrect && !isWrong) return const SizedBox.shrink();
     final tint = isCorrect ? c.success : c.danger;
-    return SizedBox(
-      height: 32,
-      child: Row(
-        children: [
-          Icon(isCorrect ? LucideIcons.checkCircle : LucideIcons.x,
-              size: 26, color: tint),
-          const SizedBox(width: DbSpace.x2),
-          Text(
-            isCorrect
-                ? context.t('auto.nicely_done')
-                : context.t('auto.not_quite_try_again'),
-            style: DbType.title.copyWith(color: tint, fontSize: 15),
-          ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (isWrong) ...[
+          Text(context.t('lesson.correctAnswer'),
+              style: DbType.label.copyWith(color: tint)),
+          const SizedBox(height: DbSpace.x1),
         ],
-      ),
+        Text(isCorrect ? context.t('auto.nicely_done') : (correctAnswer ?? ''),
+            style: DbType.title.copyWith(color: tint, fontSize: 15)),
+      ],
     );
   }
 

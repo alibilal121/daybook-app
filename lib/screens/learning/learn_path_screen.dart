@@ -1,3 +1,4 @@
+import '../../widgets/brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -215,7 +216,7 @@ class _LearnTopBarDelegate extends SliverPersistentHeaderDelegate {
               onTap: onCourseTap,
               child: Container(
                 padding: const EdgeInsets.all(DbSpace.x1 + 2),
-                child: Text(courseIcon, style: const TextStyle(fontSize: 28)),
+                child: EryduBadgeIcon(courseIcon, size: 36),
               ),
             ),
             const Spacer(),
@@ -265,7 +266,7 @@ class _TopStat extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 18, color: color),
+        EryduSymbol(icon: icon, size: 24, color: color),
         const SizedBox(width: 4),
         Text(value, style: DbType.title.copyWith(color: color)),
       ],

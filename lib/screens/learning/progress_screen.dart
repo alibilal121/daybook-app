@@ -1,3 +1,4 @@
+import '../../widgets/brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -111,8 +112,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
                             child: LinearProgressIndicator(
                               value: pct,
                               minHeight: 8,
-                              backgroundColor: Colors.white.withValues(alpha: 0.24),
-                              valueColor: const AlwaysStoppedAnimation(Colors.white),
+                              backgroundColor:
+                                  Colors.white.withValues(alpha: 0.24),
+                              valueColor:
+                                  const AlwaysStoppedAnimation(Colors.white),
                             ),
                           ),
                           const SizedBox(height: DbSpace.x3),
@@ -170,9 +173,11 @@ class _ProgressScreenState extends State<ProgressScreen> {
                                   borderRadius: DbRadius.rLg,
                                 ),
                                 alignment: Alignment.center,
-                                child: Icon(
-                                  complete ? LucideIcons.checkCircle : LucideIcons.bookOpen,
-                                  size: 20,
+                                child: EryduSymbol(
+                                  icon: complete
+                                      ? LucideIcons.checkCircle
+                                      : LucideIcons.bookOpen,
+                                  size: 34,
                                   color: complete ? c.success : c.primary,
                                 ),
                               ),
@@ -181,11 +186,14 @@ class _ProgressScreenState extends State<ProgressScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(u.title, style: DbType.title.copyWith(color: c.text)),
+                                    Text(u.title,
+                                        style: DbType.title
+                                            .copyWith(color: c.text)),
                                     const SizedBox(height: 4),
                                     Text(
                                       '$done / ${lessons.length} lessons',
-                                      style: DbType.caption.copyWith(color: c.textMuted),
+                                      style: DbType.caption
+                                          .copyWith(color: c.textMuted),
                                     ),
                                     const SizedBox(height: DbSpace.x2),
                                     ClipRRect(

@@ -13,6 +13,7 @@ import '../../widgets/daybook_ui/profile_parts.dart';
 import '../../widgets/profile/avatar_uploader.dart';
 import '../../widgets/profile/cover_uploader.dart';
 import '../../widgets/daybook_ui/day_skeletons.dart';
+import 'profile_progress_section.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Profile (You tab) — "who am I and how far have I come?"
@@ -50,39 +51,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _refresh() async {
     final dynamic r =
-    (context.read<ProfileProvider>() as dynamic).loadAll(force: true);
+        (context.read<ProfileProvider>() as dynamic).loadAll(force: true);
     if (r is Future) await r;
-  }
-
-  Future<void> _logout() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(context.t('auto.sign_out')),
-        content: Text(context.t('auto.you_will_need_to_log_in_again')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(context.t('common.cancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(
-                backgroundColor: DbColors.of(ctx).danger),
-            child: Text(context.t('nav.signout')),
-          ),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
-    try {
-      context.read<AuthProvider>().logout();
-    } catch (_) {}
-    // Pop to the root (AuthGate) rather than pushing '/login' — pushing a
-    // bare route removes the AuthGate listener and breaks the next login.
-    if (mounted) {
-      Navigator.of(context).popUntil((route) => route.isFirst);
-    }
   }
 
   @override
@@ -108,7 +78,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           final dynamic s = pp.stats;
           final statName = s.username is String ? s.username as String : '';
           final username =
-          statName.isNotEmpty ? statName : (user?.username ?? 'User');
+              statName.isNotEmpty ? statName : (user?.username ?? 'User');
           final email = user?.email ?? '';
           final dynamic league = s.league;
           final joined = s.joinedAt is DateTime ? s.joinedAt as DateTime : null;
@@ -135,7 +105,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 if (pp.calendar.isNotEmpty) _StreakHistory(days: pp.calendar),
                 if (pp.wins.isNotEmpty) _Wins(wins: pp.wins),
                 if (pp.activity.isNotEmpty) _YourActivity(items: pp.activity),
-                _ProfileMenu(stats: s, onLogout: _logout),
+                _ProfileMenu(stats: s),
               ],
             ),
           );
@@ -344,8 +314,8 @@ class _LifetimeStats extends StatelessWidget {
       child: PfStatGrid(
         items: [
           // Learning
-          PfStat(LucideIcons.graduationCap, DayTone.blue,
-              n(s.lessonsCompleted), context.t('profile.lessons')),
+          PfStat(LucideIcons.graduationCap, DayTone.blue, n(s.lessonsCompleted),
+              context.t('profile.lessons')),
           PfStat(LucideIcons.bookOpen, DayTone.teal, n(s.unitsCompleted),
               context.t('profile.units')),
           PfStat(LucideIcons.languages, DayTone.purple, n(s.wordsLearned),
@@ -530,14 +500,14 @@ class _YourActivity extends StatelessWidget {
                           Expanded(
                             child: i < recent.length - 1
                                 ? Container(
-                              width: 2,
-                              margin:
-                              const EdgeInsets.symmetric(vertical: 4),
-                              decoration: BoxDecoration(
-                                color: c.border,
-                                borderRadius: BorderRadius.circular(2),
-                              ),
-                            )
+                                    width: 2,
+                                    margin:
+                                        const EdgeInsets.symmetric(vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: c.border,
+                                      borderRadius: BorderRadius.circular(2),
+                                    ),
+                                  )
                                 : const SizedBox(height: 8),
                           ),
                         ],
@@ -563,7 +533,7 @@ class _YourActivity extends StatelessWidget {
                               Text(
                                 dayTimeAgo(context, recent[i].createdAt!),
                                 style:
-                                DbType.caption.copyWith(color: c.textFaint),
+                                    DbType.caption.copyWith(color: c.textFaint),
                               ),
                             ],
                           ],
@@ -626,56 +596,14 @@ class _YourActivity extends StatelessWidget {
 // ── Menu ─────────────────────────────────────────────────────────────────
 
 class _ProfileMenu extends StatelessWidget {
-  const _ProfileMenu({required this.stats, required this.onLogout});
+  const _ProfileMenu({required this.stats});
   final dynamic stats;
-  final VoidCallback onLogout;
 
   @override
   Widget build(BuildContext context) {
-    final c = DbColors.of(context);
     final ach = dayInt(stats.achievementsUnlocked);
 
-    DayMenuRow row(DayDest d, {String? sub}) => DayMenuRow(
-      icon: d.icon,
-      tint: d.tint,
-      title: d.label(context),
-      subtitle: sub ?? d.sub(context),
-      onTap: () => Navigator.pushNamed(context, d.route),
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        DaySection(
-          title: dayTr(context, 'nav.progress', 'Progress'),
-          child: DayMenuGroup(rows: [
-            for (final d in DayDest.profileProgress)
-              d == DayDest.achievements
-                  ? row(d, sub: '$ach ${d.sub(context)}')
-                  : row(d),
-          ]),
-        ),
-        const SizedBox(height: 20),
-        DaySection(
-          title: dayTr(context, 'profile.account', 'Account'),
-          child: DayMenuGroup(rows: [
-            for (final d in DayDest.profileAccount) row(d),
-          ]),
-        ),
-        const SizedBox(height: 20),
-        DayMenuGroup(rows: [
-          DayMenuRow(
-            icon: LucideIcons.logOut,
-            tint: c.danger,
-            title: context.t('nav.signout'),
-            subtitle: context.t('auto.you_will_be_returned_to_the_login_page'),
-            titleColor: c.danger,
-            showChevron: false,
-            onTap: onLogout,
-          ),
-        ]),
-      ],
-    );
+    return ProfileProgressSection(achievementsUnlocked: ach);
   }
 }
 
@@ -690,8 +618,18 @@ class _ProfileSkeleton extends StatelessWidget {
 
 String _fmtDate(DateTime d) {
   const months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
   return '${months[d.month - 1]} ${d.year}';
 }

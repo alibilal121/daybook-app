@@ -60,63 +60,100 @@ class DayDest {
   String sub(BuildContext c) => _sub(c);
 
   // Doing things today ───────────────────────────────────────────────────
-  static final practice = DayDest._(LucideIcons.target, DayTone.red,
-      '/practice', (c) => c.t('today.practice'),
-          (c) => c.t('auto.sharpen_your_skills'));
-  static final roleplay = DayDest._(LucideIcons.messagesSquare,
-      DayTone.purple, '/practice/roleplay', (c) => c.t('today.roleplay'),
-          (c) => c.t('auto.practice_conversations'));
-  static final quests = DayDest._(LucideIcons.zap, DayTone.orange,
-      '/gamification/quests', (c) => c.t('today.quests'),
-          (c) => c.t('auto.earn_bonus_xp'));
-  static final vocabulary = DayDest._(LucideIcons.languages, DayTone.indigo,
-      '/learn/vocabulary', (c) => c.t('dashboard.vocabulary'),
-          (c) => c.t('dashboard.savedWords'));
-  static final stories = DayDest._(LucideIcons.bookMarked, DayTone.sky,
-      '/learn/stories', (c) => c.t('dashboard.stories'),
-          (c) => c.t('dashboard.readAndListen'));
-  static final leaderboard = DayDest._(LucideIcons.trophy, DayTone.amber,
-      '/gamification/leaderboard', (c) => c.t('today.leaderboard'),
-          (c) => c.t('auto.see_your_rank'));
-  static final shop = DayDest._(LucideIcons.shoppingBag, DayTone.pink,
-      '/gamification/shop', (c) => c.t('dashboard.shop'),
-          (c) => c.t('dashboard.spendGems'));
-  static final friends = DayDest._(LucideIcons.users, DayTone.green,
-      '/social', (c) => c.t('dashboard.friends'),
-          (c) => c.t('dashboard.compareProgress'));
-  static final feed = DayDest._(LucideIcons.rss, DayTone.purple,
-      '/social/feed', (c) => c.t('dashboard.activity'),
-          (c) => c.t('dashboard.friendUpdates'));
+  static final practice = DayDest._(
+      LucideIcons.target,
+      DayTone.red,
+      '/practice/quests',
+      (c) => c.t('today.practice'),
+      (c) => c.t('auto.sharpen_your_skills'));
+  static final roleplay = DayDest._(
+      LucideIcons.messagesSquare,
+      DayTone.purple,
+      '/practice/roleplay',
+      (c) => c.t('today.roleplay'),
+      (c) => c.t('auto.practice_conversations'));
+  static final quests = DayDest._(
+      LucideIcons.zap,
+      DayTone.orange,
+      '/gamification/quests',
+      (c) => c.t('today.quests'),
+      (c) => c.t('auto.earn_bonus_xp'));
+  static final vocabulary = DayDest._(
+      LucideIcons.languages,
+      DayTone.indigo,
+      '/learn/vocabulary',
+      (c) => c.t('dashboard.vocabulary'),
+      (c) => c.t('dashboard.savedWords'));
+  static final stories = DayDest._(
+      LucideIcons.bookMarked,
+      DayTone.sky,
+      '/learn/stories',
+      (c) => c.t('dashboard.stories'),
+      (c) => c.t('dashboard.readAndListen'));
+  static final leaderboard = DayDest._(
+      LucideIcons.trophy,
+      DayTone.amber,
+      '/gamification/leaderboard',
+      (c) => c.t('today.leaderboard'),
+      (c) => c.t('auto.see_your_rank'));
+  static final shop = DayDest._(
+      LucideIcons.shoppingBag,
+      DayTone.pink,
+      '/gamification/shop',
+      (c) => c.t('dashboard.shop'),
+      (c) => c.t('dashboard.spendGems'));
+  static final friends = DayDest._(
+      LucideIcons.users,
+      DayTone.green,
+      '/social/friends',
+      (c) => c.t('dashboard.friends'),
+      (c) => c.t('dashboard.compareProgress'));
+  static final feed = DayDest._(LucideIcons.rss, DayTone.purple, '/social/feed',
+      (c) => c.t('dashboard.activity'), (c) => c.t('dashboard.friendUpdates'));
 
   // About you ────────────────────────────────────────────────────────────
-  static final achievements = DayDest._(LucideIcons.award, DayTone.amber,
-      '/learn/achievements', (c) => c.t('profile.achievements'),
-          (c) => c.t('dashboard.yourBadges'));
-  static final recordings = DayDest._(LucideIcons.mic, DayTone.pink,
-      '/practice/speaking', (c) => c.t('profile.myRecordings'),
-          (c) => c.t('auto.speaking_practice'));
-  static final settings = DayDest._(LucideIcons.settings, DayTone.gray,
-      '/settings', (c) => c.t('common.settings'),
-          (c) => c.t('auto.preferences'));
-  static final security = DayDest._(LucideIcons.shieldCheck, DayTone.green,
+  static final achievements = DayDest._(
+      LucideIcons.award,
+      DayTone.amber,
+      '/learn/achievements',
+      (c) => c.t('profile.achievements'),
+      (c) => c.t('dashboard.yourBadges'));
+  static final recordings = DayDest._(
+      LucideIcons.mic,
+      DayTone.pink,
+      '/practice/speaking',
+      (c) => c.t('profile.myRecordings'),
+      (c) => c.t('auto.speaking_practice'));
+  static final settings = DayDest._(
+      LucideIcons.settings,
+      DayTone.gray,
+      '/settings',
+      (c) => c.t('common.settings'),
+      (c) => c.t('auto.preferences'));
+  static final security = DayDest._(
+      LucideIcons.shieldCheck,
+      DayTone.green,
       '/profile/security',
-          (c) => dayTr(c, 'profile.twoFactor', 'Two-factor auth'),
-          (c) => dayTr(c, 'profile.twoFactorSub', 'Extra security'));
-  static final phone = DayDest._(LucideIcons.smartphone, DayTone.blue,
-      '/profile/phone', (c) => c.t('profile.phoneNumber'),
-          (c) => c.t('auto.verify_phone'));
+      (c) => dayTr(c, 'profile.twoFactor', 'Two-factor auth'),
+      (c) => dayTr(c, 'profile.twoFactorSub', 'Extra security'));
+  static final phone = DayDest._(
+      LucideIcons.smartphone,
+      DayTone.blue,
+      '/profile/phone',
+      (c) => c.t('profile.phoneNumber'),
+      (c) => c.t('auto.verify_phone'));
 
   /// Shortcuts on the Today tab — things to do right now.
   static List<DayDest> get today => [
-    practice,
-    roleplay,
-    quests,
-    vocabulary,
-    stories,
-    leaderboard,
-    shop,
-    friends,
-  ];
+        practice,
+        roleplay,
+        quests,
+        vocabulary,
+        stories,
+        leaderboard,
+        shop,
+        friends,
+      ];
 
   /// Menu on the Profile tab — things about you and your account.
   static List<DayDest> get profileProgress => [achievements, recordings];
@@ -177,7 +214,8 @@ class DaySection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsetsDirectional.only(start: 6, end: 6, bottom: 6),
+          padding:
+              const EdgeInsetsDirectional.only(start: 6, end: 6, bottom: 6),
           child: SizedBox(
             height: 32,
             child: Row(
@@ -301,12 +339,12 @@ class DayAppIcon extends StatelessWidget {
             ),
             boxShadow: shadow
                 ? [
-              BoxShadow(
-                color: tint.withValues(alpha: 0.28),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
-            ]
+                    BoxShadow(
+                      color: tint.withValues(alpha: 0.28),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ]
                 : null,
           ),
           alignment: Alignment.center,
@@ -440,10 +478,10 @@ class DayBlob extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-  );
+        width: size,
+        height: size,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+      );
 }
 
 /// Empty state sized for use inside a card.
@@ -495,7 +533,7 @@ class DayEmpty extends StatelessWidget {
                 backgroundColor: c.primary,
                 shape: const StadiumBorder(),
                 padding:
-                const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
+                    const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
               ),
               child: Text(actionLabel!),
             ),
@@ -680,7 +718,8 @@ class DayPage extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(
         parent: BouncingScrollPhysics(),
       ),
-      padding: EdgeInsets.only(top: header == null ? 12 : 0, bottom: bottom + 40),
+      padding:
+          EdgeInsets.only(top: header == null ? 12 : 0, bottom: bottom + 40),
       children: [
         if (header != null) header!,
         Padding(

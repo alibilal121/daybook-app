@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -52,7 +53,7 @@ class ProMembersStrip extends StatelessWidget {
                           shape: BoxShape.circle,
                           border: Border.all(color: t.colorScheme.surface, width: 2),
                         ),
-                        child: const Icon(Icons.verified_rounded, size: 12, color: Colors.white),
+                        child: const Icon(LucideIcons.badgeCheck, size: 12, color: Colors.white),
                       ),
                     ),
                   ],

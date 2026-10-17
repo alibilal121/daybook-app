@@ -1,11 +1,11 @@
 {
-    "name": "daybook_app",
-    "short_name": "daybook_app",
+    "name": "Erydu",
+    "short_name": "Erydu",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#2D5F54",
-    "theme_color": "#2D5F54",
-    "description": "A new Flutter project.",
+    "background_color": "#2B6E63",
+    "theme_color": "#2B6E63",
+    "description": "Erydu education and interactive learning.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -9,7 +9,7 @@ dependencies:
   flutter:
     sdk: flutter
 
-  flutter_inappwebview: ^6.1.5
+  webview_flutter: ^4.14.1
   flutter_localizations:
     sdk: flutter
   # State Management
@@ -56,7 +56,6 @@ dependencies:
   web: ^1.1.0
   app_badge_plus: ^1.3.5
   youtube_player_iframe: ^6.0.2
-  pedometer_2: ^5.0.4
   permission_handler: ^13.0.2
 dev_dependencies:
   flutter_test:
@@ -74,8 +73,10 @@ flutter:
       fonts:
         - asset: assets/fonts/Nunito/Nunito-VariableFont_wght.ttf
   assets:
+    - assets/i18n/
     - assets/lesson_shell/
     - assets/sounds/
     - assets/branding/
     - assets/branding/png/
+    - assets/course_units/
 

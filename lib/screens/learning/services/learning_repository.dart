@@ -16,8 +16,7 @@ class LearningOfflineDb {
   LearningOfflineDb._();
   static Future<OfflineLocalDb>? _future;
 
-  static Future<OfflineLocalDb> instance() =>
-      _future ??= OfflineLocalDb.open();
+  static Future<OfflineLocalDb> instance() => _future ??= OfflineLocalDb.open();
 }
 
 /// Wraps course/unit/lesson-list reads for the "learn language" feature
@@ -53,7 +52,8 @@ class LearningRepository {
       // stable key the app stores (learning_lang) and matches on, so keep that.
       final keys = <String, String>{};
       try {
-        final en = await _api.get('/learning/courses', queryParams: {'lang': 'en'});
+        final en =
+            await _api.get('/learning/courses', queryParams: {'lang': 'en'});
         for (final j in (en.data as List)) {
           keys[j['id'].toString()] = j['language'].toString();
         }
@@ -64,12 +64,17 @@ class LearningRepository {
         if (key != null) m['language'] = key;
         return Course.fromJson(m);
       }).toList();
-      await db.upsertLearningCourses(list.map(_courseRow).toList());
-      return list;
+      final languageCourses =
+          list.where((course) => course.isLanguageCourse).toList();
+      await db.upsertLearningCourses(languageCourses.map(_courseRow).toList());
+      return languageCourses;
     } catch (e) {
       final rows = await db.getLearningCourses();
       if (rows.isNotEmpty) {
-        return rows.map((r) => Course.fromJson(r)).toList();
+        return rows
+            .map((r) => Course.fromJson(r))
+            .where((course) => course.isLanguageCourse)
+            .toList();
       }
       rethrow;
     }
@@ -156,6 +161,7 @@ class LearningRepository {
         'description': u.description,
         'order_number': u.orderNumber,
         'vocab_count': u.vocabCount,
+        'illustration_url': u.illustrationUrl,
         'synced_at': DateTime.now().toIso8601String(),
       };
 

@@ -1,3 +1,4 @@
+import '../../widgets/brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -105,7 +106,8 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
       if (code == 403 && body is Map) {
         msg = (body['message'] ?? context.t('auto.access_denied')).toString();
       } else if (code == 429 && body is Map) {
-        msg = (body['message'] ?? context.t('auto.daily_limit_reached')).toString();
+        msg = (body['message'] ?? context.t('auto.daily_limit_reached'))
+            .toString();
       }
       if (!mounted) return;
       setState(() {
@@ -172,7 +174,8 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
       builder: (ctx) => AlertDialog(
         title: Text(context.t('auto.finish_session')),
         content: Text(
-          context.t('auto.you_will_claim_your_xp_reward_now_you_can_start_another_sess'),
+          context.t(
+              'auto.you_will_claim_your_xp_reward_now_you_can_start_another_sess'),
         ),
         actions: [
           TextButton(
@@ -214,7 +217,8 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
   void _showRewardSheet(Map<String, dynamic> data) {
     final c = DbColors.of(context);
     final xp = (data['xpEarned'] as num?)?.toInt() ?? 0;
-    final tier = (data['tierName'] ?? context.t('dashboard.complete')).toString();
+    final tier =
+        (data['tierName'] ?? context.t('dashboard.complete')).toString();
     final msgs = (data['messageCount'] as num?)?.toInt() ?? _messageCount;
     final next = data['nextTier'];
 
@@ -232,7 +236,9 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
               const Center(child: Text('🎉', style: TextStyle(fontSize: 56))),
               const SizedBox(height: DbSpace.x2),
               Center(
-                child: Text(context.t('auto.session_complete'), style: DbType.titleLg.copyWith(color: c.text, fontSize: 20)),
+                child: Text(context.t('auto.session_complete'),
+                    style:
+                        DbType.titleLg.copyWith(color: c.text, fontSize: 20)),
               ),
               const SizedBox(height: DbSpace.x5),
               Container(
@@ -251,7 +257,8 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
                         const SizedBox(width: DbSpace.x2),
                         Text(
                           '+$xp XP',
-                          style: DbType.display.copyWith(color: c.primary, fontSize: 26),
+                          style: DbType.display
+                              .copyWith(color: c.primary, fontSize: 26),
                         ),
                       ],
                     ),
@@ -274,7 +281,8 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
                   ),
                   child: Row(
                     children: [
-                      Text((next['icon'] ?? '⭐').toString(), style: const TextStyle(fontSize: 20)),
+                      EryduBadgeIcon((next['icon'] ?? '⭐').toString(),
+                          size: 22),
                       const SizedBox(width: DbSpace.x2 + 2),
                       Expanded(
                         child: Column(
@@ -282,11 +290,13 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
                           children: [
                             Text(
                               'Next: ${next['tierName'] ?? ''}',
-                              style: DbType.title.copyWith(color: c.text, fontSize: 13),
+                              style: DbType.title
+                                  .copyWith(color: c.text, fontSize: 13),
                             ),
                             Text(
                               '${next['minMessages']} messages · +${next['xpReward']} XP',
-                              style: DbType.caption.copyWith(color: c.textMuted, fontSize: 11.5),
+                              style: DbType.caption
+                                  .copyWith(color: c.textMuted, fontSize: 11.5),
                             ),
                           ],
                         ),
@@ -351,7 +361,8 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
                 : null) ??
             context.t('practice.roleplay'))
         .toString();
-    final charName = (_scenario['characterName'] ?? context.t('adv.character')).toString();
+    final charName =
+        (_scenario['characterName'] ?? context.t('adv.character')).toString();
     final charAvatar = (_scenario['characterAvatar'] ?? '🎭').toString();
     final setting = (_scenario['settingDescription'] ?? '').toString();
 
@@ -366,7 +377,8 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
             Container(
               width: 34,
               height: 34,
-              decoration: BoxDecoration(color: c.primarySubtle, borderRadius: DbRadius.rMd),
+              decoration: BoxDecoration(
+                  color: c.primarySubtle, borderRadius: DbRadius.rMd),
               alignment: Alignment.center,
               child: Text(charAvatar, style: const TextStyle(fontSize: 18)),
             ),
@@ -387,7 +399,8 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: DbType.label.copyWith(color: c.textMuted, fontSize: 11.5),
+                      style: DbType.label
+                          .copyWith(color: c.textMuted, fontSize: 11.5),
                     ),
                 ],
               ),
@@ -449,7 +462,9 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
                       ),
                       _Composer(
                         controller: _msgCtrl,
-                        enabled: !_busy && !_completed && _messageCount < maxMessages,
+                        enabled: !_busy &&
+                            !_completed &&
+                            _messageCount < maxMessages,
                         remaining: remaining,
                         onSend: _send,
                       ),
@@ -482,7 +497,8 @@ class _MessageBubble extends StatelessWidget {
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: DbSpace.x1),
-        padding: const EdgeInsets.symmetric(horizontal: DbSpace.x3 + 2, vertical: DbSpace.x2 + 2),
+        padding: const EdgeInsets.symmetric(
+            horizontal: DbSpace.x3 + 2, vertical: DbSpace.x2 + 2),
         constraints: BoxConstraints(
           maxWidth: MediaQuery.of(context).size.width * 0.78,
         ),
@@ -500,7 +516,8 @@ class _MessageBubble extends StatelessWidget {
           children: [
             Text(
               msg.content,
-              style: DbType.body.copyWith(color: isUser ? Colors.white : c.text),
+              style:
+                  DbType.body.copyWith(color: isUser ? Colors.white : c.text),
             ),
             if (msg.hint != null && msg.hint!.isNotEmpty) ...[
               const SizedBox(height: DbSpace.x1 + 2),
@@ -509,7 +526,9 @@ class _MessageBubble extends StatelessWidget {
                 style: DbType.label.copyWith(
                   fontStyle: FontStyle.italic,
                   fontSize: 11,
-                  color: isUser ? Colors.white.withValues(alpha: 0.85) : c.textMuted,
+                  color: isUser
+                      ? Colors.white.withValues(alpha: 0.85)
+                      : c.textMuted,
                 ),
               ),
             ],
@@ -529,7 +548,8 @@ class _TypingBubble extends StatelessWidget {
       alignment: Alignment.centerLeft,
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: DbSpace.x1),
-        padding: const EdgeInsets.symmetric(horizontal: DbSpace.x4, vertical: DbSpace.x3),
+        padding: const EdgeInsets.symmetric(
+            horizontal: DbSpace.x4, vertical: DbSpace.x3),
         decoration: BoxDecoration(
           color: c.surfaceAlt,
           borderRadius: const BorderRadius.only(
@@ -597,7 +617,8 @@ class _DotState extends State<_Dot> with SingleTickerProviderStateMixin {
           child: Container(
             width: 6,
             height: 6,
-            decoration: BoxDecoration(color: widget.color, shape: BoxShape.circle),
+            decoration:
+                BoxDecoration(color: widget.color, shape: BoxShape.circle),
           ),
         );
       },
@@ -614,7 +635,8 @@ class _SettingBar extends StatelessWidget {
     final c = DbColors.of(context);
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(DbSpace.x4, DbSpace.x2 + 2, DbSpace.x4, DbSpace.x2 + 2),
+      padding: const EdgeInsets.fromLTRB(
+          DbSpace.x4, DbSpace.x2 + 2, DbSpace.x4, DbSpace.x2 + 2),
       decoration: BoxDecoration(
         color: c.surface,
         border: Border(bottom: BorderSide(color: c.border)),
@@ -628,7 +650,8 @@ class _SettingBar extends StatelessWidget {
               text,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: DbType.caption.copyWith(color: c.textMuted, fontSize: 11.5),
+              style:
+                  DbType.caption.copyWith(color: c.textMuted, fontSize: 11.5),
             ),
           ),
         ],
@@ -658,7 +681,8 @@ class _Composer extends StatelessWidget {
         color: c.surface,
         border: Border(top: BorderSide(color: c.border)),
       ),
-      padding: const EdgeInsets.fromLTRB(DbSpace.x3, DbSpace.x2, DbSpace.x3, DbSpace.x3),
+      padding: const EdgeInsets.fromLTRB(
+          DbSpace.x3, DbSpace.x2, DbSpace.x3, DbSpace.x3),
       child: SafeArea(
         top: false,
         child: Column(
@@ -691,12 +715,15 @@ class _Composer extends StatelessWidget {
                       LengthLimitingTextInputFormatter(500),
                     ],
                     decoration: InputDecoration(
-                      hintText: enabled ? context.t('auto.type_your_reply') : context.t('auto.session_paused'),
+                      hintText: enabled
+                          ? context.t('auto.type_your_reply')
+                          : context.t('auto.session_paused'),
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: DbSpace.x4,
                         vertical: DbSpace.x3,
                       ),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(22)),
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(22)),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(22),
                         borderSide: BorderSide(color: c.border),
@@ -714,7 +741,8 @@ class _Composer extends StatelessWidget {
                     child: const SizedBox(
                       width: 44,
                       height: 44,
-                      child: Icon(LucideIcons.send, color: Colors.white, size: 20),
+                      child:
+                          Icon(LucideIcons.send, color: Colors.white, size: 20),
                     ),
                   ),
                 ),

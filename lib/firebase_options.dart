@@ -35,12 +35,11 @@ class DefaultFirebaseOptions {
   );
 
   // ═══════════════════════════════════════════════════════
-  // Android — fill in when you build the native app
-  // (Get these values from Firebase Console → Add Android app)
+  // Android — matches android/app/google-services.json
   // ═══════════════════════════════════════════════════════
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'REPLACE_WHEN_ANDROID',
-    appId: 'REPLACE_WHEN_ANDROID',
+    apiKey: 'AIzaSyDfFaI07B4ye3tBmM7y4qw8YJk9GdzOMF8',
+    appId: '1:121858009108:android:875144e8bb3921f9a91f01',
     messagingSenderId: '121858009108',
     projectId: 'daybook-erydu',
     storageBucket: 'daybook-erydu.firebasestorage.app',
@@ -50,12 +49,12 @@ class DefaultFirebaseOptions {
   // iOS — configured from GoogleService-Info.plist
   // ═══════════════════════════════════════════════════════
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AlzaSyB7X_-Cet46deZ8QsL1T7M7BGnlHjp4hj4',
-    appId: '1:121858009108:ios:95f1b2e96f491caea91f01',
+    apiKey: 'AIzaSyB7X_-Cet46deZ8QsL1T7M7BGnIHjp4hj4',
+    appId: '1:121858009108:ios:44316ddde997205fa91f01',
     messagingSenderId: '121858009108',
     projectId: 'daybook-erydu',
     storageBucket: 'daybook-erydu.firebasestorage.app',
-    iosBundleId: 'com.erydu.daybook',
+    iosBundleId: 'com.erydu.book',
   );
 
   // ═══════════════════════════════════════════════════════
@@ -63,10 +62,10 @@ class DefaultFirebaseOptions {
   // ═══════════════════════════════════════════════════════
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AlzaSyB7X_-Cet46deZ8QsL1T7M7BGnlHjp4hj4',
-    appId: '1:121858009108:ios:95f1b2e96f491caea91f01',
+    appId: '1:121858009108:ios:44316ddde997205fa91f01',
     messagingSenderId: '121858009108',
     projectId: 'daybook-erydu',
     storageBucket: 'daybook-erydu.firebasestorage.app',
-    iosBundleId: 'com.erydu.daybook',
+    iosBundleId: 'com.erydu.book',
   );
 }

@@ -3,7 +3,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:pedometer_2/pedometer_2.dart';
+import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -27,7 +27,10 @@ class AutoStepsProvider extends ChangeNotifier with WidgetsBindingObserver {
   static const _kDay = 'auto_steps_day';
   static const _kBase = 'auto_steps_base';
 
-  final Pedometer _pedometer = Pedometer();
+  // Lightweight native Core Motion / Android step-sensor bridge.
+  // No HealthKit entitlement or third-party step plugin required.
+  static const _stepsChannel = MethodChannel('com.erydu.book/steps');
+  static const _stepEvents = EventChannel('com.erydu.book/steps_events');
 
   bool _enabled = true;
   bool _started = false;
@@ -101,9 +104,12 @@ class AutoStepsProvider extends ChangeNotifier with WidgetsBindingObserver {
     final now = DateTime.now();
     final midnight = DateTime(now.year, now.month, now.day);
     try {
-      final n = await _pedometer.getStepCount(from: midnight, to: now);
+      final n = await _stepsChannel.invokeMethod<int>('stepsBetween', {
+        'from': midnight.millisecondsSinceEpoch,
+        'to': now.millisecondsSinceEpoch,
+      });
       _denied = false;
-      _set(n);
+      if (n != null) _set(n);
     } catch (e) {
       debugPrint('auto steps (iOS) unavailable: $e');
       _denied = true;
@@ -118,7 +124,10 @@ class AutoStepsProvider extends ChangeNotifier with WidgetsBindingObserver {
       notifyListeners();
       return;
     }
-    _sub = _pedometer.stepCountStream().listen((total) {
+    _sub = _stepEvents
+        .receiveBroadcastStream()
+        .map((event) => (event as num).toInt())
+        .listen((total) {
       final now = DateTime.now();
       final today = '${now.year}-${now.month}-${now.day}';
       var base = _prefs.getInt(_kBase);

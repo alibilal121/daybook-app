@@ -1,10 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -76,9 +75,7 @@ class LessonLayoutView extends StatefulWidget {
 }
 
 class _LessonLayoutViewState extends State<LessonLayoutView> {
-  static const _handlerName = 'daybook';
-
-  InAppWebViewController? _controller;
+  WebViewController? _controller;
   String? _html;
   bool _ready = false;
   bool _failed = false;
@@ -126,7 +123,26 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
 
   // ── Document ───────────────────────────────────────────────────────────
 
+  String? get _mathDocumentHtml {
+    if (!RegExp(r'^<div data-math-lesson="lesson-\d{2}"></div>')
+        .hasMatch(widget.layout.html)) {
+      return null;
+    }
+    for (final block in widget.blocks) {
+      final document = block.props['mathematicsDocumentHtml'];
+      if (document is String &&
+          document.toLowerCase().startsWith('<!doctype html>')) {
+        return document;
+      }
+    }
+    return null;
+  }
+
   Future<void> _buildDocument() async {
+    if (_mathDocumentHtml != null) {
+      if (mounted) setState(() => _html = 'math-document');
+      return;
+    }
     final primary = DbColors.of(context).primary;
     final shellBlocks = [
       for (final b in widget.blocks)
@@ -204,8 +220,9 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
         blockKey: key,
         isCorrect: msg['isCorrect'] == true,
         score: (msg['score'] as num?)?.toDouble() ?? 0,
-        answerJson:
-            answer is Map ? Map<String, dynamic>.from(answer) : <String, dynamic>{},
+        answerJson: answer is Map
+            ? Map<String, dynamic>.from(answer)
+            : <String, dynamic>{},
       ),
       fromPage: true,
     );
@@ -235,7 +252,7 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
     final controller = _controller;
     if (controller == null) return;
     try {
-      await controller.evaluateJavascript(source: source);
+      await controller.runJavaScript(source);
     } catch (e) {
       debugPrint('[lesson-layout] js call failed: $e');
     }
@@ -291,21 +308,16 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
 
   // ── Navigation guard ───────────────────────────────────────────────────
 
-  Future<NavigationActionPolicy> _onNavigation(
-    InAppWebViewController controller,
-    NavigationAction action,
-  ) async {
-    final uri = action.request.url;
-    // Iframes (YouTube) navigate freely; only the lesson page itself is guarded.
-    if (uri == null || !action.isForMainFrame) {
-      return NavigationActionPolicy.ALLOW;
-    }
+  NavigationDecision _onNavigation(NavigationRequest request) {
+    final uri = Uri.tryParse(request.url);
+    if (uri == null) return NavigationDecision.prevent;
+    if (!request.isMainFrame) return NavigationDecision.navigate;
     if (const {'about', 'data', 'blob', 'javascript'}.contains(uri.scheme)) {
-      return NavigationActionPolicy.ALLOW;
+      return NavigationDecision.navigate;
     }
     final base = Uri.parse(LessonDocument.baseUrlFor(widget.lessonId));
     if (uri.host == base.host && uri.path == base.path) {
-      return NavigationActionPolicy.ALLOW;
+      return NavigationDecision.navigate;
     }
     final lesson = RegExp(r'^/school/lessons/([^/]+)/?$').firstMatch(uri.path);
     if (uri.host == base.host && lesson != null) {
@@ -313,7 +325,7 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
     } else {
       _openExternal(uri);
     }
-    return NavigationActionPolicy.CANCEL;
+    return NavigationDecision.prevent;
   }
 
   // ── UI ─────────────────────────────────────────────────────────────────
@@ -340,7 +352,8 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
                 opacity: _ready ? 0 : 1,
                 duration: DbMotion.base,
                 curve: DbMotion.easeOut,
-                child: ColoredBox(color: c.surface, child: const _LayoutSkeleton()),
+                child: ColoredBox(
+                    color: c.surface, child: const _LayoutSkeleton()),
               ),
             ),
           ),
@@ -350,11 +363,14 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
                 color: c.surface,
                 child: DbEmptyState(
                   icon: LucideIcons.cloudOff,
-                  title: _isAr ? 'تعذّر عرض الدرس' : context.t('auto.couldnt_show_this_lesson'),
+                  title: _isAr
+                      ? 'تعذّر عرض الدرس'
+                      : context.t('auto.couldnt_show_this_lesson'),
                   body: _isAr
                       ? 'تحقّق من اتصالك ثم أعد المحاولة.'
                       : context.t('auto.check_your_connection_then_try_again'),
-                  actionLabel: _isAr ? 'إعادة المحاولة' : context.t('common.retry'),
+                  actionLabel:
+                      _isAr ? 'إعادة المحاولة' : context.t('common.retry'),
                   onAction: _retry,
                 ),
               ),
@@ -366,67 +382,63 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
   }
 
   Widget _webView(BuildContext context, String html) {
-    final base = WebUri(LessonDocument.baseUrlFor(widget.lessonId));
-    // Honour the phone's text size on Android, within what layouts tolerate.
-    final textZoom =
-        MediaQuery.textScalerOf(context).scale(100).clamp(90.0, 130.0).round();
-
-    return InAppWebView(
-      initialData: InAppWebViewInitialData(
-        data: html,
-        baseUrl: base,
-        historyUrl: base,
-      ),
-      initialSettings: InAppWebViewSettings(
-        javaScriptEnabled: true,
-        useShouldOverrideUrlLoading: true,
-        transparentBackground: true,
-        supportZoom: false,
-        builtInZoomControls: false,
-        displayZoomControls: false,
-        textZoom: textZoom,
-        algorithmicDarkeningAllowed: false,
-        mediaPlaybackRequiresUserGesture: false,
-        allowsInlineMediaPlayback: true,
-        allowsBackForwardNavigationGestures: false,
-        allowsLinkPreview: false,
-        disableLongPressContextMenuOnLinks: true,
-        contentInsetAdjustmentBehavior:
-            ScrollViewContentInsetAdjustmentBehavior.NEVER,
-        isInspectable: kDebugMode,
-        cacheEnabled: true,
-      ),
-      onWebViewCreated: (controller) {
-        _controller = controller;
-        controller.addJavaScriptHandler(
-          handlerName: _handlerName,
-          callback: (List<dynamic> args) {
-            _onBridgeMessage(args);
-            return null;
-          },
-        );
-      },
-      shouldOverrideUrlLoading: _onNavigation,
-      onLoadStop: (controller, url) {
-        // Safety net in case the page never reports "ready".
-        _readyFallback?.cancel();
-        _readyFallback = Timer(const Duration(milliseconds: 2500), _markReady);
-      },
-      onReceivedError: (controller, request, error) {
-        if (request.isForMainFrame != true) return; // a missing image is fine
-        debugPrint('[lesson-layout] load error: ${error.description}');
-        if (mounted) setState(() => _failed = true);
-      },
-      onConsoleMessage: kDebugMode
-          ? (controller, message) =>
-              debugPrint('[lesson-layout] ${message.message}')
-          : null,
-      // The OS can kill the web process under memory pressure.
-      onWebContentProcessDidTerminate: (controller) => controller.reload(),
-      onRenderProcessGone: (controller, detail) {
-        if (mounted) setState(() => _failed = true);
-      },
+    return WebViewWidget(
+      controller: _controller ??= _createWebView(html),
     );
+  }
+
+  WebViewController _createWebView(String html) {
+    final mathDocument = _mathDocumentHtml;
+    if (mathDocument != null) {
+      return WebViewController()
+        ..setJavaScriptMode(JavaScriptMode.unrestricted)
+        ..setBackgroundColor(Colors.transparent)
+        ..setNavigationDelegate(NavigationDelegate(
+          onNavigationRequest: (request) =>
+              request.url == 'about:blank' ||
+                      request.url == 'https://math-lesson.invalid/'
+                  ? NavigationDecision.navigate
+                  : NavigationDecision.prevent,
+          onPageFinished: (_) => _markReady(),
+          onWebResourceError: (error) {
+            if (error.isForMainFrame == true && mounted) {
+              setState(() => _failed = true);
+            }
+          },
+        ))
+        ..loadHtmlString(mathDocument, baseUrl: 'https://math-lesson.invalid/');
+    }
+    final controller = WebViewController();
+    controller
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(Colors.transparent)
+      ..enableZoom(false)
+      ..addJavaScriptChannel('DaybookBridge', onMessageReceived: (message) {
+        try {
+          _onBridgeMessage([jsonDecode(message.message)]);
+        } catch (error) {
+          debugPrint('[lesson-layout] bridge payload error: $error');
+        }
+      })
+      ..setNavigationDelegate(NavigationDelegate(
+        onNavigationRequest: _onNavigation,
+        onPageFinished: (_) {
+          // Flush the lesson shell's queued events after the native channel
+          // exists (same semantics as its previous plugin-ready event).
+          controller.runJavaScript(
+              "window.dispatchEvent(new Event('flutterInAppWebViewPlatformReady'))");
+          _readyFallback?.cancel();
+          _readyFallback =
+              Timer(const Duration(milliseconds: 2500), _markReady);
+        },
+        onWebResourceError: (error) {
+          if (error.isForMainFrame != true) return;
+          if (mounted) setState(() => _failed = true);
+        },
+      ))
+      ..loadHtmlString(html,
+          baseUrl: LessonDocument.baseUrlFor(widget.lessonId));
+    return controller;
   }
 
   Widget _nextQuestionPill(BuildContext context, DbColors c) {
@@ -460,11 +472,13 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
                   customBorder: const StadiumBorder(),
                   onTap: _scrollToNext,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(LucideIcons.arrowDown, size: 16, color: Colors.white),
+                        const Icon(LucideIcons.arrowDown,
+                            size: 16, color: Colors.white),
                         const SizedBox(width: 6),
                         Text(
                           label,
@@ -503,8 +517,8 @@ class _ActivitySheet extends StatefulWidget {
   final String lang;
   final bool initiallyLocked;
   final String doneLabel;
-  final void Function(bool isCorrect, double score, Map<String, dynamic> answerJson)
-      onAnswer;
+  final void Function(
+      bool isCorrect, double score, Map<String, dynamic> answerJson) onAnswer;
 
   @override
   State<_ActivitySheet> createState() => _ActivitySheetState();

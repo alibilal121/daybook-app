@@ -105,13 +105,6 @@ class _WidgetsTabState extends State<WidgetsTab> {
                 ],
               ),
             ),
-            DbButton(
-              label: context.t('widgets.browse'),
-              icon: LucideIcons.store,
-              variant: DbButtonVariant.secondary,
-              size: DbButtonSize.sm,
-              onPressed: () => Navigator.pushNamed(context, '/marketplace'),
-            ),
           ],
         ),
         const SizedBox(height: DbSpace.x4),
@@ -142,8 +135,6 @@ class _WidgetsTabState extends State<WidgetsTab> {
                       icon: LucideIcons.package,
                       title: context.t('widgets.noWidgets'),
                       body: context.t('auto.install_widgets_from_the_marketplace_to_see_them_here'),
-                      actionLabel: context.t('widgets.browseMarketplace'),
-                      onAction: () => Navigator.pushNamed(context, '/marketplace'),
                     )
                   : GridView.builder(
                       key: const ValueKey('loaded'),
@@ -164,7 +155,7 @@ class _WidgetsTabState extends State<WidgetsTab> {
                           final name = (_widgets[i]['name'] ?? 'widget').toString();
                           if (wid is num) _remove(wid.toInt(), name);
                         },
-                        onOpen: () => Navigator.pushNamed(context, '/marketplace'),
+                        onOpen: () {},
                       ),
                     ),
         ),

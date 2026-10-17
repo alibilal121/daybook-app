@@ -550,7 +550,11 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
       if (mounted) _snack(context.t('auto.pin_failed'));
       return;
     }
-    if (mounted) _snack(isPinned ? 'Unpinned' : 'Pinned');
+    if (mounted) {
+      _snack(isPinned
+          ? context.t('chat.messageUnpinned')
+          : context.t('chat.pinned'));
+    }
     await _refreshPinned();
   }
 
@@ -579,7 +583,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
       builder: (ctx) => AlertDialog(
         shape:
             RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.0)),
-        title: const Text('Delete message?'),
+        title: Text(context.t('chat.deleteMessage')),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -948,7 +952,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
       builder: (ctx) => AlertDialog(
         shape:
             RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.0)),
-        title: const Text('Rename group'),
+        title: Text(context.t('auto.rename_group')),
         content: TextField(
           controller: ctrl,
           autofocus: true,
@@ -1083,8 +1087,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
         final messages = chat.messagesFor(widget.conversationId);
         // reversedListApplied — follow incoming only when the user was
         // already at the latest edge (offset 0 in a reversed list).
-        final wasAtLatest = !_scroll.hasClients ||
-            _scroll.position.pixels <= 80;
+        final wasAtLatest =
+            !_scroll.hasClients || _scroll.position.pixels <= 80;
         if (messages.isNotEmpty) {
           final newest = messages.last;
           final newestId = newest.id;
@@ -1109,8 +1113,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
           // Only pull the view down if you were already near the bottom —
           // someone scrolled up reading older messages shouldn't get
           // yanked down just because the other person started typing.
-          final atBottom = !_scroll.hasClients ||
-              _scroll.position.pixels <= 80;
+          final atBottom = !_scroll.hasClients || _scroll.position.pixels <= 80;
           if (atBottom) _scrollToBottom();
         }
         _wasTyping = isTyping;
@@ -1348,7 +1351,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                                       // keeps the newest message pinned.
                                       reverse: true,
                                       keyboardDismissBehavior:
-                                          ScrollViewKeyboardDismissBehavior.onDrag,
+                                          ScrollViewKeyboardDismissBehavior
+                                              .onDrag,
                                       padding: const EdgeInsets.fromLTRB(
                                         DbSpace.x3, // 12  horizontal
                                         DbSpace.x2, //  8  top
@@ -1637,7 +1641,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                   Icon(LucideIcons.pin, size: 15, color: c.primary, fill: 1),
                   const SizedBox(width: DbSpace.x2),
                   Text(
-                    '${_pinned.length} pinned',
+                    context.t('chat.pinnedCount', {'n': '${_pinned.length}'}),
                     style: DbType.label.copyWith(color: c.primary),
                   ),
                   const SizedBox(width: DbSpace.x3),

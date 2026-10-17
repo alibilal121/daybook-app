@@ -1,3 +1,4 @@
+import '../brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/audio/sound_service.dart';
@@ -175,7 +176,8 @@ class _StartBubble extends StatelessWidget {
         ),
         CustomPaint(
           size: const Size(16, 8),
-          painter: _DownArrowPainter(fillColor: c.surface, strokeColor: c.border),
+          painter:
+              _DownArrowPainter(fillColor: c.surface, strokeColor: c.border),
         ),
       ],
     );
@@ -209,7 +211,8 @@ class _DownArrowPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _DownArrowPainter oldDelegate) =>
-      oldDelegate.fillColor != fillColor || oldDelegate.strokeColor != strokeColor;
+      oldDelegate.fillColor != fillColor ||
+      oldDelegate.strokeColor != strokeColor;
 }
 
 // ── Simple 70×70 with 3D shadow ─────────────────────
@@ -246,7 +249,8 @@ class _SimpleNode extends StatelessWidget {
             width: 70,
             height: 70,
             decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-            child: Center(child: Icon(icon, color: iconColor, size: 36)),
+            child: Center(
+                child: EryduSymbol(icon: icon, color: iconColor, size: 42)),
           ),
         ],
       ),

@@ -4,6 +4,15 @@ analyzer:
   exclude:
     - "**/*.g.dart"
     - "**/*.freezed.dart"
+    - build/**
+    # Archived snapshots are reference material, not compilable Dart sources.
+    - tool/feedback-owl-export/**
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
   errors:
     invalid_annotation_target: ignore
     # Treat these as errors in CI

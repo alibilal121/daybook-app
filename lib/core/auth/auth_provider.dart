@@ -219,7 +219,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       final idToken = await _social.getGoogleIdToken();
       final res = await _api.post('/auth/google', data: {'idToken': idToken});
-      return _persistAuthFromResponse(res.data);
+      return await _persistAuthFromResponse(res.data);
     } catch (e) {
       debugPrint('loginWithGoogle: $e');
       _isLoading = false;
@@ -238,7 +238,7 @@ class AuthProvider extends ChangeNotifier {
         'firstName': payload.firstName,
         'lastName': payload.lastName,
       });
-      return _persistAuthFromResponse(res.data);
+      return await _persistAuthFromResponse(res.data);
     } catch (e) {
       debugPrint('loginWithApple: $e');
       _isLoading = false;

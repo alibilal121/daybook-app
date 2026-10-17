@@ -1,3 +1,4 @@
+import '../brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import '../../theme/daybook_theme.dart';
 
@@ -71,7 +72,7 @@ class _ComboBadgeState extends State<ComboBadge>
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('🔥', style: TextStyle(fontSize: 14)),
+            const EryduArt('flame', size: 20, fallback: '🔥'),
             const SizedBox(width: 5),
             Text(
               'x${widget.combo}',

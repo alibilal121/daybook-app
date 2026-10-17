@@ -16,22 +16,15 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/i18n/l10n.dart';
 import '../../core/auth/auth_provider.dart';
-import '../../providers/locale_provider.dart';
-import '../pro/pro_upgrade_card.dart';
-import '../../widgets/new_user_notices.dart';
-import '../../widgets/support/support_fab.dart' show showSupportSheet, loadSupportInfo;
-import '../../providers/pro_provider.dart';
 import '../../providers/app_settings_provider.dart';
 import '../../providers/chat_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../providers/learning_provider.dart';
-import '../../providers/prefs_provider.dart';
 
 import '../../widgets/notifications/notification_bell.dart';
 import '../../widgets/notifications/push_prompt.dart';
 import '../../widgets/account/delete_account_banner.dart';
 import '../../features/school/screens/school_home_screen.dart';
-import '../../features/school/screens/review_screen.dart';
 import '../chat/chat_list_screen.dart';
 import '../learning/courses_screen.dart';
 import '../profile/profile_screen.dart';
@@ -41,8 +34,8 @@ import 'ledger_tab.dart';
 import 'today_tab.dart';
 import 'widgets_tab.dart';
 import 'work_tab.dart';
-import '../../widgets/support/support_fab.dart';
-import '../review/review_hub_screen.dart';
+import '../learning/vocab_review_screen.dart';
+import '../../widgets/support/support_fab.dart' show showSupportSheet;
 
 /// Lets a screen pushed on top of the shell (e.g. the language/course
 /// picker) ask the already-mounted [DashboardScreen] to switch tabs once
@@ -50,6 +43,38 @@ import '../review/review_hub_screen.dart';
 /// Set the route, then pop back to the shell; [_DashboardScreenState]
 /// consumes it and resets it to null.
 final ValueNotifier<String?> dashboardTabRequest = ValueNotifier<String?>(null);
+
+Future<void> _confirmSidebarLogout(BuildContext context,
+    {bool drawer = false}) async {
+  final auth = context.read<AuthProvider>();
+  final navigator = Navigator.of(context);
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(context.t('auto.sign_out')),
+      content: Text(context.t('auto.you_will_need_to_log_in_again')),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: Text(context.t('common.cancel')),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: DbColors.of(dialogContext).danger,
+          ),
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: Text(context.t('nav.signout')),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return;
+  // Pop any pushed screens back to AuthGate, rather than pushing a login
+  // route that would bypass the auth listener.
+  if (drawer && navigator.canPop()) navigator.pop();
+  await auth.logout();
+  if (context.mounted) navigator.popUntil((route) => route.isFirst);
+}
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Nav data — mirrors React Sidebar.jsx + MobileNav.jsx 1:1
@@ -85,42 +110,66 @@ class _NavGroup {
 
 /// Translation with an English fallback for keys added after the last
 /// translations import (see erydu-api scripts/add-i18n-platform-refactor.js).
-/// Arabic for the menu words, used when the server's Arabic strings do not
-/// carry the key yet (so the menus never fall back to English in Arabic).
-const Map<String, String> _navAr = {
-  'nav.languages': 'اللغات',
-  'nav.school': 'المدرسة',
-  'nav.schoolGroup': 'المدرسة',
-  'nav.courses': 'الدورات',
-  'nav.wordReview': 'مراجعة الكلمات',
-  'nav.lessonReview': 'مراجعة الدروس',
-  'nav.subjects': 'المواد',
-  'nav.hearIt': 'استماع',
-  'nav.languagePractice': 'تدريب اللغة',
-  'nav.allPractice': 'كل التمارين',
-  'nav.challenges': 'التحديات',
-  'nav.adventureQuests': 'مهام المغامرة',
+const _menuArabic = <String, String>{
+  'nav.coherent.home': 'الرئيسية',
+  'nav.coherent.languages': 'اللغات',
+  'nav.coherent.school': 'المدرسة',
+  'nav.coherent.courses': 'الدورات',
+  'nav.coherent.subjects': 'المواد الدراسية',
+  'nav.coherent.wordReview': 'مراجعة الكلمات',
+  'nav.coherent.listening': 'الاستماع',
+  'nav.coherent.vocabulary': 'المفردات',
+  'nav.coherent.stories': 'القصص',
+  'nav.coherent.exercises': 'التمارين',
+  'nav.coherent.speaking': 'المحادثة',
+  'nav.coherent.roleplay': 'تمثيل الأدوار',
+  'nav.coherent.matching': 'المطابقة',
+  'nav.coherent.radio': 'الراديو',
+  'nav.coherent.challenges': 'التحديات',
+  'nav.coherent.lessonReview': 'مراجعة الدروس',
+  'nav.coherent.practiceExams': 'الامتحانات التجريبية',
+  'nav.coherent.mastery': 'إتقان المواد',
+  'nav.coherent.play': 'الألعاب',
+  'nav.coherent.adventure': 'المغامرة',
+  'nav.coherent.adventureQuests': 'مهام المغامرة',
+  'nav.coherent.inventory': 'حقيبة الأدوات',
+  'nav.coherent.passport': 'جواز السفر',
+  'nav.coherent.progress': 'التقدّم',
+  'nav.coherent.dailyQuests': 'المهام اليومية',
+  'nav.coherent.achievements': 'الإنجازات',
+  'nav.coherent.leaderboard': 'التصنيفات',
+  'nav.coherent.shop': 'المتجر',
+  'nav.coherent.life': 'الحياة اليومية',
+  'nav.coherent.health': 'الصحة',
+  'nav.coherent.finances': 'المالية',
+  'nav.coherent.work': 'العمل',
+  'nav.coherent.people': 'التواصل الاجتماعي',
+  'nav.coherent.community': 'المجتمع',
+  'nav.coherent.friends': 'الأصدقاء',
+  'nav.coherent.feed': 'آخر النشاطات',
+  'nav.coherent.library': 'المكتبة',
+  'nav.myBooksFiles': 'كتبي وملفاتي',
+  'nav.marketplace': 'المتجر',
+  'nav.coherent.messages': 'الرسائل',
+  'nav.coherent.account': 'الحساب',
+  'nav.coherent.settings': 'الإعدادات',
   'nav.pro': 'إريدو برو',
-  'nav.support': 'الدعم',
-  'quests.progress': 'التقدّم',
-  'auto.daily_quests': 'المهام اليومية',
 };
 
 String _tr(BuildContext context, String key, String fallback) {
-  final v = context.t(key);
-  if (v != key) return v;
-  if (context.read<LocaleProvider>().strings.langCode == 'ar') {
-    return _navAr[key] ?? fallback;
+  final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+  // Navigation-specific labels are bundled locally. Resolve them before
+  // asking the remote dictionary to avoid missing-key logs during rebuilds.
+  if (isArabic && _menuArabic.containsKey(key)) {
+    return _menuArabic[key]!;
   }
-  return fallback;
+  // Do not look up labels known to be absent from the backend.
+  if (key == 'nav.myBooksFiles') {
+    return isArabic ? 'كتبي وملفاتي' : fallback;
+  }
+  final v = context.t(key);
+  return v != key && v.trim().isNotEmpty ? v : fallback;
 }
-
-/// True when the learner said they are not in school: School leaves the menus
-/// (set once per build by the dashboard shell before any menu is built).
-bool _schoolTabHidden = false;
-
-/// Support is switched on in the admin panel (set when the dashboard loads).
-bool _supportOn = false;
 
 _NavLink _link(String label, IconData icon, String route) =>
     _NavLink(label: label, icon: icon, activeIcon: icon, route: route);
@@ -130,136 +179,141 @@ _NavLink _link(String label, IconData icon, String route) =>
 // every destination appears once. Folded-in routes (/school/review,
 // /practice/mistakes, /learn/review) still resolve — see app.dart.
 List<_NavGroup> _navGroups(BuildContext context) => [
-      // Language learning and School are separate products with their own
-      // features; they never share a group.
-      _NavGroup(
-        id: 'languages',
-        label: _tr(context, 'nav.languages', 'Languages'),
-        icon: LucideIcons.languages,
-        items: [
-          _link(_tr(context, 'nav.courses', 'Courses'), LucideIcons.bookOpen,
-              '/learn'),
-          _link(_tr(context, 'nav.wordReview', 'Word review'),
-              LucideIcons.rotateCcw, '/review'),
-          _link(_tr(context, 'nav.hearIt', 'Hear it'), LucideIcons.ear,
-              '/learn/hear-it'),
-          _link(context.t('auto.vocabulary'), LucideIcons.bookMarked,
-              '/learn/vocabulary'),
-          _link(context.t('auto.stories'), LucideIcons.library,
-              '/learn/stories'),
-        ],
-      ),
-      if (!_schoolTabHidden)
-      _NavGroup(
-        id: 'school',
-        label: _tr(context, 'nav.schoolGroup', context.t('nav.school')),
-        icon: LucideIcons.graduationCap,
-        items: [
-          _link(_tr(context, 'nav.subjects', 'Subjects'),
-              LucideIcons.layoutList, '/school'),
-          _link(_tr(context, 'nav.lessonReview', 'Lesson review'),
-              LucideIcons.history, '/school/review'),
-          _link(context.t('page.mockExams'), LucideIcons.clipboardList,
-              '/school/mock-exams'),
-          _link(
-              context.t('page.mastery'), LucideIcons.target, '/school/mastery'),
-        ],
-      ),
-      _NavGroup(
-        id: 'practice',
-        label: _tr(context, 'nav.languagePractice', context.t('nav.practice')),
-        icon: LucideIcons.dumbbell,
-        items: [
-          _link(_tr(context, 'nav.allPractice', 'All practice'),
-              LucideIcons.layoutList, '/practice'),
-          _link(context.t('auto.speaking'), LucideIcons.mic,
-              '/practice/speaking'),
-          _link(context.t('page.roleplay'), LucideIcons.drama,
-              '/practice/roleplay'),
-          _link(
-              context.t('page.match'), LucideIcons.shuffle, '/practice/match'),
-          _link(context.t('page.radio'), LucideIcons.radio, '/practice/radio'),
-          _link(_tr(context, 'nav.challenges', 'Challenges'), LucideIcons.flag,
-              '/practice/quests'),
-        ],
-      ),
-      _NavGroup(
-        id: 'play',
-        label: context.t('nav.play'),
-        icon: LucideIcons.gamepad2,
-        items: [
-          _link(context.t('nav.adventure'), LucideIcons.compass, '/adventure'),
-          _link(_tr(context, 'nav.adventureQuests', 'Adventure quests'),
-              LucideIcons.swords, '/adventure/quests'),
-          _link(context.t('page.inventory'), LucideIcons.backpack,
-              '/adventure/inventory'),
-          _link(context.t('page.passport'), LucideIcons.stamp,
-              '/adventure/passport'),
-        ],
-      ),
-      _NavGroup(
-        id: 'progress',
-        label: _tr(context, 'quests.progress', 'Progress'),
-        icon: LucideIcons.trendingUp,
-        items: [
-          _link(_tr(context, 'auto.daily_quests', 'Daily quests'),
-              LucideIcons.listChecks, '/gamification/quests'),
-          _link(context.t('nav.achievements'), LucideIcons.medal,
-              '/learn/achievements'),
-          _link(context.t('nav.leaderboard'), LucideIcons.trophy,
-              '/gamification/leaderboard'),
-          _link(context.t('nav.shop'), LucideIcons.gem, '/gamification/shop'),
-        ],
-      ),
-      _NavGroup(
-        id: 'life',
-        label: context.t('nav.life'),
-        icon: LucideIcons.layoutGrid,
-        items: [
-          _link(context.t('page.body'), LucideIcons.heartPulse, '/body'),
-          _link(context.t('page.ledger'), LucideIcons.wallet, '/ledger'),
-          _link(context.t('nav.work'), LucideIcons.briefcase, '/work'),
-          _link(context.t('page.widgets'), LucideIcons.layoutDashboard,
-              '/widgets'),
-        ],
-      ),
-      _NavGroup(
-        id: 'people',
-        label: context.t('nav.people'),
-        icon: LucideIcons.users,
-        items: [
-          _link(_tr(context, 'nav.community', 'Community'),
-              LucideIcons.heartHandshake, '/social'),
-          _link(context.t('auto.friends'), LucideIcons.userPlus,
-              '/social/friends'),
-          _link(context.t('page.feed'), LucideIcons.rss, '/social/feed'),
-        ],
-      ),
-    ];
+  _NavGroup(
+    id: 'languages',
+    label: _tr(context, 'nav.coherent.languages', 'Languages'),
+    icon: LucideIcons.library,
+    items: [
+      _link(_tr(context, 'nav.coherent.courses', 'Courses'),
+          LucideIcons.bookOpen, '/learn'),
+      _link(_tr(context, 'nav.coherent.wordReview', 'Word review'),
+          LucideIcons.rotateCcw, '/review'),
+      _link(_tr(context, 'nav.coherent.listening', 'Listening'),
+          LucideIcons.ear, '/learn/hear-it'),
+      _link(_tr(context, 'nav.coherent.vocabulary', 'Vocabulary'),
+          LucideIcons.languages, '/learn/vocabulary'),
+      _link(_tr(context, 'nav.coherent.stories', 'Stories'),
+          LucideIcons.bookMarked, '/learn/stories'),
+      _link(_tr(context, 'nav.coherent.speaking', 'Speaking'),
+          LucideIcons.mic, '/practice/speaking'),
+      _link(_tr(context, 'nav.coherent.roleplay', 'Roleplay scenarios'),
+          LucideIcons.drama, '/practice/roleplay'),
+      _link(_tr(context, 'nav.coherent.matching', 'Matching'),
+          LucideIcons.shuffle, '/practice/match'),
+      _link(_tr(context, 'nav.coherent.radio', 'Radio'), LucideIcons.radio,
+          '/practice/radio'),
+      _link(_tr(context, 'nav.coherent.challenges', 'Challenges'),
+          LucideIcons.flag, '/practice/quests'),
+    ],
+  ),
+  _NavGroup(
+    id: 'school',
+    label: _tr(context, 'nav.coherent.school', 'School'),
+    icon: LucideIcons.graduationCap,
+    items: [
+      _link(_tr(context, 'nav.coherent.subjects', 'Subjects'),
+          LucideIcons.bookOpenCheck, '/school'),
+      _link(_tr(context, 'nav.coherent.lessonReview', 'Lesson review'),
+          LucideIcons.rotateCcw, '/school/review'),
+      _link(_tr(context, 'nav.coherent.practiceExams', 'Practice exams'),
+          LucideIcons.clipboardList, '/school/mock-exams'),
+      _link(_tr(context, 'nav.coherent.mastery', 'Subject mastery'),
+          LucideIcons.target, '/school/mastery'),
+    ],
+  ),
+  _NavGroup(
+    id: 'library',
+    label: _tr(context, 'nav.coherent.library', 'Library'),
+    icon: LucideIcons.library,
+    items: [
+      _link(_tr(context, 'nav.marketplace', 'Marketplace'),
+          LucideIcons.store, '/marketplace/books'),
+      _link(_tr(context, 'nav.myBooksFiles', 'My Books & Files'),
+          LucideIcons.folderOpen, '/marketplace/library'),
+    ],
+  ),
+  _NavGroup(
+    id: 'play',
+    label: _tr(context, 'nav.coherent.play', 'Games'),
+    icon: LucideIcons.gamepad2,
+    items: [
+      _link(_tr(context, 'nav.coherent.adventure', 'Adventure'),
+          LucideIcons.compass, '/adventure'),
+      _link(
+          _tr(context, 'nav.coherent.adventureQuests', 'Adventure quests'),
+          LucideIcons.swords,
+          '/adventure/quests'),
+      _link(_tr(context, 'nav.coherent.inventory', 'Backpack'),
+          LucideIcons.backpack, '/adventure/inventory'),
+      _link(_tr(context, 'nav.coherent.passport', 'Travel passport'),
+          LucideIcons.stamp, '/adventure/passport'),
+    ],
+  ),
+  _NavGroup(
+    id: 'progress',
+    label: _tr(context, 'nav.coherent.progress', 'Progress'),
+    icon: LucideIcons.trendingUp,
+    items: [
+      _link(_tr(context, 'nav.coherent.dailyQuests', 'Daily tasks'),
+          LucideIcons.listChecks, '/gamification/quests'),
+      _link(_tr(context, 'nav.coherent.achievements', 'Achievements'),
+          LucideIcons.medal, '/learn/achievements'),
+      _link(_tr(context, 'nav.coherent.leaderboard', 'Rankings'),
+          LucideIcons.trophy, '/gamification/leaderboard'),
+      _link(_tr(context, 'nav.coherent.shop', 'Shop'), LucideIcons.gem,
+          '/gamification/shop'),
+    ],
+  ),
+  _NavGroup(
+    id: 'life',
+    label: _tr(context, 'nav.coherent.life', 'Daily life'),
+    icon: LucideIcons.layoutGrid,
+    items: [
+      _link(_tr(context, 'nav.coherent.health', 'Health'),
+          LucideIcons.heartPulse, '/body'),
+      _link(_tr(context, 'nav.coherent.finances', 'Finances'),
+          LucideIcons.wallet, '/ledger'),
+      _link(_tr(context, 'nav.coherent.work', 'Work'),
+          LucideIcons.briefcase, '/work'),
+    ],
+  ),
+  _NavGroup(
+    id: 'people',
+    label: _tr(context, 'nav.coherent.people', 'Social'),
+    icon: LucideIcons.users,
+    items: [
+      _link(_tr(context, 'nav.coherent.community', 'Community'),
+          LucideIcons.heartHandshake, '/social'),
+      _link(_tr(context, 'nav.coherent.friends', 'Friends'),
+          LucideIcons.userPlus, '/social/friends'),
+      _link(_tr(context, 'nav.coherent.feed', 'Activity feed'),
+          LucideIcons.rss, '/social/feed'),
+    ],
+  ),
+];
 
 List<_NavLink> _standaloneLinks(BuildContext context) => [
-      _NavLink(
-          label: context.t('nav.chat'),
-          icon: LucideIcons.messageCircle,
-          activeIcon: LucideIcons.messageCircle,
-          route: '/chat'),
-      _NavLink(
-          label: context.t('nav.profile'),
-          icon: LucideIcons.userCircle,
-          activeIcon: LucideIcons.userCircle,
-          route: '/profile'),
-      if (_supportOn)
-        _NavLink(
-            label: _tr(context, 'nav.support', 'Support'),
-            icon: LucideIcons.lifeBuoy,
-            activeIcon: LucideIcons.lifeBuoy,
-            route: '/support'),
-      _NavLink(
-          label: context.t('nav.settings'),
-          icon: LucideIcons.settings,
-          activeIcon: LucideIcons.settings,
-          route: '/settings'),
-    ];
+  _NavLink(
+      label: _tr(context, 'nav.pro', 'Erydu Pro'),
+      icon: LucideIcons.crown,
+      activeIcon: LucideIcons.crown,
+      route: '/pro'),
+  _NavLink(
+      label: _tr(context, 'nav.coherent.messages', 'Messages'),
+      icon: LucideIcons.messageCircle,
+      activeIcon: LucideIcons.messageCircle,
+      route: '/chat'),
+  _NavLink(
+      label: _tr(context, 'nav.coherent.account', 'Account'),
+      icon: LucideIcons.userCircle,
+      activeIcon: LucideIcons.userCircle,
+      route: '/profile'),
+  _NavLink(
+      label: _tr(context, 'nav.coherent.settings', 'Settings'),
+      icon: LucideIcons.settings,
+      activeIcon: LucideIcons.settings,
+      route: '/settings'),
+];
 
 /// Routes that live inside the persistent dashboard shell (sidebar/appbar/
 /// bottomnav stay mounted, only the body swaps) rather than being pushed as
@@ -269,7 +323,6 @@ List<_NavLink> _standaloneLinks(BuildContext context) => [
 const _shellSections = <String>{
   '/learn',
   '/school',
-  '/school/review',
   '/review',
   '/chat',
   '/profile',
@@ -281,56 +334,55 @@ const _shellSections = <String>{
 };
 
 List<_NavLink> _legalLinks(BuildContext context) => [
-      _NavLink(
-          label: context.t('legal.privacy'),
-          icon: LucideIcons.shieldCheck,
-          activeIcon: LucideIcons.shieldCheck,
-          route: '/legal/privacy'),
-      _NavLink(
-          label: context.t('legal.terms'),
-          icon: LucideIcons.fileText,
-          activeIcon: LucideIcons.fileText,
-          route: '/legal/terms'),
-      _NavLink(
-          label: context.t('legal.cookies'),
-          icon: LucideIcons.cookie,
-          activeIcon: LucideIcons.cookie,
-          route: '/legal/cookies'),
-    ];
+  _NavLink(
+      label: context.t('legal.privacy'),
+      icon: LucideIcons.shieldCheck,
+      activeIcon: LucideIcons.shieldCheck,
+      route: '/legal/privacy'),
+  _NavLink(
+      label: context.t('legal.terms'),
+      icon: LucideIcons.fileText,
+      activeIcon: LucideIcons.fileText,
+      route: '/legal/terms'),
+  _NavLink(
+      label: context.t('legal.cookies'),
+      icon: LucideIcons.cookie,
+      activeIcon: LucideIcons.cookie,
+      route: '/legal/cookies'),
+];
 
 List<_NavLink> _mobileTabs(BuildContext context) => [
-      _NavLink(
-        label: context.t('nav.home'),
-        icon: LucideIcons.calendar,
-        activeIcon: LucideIcons.calendarCheck,
-        route: '/dashboard',
-      ),
-      _NavLink(
-        label: _tr(context, 'nav.languages', 'Languages'),
-        icon: LucideIcons.languages,
-        activeIcon: LucideIcons.languages,
-        route: '/learn',
-      ),
-      if (!_schoolTabHidden)
-        _NavLink(
-          label: _tr(context, 'nav.school', 'School'),
-          icon: LucideIcons.graduationCap,
-          activeIcon: LucideIcons.graduationCap,
-          route: '/school',
-        ),
-      _NavLink(
-        label: context.t('nav.chat'),
-        icon: LucideIcons.messageCircle,
-        activeIcon: LucideIcons.messageCircle,
-        route: '/chat',
-      ),
-      _NavLink(
-        label: context.t('auto.you'),
-        icon: LucideIcons.userCircle,
-        activeIcon: LucideIcons.userCircle,
-        route: '/profile',
-      ),
-    ];
+  _NavLink(
+    label: context.t('nav.home'),
+    icon: LucideIcons.calendar,
+    activeIcon: LucideIcons.calendarCheck,
+    route: '/dashboard',
+  ),
+  _NavLink(
+    label: _tr(context, 'nav.coherent.languages', 'Languages'),
+    icon: LucideIcons.bookOpen,
+    activeIcon: LucideIcons.bookOpen,
+    route: '/learn',
+  ),
+  _NavLink(
+    label: context.t('nav.school'),
+    icon: LucideIcons.graduationCap,
+    activeIcon: LucideIcons.graduationCap,
+    route: '/school',
+  ),
+  _NavLink(
+    label: context.t('nav.chat'),
+    icon: LucideIcons.messageCircle,
+    activeIcon: LucideIcons.messageCircle,
+    route: '/chat',
+  ),
+  _NavLink(
+    label: context.t('auto.you'),
+    icon: LucideIcons.userCircle,
+    activeIcon: LucideIcons.userCircle,
+    route: '/profile',
+  ),
+];
 
 // ═══════════════════════════════════════════════════════════════════════════
 // DashboardScreen — app shell
@@ -376,15 +428,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     super.initState();
     dashboardTabRequest.addListener(_onTabRequest);
     _preloadDrawerOpenGroups();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<ProProvider>().load().then((_) {
-        if (mounted) showNewUserNotices(context);
-      });
-      loadSupportInfo(context).then((info) {
-        final on = info != null && info['enabled'] == true;
-        if (mounted && on != _supportOn) setState(() => _supportOn = on);
-      });
-    });
   }
 
   @override
@@ -402,8 +445,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   bool get _isTouchPlatform =>
       !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.iOS ||
-          defaultTargetPlatform == TargetPlatform.android);
+          (defaultTargetPlatform == TargetPlatform.iOS ||
+              defaultTargetPlatform == TargetPlatform.android);
 
   int get _selectedTrackIndex {
     switch (_currentRoute) {
@@ -441,15 +484,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget get _tabStack => IndexedStack(
-        index: _selectedTrackIndex,
-        children: [
-          TodayTab(onNavigate: _navigateFromContent),
-          const BodyTab(),
-          const LedgerTab(),
-          const WorkTab(),
-          const WidgetsTab(),
-        ],
-      );
+    index: _selectedTrackIndex,
+    children: [
+      TodayTab(onNavigate: _navigateFromContent),
+      const BodyTab(),
+      const LedgerTab(),
+      const WorkTab(),
+      const WidgetsTab(),
+    ],
+  );
 
   /// Which body to render for a given route — mirrors React's `<Outlet />`.
   /// Top-level sections stay inside the shell (sidebar + appbar + bottomnav).
@@ -467,10 +510,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
         return const CoursesScreen();
       case '/school':
         return const SchoolHomeScreen();
-      case '/school/review':
-        return const ReviewScreen(embedded: true);
       case '/review':
-        return const ReviewHub();
+        return const VocabReviewPanel();
       case '/chat':
         return const ChatListScreen();
       case '/profile':
@@ -497,8 +538,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         return context.t('page.learn');
       case '/school':
         return context.t('nav.school');
-      case '/school/review':
-        return _tr(context, 'nav.schoolReview', context.t('page.review'));
       case '/review':
         return context.t('page.review');
       case '/chat':
@@ -506,14 +545,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
       case '/profile':
         return context.t('page.profile');
       default:
-        return 'Daybook';
+        return 'Erydu';
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final p = _Palette.of(context);
-    _schoolTabHidden = context.watch<PrefsProvider>().prefs.schoolHidden;
 
     // Some routes (lesson viewer, exam, adventure) render fullscreen
     if (_shouldHideChrome(context)) {
@@ -533,7 +571,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final wide = constraints.maxWidth >= _railBreakpoint;
+          // Never switch a rotated phone to the separate desktop sidebar.
+          // Keep the existing animated mobile drawer in every orientation.
+          final wide =
+              !_isTouchPlatform && constraints.maxWidth >= _railBreakpoint;
           if (wide) {
             final expanded = constraints.maxWidth >= _expandedBreakpoint;
             if (_sidebarExpanded != expanded) {
@@ -552,14 +593,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // ── Compact shell (mobile) ────────────────────────────────────────────
   Widget _compactShell(_Palette p) {
     final learn =
-        _currentRoute == '/learn' ? context.watch<LearningProvider>() : null;
+    _currentRoute == '/learn' ? context.watch<LearningProvider>() : null;
     final learnTitle = learn?.currentCourseTitle;
     final hasLearnCourse = learnTitle != null && learnTitle.isNotEmpty;
     final onProfile = _currentRoute == '/profile';
     // Only subscribes while actually on the profile tab -- elsewhere this
     // never rebuilds the shell over profile-only scroll state.
     final profileScrolledPast =
-        onProfile ? context.watch<ProfileProvider>().scrolledPastCover : true;
+    onProfile ? context.watch<ProfileProvider>().scrolledPastCover : true;
     // "Profile" as a label is redundant here — the cover photo already says
     // where you are. Once you've scrolled past it (the same point the big
     // name in the body has scrolled out of view), the bar takes over
@@ -569,7 +610,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         : '';
     return Scaffold(
       extendBody: true, // content scrolls behind the glass bar
-      floatingActionButton: const SupportFab(),
       extendBodyBehindAppBar: onProfile,
       backgroundColor: p.paper,
       appBar: _DashAppBar(
@@ -580,9 +620,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
         compact: true,
         showDateChip: false,
         titleFlag: hasLearnCourse ? learn!.currentCourseFlag : null,
+        onFlagTap: hasLearnCourse ? _showSavedLearningLanguages : null,
         onTitleTap: hasLearnCourse
             ? () => Navigator.of(context)
-                .pushNamed('/learn', arguments: {'browse': true})
+            .pushNamed('/learn', arguments: {'browse': true})
             : null,
         transparent: onProfile && !profileScrolledPast,
       ),
@@ -605,7 +646,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ],
       ),
       bottomNavigationBar: _MobileNav(
-        key: ValueKey(_schoolTabHidden), // tab count changes → fresh state
         palette: p,
         currentRoute: _currentRoute,
         onSelect: (route) => _selectRoute(route),
@@ -613,15 +653,200 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  Future<void> _showSavedLearningLanguages() async {
+    final lp = context.read<LearningProvider>();
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final c = DbColors.of(context);
+    final itemStyle = DbType.body.copyWith(fontSize: 14, color: c.text);
+    const flags = {'Arabic':'🇮🇶','Chinese':'🇨🇳','English':'🇬🇧','Spanish':'🇪🇸','French':'🇫🇷','German':'🇩🇪','Japanese':'🇯🇵','Korean':'🇰🇷','Turkish':'🇹🇷'};
+    const names = {'Arabic':'العربية','Chinese':'الصينية','English':'الإنجليزية','Spanish':'الإسبانية','French':'الفرنسية','German':'الألمانية','Japanese':'اليابانية','Korean':'الكورية','Turkish':'التركية'};
+
+    List<Map<String, dynamic>> entries = [];
+    try {
+      final response = await lp.api.get('/enrollment/enrolled');
+      entries = (response.data['enrolled'] as List? ?? [])
+          .map((row) => Map<String, dynamic>.from(row as Map))
+          .toList();
+    } catch (error) {
+      debugPrint('Saved courses unavailable: $error');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content:
+          Text('Could not load saved courses. Check your connection.')));
+      return;
+    }
+    if (!mounted) return;
+    final languages = entries
+        .map((row) => row['language']?.toString() ?? '')
+        .where((lang) => lang.isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort();
+    String? expanded = lp.learningLang;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: c.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, update) => SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.65),
+            child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(12, 0, 12, 12), children: [
+              Padding(padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                child: Text(ar ? 'اللغات المحفوظة' : 'Your saved languages',
+                  style: DbType.label.copyWith(fontSize: 12, fontWeight: FontWeight.w700, color: c.textMuted))),
+              for (final language in languages) ...[
+                ListTile(
+                  dense: true,
+                  minTileHeight: 48,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                  leading: Text(flags[language] ?? '🌐', style: const TextStyle(fontSize: 22)),
+                  title: Text(ar ? names[language] ?? language : language,
+                    style: itemStyle.copyWith(fontWeight: FontWeight.w600)),
+                  trailing: Icon(expanded == language
+                      ? LucideIcons.chevronUp
+                      : LucideIcons.chevronDown),
+                  onTap: () => update(
+                          () => expanded = expanded == language ? null : language),
+                ),
+                if (expanded == language)
+                  for (final course
+                  in entries.where((row) => row['language'] == language))
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 18),
+                      child: ListTile(
+                        dense: true,
+                        minTileHeight: 48,
+                        contentPadding: const EdgeInsetsDirectional.only(start: 12, end: 0),
+                        selected: course['course_id']?.toString() == lp.learningCourseId,
+                        selectedTileColor: c.success.withValues(alpha: 0.08),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        titleTextStyle: itemStyle,
+                        subtitleTextStyle: itemStyle.copyWith(fontSize: 11, color: c.textMuted),
+                        title: Text(course['name']?.toString() ??
+                            course['course_id'].toString()),
+                        subtitle: Text(ar && course['level'] == 'Beginner' ? 'مبتدئ' : course['level']?.toString() ?? ''),
+                        trailing:
+                        Row(mainAxisSize: MainAxisSize.min, children: [
+                          if (course['course_id']?.toString() ==
+                              lp.learningCourseId)
+                            Icon(LucideIcons.check, size: 17, color: c.success),
+                          IconButton(
+                            tooltip: ar ? 'إزالة من المحفوظات' : 'Remove from saved courses',
+                            icon: Icon(LucideIcons.trash2, size: 17, color: c.textMuted),
+                            onPressed: () async {
+                              final id = course['course_id']?.toString();
+                              if (id == null) return;
+                              final confirmed = await showDialog<bool>(
+                                context: sheetContext,
+                                builder: (dialogContext) => AlertDialog(
+                                  title: Text(ar ? 'إزالة الدورة المحفوظة؟' : 'Remove saved course?'),
+                                  content: Text(ar ? 'إزالة هذه الدورة من المحفوظات؟ سيبقى تقدمك والدروس المكتملة محفوظة.' : 'Remove this course from your saved list? Your completed lessons and progress will not be erased.'),
+                                  actions: [
+                                    TextButton(
+                                        onPressed: () =>
+                                            Navigator.pop(dialogContext, false),
+                                        child: Text(ar ? 'إلغاء' : 'Cancel')),
+                                    TextButton(
+                                        onPressed: () =>
+                                            Navigator.pop(dialogContext, true),
+                                        child: Text(ar ? 'إزالة' : 'Remove')),
+                                  ],
+                                ),
+                              );
+                              if (confirmed != true) return;
+                              try {
+                                await lp.api.delete(
+                                    '/enrollment/enroll/${Uri.encodeComponent(id)}');
+                                final prefs =
+                                await SharedPreferences.getInstance();
+                                if (prefs.getString(
+                                    'learning_course_for_$language') ==
+                                    id) {
+                                  await prefs
+                                      .remove('learning_course_for_$language');
+                                }
+                                if (id == lp.learningCourseId) {
+                                  await lp.hydratePersistedChoice();
+                                }
+                                entries.removeWhere(
+                                        (row) => row['course_id'] == id);
+                                update(() {
+                                  languages
+                                    ..clear()
+                                    ..addAll(entries
+                                        .map((row) =>
+                                    row['language']?.toString() ?? '')
+                                        .where((value) => value.isNotEmpty)
+                                        .toSet());
+                                  languages.sort();
+                                });
+                              } catch (error) {
+                                if (sheetContext.mounted) {
+                                  ScaffoldMessenger.of(sheetContext)
+                                      .showSnackBar(const SnackBar(
+                                      content: Text(
+                                          'Could not remove the course. Try again.')));
+                                }
+                              }
+                            },
+                          ),
+                        ]),
+                        onTap: () async {
+                          final id = course['course_id']?.toString();
+                          if (id == null) return;
+                          try {
+                            await lp.api.post('/enrollment/activate',
+                                data: {'courseId': id});
+                            await lp.setLearningLang(language);
+                            await lp.setLearningCourseId(id);
+                            if (!sheetContext.mounted) return;
+                            Navigator.pop(sheetContext);
+                            if (!mounted) return;
+                            _selectRoute('/learn');
+                          } catch (error) {
+                            if (sheetContext.mounted) {
+                              ScaffoldMessenger.of(sheetContext).showSnackBar(
+                                  const SnackBar(
+                                      content:
+                                      Text('Could not open this course.')));
+                            }
+                          }
+                        },
+                      ),
+                    ),
+              ],
+              const SizedBox(height: 8),
+              Divider(height: 1, color: c.border),
+              ListTile(
+                dense: true,
+                minTileHeight: 48,
+                leading: Icon(LucideIcons.plus, size: 20, color: c.success),
+                title: Text(ar ? 'إضافة دورة' : 'Add a course',
+                  style: itemStyle.copyWith(fontWeight: FontWeight.w700, color: c.success)),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  Navigator.pushNamed(context, '/courses-picker');
+                },
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
   // ── Desktop shell ─────────────────────────────────────────────────────
   Widget _desktopShell(_Palette p) {
     final learn =
-        _currentRoute == '/learn' ? context.watch<LearningProvider>() : null;
+    _currentRoute == '/learn' ? context.watch<LearningProvider>() : null;
     final learnTitle = learn?.currentCourseTitle;
     final hasLearnCourse = learnTitle != null && learnTitle.isNotEmpty;
     return Scaffold(
       backgroundColor: p.paper,
-      floatingActionButton: const SupportFab(),
       body: SafeArea(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -644,9 +869,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     compact: false,
                     showDateChip: false,
                     titleFlag: hasLearnCourse ? learn!.currentCourseFlag : null,
+                    onFlagTap:
+                    hasLearnCourse ? _showSavedLearningLanguages : null,
                     onTitleTap: hasLearnCourse
                         ? () => Navigator.of(context)
-                            .pushNamed('/learn', arguments: {'browse': true})
+                        .pushNamed('/learn', arguments: {'browse': true})
                         : null,
                   ),
                   const DeleteAccountBanner(),
@@ -679,6 +906,7 @@ class _DashAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.compact,
     this.showDateChip = false,
     this.titleFlag,
+    this.onFlagTap,
     this.onTitleTap,
     this.transparent = false,
   });
@@ -697,6 +925,7 @@ class _DashAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// Language flag shown before the title — e.g. the open course's flag
   /// on the '/learn' tab. Null shows a plain title, no flag.
   final String? titleFlag;
+  final VoidCallback? onFlagTap;
 
   /// Makes the flag + title tappable (jumps to "browse all courses") when
   /// set, instead of a separate globe icon — keeps the bar uncluttered.
@@ -762,10 +991,16 @@ class _DashAppBar extends StatelessWidget implements PreferredSizeWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             if (titleFlag != null && titleFlag!.isNotEmpty) ...[
-                              Text(
-                                titleFlag!,
-                                style:
-                                    const TextStyle(fontSize: 20, height: 1.0),
+                              GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: onFlagTap,
+                                child: Padding(
+                                  padding:
+                                  const EdgeInsets.symmetric(vertical: 8),
+                                  child: Text(titleFlag!,
+                                      style: const TextStyle(
+                                          fontSize: 20, height: 1.0)),
+                                ),
                               ),
                               const SizedBox(width: 8),
                             ],
@@ -862,7 +1097,6 @@ class _TappableTitle extends StatelessWidget {
 
 class _MobileNav extends StatefulWidget {
   const _MobileNav({
-    super.key,
     required this.palette,
     required this.currentRoute,
     required this.onSelect,
@@ -880,12 +1114,20 @@ class _MobileNavState extends State<_MobileNav> with TickerProviderStateMixin {
   static const double _lensInset = 4;
 
   /// Must stay in the same order as `_mobileTabs(context)`.
-  static List<String> get _routes => _schoolTabHidden
-      ? const ['/dashboard', '/learn', '/chat', '/profile']
-      : const ['/dashboard', '/learn', '/school', '/chat', '/profile'];
-  static List<_Glyph> get _glyphs => _schoolTabHidden
-      ? const [_Glyph.calendar, _Glyph.book, _Glyph.chat, _Glyph.person]
-      : const [_Glyph.calendar, _Glyph.book, _Glyph.cap, _Glyph.chat, _Glyph.person];
+  static const _routes = [
+    '/dashboard',
+    '/learn',
+    '/school',
+    '/chat',
+    '/profile'
+  ];
+  static const _glyphs = [
+    _Glyph.calendar,
+    _Glyph.book,
+    _Glyph.cap,
+    _Glyph.chat,
+    _Glyph.person,
+  ];
   static const _homeRoutes = [
     '/dashboard',
     '/body',
@@ -895,10 +1137,10 @@ class _MobileNavState extends State<_MobileNav> with TickerProviderStateMixin {
   ];
 
   static const _spring =
-      SpringDescription(mass: 1, stiffness: 380, damping: 27);
+  SpringDescription(mass: 1, stiffness: 380, damping: 27);
 
   late final AnimationController _pos =
-      AnimationController.unbounded(vsync: this);
+  AnimationController.unbounded(vsync: this);
 
   late final AnimationController _press = AnimationController(
     vsync: this,
@@ -909,7 +1151,7 @@ class _MobileNavState extends State<_MobileNav> with TickerProviderStateMixin {
   /// One timeline per icon. 1.0 = resting pose, play with forward(from: 0).
   late final List<AnimationController> _iconCtrls = List.generate(
     _routes.length,
-    (_) => AnimationController(
+        (_) => AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 950),
       value: 1,
@@ -1023,7 +1265,7 @@ class _MobileNavState extends State<_MobileNav> with TickerProviderStateMixin {
               onTapDown: (d) {
                 _press.forward();
                 setState(
-                    () => _hover = _indexAt(d.localPosition.dx, width, rtl));
+                        () => _hover = _indexAt(d.localPosition.dx, width, rtl));
               },
               onTapUp: (d) {
                 _press.reverse();
@@ -1079,7 +1321,7 @@ class _MobileNavState extends State<_MobileNav> with TickerProviderStateMixin {
                           child: DecoratedBox(
                             decoration: BoxDecoration(
                               borderRadius:
-                                  BorderRadius.circular(_barHeight / 2),
+                              BorderRadius.circular(_barHeight / 2),
                               boxShadow: [
                                 BoxShadow(
                                   color: Colors.black.withValues(
@@ -1155,13 +1397,13 @@ class _MobileNavState extends State<_MobileNav> with TickerProviderStateMixin {
                                 ),
                                 boxShadow: press > 0
                                     ? [
-                                        BoxShadow(
-                                          color: Colors.black
-                                              .withValues(alpha: 0.10 * press),
-                                          blurRadius: 14,
-                                          offset: const Offset(0, 4),
-                                        ),
-                                      ]
+                                  BoxShadow(
+                                    color: Colors.black
+                                        .withValues(alpha: 0.10 * press),
+                                    blurRadius: 14,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ]
                                     : null,
                               ),
                             ),
@@ -1178,7 +1420,7 @@ class _MobileNavState extends State<_MobileNav> with TickerProviderStateMixin {
                                 ? (1 - (pos - i).abs()).clamp(0.0, 1.0)
                                 : 0.0;
                             final color =
-                                Color.lerp(p.slate, p.primary, cover)!;
+                            Color.lerp(p.slate, p.primary, cover)!;
 
                             Widget icon = _TabGlyph(
                               glyph: _glyphs[i],
@@ -1580,11 +1822,11 @@ class _TabGlyphPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _TabGlyphPainter o) =>
       o.t != t ||
-      o.fill != fill ||
-      o.press != press ||
-      o.color != color ||
-      o.cutout != cutout ||
-      o.glyph != glyph;
+          o.fill != fill ||
+          o.press != press ||
+          o.color != color ||
+          o.cutout != cutout ||
+          o.glyph != glyph;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1612,25 +1854,25 @@ class _ChatTabIcon extends StatelessWidget {
             transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
             child: count > 0
                 ? Container(
-                    key: ValueKey(count > 99 ? 100 : count),
-                    height: 18,
-                    padding: const EdgeInsets.symmetric(horizontal: 5),
-                    constraints: const BoxConstraints(minWidth: 18),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFF3B30),
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      count > 99 ? '99+' : '$count',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        height: 1,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  )
+              key: ValueKey(count > 99 ? 100 : count),
+              height: 18,
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+              constraints: const BoxConstraints(minWidth: 18),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFF3B30),
+                borderRadius: BorderRadius.circular(9),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                count > 99 ? '99+' : '$count',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  height: 1,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            )
                 : const SizedBox.shrink(key: ValueKey(0)),
           ),
         ),
@@ -1737,23 +1979,8 @@ class _SidebarState extends State<_Sidebar> {
     _saveOpen();
   }
 
-  /// Is the given route the section the shell is currently showing?
-  /// Matches both direct equality and "top-level section" membership
-  /// (e.g. /dashboard, /body, /ledger, /work, /widgets all count as Home).
-  bool _isActive(String route) {
-    if (route == widget.currentRoute) return true;
-    if (route == '/dashboard') {
-      const lifeRoutes = [
-        '/dashboard',
-        '/body',
-        '/ledger',
-        '/work',
-        '/widgets'
-      ];
-      return lifeRoutes.contains(widget.currentRoute);
-    }
-    return false;
-  }
+  bool _isActive(String route) =>
+      _activeMenuRoute(context, widget.currentRoute) == route;
 
   @override
   Widget build(BuildContext context) {
@@ -1777,48 +2004,48 @@ class _SidebarState extends State<_Sidebar> {
             ),
             child: expanded
                 ? Row(
-                    children: [
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 4),
-                          child: Row(
-                            children: [
-                              _BrandMark(palette: p),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  'Daybook',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: -0.3,
-                                    color: p.ink,
-                                  ),
-                                ),
-                              ),
-                            ],
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 6, vertical: 4),
+                    child: Row(
+                      children: [
+                        _BrandMark(palette: p),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            'Erydu',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.3,
+                              color: p.ink,
+                            ),
                           ),
                         ),
-                      ),
-                      _IconGhostButton(
-                        icon: LucideIcons.chevronsLeft,
-                        palette: p,
-                        onTap: widget.onToggle,
-                        tooltip: context.t('auto.collapse'),
-                      ),
-                    ],
-                  )
-                : Center(
-                    child: _IconGhostButton(
-                      icon: LucideIcons.menu,
-                      palette: p,
-                      onTap: widget.onToggle,
-                      tooltip: context.t('auto.expand'),
+                      ],
                     ),
                   ),
+                ),
+                _IconGhostButton(
+                  icon: LucideIcons.chevronsLeft,
+                  palette: p,
+                  onTap: widget.onToggle,
+                  tooltip: context.t('auto.collapse'),
+                ),
+              ],
+            )
+                : Center(
+              child: _IconGhostButton(
+                icon: LucideIcons.menu,
+                palette: p,
+                onTap: widget.onToggle,
+                tooltip: context.t('auto.expand'),
+              ),
+            ),
           ),
 
           // ── Body ──
@@ -1830,7 +2057,7 @@ class _SidebarState extends State<_Sidebar> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 2),
                   child: _SidebarItem(
-                    label: context.t('nav.home'),
+                    label: _tr(context, 'nav.coherent.home', 'Home'),
                     icon: LucideIcons.calendar,
                     activeIcon: LucideIcons.calendarCheck,
                     expanded: expanded,
@@ -1899,7 +2126,7 @@ class _SidebarState extends State<_Sidebar> {
                 // Divider
                 Padding(
                   padding:
-                      const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                  const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
                   child: Container(height: 1, color: p.line),
                 ),
 
@@ -1936,25 +2163,6 @@ class _SidebarState extends State<_Sidebar> {
                     }),
                 ],
 
-                // Divider
-                Padding(
-                  padding:
-                      const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-                  child: Container(height: 1, color: p.line),
-                ),
-
-                // ── Erydu Pro card ──
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: SizedBox(
-                    height: expanded ? null : 44,
-                    child: ProUpgradeCard(
-                      compact: !expanded,
-                      onTap: () => Navigator.pushNamed(context, '/pro'),
-                    ),
-                  ),
-                ),
-
                 // ── Standalone links ──
                 for (final link in _standaloneLinks(context))
                   Padding(
@@ -1977,6 +2185,20 @@ class _SidebarState extends State<_Sidebar> {
                       },
                     ),
                   ),
+
+                const SizedBox(height: 10),
+                _SidebarItem(
+                  label: Localizations.localeOf(context).languageCode == 'ar'
+                      ? 'تسجيل الخروج'
+                      : 'Log out',
+                  icon: LucideIcons.logOut,
+                  activeIcon: LucideIcons.logOut,
+                  expanded: expanded,
+                  isActive: false,
+                  palette: p,
+                  onTap: () => _confirmSidebarLogout(context),
+                ),
+                const SizedBox(height: 12),
 
                 // ── Legal ──
                 const SizedBox(height: 12),
@@ -2016,7 +2238,6 @@ class _SidebarState extends State<_Sidebar> {
             ),
           ),
 
-          // ── Theme toggle ──
           _ThemeToggle(palette: p, expanded: expanded),
         ],
       ),
@@ -2053,33 +2274,51 @@ class _SidebarGroupHeader extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: expanded ? 10 : 0),
           child: expanded
               ? Row(
-                  children: [
-                    Icon(group.icon, size: 17, color: p.slate),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        group.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          letterSpacing: 0.8,
-                          fontWeight: FontWeight.w700,
-                          color: p.slate,
-                        ),
-                      ),
-                    ),
-                    AnimatedRotation(
-                      turns: open ? 0.5 : 0,
-                      duration: const Duration(milliseconds: 180),
-                      child: Icon(LucideIcons.chevronDown,
-                          size: 16, color: p.slate),
-                    ),
-                  ],
-                )
-              : Center(
-                  child: Icon(group.icon, size: 20, color: p.slate),
+            children: [
+              group.id == 'library'
+                  ? _MenuGlyph(
+                kind: 'library',
+                fallback: group.icon,
+                t: 1,
+                fill: open ? 1 : 0,
+                color: p.slate,
+                cutout: p.surface,
+              )
+                  : Icon(group.icon, size: 17, color: p.slate),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  group.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    letterSpacing: 0.8,
+                    fontWeight: FontWeight.w700,
+                    color: p.slate,
+                  ),
                 ),
+              ),
+              AnimatedRotation(
+                turns: open ? 0.5 : 0,
+                duration: const Duration(milliseconds: 180),
+                child: Icon(LucideIcons.chevronDown,
+                    size: 16, color: p.slate),
+              ),
+            ],
+          )
+              : Center(
+            child: group.id == 'library'
+                ? _MenuGlyph(
+              kind: 'library',
+              fallback: group.icon,
+              t: 1,
+              fill: open ? 1 : 0,
+              color: p.slate,
+              cutout: p.surface,
+            )
+                : Icon(group.icon, size: 20, color: p.slate),
+          ),
         ),
       ),
     );
@@ -2187,37 +2426,62 @@ class _SidebarItem extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: expanded ? 10 : 0),
               child: expanded
                   ? Row(
-                      children: [
-                        Icon(
-                          isActive ? activeIcon : icon,
-                          size: 18,
-                          color:
-                              isActive ? palette.primaryHover : palette.slate,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight:
-                                  isActive ? FontWeight.w600 : FontWeight.w500,
-                              color:
-                                  isActive ? palette.primaryInk : palette.ink,
-                            ),
-                          ),
-                        ),
-                      ],
-                    )
-                  : Center(
-                      child: Icon(
-                        isActive ? activeIcon : icon,
-                        size: 20,
-                        color: isActive ? palette.primaryHover : palette.slate,
+                children: [
+                  icon == LucideIcons.library
+                      ? _MenuGlyph(
+                    kind: 'library',
+                    fallback: icon,
+                    t: 1,
+                    fill: isActive ? 1 : 0,
+                    color: isActive
+                        ? palette.primaryHover
+                        : palette.slate,
+                    cutout: palette.surface,
+                  )
+                      : Icon(
+                    isActive ? activeIcon : icon,
+                    size: 18,
+                    color: isActive
+                        ? palette.primaryHover
+                        : palette.slate,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight:
+                        isActive ? FontWeight.w600 : FontWeight.w500,
+                        color:
+                        isActive ? palette.primaryInk : palette.ink,
                       ),
                     ),
+                  ),
+                ],
+              )
+                  : Center(
+                child: icon == LucideIcons.library
+                    ? _MenuGlyph(
+                  kind: 'library',
+                  fallback: icon,
+                  t: 1,
+                  fill: isActive ? 1 : 0,
+                  color: isActive
+                      ? palette.primaryHover
+                      : palette.slate,
+                  cutout: palette.surface,
+                )
+                    : Icon(
+                  isActive ? activeIcon : icon,
+                  size: 20,
+                  color: isActive
+                      ? palette.primaryHover
+                      : palette.slate,
+                ),
+              ),
             ),
           ),
         ),
@@ -2257,19 +2521,19 @@ class _ThemeToggleState extends State<_ThemeToggle> {
   int _mode = 2; // 0=light, 1=dark, 2=system
 
   List<_ThemeItem> _items(BuildContext context) => [
-        _ThemeItem(
-            id: 0,
-            icon: LucideIcons.sun,
-            label: context.t('settings.themeLight')),
-        _ThemeItem(
-            id: 1,
-            icon: LucideIcons.moon,
-            label: context.t('settings.themeDark')),
-        _ThemeItem(
-            id: 2,
-            icon: LucideIcons.monitor,
-            label: context.t('settings.themeSystem')),
-      ];
+    _ThemeItem(
+        id: 0,
+        icon: LucideIcons.sun,
+        label: context.t('settings.themeLight')),
+    _ThemeItem(
+        id: 1,
+        icon: LucideIcons.moon,
+        label: context.t('settings.themeDark')),
+    _ThemeItem(
+        id: 2,
+        icon: LucideIcons.monitor,
+        label: context.t('settings.themeSystem')),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -2282,47 +2546,47 @@ class _ThemeToggleState extends State<_ThemeToggle> {
       ),
       child: widget.expanded
           ? Container(
-              padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(
-                color: p.paper,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                children: _items(context).map((it) {
-                  final active = it.id == _mode;
-                  return Expanded(
-                    child: Tooltip(
-                      message: it.label,
-                      child: Material(
-                        color: active ? p.surface : Colors.transparent,
-                        borderRadius: BorderRadius.circular(6),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(6),
-                          onTap: () => setState(() => _mode = it.id),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 6),
-                            child: Icon(
-                              it.icon,
-                              size: 15,
-                              color: active ? p.ink : p.slate,
-                            ),
-                          ),
-                        ),
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          color: p.paper,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          children: _items(context).map((it) {
+            final active = it.id == _mode;
+            return Expanded(
+              child: Tooltip(
+                message: it.label,
+                child: Material(
+                  color: active ? p.surface : Colors.transparent,
+                  borderRadius: BorderRadius.circular(6),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(6),
+                    onTap: () => setState(() => _mode = it.id),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Icon(
+                        it.icon,
+                        size: 15,
+                        color: active ? p.ink : p.slate,
                       ),
                     ),
-                  );
-                }).toList(),
+                  ),
+                ),
               ),
-            )
+            );
+          }).toList(),
+        ),
+      )
           : Center(
-              child: _IconGhostButton(
-                icon: _items(context)[_mode].icon,
-                palette: p,
-                onTap: () => setState(
-                    () => _mode = (_mode + 1) % _items(context).length),
-                tooltip: 'Theme: ${_items(context)[_mode].label}',
-              ),
-            ),
+        child: _IconGhostButton(
+          icon: _items(context)[_mode].icon,
+          palette: p,
+          onTap: () => setState(
+                  () => _mode = (_mode + 1) % _items(context).length),
+          tooltip: 'Theme: ${_items(context)[_mode].label}',
+        ),
+      ),
     );
   }
 }
@@ -2487,23 +2751,31 @@ String daybookDateLine() {
 // _MobileDrawer — v4
 // ═══════════════════════════════════════════════════════════════════════════
 
-const _drawerHidden = <String>{
-  '/learn',
-  '/school',
-  '/school/mock-exams',
-  '/school/mastery',
-  '/adventure/quests',
-  '/adventure/inventory',
-  '/adventure/passport',
-};
-
-const _homeRouteSet = <String>{
-  '/dashboard',
-  '/body',
-  '/ledger',
-  '/work',
-  '/widgets',
-};
+/// Match React's deepest active navigation link, without marking Home active
+/// alongside another top-level destination such as Body or Work.
+String? _activeMenuRoute(BuildContext context, String currentRoute) {
+  if (currentRoute == '/' || currentRoute == '/dashboard') {
+    return '/dashboard';
+  }
+  String? best;
+  for (final group in _navGroups(context)) {
+    for (final link in group.items) {
+      final path = link.route;
+      if ((currentRoute == path || currentRoute.startsWith('$path/')) &&
+          (best == null || path.length > best.length)) {
+        best = path;
+      }
+    }
+  }
+  for (final link in _standaloneLinks(context)) {
+    final path = link.route;
+    if ((currentRoute == path || currentRoute.startsWith('$path/')) &&
+        (best == null || path.length > best.length)) {
+      best = path;
+    }
+  }
+  return best;
+}
 
 Set<String>? _drawerOpenCache;
 
@@ -2516,7 +2788,7 @@ Future<void> _preloadDrawerOpenGroups() async {
         ? {'languages', 'school'}
         : (jsonDecode(raw) as List).cast<String>().toSet();
   } catch (_) {
-    _drawerOpenCache ??= {'languages', 'school'};
+    _drawerOpenCache ??= {'learning'};
   }
 }
 
@@ -2581,22 +2853,33 @@ class _MobileDrawerState extends State<_MobileDrawer> {
   _Palette get p => widget.palette;
 
   bool _isActive(String route) =>
-      route == widget.currentRoute ||
-      (route == '/dashboard' && _homeRouteSet.contains(widget.currentRoute));
+      _activeMenuRoute(context, widget.currentRoute) == route;
 
   void _go(String route) {
-    Navigator.pop(context);
+    final navigator = Navigator.of(context);
+    navigator.pop();
     if (_shellSections.contains(route)) {
       widget.onNavigate(route);
     } else {
-      Navigator.pushNamed(context, route);
+      navigator.pushNamed(route);
     }
   }
 
+  void _goUtility(String route) {
+    if (route == '/support') {
+      final navigator = Navigator.of(context);
+      final parentContext = navigator.context;
+      navigator.pop();
+      showSupportSheet(parentContext);
+      return;
+    }
+    _go(route);
+  }
+
   void _openLegal(String route) {
-    Navigator.pop(context);
-    Navigator.push(
-      context,
+    final navigator = Navigator.of(context);
+    navigator.pop();
+    navigator.push(
       MaterialPageRoute(
         builder: (_) => LegalScreen(slug: route.replaceFirst('/legal/', '')),
       ),
@@ -2608,18 +2891,33 @@ class _MobileDrawerState extends State<_MobileDrawer> {
     final mq = MediaQuery.of(context);
     final width = math.min(mq.size.width * 0.86, 340.0);
 
+    // Tabs and profile avatar already expose these routes on mobile.
+    const bottomTabRoutes = {
+      '/dashboard',
+      '/learn',
+      '/school',
+      '/chat',
+      '/profile'
+    };
+    const avatarHeaderRoutes = {'/settings'};
     final groups = [
-      for (final g in _navGroups(context))
+      for (final group in _navGroups(context))
         _NavGroup(
-          id: g.id,
-          label: g.label,
-          icon: g.icon,
+          id: group.id,
+          label: group.label,
+          icon: group.icon,
           items: [
-            for (final i in g.items)
-              if (!_drawerHidden.contains(i.route)) i,
+            for (final item in group.items)
+              if (!bottomTabRoutes.contains(item.route)) item,
           ],
         ),
-    ].where((g) => g.items.isNotEmpty).toList();
+    ].where((group) => group.items.isNotEmpty).toList();
+    final utilityLinks = [
+      for (final link in _standaloneLinks(context))
+        if (!bottomTabRoutes.contains(link.route) &&
+            !avatarHeaderRoutes.contains(link.route))
+          link,
+    ];
 
     return Drawer(
       width: width,
@@ -2627,7 +2925,7 @@ class _MobileDrawerState extends State<_MobileDrawer> {
       surfaceTintColor: Colors.transparent,
       shape: const RoundedRectangleBorder(
         borderRadius:
-            BorderRadiusDirectional.horizontal(end: Radius.circular(28)),
+        BorderRadiusDirectional.horizontal(end: Radius.circular(28)),
       ),
       child: SafeArea(
         bottom: false,
@@ -2643,10 +2941,6 @@ class _MobileDrawerState extends State<_MobileDrawer> {
                 padding: EdgeInsets.fromLTRB(12, 0, 12, mq.padding.bottom + 20),
                 children: [
                   _DrawerLabel(palette: p, text: context.t('nav.explore')),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: ProUpgradeCard(onTap: () => _go('/pro')),
-                  ),
                   for (final g in groups) ...[
                     if (g.items.length == 1)
                       _DrawerCard(
@@ -2674,24 +2968,52 @@ class _MobileDrawerState extends State<_MobileDrawer> {
                       ),
                     const SizedBox(height: 8),
                   ],
-                  if (_supportOn)
+                  const SizedBox(height: 8),
+                  for (final link in utilityLinks) ...[
                     _DrawerCard(
                       palette: p,
                       children: [
                         _DrawerItem(
                           palette: p,
-                          icon: LucideIcons.lifeBuoy,
-                          label: _tr(context, 'nav.support', 'Support'),
+                          icon: link.icon,
+                          activeIcon: link.activeIcon,
+                          label: link.label,
                           tile: true,
-                          active: false,
-                          onTap: () {
-                            final root = Navigator.of(context).context;
-                            Navigator.pop(context);
-                            showSupportSheet(root);
-                          },
+                          active: _isActive(link.route),
+                          onTap: () => _goUtility(link.route),
                         ),
                       ],
                     ),
+                    const SizedBox(height: 8),
+                  ],
+                  const SizedBox(height: 8),
+                  _DrawerCard(
+                    palette: p,
+                    children: [
+                      _DrawerItem(
+                        palette: p,
+                        icon: LucideIcons.logOut,
+                        label:
+                        Localizations.localeOf(context).languageCode == 'ar'
+                            ? 'تسجيل الخروج'
+                            : 'Log out',
+                        active: false,
+                        tile: true,
+                        onTap: () =>
+                            _confirmSidebarLogout(context, drawer: true),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                ],
+              ),
+            ),
+            Divider(height: 1, color: p.line),
+            Padding(
+              padding: EdgeInsets.fromLTRB(12, 4, 12, mq.padding.bottom + 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   const SizedBox(height: 12),
                   Wrap(
                     alignment: WrapAlignment.center,
@@ -2722,12 +3044,7 @@ class _MobileDrawerState extends State<_MobileDrawer> {
                   Center(
                     child: Opacity(
                       opacity: 0.7,
-                      child: AppLogo(
-                        variant: AppLogoVariant.lockup,
-                        size: 18,
-                        mono: true,
-                        monoColor: p.slate,
-                      ),
+                      child: const EryduDrawerLogo(compact: true),
                     ),
                   ),
                 ],
@@ -2757,7 +3074,6 @@ class _DrawerProfileHeader extends StatelessWidget {
     final name = user?.username ?? '';
     final email = user?.email ?? '';
     final avatarUrl = AppConfig.resolveAssetUrl(user?.avatar);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 10, 4, 6),
@@ -2799,7 +3115,7 @@ class _DrawerProfileHeader extends StatelessWidget {
                                     email.isNotEmpty
                                         ? email
                                         : dayTr(context, 'drawer.viewProfile',
-                                            'View profile'),
+                                        'View profile'),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
@@ -2812,7 +3128,7 @@ class _DrawerProfileHeader extends StatelessWidget {
                                 const SizedBox(width: 2),
                                 Icon(
                                   Directionality.of(context) ==
-                                          TextDirection.rtl
+                                      TextDirection.rtl
                                       ? LucideIcons.chevronLeft
                                       : LucideIcons.chevronRight,
                                   size: 14,
@@ -2834,28 +3150,34 @@ class _DrawerProfileHeader extends StatelessWidget {
             onPressed: onOpenSettings,
             icon: Icon(LucideIcons.settings, size: 20, color: p.slate),
           ),
-          IconButton(
-            tooltip: isDark
-                ? context.t('settings.lightMode')
-                : context.t('settings.darkMode'),
-            onPressed: () {
+          PopupMenuButton<ThemeMode>(
+            tooltip: Localizations.localeOf(context).languageCode == 'ar' ? 'المظهر' : 'Appearance',
+            initialValue: context.watch<AppSettingsProvider>().themeMode,
+            onSelected: (mode) {
               HapticFeedback.selectionClick();
-              final next = isDark ? ThemeMode.light : ThemeMode.dark;
-              context.read<AppSettingsProvider>().setThemeMode(next);
+              context.read<AppSettingsProvider>().setThemeMode(mode);
             },
-            icon: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              transitionBuilder: (c, a) => RotationTransition(
-                turns: Tween(begin: 0.6, end: 1.0).animate(a),
-                child: FadeTransition(opacity: a, child: c),
-              ),
-              child: Icon(
-                isDark ? LucideIcons.sun : LucideIcons.moon,
-                key: ValueKey(isDark),
-                size: 20,
-                color: p.slate,
-              ),
+            icon: Icon(
+              switch (context.watch<AppSettingsProvider>().themeMode) {
+                ThemeMode.dark => LucideIcons.moon,
+                ThemeMode.light => LucideIcons.sun,
+                ThemeMode.system => LucideIcons.monitor,
+              },
+              size: 20, color: p.slate,
             ),
+            itemBuilder: (context) {
+              final ar = Localizations.localeOf(context).languageCode == 'ar';
+              final selected = context.read<AppSettingsProvider>().themeMode;
+              return [
+                for (final option in [
+                  (mode: ThemeMode.dark, label: ar ? 'داكن' : 'Dark'),
+                  (mode: ThemeMode.light, label: ar ? 'فاتح' : 'Light'),
+                  (mode: ThemeMode.system, label: ar ? 'النظام' : 'System'),
+                ])
+                  CheckedPopupMenuItem<ThemeMode>(value: option.mode,
+                    checked: selected == option.mode, child: Text(option.label)),
+              ];
+            },
           ),
         ],
       ),
@@ -2916,10 +3238,10 @@ class _DrawerAvatar extends StatelessWidget {
             height: _size,
             child: (url != null && url!.isNotEmpty)
                 ? Image.network(
-                    url!,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => initial,
-                  )
+              url!,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => initial,
+            )
                 : initial,
           ),
         ),
@@ -3123,21 +3445,22 @@ class _DrawerGroupState extends State<_DrawerGroup>
             alignment: Alignment.topCenter,
             child: open
                 ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Divider(height: 1, color: p.line),
-                      const SizedBox(height: 4),
-                      for (final item in g.items)
-                        _DrawerItem(
-                          palette: p,
-                          icon: item.icon,
-                          label: item.label,
-                          active: widget.isActive(item.route),
-                          onTap: () => widget.onTapItem(item.route),
-                        ),
-                      const SizedBox(height: 4),
-                    ],
-                  )
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Divider(height: 1, color: p.line),
+                const SizedBox(height: 4),
+                for (final item in g.items)
+                  _DrawerItem(
+                    palette: p,
+                    icon: item.icon,
+                    activeIcon: item.activeIcon,
+                    label: item.label,
+                    active: widget.isActive(item.route),
+                    onTap: () => widget.onTapItem(item.route),
+                  ),
+                const SizedBox(height: 4),
+              ],
+            )
                 : const SizedBox(width: double.infinity),
           ),
         ],
@@ -3150,6 +3473,7 @@ class _DrawerItem extends StatelessWidget {
   const _DrawerItem({
     required this.palette,
     required this.icon,
+    this.activeIcon,
     required this.label,
     required this.active,
     required this.onTap,
@@ -3157,6 +3481,7 @@ class _DrawerItem extends StatelessWidget {
   });
   final _Palette palette;
   final IconData icon;
+  final IconData? activeIcon;
   final String label;
   final bool active;
   final VoidCallback onTap;
@@ -3180,8 +3505,17 @@ class _DrawerItem extends StatelessWidget {
             children: [
               SizedBox(
                 width: tile ? 24 : 32,
-                child: Icon(
-                  icon,
+                child: icon == LucideIcons.library
+                    ? _MenuGlyph(
+                  kind: 'library',
+                  fallback: icon,
+                  t: 1,
+                  fill: active ? 1 : 0,
+                  color: active ? p.primary : p.slate,
+                  cutout: p.surface,
+                )
+                    : Icon(
+                  active ? (activeIcon ?? icon) : icon,
                   size: tile ? 22 : 19,
                   color: active ? p.primary : p.slate,
                 ),
@@ -3195,7 +3529,7 @@ class _DrawerItem extends StatelessWidget {
                   style: TextStyle(
                     fontSize: tile ? 15 : 14.5,
                     fontWeight:
-                        tile || active ? FontWeight.w700 : FontWeight.w600,
+                    tile || active ? FontWeight.w700 : FontWeight.w600,
                     color: active ? p.primary : p.ink,
                   ),
                 ),
@@ -3222,9 +3556,9 @@ class _DrawerItem extends StatelessWidget {
       child: tile
           ? row
           : Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-              child: row,
-            ),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+        child: row,
+      ),
     );
   }
 }
@@ -3246,6 +3580,9 @@ class _MenuGlyph extends StatelessWidget {
   final Color cutout;
 
   static const _kinds = {
+    'languages',
+    'library',
+    'school',
     'learning',
     'practice',
     'play',
@@ -3256,6 +3593,21 @@ class _MenuGlyph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Share the EXACT same vector painter as the bottom navigation tabs.
+    if (kind == 'languages' || kind == 'learning' || kind == 'school') {
+      return SizedBox(
+        width: 24,
+        height: 24,
+        child: _TabGlyph(
+          glyph: kind == 'school' ? _Glyph.cap : _Glyph.book,
+          t: t,
+          fill: fill,
+          press: 0,
+          color: color,
+          cutout: cutout,
+        ),
+      );
+    }
     if (!_kinds.contains(kind)) return Icon(fallback, size: 22, color: color);
     return SizedBox(
       width: 24,
@@ -3318,8 +3670,13 @@ class _MenuGlyphPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 24, size.height / 24);
     switch (kind) {
+      case 'languages':
+      case 'library':
       case 'learning':
         _books(canvas);
+        break;
+      case 'school':
+        _school(canvas);
         break;
       case 'practice':
         _dumbbell(canvas);
@@ -3365,6 +3722,32 @@ class _MenuGlyphPainter extends CustomPainter {
           Offset(books[i].right - 1.2, y), _stroke(_detail, 1.4));
       c.restore();
     }
+  }
+
+  void _school(Canvas c) {
+    // An animated mortarboard: the cap rises as the group expands.
+    final rise = -2.1 * _arc(_seg(t, 0.0, 0.65));
+    c.save();
+    c.translate(0, rise);
+    final cap = Path()
+      ..moveTo(2, 9)
+      ..lineTo(12, 4)
+      ..lineTo(22, 9)
+      ..lineTo(12, 14)
+      ..close();
+    c.drawPath(cap, _paint(_body));
+    c.drawPath(cap, _stroke(color, 1.6));
+    c.drawPath(
+        Path()
+          ..moveTo(6, 12)
+          ..lineTo(6, 17)
+          ..quadraticBezierTo(12, 21.5, 18, 17)
+          ..lineTo(18, 12),
+        _stroke(color, 1.6));
+    c.drawLine(const Offset(21, 10), const Offset(21, 17), _stroke(color, 1.5));
+    c.drawCircle(const Offset(21, 18.4), 1.35 + 0.35 * _arc(_seg(t, 0.3, 0.8)),
+        _paint(color));
+    c.restore();
   }
 
   void _dumbbell(Canvas c) {
@@ -3492,8 +3875,8 @@ class _MenuGlyphPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _MenuGlyphPainter o) =>
       o.t != t ||
-      o.fill != fill ||
-      o.color != color ||
-      o.cutout != cutout ||
-      o.kind != kind;
+          o.fill != fill ||
+          o.color != color ||
+          o.cutout != cutout ||
+          o.kind != kind;
 }

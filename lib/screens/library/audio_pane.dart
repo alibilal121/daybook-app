@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -106,7 +107,7 @@ class _AudioPaneState extends State<AudioPane> {
     final title = '${widget.tracks[_idx]['title']}';
     return ListView(padding: const EdgeInsets.all(20), children: [
       Row(children: [
-        const Icon(Icons.headphones, size: 28),
+        const Icon(LucideIcons.headphones, size: 28),
         const SizedBox(width: 12),
         Expanded(child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
         Text('${_idx + 1} / ${widget.tracks.length}'),
@@ -123,16 +124,16 @@ class _AudioPaneState extends State<AudioPane> {
       Directionality(
         textDirection: TextDirection.ltr,
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          IconButton(tooltip: t.previous, onPressed: _idx > 0 ? () => _load(_idx - 1) : null, icon: const Icon(Icons.skip_previous)),
-          IconButton(tooltip: t.back15, onPressed: () => _player.seek(Duration(seconds: (_pos.inSeconds - 15).clamp(0, 1 << 30))), icon: const Icon(Icons.replay)),
+          IconButton(tooltip: t.previous, onPressed: _idx > 0 ? () => _load(_idx - 1) : null, icon: const Icon(LucideIcons.skipBack)),
+          IconButton(tooltip: t.back15, onPressed: () => _player.seek(Duration(seconds: (_pos.inSeconds - 15).clamp(0, 1 << 30))), icon: const Icon(LucideIcons.rotateCcw)),
           IconButton.filled(
             iconSize: 36,
             tooltip: _playing ? t.pause : t.play,
             onPressed: () { _playing ? _player.pause() : _player.play(); },
-            icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
+            icon: Icon(_playing ? LucideIcons.pause : LucideIcons.play),
           ),
-          IconButton(tooltip: t.fwd30, onPressed: () => _player.seek(Duration(seconds: _pos.inSeconds + 30)), icon: const Icon(Icons.forward_30)),
-          IconButton(tooltip: t.next, onPressed: _idx < widget.tracks.length - 1 ? () => _load(_idx + 1) : null, icon: const Icon(Icons.skip_next)),
+          IconButton(tooltip: t.fwd30, onPressed: () => _player.seek(Duration(seconds: _pos.inSeconds + 30)), icon: const Icon(LucideIcons.skipForward)),
+          IconButton(tooltip: t.next, onPressed: _idx < widget.tracks.length - 1 ? () => _load(_idx + 1) : null, icon: const Icon(LucideIcons.skipForward)),
         ]),
       ),
       Wrap(alignment: WrapAlignment.center, spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [

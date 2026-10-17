@@ -1,3 +1,4 @@
+import '../brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/gamification_provider.dart';
@@ -37,7 +38,7 @@ class GamificationBar extends StatelessWidget {
           child: Row(
             children: [
               _Chip(
-                icon: '❤️',
+                icon: 'heart',
                 value: '${s.hearts}/${s.maxHearts}',
                 color: p.danger,
                 palette: p,
@@ -45,7 +46,7 @@ class GamificationBar extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               _Chip(
-                icon: '💎',
+                icon: 'gem',
                 value: '${s.gems}',
                 color: DaybookTracks.health,
                 palette: p,
@@ -53,7 +54,7 @@ class GamificationBar extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               _Chip(
-                icon: '🔥',
+                icon: 'flame',
                 value: '${s.streak}',
                 color: DaybookTracks.amber,
                 palette: p,
@@ -99,7 +100,7 @@ class _Chip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(icon, style: const TextStyle(fontSize: 14)),
+              EryduArt(icon, size: 21, fallback: '✨'),
               const SizedBox(width: 5),
               Text(
                 value,
@@ -143,7 +144,7 @@ class _LevelChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('⭐', style: TextStyle(fontSize: 13)),
+              const EryduArt('star', size: 19, fallback: '⭐'),
               const SizedBox(width: 5),
               Text(
                 'Lv ${summary.level}',

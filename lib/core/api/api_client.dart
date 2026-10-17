@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../config/app_config.dart';
 import 'api_exception.dart';
@@ -35,6 +36,16 @@ class ApiClient {
             options.headers['x-learning-course'] = course;
           }
           return handler.next(options);
+        },
+        onResponse: (response, handler) {
+          final path = response.requestOptions.path.split('?').first;
+          if ((path == '/learning/courses' || path == '/learning/courses/') &&
+              response.data is List) {
+            response.data = (response.data as List)
+                .where((row) => row is! Map || row['id'] != 'school')
+                .toList();
+          }
+          return handler.next(response);
         },
         onError: (error, handler) {
           if (error.response?.statusCode == 401) {
@@ -107,6 +118,15 @@ class ApiClient {
         e.type == DioExceptionType.receiveTimeout) {
       msg = 'Request timed out';
     } else if (e.type == DioExceptionType.connectionError) {
+      // Keep the user-facing error generic, but expose the actual transport
+      // failure in debug builds (DNS, TLS, socket, offline, etc.). Previously
+      // only 'Network error' was logged, making device-only failures opaque.
+      if (kDebugMode) {
+        debugPrint(
+          'API transport failure on $endpoint: ${e.type}; '
+          'cause=${e.error?.runtimeType}: ${e.error}',
+        );
+      }
       msg = 'Network error';
     } else {
       msg = e.message ?? 'Unknown error';

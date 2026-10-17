@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -203,7 +204,7 @@ class _GateChallengeScreenState extends State<GateChallengeScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.error_outline,
+            Icon(LucideIcons.circleAlert,
                 size: 48,
                 color: isDark ? Colors.white38 : Colors.black38),
             const SizedBox(height: 16),

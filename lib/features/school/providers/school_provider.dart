@@ -44,6 +44,7 @@ class SchoolProvider extends ChangeNotifier {
   List<SchoolSubject> _subjects = [];
   bool _loading = false;
   String? _error;
+  int _loadGeneration = 0;
 
   // Review count (badge)
   int _reviewDue = 0;
@@ -57,37 +58,66 @@ class SchoolProvider extends ChangeNotifier {
   bool get isEnrolled => _curriculum?['grade_id'] != null;
 
   // ─────────────────────────────────────────────────────
-  Future<void> load({String lang = 'en'}) async {
+  Future<void> load({String lang = 'en', bool allowCached = true}) async {
+    final generation = ++_loadGeneration;
     _loading = true;
     _error = null;
     notifyListeners();
     try {
-      _curriculum = await _api.myCurriculum();
-      if (isEnrolled) {
-        final gradeId = _curriculum!['grade_id'] as String;
-        _subjects = await _repo.listSubjects(gradeId, lang);
+      final curriculum = await _api.myCurriculum();
+      if (generation != _loadGeneration) return;
+      var subjects = <SchoolSubject>[];
+      var grades = <SchoolGrade>[];
+      var reviewDue = 0;
+      if (curriculum?['grade_id'] != null) {
+        final gradeId = curriculum!['grade_id'] as String;
+        subjects = await _repo.listSubjects(gradeId, lang,
+            branchId: curriculum['branch_id']?.toString(),
+            allowCached: allowCached);
+        if (generation != _loadGeneration) return;
         try {
-          _reviewDue = await _api.reviewCount();
-        } catch (_) {
-          _reviewDue = 0;
-        }
-        _grades = [];
+          reviewDue = await _api.reviewCount();
+        } catch (_) {}
       } else {
-        _grades = await _repo.listGrades(lang);
-        _subjects = [];
-        _reviewDue = 0;
+        grades = await _repo.listGrades(lang);
       }
+      if (generation != _loadGeneration) return;
+      // Commit one consistent curriculum/subjects snapshot. A slower request
+      // for the old stage must never overwrite a newer selection.
+      _curriculum = curriculum;
+      _subjects = subjects;
+      _grades = grades;
+      _reviewDue = reviewDue;
     } catch (e) {
+      if (generation != _loadGeneration) return;
+      _subjects = [];
+      _grades = [];
+      _reviewDue = 0;
       _error = e.toString();
     } finally {
-      _loading = false;
-      notifyListeners();
+      if (generation == _loadGeneration) {
+        _loading = false;
+        notifyListeners();
+      }
     }
   }
 
-  Future<void> enroll(String gradeId) async {
-    await _api.enroll(gradeId);
-    await load();
+  Future<void> enroll(String gradeId,
+      {String? branchId, String lang = 'en'}) async {
+    await _api.enroll(gradeId, branchId: branchId);
+    // Saving the stage invalidates the old in-memory catalog immediately.
+    // If refresh fails, show the load error rather than stale books.
+    _curriculum = null;
+    _subjects = [];
+    _grades = [];
+    _reviewDue = 0;
+    await load(lang: lang, allowCached: false);
+  }
+
+  @override
+  void dispose() {
+    _loadGeneration++;
+    super.dispose();
   }
 
   Future<List<SchoolTerm>> loadSubjectTree(String gradeId, String subjectId, String lang) async {

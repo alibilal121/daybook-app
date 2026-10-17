@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -69,7 +70,7 @@ class _RefundRequestScreenState extends State<RefundRequestScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : status == 'pending'
-              ? _status(tx, Icons.hourglass_empty_rounded, tx.refundPending, tx.refundPendingDesc)
+              ? _status(tx, LucideIcons.hourglass, tx.refundPending, tx.refundPendingDesc)
               : ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
@@ -96,7 +97,7 @@ class _RefundRequestScreenState extends State<RefundRequestScreen> {
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Column(children: [
-                        Icon(Icons.info_outline_rounded, size: 32, color: t.colorScheme.primary),
+                        Icon(LucideIcons.info, size: 32, color: t.colorScheme.primary),
                         const SizedBox(height: 8),
                         Text(tx.refundInfoTitle, style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                         const SizedBox(height: 4),

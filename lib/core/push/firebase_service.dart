@@ -12,35 +12,45 @@ import '../../providers/push_provider.dart';
 /// Handles Firebase initialization + FCM permission + token retrieval.
 class FirebaseService {
   static bool _initialized = false;
+  static Future<void>? _initializing;
 
-  /// Call once at app startup.
-  static Future<void> init() async {
-    if (_initialized) return;
+  /// Initialize once, including when login and push registration race.
+  static Future<void> init() => _initializing ??= _initOnce();
 
+  static Future<void> _initOnce() async {
     try {
-      // Register the FCM service worker on web
       if (kIsWeb) {
         try {
-          // The path is relative to the base-href.
-          // For local dev (base '/') it's /firebase-messaging-sw.js
-          // For deploy (base '/app/') it's /app/firebase-messaging-sw.js
           final base = Uri.base.path.replaceAll(RegExp(r'/$'), '');
-          final swPath = '$base/firebase-messaging-sw.js';
-          // ignore: avoid_web_libraries_in_flutter
-          await registerServiceWorker(swPath);
-          debugPrint('🔧 Service worker registered: $swPath');
+          await registerServiceWorker('$base/firebase-messaging-sw.js');
         } catch (e) {
           debugPrint('Service worker registration error: $e');
         }
       }
 
-      await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform,
-      );
+      // A plist-configured iOS app can already have [DEFAULT] registered.
+      // Reuse it instead of trying to configure the same native app twice.
+      try {
+        Firebase.app();
+      } on FirebaseException catch (e) {
+        if (e.code != 'no-app') rethrow;
+        try {
+          await Firebase.initializeApp(
+            options: DefaultFirebaseOptions.currentPlatform,
+          );
+        } on FirebaseException catch (e) {
+          // Some iOS setups initialize the native default while the Dart
+          // plugin is attaching. This is benign if the default is readable.
+          if (e.code != 'duplicate-app') rethrow;
+          Firebase.app();
+        }
+      }
       _initialized = true;
-      debugPrint('🔥 Firebase initialized');
+      debugPrint('Firebase ready');
     } catch (e) {
-      debugPrint('Firebase init error: $e');
+      _initializing = null;
+      debugPrint('Firebase initialization failed: $e');
+      rethrow;
     }
   }
 
@@ -67,13 +77,19 @@ class FirebaseService {
       // On iOS, requestPermission() being granted doesn't mean the device's
       // APNs token has actually arrived yet — that's a separate async round
       // trip to Apple's push service. Calling getToken() before it lands
-      // throws apns-token-not-set. Poll briefly for it; on the Simulator
-      // (which never gets a real APNs token) this just times out and falls
-      // through, same as before.
-      if (!kIsWeb && Platform.isIOS) {
-        for (var i = 0; i < 10; i++) {
-          if (await messaging.getAPNSToken() != null) break;
-          await Future.delayed(const Duration(milliseconds: 500));
+      // throws apns-token-not-set. Wait briefly, then defer FCM registration
+      // if Apple has not supplied its token yet.
+      if (!kIsWeb && (Platform.isIOS || Platform.isMacOS)) {
+        String? apnsToken;
+        for (var i = 0; i < 20; i++) {
+          apnsToken = await messaging.getAPNSToken();
+          if (apnsToken != null) break;
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+        }
+        if (apnsToken == null) {
+          debugPrint(
+              'Apple push registration is still pending; token request deferred.');
+          return null;
         }
       }
 

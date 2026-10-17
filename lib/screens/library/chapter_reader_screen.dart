@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -165,9 +166,9 @@ class _ChapterReaderScreenState extends State<ChapterReaderScreen> {
       bottom: SafeArea(
         top: false,
         child: Row(children: [
-          TextButton.icon(onPressed: prev != null ? () => _open(prev) : null, icon: const Icon(Icons.chevron_left), label: Text(t.previous)),
+          TextButton.icon(onPressed: prev != null ? () => _open(prev) : null, icon: const Icon(LucideIcons.chevronLeft), label: Text(t.previous)),
           const Spacer(),
-          TextButton.icon(onPressed: next != null && next['locked'] != true ? () => _open(next) : null, icon: const Icon(Icons.chevron_right), label: Text(t.next)),
+          TextButton.icon(onPressed: next != null && next['locked'] != true ? () => _open(next) : null, icon: const Icon(LucideIcons.chevronRight), label: Text(t.next)),
         ]),
       ),
       child: body,

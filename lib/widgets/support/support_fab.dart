@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -7,7 +8,8 @@ import '../../core/api/api_client.dart';
 Map<String, dynamic>? _supportCache;
 
 /// Support info from the server (cached). Null when it cannot be loaded.
-Future<Map<String, dynamic>?> loadSupportInfo(BuildContext context, {bool refresh = false}) async {
+Future<Map<String, dynamic>?> loadSupportInfo(BuildContext context,
+    {bool refresh = false}) async {
   if (_supportCache != null && !refresh) return _supportCache;
   try {
     final r = await context.read<ApiClient>().get('/support/info');
@@ -32,9 +34,12 @@ Future<void> showSupportSheet(BuildContext context) async {
     final nav = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final api = context.read<ApiClient>();
-    final failed = ar ? 'تعذّر فتح الدردشة. حاول مرة أخرى.' : 'Could not open the chat. Please try again.';
+    final failed = ar
+        ? 'تعذّر فتح الدردشة. حاول مرة أخرى.'
+        : 'Could not open the chat. Please try again.';
     try {
-      final r = await api.post('/support/open', data: {'lang': ar ? 'ar' : 'en'});
+      final r =
+          await api.post('/support/open', data: {'lang': ar ? 'ar' : 'en'});
       final id = (r.data['conversation_id'] as num).toInt();
       if (sheetContext.mounted) Navigator.of(sheetContext).pop();
       nav.pushNamed('/chat/thread', arguments: {'conversationId': id});
@@ -54,16 +59,33 @@ Future<void> showSupportSheet(BuildContext context) async {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(ar ? 'تحتاج مساعدة؟' : 'Need help?', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            Text(ar ? 'تحتاج مساعدة؟' : 'Need help?',
+                style:
+                    const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
             Text(ar ? 'تحدث مع فريق إيريدو.' : 'Talk to the Erydu team.'),
             const SizedBox(height: 14),
-            if (info['chat_enabled'] == true)
+            if (info['bot_enabled'] == true)
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
-                  onPressed: () => startChat(sheetContext),
-                  icon: const Icon(Icons.chat_bubble_outline),
-                  label: Text(ar ? 'الدردشة مع الدعم' : 'Chat with support'),
+                  onPressed: () {
+                    Navigator.of(sheetContext).pop();
+                    showAssistantDialog(context, info);
+                  },
+                  icon: const Icon(LucideIcons.bot),
+                  label: Text(ar ? 'اسأل المساعد' : 'Ask the assistant'),
+                ),
+              ),
+            if (info['chat_enabled'] == true)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () => startChat(sheetContext),
+                    icon: const Icon(LucideIcons.messageCircle),
+                    label: Text(ar ? 'الدردشة مع الدعم' : 'Chat with support'),
+                  ),
                 ),
               ),
             if ((info['whatsapp_number']?.toString() ?? '').isNotEmpty)
@@ -72,9 +94,12 @@ Future<void> showSupportSheet(BuildContext context) async {
                 child: SizedBox(
                   width: double.infinity,
                   child: FilledButton.icon(
-                    style: FilledButton.styleFrom(backgroundColor: Colors.green.shade600),
-                    onPressed: () => launchUrl(Uri.parse('https://wa.me/${info['whatsapp_number']}'), mode: LaunchMode.externalApplication),
-                    icon: const Icon(Icons.chat),
+                    style: FilledButton.styleFrom(
+                        backgroundColor: Colors.green.shade600),
+                    onPressed: () => launchUrl(
+                        Uri.parse('https://wa.me/${info['whatsapp_number']}'),
+                        mode: LaunchMode.externalApplication),
+                    icon: const Icon(LucideIcons.messageCircle),
                     label: Text(ar ? 'واتساب' : 'WhatsApp'),
                   ),
                 ),
@@ -85,8 +110,9 @@ Future<void> showSupportSheet(BuildContext context) async {
                 child: SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
-                    onPressed: () => launchUrl(Uri.parse('mailto:${info['email']}')),
-                    icon: const Icon(Icons.mail_outline),
+                    onPressed: () =>
+                        launchUrl(Uri.parse('mailto:${info['email']}')),
+                    icon: const Icon(LucideIcons.mail),
                     label: Text(ar ? 'راسلنا بالبريد' : 'Email us'),
                   ),
                 ),
@@ -94,13 +120,131 @@ Future<void> showSupportSheet(BuildContext context) async {
             if (hours != null && hours.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
-                child: Text('${ar ? 'أوقات العمل' : 'Hours'}: $hours', style: const TextStyle(fontSize: 12)),
+                child: Text('${ar ? 'أوقات العمل' : 'Hours'}: $hours',
+                    style: const TextStyle(fontSize: 12)),
               ),
           ],
         ),
       ),
     ),
   );
+}
+
+Future<void> showAssistantDialog(
+    BuildContext context, Map<String, dynamic> info) async {
+  final ar = Localizations.localeOf(context).languageCode == 'ar';
+  final api = context.read<ApiClient>();
+  final input = TextEditingController();
+  final messages = <Map<String, String>>[
+    {
+      'role': 'assistant',
+      'content': ar ? 'مرحبًا! كيف أساعدك؟' : 'Hello! How can I help you?'
+    },
+  ];
+  await showDialog<void>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (context, setState) => AlertDialog(
+        title: Row(children: [
+          const Icon(LucideIcons.bot),
+          const SizedBox(width: 8),
+          Expanded(
+              child: Text((info['bot_name'] ?? 'Erydu Assistant').toString()))
+        ]),
+        content: SizedBox(
+          width: 420,
+          height: 360,
+          child: Column(children: [
+            Expanded(
+                child: ListView.builder(
+                    itemCount: messages.length,
+                    itemBuilder: (_, i) {
+                      final m = messages[i];
+                      return Align(
+                          alignment: m['role'] == 'user'
+                              ? AlignmentDirectional.centerEnd
+                              : AlignmentDirectional.centerStart,
+                          child: Container(
+                              margin: const EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                  color: m['role'] == 'user'
+                                      ? Theme.of(context)
+                                          .colorScheme
+                                          .primaryContainer
+                                      : Theme.of(context)
+                                          .colorScheme
+                                          .surfaceContainerHighest,
+                                  borderRadius: BorderRadius.circular(14)),
+                              child: Text(m['content'] ?? '')));
+                    })),
+            Row(children: [
+              Expanded(
+                  child: TextField(
+                      controller: input,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) async {
+                        final text = input.text.trim();
+                        if (text.isEmpty) return;
+                        input.clear();
+                        setState(() =>
+                            messages.add({'role': 'user', 'content': text}));
+                        try {
+                          final r = await api.post('/support/ask', data: {
+                            'message': text,
+                            'lang': ar ? 'ar' : 'en',
+                            'history': messages
+                          });
+                          setState(() => messages.add({
+                                'role': 'assistant',
+                                'content': (r.data['answer'] ?? '').toString()
+                              }));
+                        } catch (_) {
+                          setState(() => messages.add({
+                                'role': 'assistant',
+                                'content': ar
+                                    ? 'تعذّر الرد الآن.'
+                                    : 'I could not answer right now.'
+                              }));
+                        }
+                      },
+                      decoration: InputDecoration(
+                          hintText:
+                              ar ? 'اكتب سؤالك...' : 'Type your question...'))),
+              IconButton(
+                  icon: const Icon(LucideIcons.send),
+                  onPressed: () async {
+                    final text = input.text.trim();
+                    if (text.isEmpty) return;
+                    input.clear();
+                    setState(
+                        () => messages.add({'role': 'user', 'content': text}));
+                    try {
+                      final r = await api.post('/support/ask', data: {
+                        'message': text,
+                        'lang': ar ? 'ar' : 'en',
+                        'history': messages
+                      });
+                      setState(() => messages.add({
+                            'role': 'assistant',
+                            'content': (r.data['answer'] ?? '').toString()
+                          }));
+                    } catch (_) {
+                      setState(() => messages.add({
+                            'role': 'assistant',
+                            'content': ar
+                                ? 'تعذّر الرد الآن.'
+                                : 'I could not answer right now.'
+                          }));
+                    }
+                  })
+            ])
+          ]),
+        ),
+      ),
+    ),
+  );
+  input.dispose();
 }
 
 /// Floating support button. Hidden until the owner turns Support on in the admin panel.
@@ -125,13 +269,15 @@ class _SupportFabState extends State<SupportFab> {
 
   @override
   Widget build(BuildContext context) {
-    if (_info == null || _info!['enabled'] != true) return const SizedBox.shrink();
+    if (_info == null || _info!['enabled'] != true) {
+      return const SizedBox.shrink();
+    }
     final ar = Localizations.localeOf(context).languageCode == 'ar';
     return FloatingActionButton.small(
       heroTag: 'support-fab',
       tooltip: ar ? 'الدعم' : 'Support',
       onPressed: () => showSupportSheet(context),
-      child: const Icon(Icons.support_agent),
+      child: const Icon(LucideIcons.headset),
     );
   }
 }

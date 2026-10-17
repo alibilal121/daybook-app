@@ -1,3 +1,4 @@
+import '../brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import '../../theme/tokens.dart';
 import 'db_button.dart';
@@ -28,13 +29,14 @@ class DbEmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 72, height: 72,
+              width: 72,
+              height: 72,
               decoration: BoxDecoration(
                 color: c.primarySubtle,
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
-              child: Icon(icon, size: 32, color: c.primary),
+              child: EryduSymbol(icon: icon, size: 46, color: c.primary),
             ),
             const SizedBox(height: DbSpace.x5),
             Text(

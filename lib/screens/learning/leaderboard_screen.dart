@@ -1,3 +1,4 @@
+import '../../widgets/brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -49,10 +50,12 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(context.t('leaderboard.title'), style: DbType.heading.copyWith(color: c.text)),
+                          Text(context.t('leaderboard.title'),
+                              style: DbType.heading.copyWith(color: c.text)),
                           const SizedBox(height: DbSpace.x1 + 2),
                           Text(
-                            lb?.title ?? context.t('auto.top_learners_this_week'),
+                            lb?.title ??
+                                context.t('auto.top_learners_this_week'),
                             style: DbType.body.copyWith(color: c.textMuted),
                           ),
                           const SizedBox(height: DbSpace.x6),
@@ -63,44 +66,61 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                             child: lb == null
                                 ? const Padding(
                                     key: ValueKey('loading'),
-                                    padding: EdgeInsets.symmetric(vertical: DbSpace.x2),
-                                    child: DbListSkeleton(rows: 6, showAvatar: true),
+                                    padding: EdgeInsets.symmetric(
+                                        vertical: DbSpace.x2),
+                                    child: DbListSkeleton(
+                                        rows: 6, showAvatar: true),
                                   )
                                 : lb.entries.isEmpty
                                     ? DbEmptyState(
                                         key: const ValueKey('empty'),
                                         icon: LucideIcons.trophy,
                                         title: context.t('auto.no_entries_yet'),
-                                        body: context.t('auto.rankings_will_appear_once_learners_start_earning_xp'),
+                                        body: context.t(
+                                            'auto.rankings_will_appear_once_learners_start_earning_xp'),
                                       )
                                     : Column(
                                         key: const ValueKey('loaded'),
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
-                                          ...lb.entries.take(3).toList().asMap().entries.map(
+                                          ...lb.entries
+                                              .take(3)
+                                              .toList()
+                                              .asMap()
+                                              .entries
+                                              .map(
                                                 (e) => Padding(
-                                                  padding: const EdgeInsets.only(bottom: DbSpace.x3),
+                                                  padding:
+                                                      const EdgeInsets.only(
+                                                          bottom: DbSpace.x3),
                                                   child: _TopEntry(
                                                     rank: e.value.rank,
                                                     username: e.value.username,
                                                     xp: e.value.totalXp,
                                                     streak: e.value.streak,
-                                                    isMe: e.value.rank == lb.userRank,
+                                                    isMe: e.value.rank ==
+                                                        lb.userRank,
                                                   ),
                                                 ),
                                               ),
                                           if (lb.entries.length > 3) ...[
                                             const SizedBox(height: DbSpace.x2),
-                                            Text('EVERYONE ELSE', style: DbType.label.copyWith(color: c.textMuted)),
+                                            Text('EVERYONE ELSE',
+                                                style: DbType.label.copyWith(
+                                                    color: c.textMuted)),
                                             const SizedBox(height: DbSpace.x3),
                                             ...lb.entries.skip(3).map(
                                                   (e) => Padding(
-                                                    padding: const EdgeInsets.only(bottom: DbSpace.x2),
+                                                    padding:
+                                                        const EdgeInsets.only(
+                                                            bottom: DbSpace.x2),
                                                     child: _RowEntry(
                                                       rank: e.rank,
                                                       username: e.username,
                                                       xp: e.totalXp,
-                                                      isMe: e.rank == lb.userRank,
+                                                      isMe:
+                                                          e.rank == lb.userRank,
                                                     ),
                                                   ),
                                                 ),
@@ -155,12 +175,14 @@ class _TopEntry extends StatelessWidget {
 
     return DbCard(
       padding: const EdgeInsets.all(DbSpace.x4),
-      borderColor: isMe ? c.primary.withValues(alpha: 0.6) : accent.withValues(alpha: 0.4),
+      borderColor: isMe
+          ? c.primary.withValues(alpha: 0.6)
+          : accent.withValues(alpha: 0.4),
       child: Row(
         children: [
           SizedBox(
             width: 44,
-            child: Center(child: Text(medal, style: const TextStyle(fontSize: 32))),
+            child: Center(child: EryduBadgeIcon(medal, size: 43)),
           ),
           const SizedBox(width: DbSpace.x3),
           Expanded(
@@ -169,10 +191,15 @@ class _TopEntry extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Text(username, style: DbType.titleLg.copyWith(color: c.text, fontSize: 16)),
+                    Text(username,
+                        style: DbType.titleLg
+                            .copyWith(color: c.text, fontSize: 16)),
                     if (isMe) ...[
                       const SizedBox(width: DbSpace.x2),
-                      DbPill(label: context.t('leaderboard.you').toUpperCase(), color: c.primary, filled: true),
+                      DbPill(
+                          label: context.t('leaderboard.you').toUpperCase(),
+                          color: c.primary,
+                          filled: true),
                     ],
                   ],
                 ),
@@ -181,14 +208,16 @@ class _TopEntry extends StatelessWidget {
                   children: [
                     Text(
                       '$xp XP',
-                      style: DbType.caption.copyWith(color: c.warning, fontWeight: FontWeight.w700),
+                      style: DbType.caption.copyWith(
+                          color: c.warning, fontWeight: FontWeight.w700),
                     ),
                     if (streak > 0) ...[
                       const SizedBox(width: DbSpace.x2 + 2),
-                      Text(
-                        '🔥 $streak',
-                        style: DbType.caption.copyWith(color: c.textMuted, fontWeight: FontWeight.w600),
-                      ),
+                      const EryduArt('flame', size: 19, fallback: '🔥'),
+                      const SizedBox(width: 2),
+                      Text('$streak',
+                          style: DbType.caption.copyWith(
+                              color: c.textMuted, fontWeight: FontWeight.w600)),
                     ],
                   ],
                 ),
@@ -217,7 +246,8 @@ class _RowEntry extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
     return DbCard(
-      padding: const EdgeInsets.symmetric(horizontal: DbSpace.x4, vertical: DbSpace.x3),
+      padding: const EdgeInsets.symmetric(
+          horizontal: DbSpace.x4, vertical: DbSpace.x3),
       color: isMe ? c.primarySubtle : c.surface,
       borderColor: isMe ? c.primary.withValues(alpha: 0.4) : c.border,
       radius: DbRadius.md,
@@ -227,15 +257,19 @@ class _RowEntry extends StatelessWidget {
             width: 34,
             child: Text(
               '$rank',
-              style: DbType.body.copyWith(color: c.textMuted, fontWeight: FontWeight.w800),
+              style: DbType.body
+                  .copyWith(color: c.textMuted, fontWeight: FontWeight.w800),
             ),
           ),
           Expanded(
-            child: Text(username, style: DbType.body.copyWith(color: c.text, fontWeight: FontWeight.w600)),
+            child: Text(username,
+                style: DbType.body
+                    .copyWith(color: c.text, fontWeight: FontWeight.w600)),
           ),
           Text(
             '$xp XP',
-            style: DbType.caption.copyWith(color: c.warning, fontWeight: FontWeight.w700),
+            style: DbType.caption
+                .copyWith(color: c.warning, fontWeight: FontWeight.w700),
           ),
         ],
       ),

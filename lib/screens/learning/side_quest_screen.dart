@@ -2,9 +2,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import '../../core/api/extra_api.dart';
 import '../../core/audio/sound_service.dart';
 import '../../models/side_quest.dart';
+import '../../widgets/brand/erydu_icons.dart';
+import '../../providers/locale_provider.dart';
 import '../../providers/side_quest_provider.dart';
 import '../../widgets/media/duo_image.dart';
 import 'package:daybook_app/widgets/db/db.dart';
@@ -45,10 +46,6 @@ class _SideQuestScreenState extends State<SideQuestScreen> {
   }
 
   Future<void> _start() async {
-    // Track start on backend (fire-and-forget)
-    try {
-      context.read<ExtraApi>().sideQuestStart(widget.questId);
-    } catch (_) {}
     final session =
         await context.read<SideQuestProvider>().startQuest(widget.questId);
     if (!mounted) return;
@@ -62,7 +59,7 @@ class _SideQuestScreenState extends State<SideQuestScreen> {
       _timeLeftMs = _totalMs;
       _loading = false;
     });
-    _startTimer();
+    if (session.exercises.isNotEmpty) _startTimer();
   }
 
   void _startTimer() {
@@ -81,14 +78,6 @@ class _SideQuestScreenState extends State<SideQuestScreen> {
   Future<void> _submit() async {
     if (_selected == null || _submitting || _session == null) return;
     setState(() => _submitting = true);
-
-    // Send to backend side quests endpoint (fire-and-forget)
-    try {
-      context.read<ExtraApi>().sideQuestSubmit(
-        questId: widget.questId,
-        answers: {'selected': _selected},
-      );
-    } catch (_) {}
 
     final ex = _session!.exercises[_index];
     final correct = _selected == ex.correctAnswer;
@@ -133,6 +122,14 @@ class _SideQuestScreenState extends State<SideQuestScreen> {
         );
     if (!mounted) return;
 
+    if (result == null) {
+      _finished = false;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(context.read<SideQuestProvider>().submitError ??
+            context.t('common.error')),
+      ));
+      return;
+    }
     Navigator.pushReplacementNamed(context, '/side-quest/result', arguments: {
       'result': result,
       'quest': _session!.quest,
@@ -176,8 +173,12 @@ class _SideQuestScreenState extends State<SideQuestScreen> {
                 child: DbEmptyState(
                   icon: LucideIcons.zap,
                   title: context.t('auto.no_exercises_available'),
-                  actionLabel: context.t('common.back'),
-                  onAction: () => Navigator.pop(context),
+                  body: context.read<SideQuestProvider>().startError,
+                  actionLabel: context.t('common.retry'),
+                  onAction: () {
+                    setState(() => _loading = true);
+                    _start();
+                  },
                 ),
               ),
             ],
@@ -218,7 +219,8 @@ class _SideQuestScreenState extends State<SideQuestScreen> {
                       ),
                       Expanded(
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: DbSpace.x2),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: DbSpace.x2),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(5),
                             child: LinearProgressIndicator(
@@ -270,14 +272,29 @@ class _SideQuestScreenState extends State<SideQuestScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(
-                              '${session.quest.icon} ${session.quest.title.toUpperCase()}',
-                              style: DbType.label.copyWith(color: c.warning),
+                            Row(
+                              children: [
+                                EryduBadgeIcon(session.quest.icon,
+                                    size: 20, color: c.warning),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    session.quest.localizedTitle(context
+                                        .watch<LocaleProvider>()
+                                        .locale
+                                        .languageCode),
+                                    style:
+                                        DbType.label.copyWith(color: c.warning),
+                                    maxLines: 2,
+                                  ),
+                                ),
+                              ],
                             ),
                             const SizedBox(height: DbSpace.x5),
                             Text(
                               ex.question,
-                              style: DbType.heading.copyWith(color: c.text, fontSize: 22),
+                              style: DbType.heading
+                                  .copyWith(color: c.text, fontSize: 22),
                             ),
                             if (ex.imageUrl != null) ...[
                               const SizedBox(height: DbSpace.x4),
@@ -312,7 +329,8 @@ class _SideQuestScreenState extends State<SideQuestScreen> {
                               }
 
                               return Padding(
-                                padding: const EdgeInsets.only(bottom: DbSpace.x2 + 2),
+                                padding: const EdgeInsets.only(
+                                    bottom: DbSpace.x2 + 2),
                                 child: DbCard(
                                   color: bg,
                                   borderColor: border,
@@ -336,7 +354,9 @@ class _SideQuestScreenState extends State<SideQuestScreen> {
                                       if (showFeedback && isCorrect)
                                         Icon(LucideIcons.checkCircle,
                                             color: c.success, size: 20),
-                                      if (showFeedback && selected && !isCorrect)
+                                      if (showFeedback &&
+                                          selected &&
+                                          !isCorrect)
                                         Icon(LucideIcons.x,
                                             color: c.danger, size: 20),
                                     ],

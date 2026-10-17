@@ -43,20 +43,53 @@ class ContentProvider extends ChangeNotifier {
   /// Saves the reading check; returns null on success or a code ('STORY_CHECK_AGAIN' / 'ERROR').
   Future<String?> completeStory(String id, List<int> answers) async {
     try {
-      final r = await api.post('/learning/stories/$id/complete', data: {'answers': answers});
+      final r = await api
+          .post('/learning/stories/$id/complete', data: {'answers': answers});
       final ok = r.data is Map && r.data['completed'] == true;
       if (!ok) return 'ERROR';
-      _storyDetails.remove(id); // reload shows the completed state
+      // Keep the current reader's data mounted while the result screen is
+      // shown. Removing it here caused an endless loading shimmer because
+      // no new detail request is scheduled after successful completion.
+      final detail = _storyDetails[id];
+      if (detail != null) {
+        _storyDetails[id] = StoryDetail(
+          id: detail.id,
+          title: detail.title,
+          description: detail.description,
+          imageUrl: detail.imageUrl,
+          audioUrl: detail.audioUrl,
+          xpReward: detail.xpReward,
+          lines: detail.lines,
+          titleAr: detail.titleAr,
+          descriptionAr: detail.descriptionAr,
+          courseId: detail.courseId,
+          unitId: detail.unitId,
+          unitOrder: detail.unitOrder,
+          imageIndex: detail.imageIndex,
+          questions: detail.questions,
+          completed: true,
+        );
+      }
       for (final list in _storiesByCourse.values) {
         for (var i = 0; i < list.length; i++) {
           if (list[i].id == id) {
             final s = list[i];
             list[i] = Story(
-              id: s.id, courseId: s.courseId, unitId: s.unitId, title: s.title,
-              description: s.description, imageUrl: s.imageUrl, difficulty: s.difficulty,
-              xpReward: s.xpReward, orderNumber: s.orderNumber, titleAr: s.titleAr,
-              descriptionAr: s.descriptionAr, unitOrder: s.unitOrder,
-              available: s.available, completed: true,
+              id: s.id,
+              courseId: s.courseId,
+              unitId: s.unitId,
+              title: s.title,
+              description: s.description,
+              imageUrl: s.imageUrl,
+              difficulty: s.difficulty,
+              xpReward: s.xpReward,
+              orderNumber: s.orderNumber,
+              titleAr: s.titleAr,
+              descriptionAr: s.descriptionAr,
+              unitOrder: s.unitOrder,
+              imageIndex: s.imageIndex,
+              available: s.available,
+              completed: true,
             );
           }
         }
@@ -77,7 +110,10 @@ class ContentProvider extends ChangeNotifier {
     notifyListeners();
     try {
       // Course-scoped list with unit order, lock and completed state (same call the web app makes).
-      final res = await api.get('/learning/stories', queryParams: {'courseId': courseId});
+      final res = await api.get('/learning/stories', queryParams: {
+        'courseId': courseId,
+        'lang': _lang(),
+      });
       _storiesByCourse[courseId] = (res.data as List)
           .map((j) => Story.fromJson(j as Map<String, dynamic>))
           .toList();
@@ -99,12 +135,14 @@ class ContentProvider extends ChangeNotifier {
     notifyListeners();
     try {
       final lang = _lang();
-      final res = await api.get('/learning/stories/$id', queryParams: {'lang': lang});
+      final res =
+          await api.get('/learning/stories/$id', queryParams: {'lang': lang});
       List<dynamic>? lines;
       final body = res.data as Map<String, dynamic>;
       if (body['lines'] is! List) {
         // Live API: the lines come from their own call, translated for the reader.
-        final l = await api.get('/learning/stories/$id/lines', queryParams: {'lang': lang});
+        final l = await api
+            .get('/learning/stories/$id/lines', queryParams: {'lang': lang});
         lines = l.data as List;
       }
       final story = StoryDetail.fromJson(body, linesJson: lines);

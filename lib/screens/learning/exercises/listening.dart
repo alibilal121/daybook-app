@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:just_audio/just_audio.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/audio/sound_service.dart';
 import '../../../core/i18n/l10n.dart';
@@ -11,6 +10,7 @@ class ListeningExercise extends StatefulWidget {
   final String? selected;
   final bool? lastCorrect;
   final ValueChanged<String> onSelect;
+  final Future<void> Function(double speed) onPlayAudio;
 
   const ListeningExercise({
     super.key,
@@ -18,6 +18,7 @@ class ListeningExercise extends StatefulWidget {
     required this.selected,
     required this.lastCorrect,
     required this.onSelect,
+    required this.onPlayAudio,
   });
 
   @override
@@ -25,43 +26,18 @@ class ListeningExercise extends StatefulWidget {
 }
 
 class _ListeningExerciseState extends State<ListeningExercise> {
-  final _player = AudioPlayer();
   bool _playing = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _player.playerStateStream.listen((s) {
-      if (mounted) setState(() => _playing = s.playing);
-    });
-    // Auto-play after slight delay
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      Future.delayed(const Duration(milliseconds: 300), _play);
-    });
-  }
-
-  @override
-  void dispose() {
-    _player.dispose();
-    super.dispose();
-  }
-
   Future<void> _play() async {
-    final url = widget.exercise.audioUrl;
-    if (url == null || url.isEmpty) return;
+    if (widget.exercise.audioUrl == null || _playing) return;
+    setState(() => _playing = true);
     try {
-      if (url.startsWith('file://')) {
-        // Downloaded for offline use (see CourseDownloadManager) — play
-        // straight from disk instead of the network.
-        await _player.setFilePath(Uri.parse(url).toFilePath());
-      } else {
-        final full = url.startsWith('http')
-            ? url
-            : 'https://realtime.erydu.com/api$url';
-        await _player.setUrl(full);
-      }
-      await _player.play();
-    } catch (_) {}
+      await widget.onPlayAudio(1.0);
+    } catch (e) {
+      debugPrint('Listening recording playback failed: $e');
+    } finally {
+      if (mounted) setState(() => _playing = false);
+    }
   }
 
   @override
@@ -91,7 +67,9 @@ class _ListeningExerciseState extends State<ListeningExercise> {
         ),
         const SizedBox(height: DbSpace.x3),
         Text(
-          _playing ? context.t('auto.playing') : context.t('auto.tap_to_hear_again'),
+          _playing
+              ? context.t('auto.playing')
+              : context.t('auto.tap_to_hear_again'),
           style: DbType.body.copyWith(color: c.textMuted),
         ),
         const SizedBox(height: DbSpace.x8),
@@ -129,7 +107,9 @@ class _ListeningExerciseState extends State<ListeningExercise> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(opt, style: DbType.titleLg.copyWith(color: c.text, fontSize: 16)),
+                    child: Text(opt,
+                        style: DbType.titleLg
+                            .copyWith(color: c.text, fontSize: 16)),
                   ),
                   if (showFeedback && isCorrect)
                     Icon(LucideIcons.checkCircle, color: c.success, size: 22),

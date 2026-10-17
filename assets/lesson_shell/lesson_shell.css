@@ -96,6 +96,7 @@
   color: var(--db-ink);
 }
 
+.db-heading--1 { font-size: 28px; }
 .db-heading--2 { font-size: 22px; }
 .db-heading--3 { font-size: 19px; }
 .db-heading--4,

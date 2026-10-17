@@ -14,6 +14,9 @@ class AppSettingsProvider extends ChangeNotifier {
 
   AppSettingsProvider(this._prefs) {
     _themeMode = _readThemeMode();
+    if (_prefs.getString(_kTheme) == null) {
+      _prefs.setString(_kTheme, 'system');
+    }
     _soundEnabled = _prefs.getBool(_kSound) ?? true;
     _notificationsEnabled = _prefs.getBool(_kNotif) ?? true;
     _dailyGoalMinutes = _prefs.getInt(_kGoal) ?? 10;

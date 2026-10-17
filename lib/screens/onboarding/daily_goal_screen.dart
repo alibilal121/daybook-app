@@ -1,3 +1,4 @@
+import '../../widgets/brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -93,8 +94,8 @@ class _DailyGoalScreenState extends State<DailyGoalScreen> {
                           children: [
                             const SizedBox(height: 20),
                             const Center(
-                                child:
-                                    Text('🎯', style: TextStyle(fontSize: 72))),
+                                child: EryduArt('target',
+                                    size: 95, fallback: '🎯')),
                             const SizedBox(height: 16),
                             Text(
                               'How much do you\nwant to learn?',
@@ -109,7 +110,8 @@ class _DailyGoalScreenState extends State<DailyGoalScreen> {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              context.t('auto.well_remind_you_daily_change_anytime'),
+                              context.t(
+                                  'auto.well_remind_you_daily_change_anytime'),
                               textAlign: TextAlign.center,
                               style: AppText.body(p.slate),
                             ),
@@ -143,7 +145,9 @@ class _DailyGoalScreenState extends State<DailyGoalScreen> {
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 620),
                       child: DuoButton(
-                        label: _saving ? context.t('settings.saving') : context.t('common.continue'),
+                        label: _saving
+                            ? context.t('settings.saving')
+                            : context.t('common.continue'),
                         onPressed: _saving ? null : _save,
                         variant: DuoButtonVariant.secondary,
                         size: DuoButtonSize.lg,
@@ -213,9 +217,7 @@ class _GoalCard extends StatelessWidget {
                 color: AppColors.green.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Center(
-                  child:
-                      Text(option.icon, style: const TextStyle(fontSize: 26))),
+              child: Center(child: EryduBadgeIcon(option.icon, size: 41)),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -249,8 +251,7 @@ class _GoalCard extends StatelessWidget {
                 border: Border.all(color: border, width: 2),
               ),
               child: selected
-                  ? const Icon(LucideIcons.check,
-                      color: Colors.white, size: 16)
+                  ? const Icon(LucideIcons.check, color: Colors.white, size: 16)
                   : null,
             ),
           ],

@@ -1,3 +1,4 @@
+import 'screens/learning/vocab_review_screen.dart';
 import 'dart:async';
 
 import 'screens/splash/splash_screen.dart';
@@ -7,6 +8,7 @@ import 'features/school/screens/assessment_history_screen.dart';
 import 'features/school/screens/mock_exam_list_screen.dart';
 import 'features/school/screens/mastery_screen.dart';
 import 'features/school/screens/school_home_screen.dart';
+import 'features/school/screens/review_screen.dart';
 import 'features/school/screens/downloads_screen.dart';
 import 'features/school/screens/lesson_screen.dart' as school_lesson;
 import 'features/school/screens/lesson_webview_screen.dart';
@@ -48,7 +50,6 @@ import 'screens/learning/units_screen.dart';
 import 'screens/learning/vocabulary_screen.dart';
 import 'screens/review/review_hub_screen.dart';
 import 'features/hear_it/hear_it_screen.dart';
-import 'screens/learning/practice_hub_screen.dart';
 import 'screens/learning/guidebook_screen.dart';
 import 'screens/onboarding/onboarding_flow.dart';
 import 'screens/gamification/match_madness_screen.dart';
@@ -62,8 +63,6 @@ import 'screens/learning/speaking_prompt_screen.dart';
 import 'screens/learning/speaking_submitted_screen.dart';
 import 'screens/learning/speaking_review_screen.dart';
 import 'screens/learning/side_quest_result_screen.dart';
-import 'screens/marketplace/marketplace_screen.dart';
-import 'screens/marketplace/widget_detail_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/profile/user_profile_screen.dart';
 import 'screens/profile/security_2fa_screen.dart';
@@ -136,7 +135,7 @@ class DaybookApp extends StatelessWidget {
         // at cold start.
         return MaterialApp(
           navigatorKey: appNavigatorKey,
-          title: 'Daybook',
+          title: 'Erydu',
           theme: buildDbTheme(
             Brightness.light,
             langCode: context
@@ -167,73 +166,79 @@ class DaybookApp extends StatelessWidget {
                   'isLoading=${auth.isLoading} isAuthenticated=${auth.isAuthenticated}');
               return _BootGate(
                 authenticated: auth.isAuthenticated,
+                accountId: auth.user?.id,
                 child: Builder(
                   builder: (context) {
-              if (auth.isAuthenticated) {
-                debugPrint('AUTHGATE: authenticated branch — building PrefsProvider consumer');
-                return Consumer<PrefsProvider>(
-                  builder: (context, prefs, _) {
-                    debugPrint('AUTHGATE: Consumer<PrefsProvider> rebuilt — '
-                        'loaded=${prefs.loaded} needsOnboarding=${prefs.loaded ? prefs.needsOnboarding : "n/a"}');
-                    if (!prefs.loaded) {
-                      // _BootGate already kicked off prefs.load() (and, at
-                      // cold start, holds the splash until it resolves).
-                      // For a mid-session sign-in the splash has already
-                      // been shown once and won't come back, so just wait
-                      // here with nothing visible rather than guessing
-                      // needsOnboarding before we actually know it.
-                      return const SizedBox.shrink();
+                    if (auth.isAuthenticated) {
+                      debugPrint(
+                          'AUTHGATE: authenticated branch — building PrefsProvider consumer');
+                      return Consumer<PrefsProvider>(
+                        builder: (context, prefs, _) {
+                          debugPrint(
+                              'AUTHGATE: Consumer<PrefsProvider> rebuilt — '
+                              'loaded=${prefs.loaded} needsOnboarding=${prefs.loaded ? prefs.needsOnboarding : "n/a"}');
+                          if (!prefs.loadedForAccount(auth.user?.id)) {
+                            // _BootGate already kicked off prefs.load() (and, at
+                            // cold start, holds the splash until it resolves).
+                            // For a mid-session sign-in the splash has already
+                            // been shown once and won't come back, so just wait
+                            // here with nothing visible rather than guessing
+                            // needsOnboarding before we actually know it.
+                            return const SizedBox.shrink();
+                          }
+                          if (prefs.needsOnboarding) {
+                            return const OnboardingFlow();
+                          }
+                          // Register device for push once authenticated
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            try {
+                              final push = context.read<PushProvider>();
+                              if (!push.registered && !push.loading) {
+                                push.registerDevice();
+                              }
+                            } catch (_) {}
+                          });
+                          // Connect chat socket on app launch (not on chat-list
+                          // mount) so live messages arrive even if the user never
+                          // opens the chat tab this session. ChatProvider.init()
+                          // guards on `_initialized`, so this is safe to call on
+                          // every rebuild.
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            try {
+                              final uid = context.read<AuthProvider>().user?.id;
+                              if (uid != null) {
+                                context.read<ChatProvider>().bindUser(uid);
+                              }
+                            } catch (_) {}
+                          });
+                          // Note: school + learning offline write-queues
+                          // (SchoolSyncRunner / LearningSyncRunner) are wired
+                          // from SchoolProvider's / LearningProvider's own
+                          // constructors, not here — they need no boot-time
+                          // trigger of their own.
+                          // Trigger adventure offline sync (wires the runner's
+                          // connectivity listener once, then drains now).
+                          WidgetsBinding.instance
+                              .addPostFrameCallback((_) async {
+                            try {
+                              final api = context.read<ApiClient>();
+                              AdventureSyncRunner.instance.init(
+                                adventureApi: AdventureApi(api),
+                                worldApi: AdventureWorldApi(api),
+                                connectivity:
+                                    context.read<ConnectivityService>(),
+                              );
+                              await AdventureSyncRunner.instance.syncPending();
+                            } catch (_) {}
+                          });
+                          debugPrint('AUTHGATE: returning DashboardScreen');
+                          return const DashboardScreen();
+                        },
+                      );
                     }
-                    if (prefs.needsOnboarding) {
-                      return const OnboardingFlow();
-                    }
-                    // Register device for push once authenticated
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      try {
-                        final push = context.read<PushProvider>();
-                        if (!push.registered && !push.loading) {
-                          push.registerDevice();
-                        }
-                      } catch (_) {}
-                    });
-                    // Connect chat socket on app launch (not on chat-list
-                    // mount) so live messages arrive even if the user never
-                    // opens the chat tab this session. ChatProvider.init()
-                    // guards on `_initialized`, so this is safe to call on
-                    // every rebuild.
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      try {
-                        final uid = context.read<AuthProvider>().user?.id;
-                        if (uid != null) {
-                          context.read<ChatProvider>().bindUser(uid);
-                        }
-                      } catch (_) {}
-                    });
-                    // Note: school + learning offline write-queues
-                    // (SchoolSyncRunner / LearningSyncRunner) are wired
-                    // from SchoolProvider's / LearningProvider's own
-                    // constructors, not here — they need no boot-time
-                    // trigger of their own.
-                    // Trigger adventure offline sync (wires the runner's
-                    // connectivity listener once, then drains now).
-                    WidgetsBinding.instance.addPostFrameCallback((_) async {
-                      try {
-                        final api = context.read<ApiClient>();
-                        AdventureSyncRunner.instance.init(
-                          adventureApi: AdventureApi(api),
-                          worldApi: AdventureWorldApi(api),
-                          connectivity: context.read<ConnectivityService>(),
-                        );
-                        await AdventureSyncRunner.instance.syncPending();
-                      } catch (_) {}
-                    });
-                    debugPrint('AUTHGATE: returning DashboardScreen');
-                    return const DashboardScreen();
-                  },
-                );
-              }
-              debugPrint('AUTHGATE: unauthenticated branch — returning LoginScreen');
-              return const LoginScreen();
+                    debugPrint(
+                        'AUTHGATE: unauthenticated branch — returning LoginScreen');
+                    return const LoginScreen();
                   },
                 ),
               );
@@ -322,8 +327,7 @@ class DaybookApp extends StatelessWidget {
               case '/school/mastery':
                 return MaterialPageRoute(builder: (_) => const MasteryScreen());
               case '/school/review':
-                return MaterialPageRoute(
-                    builder: (_) => const ReviewHubScreen(initialTab: 1));
+                return MaterialPageRoute(builder: (_) => const ReviewScreen());
               case '/school/downloads':
                 return MaterialPageRoute(
                     builder: (_) => const DownloadsScreen());
@@ -420,6 +424,7 @@ class DaybookApp extends StatelessWidget {
                   builder: (_) => ResultScreen(
                     lessonId: args['lessonId'],
                     xpEarned: args['xpEarned'] ?? 0,
+                    offlinePending: args['offlinePending'] == true,
                     correctCount: args['correctCount'] ?? 0,
                     totalCount: args['totalCount'] ?? 0,
                     lessonTitle: args['lessonTitle'] ?? '',
@@ -453,8 +458,8 @@ class DaybookApp extends StatelessWidget {
                     builder: (_) => const GemStoreScreen());
 
               case '/learn':
-                final args = Map<String, dynamic>.from(
-                    settings.arguments as Map? ?? {});
+                final args =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
                   // CoursesScreen has no Scaffold/AppBar of its own — inside
                   // DashboardScreen's shell (the bottom-nav "Learn" tab) it
@@ -500,8 +505,16 @@ class DaybookApp extends StatelessWidget {
                 );
               // Review hub. /learn/review, /school/review and /practice/mistakes
               // are the pre-hub URLs; they open the matching tab.
-              case '/review':
               case '/learn/review':
+                final languageReviewArgs =
+                    Map<String, dynamic>.from(settings.arguments as Map? ?? {});
+                return MaterialPageRoute(
+                  builder: (_) => VocabReviewScreen(
+                    courseId: languageReviewArgs['courseId']?.toString(),
+                  ),
+                  settings: settings,
+                );
+              case '/review':
                 final reviewArgs =
                     Map<String, dynamic>.from(settings.arguments as Map? ?? {});
                 return MaterialPageRoute(
@@ -526,7 +539,7 @@ class DaybookApp extends StatelessWidget {
                     builder: (_) => const RoleplayListScreen());
               case '/practice':
                 return MaterialPageRoute(
-                    builder: (_) => const PracticeHubScreen());
+                    builder: (_) => const ReviewHubScreen(initialTab: 2));
               case '/practice/mistakes':
                 return MaterialPageRoute(
                     builder: (_) => const ReviewHubScreen(initialTab: 2));
@@ -614,14 +627,6 @@ class DaybookApp extends StatelessWidget {
                 return MaterialPageRoute(
                     builder: (_) => const LanguageScreen());
 
-              case '/marketplace':
-                return MaterialPageRoute(
-                    builder: (_) => const MarketplaceScreen());
-              case '/widget-detail':
-                final widgetId = settings.arguments as String;
-                return MaterialPageRoute(
-                  builder: (_) => WidgetDetailScreen(widgetId: widgetId),
-                );
               case '/chat':
                 return MaterialPageRoute(
                     builder: (_) => const ChatListScreen());
@@ -838,15 +843,36 @@ class DaybookApp extends StatelessWidget {
 /// breathes gently while waiting) until everything the next screen needs
 /// is ready, then swaps straight to it.
 class _BootGate extends StatefulWidget {
-  const _BootGate({required this.child, required this.authenticated});
+  const _BootGate(
+      {required this.child,
+      required this.authenticated,
+      required this.accountId});
   final Widget child;
   final bool authenticated;
+  final int? accountId;
 
   @override
   State<_BootGate> createState() => _BootGateState();
 }
 
 class _BootGateState extends State<_BootGate> {
+  @override
+  void didUpdateWidget(covariant _BootGate oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Signing out and signing in again must fetch the account's own prefs.
+    // Clear previous state after this frame, not in build(). This also
+    // discards any in-flight result from the preceding account.
+    if (oldWidget.accountId != widget.accountId) {
+      final accountId = widget.accountId;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || widget.accountId != accountId) return;
+        final prefs = context.read<PrefsProvider>();
+        prefs.resetForAccount(accountId);
+        if (accountId != null) prefs.load(userId: accountId);
+      });
+    }
+  }
+
   bool _animationDone = false;
   bool _splashDone = false;
   bool _initCalled = false;
@@ -859,7 +885,7 @@ class _BootGateState extends State<_BootGate> {
         _initCalled = true;
         context.read<LocaleProvider>().init();
         if (widget.authenticated) {
-          context.read<PrefsProvider>().load();
+          context.read<PrefsProvider>().load(userId: widget.accountId);
         }
         // The chat socket carries general notification events too (see
         // ChatProvider.onNotification) — bridge it to the bell's provider
@@ -890,14 +916,20 @@ class _BootGateState extends State<_BootGate> {
     // A user who just signed in this session (past the initial boot) may
     // not have had prefs loaded yet either — fire it off the same way,
     // idempotently (PrefsProvider.load() no-ops once loaded or in flight).
-    if (widget.authenticated && !prefs.loaded && !prefs.loading) {
+    if (widget.authenticated &&
+        !prefs.loadedForAccount(widget.accountId) &&
+        !prefs.loading) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (widget.authenticated && !prefs.loaded && !prefs.loading) {
-          prefs.load();
+        if (mounted &&
+            widget.authenticated &&
+            !prefs.loadedForAccount(widget.accountId) &&
+            !prefs.loading) {
+          prefs.load(userId: widget.accountId);
         }
       });
     }
-    final ready = !locale.loading && (!widget.authenticated || prefs.loaded);
+    final ready = !locale.loading &&
+        (!widget.authenticated || prefs.loadedForAccount(widget.accountId));
 
     // One-way latch: once we've left the splash for real content, never
     // show it again, no matter how `ready` fluctuates later (e.g. a user
@@ -906,7 +938,8 @@ class _BootGateState extends State<_BootGate> {
     if (!_splashDone && _animationDone && ready) {
       _splashDone = true;
     }
-    debugPrint('AUTHGATE: _BootGateState.build() — splashDone=$_splashDone ready=$ready');
+    debugPrint(
+        'AUTHGATE: _BootGateState.build() — splashDone=$_splashDone ready=$ready');
 
     if (_splashDone) {
       return KeyedSubtree(
@@ -945,7 +978,9 @@ class _RouteNotFoundScreen extends StatelessWidget {
                   size: 56, color: theme.colorScheme.outline),
               const SizedBox(height: 16),
               Text(
-                ar ? 'هذه الصفحة غير متاحة في التطبيق' : 'This page is not available in the app',
+                ar
+                    ? 'هذه الصفحة غير متاحة في التطبيق'
+                    : 'This page is not available in the app',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleMedium,
               ),

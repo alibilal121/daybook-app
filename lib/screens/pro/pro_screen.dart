@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -178,7 +179,7 @@ class _ProScreenState extends State<ProScreen> with TickerProviderStateMixin {
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(100)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.check_circle_rounded, size: 16, color: Colors.white),
+                    const Icon(LucideIcons.circleCheck, size: 16, color: Colors.white),
                     const SizedBox(width: 4),
                     Text(tx.current, style: t.textTheme.labelSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
                   ]),
@@ -324,7 +325,7 @@ class _ProScreenState extends State<ProScreen> with TickerProviderStateMixin {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(20)),
-                    child: const Icon(Icons.auto_awesome_rounded, size: 28, color: Colors.white),
+                    child: const Icon(LucideIcons.sparkles, size: 28, color: Colors.white),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -356,7 +357,7 @@ class _ProScreenState extends State<ProScreen> with TickerProviderStateMixin {
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 4),
                             child: Row(children: [
-                              const Icon(Icons.check_circle_rounded, size: 18, color: Colors.white),
+                              const Icon(LucideIcons.circleCheck, size: 18, color: Colors.white),
                               const SizedBox(width: 10),
                               Expanded(child: Text(f, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600))),
                             ]),
@@ -393,7 +394,7 @@ class _ProScreenState extends State<ProScreen> with TickerProviderStateMixin {
                 width: double.infinity,
                 height: 56,
                 child: OutlinedButton.icon(
-                  icon: const Icon(Icons.credit_card_rounded),
+                  icon: const Icon(LucideIcons.creditCard),
                   style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
                   onPressed: _busy.isNotEmpty ? null : () => _open(p.openPortal, 'portal', tx),
                   label: Text(tx.manage),
@@ -404,7 +405,7 @@ class _ProScreenState extends State<ProScreen> with TickerProviderStateMixin {
             width: double.infinity,
             height: 56,
             child: FilledButton.icon(
-              icon: const Icon(Icons.currency_exchange_rounded),
+              icon: const Icon(LucideIcons.arrowLeftRight),
               style: FilledButton.styleFrom(
                 backgroundColor: t.colorScheme.errorContainer,
                 foregroundColor: t.colorScheme.error,

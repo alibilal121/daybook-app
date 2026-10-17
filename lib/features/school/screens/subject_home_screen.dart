@@ -1,3 +1,4 @@
+import '../../../widgets/brand/erydu_icons.dart';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -6,6 +7,8 @@ import 'package:provider/provider.dart';
 
 import '../../../core/i18n/l10n.dart';
 import '../../../providers/locale_provider.dart';
+import '../../../providers/pro_provider.dart';
+import '../../../core/auth/auth_provider.dart';
 import '../../../widgets/db/db.dart';
 import '../providers/school_provider.dart';
 import '../models/school_models.dart';
@@ -30,6 +33,7 @@ class SubjectHomeScreen extends StatefulWidget {
 class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
   List<SchoolTerm>? _terms;
   bool _loading = true;
+  bool _loadFailed = false;
   String _filter = 'all';
   String _query = '';
   final TextEditingController _searchCtrl = TextEditingController();
@@ -40,6 +44,9 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
   void initState() {
     super.initState();
     _load();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<ProProvider>().load();
+    });
   }
 
   @override
@@ -51,6 +58,12 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
   Future<void> _load() async {
     final lang = context.read<LocaleProvider>().locale.languageCode;
     if (!kIsWeb) context.read<LessonDownloadManager>().setLanguage(lang);
+    if (mounted) {
+      setState(() {
+        _loading = true;
+        _loadFailed = false;
+      });
+    }
     try {
       final terms = await context
           .read<SchoolProvider>()
@@ -59,19 +72,37 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
       setState(() {
         _terms = terms;
         _loading = false;
+        _loadFailed = false;
       });
-    } catch (_) {
-      if (mounted) setState(() => _loading = false);
+    } catch (error) {
+      debugPrint('[school] could not load subject tree: $error');
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _loadFailed = true;
+        });
+      }
     }
+  }
+
+  bool _canDownload(BuildContext context) {
+    final role = context.read<AuthProvider>().user?.role;
+    return context.read<ProProvider>().isPro ||
+        const {'admin', 'developer', 'teacher'}.contains(role);
   }
 
   Future<void> _confirmDownloadSubject(
       BuildContext context, String lang, bool isAr) async {
+    if (!_canDownload(context)) {
+      Navigator.pushNamed(context, '/pro');
+      return;
+    }
     final lessonIds = _allLessons.map((l) => l.id).toList();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        title: Text(isAr ? 'تنزيل المادة؟' : context.t('auto.download_subject_2')),
+        title:
+            Text(isAr ? 'تنزيل المادة؟' : context.t('auto.download_subject_2')),
         content: Text(isAr
             ? 'سيتم تنزيل ${lessonIds.length} درس للاستخدام دون اتصال بالإنترنت.'
             : 'This downloads ${lessonIds.length} lesson${lessonIds.length == 1 ? '' : 's'} for offline use.'),
@@ -94,6 +125,10 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
   }
 
   void _downloadUnit(BuildContext context, SchoolUnit unit) {
+    if (!_canDownload(context)) {
+      Navigator.pushNamed(context, '/pro');
+      return;
+    }
     final lang = context.read<LocaleProvider>().locale.languageCode;
     final ids = unit.lessons.map((l) => l.id).toList();
     final mgr = context.read<LessonDownloadManager>();
@@ -101,10 +136,8 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
     mgr.enqueueUnit(ids);
   }
 
-  List<SchoolLesson> get _allLessons => (_terms ?? [])
-      .expand((t) => t.units)
-      .expand((u) => u.lessons)
-      .toList();
+  List<SchoolLesson> get _allLessons =>
+      (_terms ?? []).expand((t) => t.units).expand((u) => u.lessons).toList();
 
   Map<String, int> get _stats {
     final all = _allLessons;
@@ -113,9 +146,8 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
     final inProgress =
         all.where((l) => l.progressStatus == 'in_progress').length;
     final notStarted = total - done - inProgress;
-    final pct = total == 0
-        ? 0
-        : (((done + inProgress * 0.5) / total) * 100).round();
+    final pct =
+        total == 0 ? 0 : (((done + inProgress * 0.5) / total) * 100).round();
     return {
       'total': total,
       'done': done,
@@ -131,8 +163,7 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
             l.progressStatus == 'in_progress' && l.lastAnsweredAt != null)
         .toList();
     if (candidates.isEmpty) return null;
-    candidates.sort(
-        (a, b) => b.lastAnsweredAt!.compareTo(a.lastAnsweredAt!));
+    candidates.sort((a, b) => b.lastAnsweredAt!.compareTo(a.lastAnsweredAt!));
     return candidates.first;
   }
 
@@ -182,7 +213,8 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
           if (!kIsWeb && _allLessons.isNotEmpty)
             IconButton(
               icon: const Icon(LucideIcons.cloudDownload),
-              tooltip: isAr ? 'تنزيل المادة' : context.t('auto.download_subject'),
+              tooltip:
+                  isAr ? 'تنزيل المادة' : context.t('auto.download_subject'),
               onPressed: () => _confirmDownloadSubject(context, lang, isAr),
             ),
         ],
@@ -205,9 +237,22 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
                     ],
                   ),
                 )
-              : (_terms == null || _terms!.isEmpty)
-                  ? _emptyState(c, isAr)
-                  : _buildBody(c, isAr),
+              : _loadFailed
+                  ? DbEmptyState(
+                      key: const ValueKey('school-subject-load-error'),
+                      icon: LucideIcons.wifiOff,
+                      title: isAr
+                          ? 'تعذّر تحميل الدروس'
+                          : 'Could not load lessons',
+                      body: isAr
+                          ? 'تحقق من الاتصال ثم أعد المحاولة.'
+                          : 'Check your connection and try again.',
+                      actionLabel: isAr ? 'إعادة المحاولة' : 'Retry',
+                      onAction: _load,
+                    )
+                  : (_terms == null || _terms!.isEmpty)
+                      ? _emptyState(c, isAr)
+                      : _buildBody(c, isAr),
         ),
       ),
     );
@@ -216,10 +261,13 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
   Widget _emptyState(DbColors c, bool isAr) => DbEmptyState(
         key: const ValueKey('empty'),
         icon: LucideIcons.bookOpen,
-        title: isAr ? 'لا يوجد محتوى منشور بعد' : context.t('auto.no_content_published_yet'),
+        title: isAr
+            ? 'لا يوجد محتوى منشور بعد'
+            : context.t('auto.no_content_published_yet'),
         body: isAr
             ? 'ستظهر الدروس هنا بعد نشرها.'
-            : context.t('auto.lessons_for_this_subject_will_appear_here_once_published'),
+            : context.t(
+                'auto.lessons_for_this_subject_will_appear_here_once_published'),
       );
 
   Widget _buildBody(DbColors c, bool isAr) {
@@ -233,6 +281,8 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
       children: [
         // Hero
         _heroCard(c, stats, isAr),
+        const SizedBox(height: DbSpace.x2),
+        _lessonAccessStrip(c, isAr),
         const SizedBox(height: DbSpace.x4),
 
         // Continue card
@@ -256,6 +306,53 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
           for (var ti = 0; ti < filtered.length; ti++)
             _termSection(c, filtered[ti], ti, isAr),
       ],
+    );
+  }
+
+  Widget _lessonAccessStrip(DbColors c, bool isAr) {
+    final pro = context.watch<ProProvider>();
+    final limit = pro.dailyLimit;
+    final left = (limit - pro.dailyUsed).clamp(0, limit);
+    final isPremium = pro.isPro;
+    return Container(
+      padding: const EdgeInsetsDirectional.fromSTEB(11, 8, 8, 8),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: c.border),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            isPremium ? LucideIcons.crown : LucideIcons.bookOpen,
+            size: 16,
+            color: isPremium ? c.primary : c.textMuted,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              isPremium
+                  ? (isAr
+                      ? 'برو • دروس بلا حدود وتنزيل دون اتصال'
+                      : 'Pro • unlimited lessons and offline downloads')
+                  : limit > 0
+                      ? (isAr
+                          ? 'المجاني: $left من $limit درس جديد اليوم'
+                          : 'Free: $left of $limit new lessons left today')
+                      : (isAr ? 'دروس مجانية' : 'Free lessons'),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: DbType.caption
+                  .copyWith(color: c.textMuted, fontWeight: FontWeight.w700),
+            ),
+          ),
+          if (!isPremium)
+            TextButton(
+              onPressed: () => Navigator.pushNamed(context, '/pro'),
+              child: Text(isAr ? 'برو' : 'Go Pro'),
+            ),
+        ],
+      ),
     );
   }
 
@@ -325,7 +422,8 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
             start: 0,
             top: 0,
             bottom: 0,
-            child: Container(width: 6, color: Colors.black.withValues(alpha: 0.25)),
+            child: Container(
+                width: 6, color: Colors.black.withValues(alpha: 0.25)),
           ),
           PositionedDirectional(
             end: 0,
@@ -406,7 +504,8 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
                   borderRadius: DbRadius.rLg,
                 ),
                 alignment: Alignment.center,
-                child: const Icon(LucideIcons.play, color: Colors.white, size: 22),
+                child:
+                    const Icon(LucideIcons.play, color: Colors.white, size: 22),
               ),
               const SizedBox(width: DbSpace.x3),
               Expanded(
@@ -414,8 +513,11 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isAr ? 'أكمل من حيث توقفت' : context.t('auto.continue_where_you_left_off'),
-                      style: DbType.caption.copyWith(color: c.primary, fontWeight: FontWeight.w700),
+                      isAr
+                          ? 'أكمل من حيث توقفت'
+                          : context.t('auto.continue_where_you_left_off'),
+                      style: DbType.caption.copyWith(
+                          color: c.primary, fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -434,7 +536,8 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
                         if (lesson.exerciseBlockCount > 0) ...[
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 6),
-                            child: Text('·', style: TextStyle(color: c.textFaint)),
+                            child:
+                                Text('·', style: TextStyle(color: c.textFaint)),
                           ),
                           Text(
                             '${lesson.answeredCount}/${lesson.exerciseBlockCount} ${isAr ? 'تمارين' : context.t('auto.exercises')}',
@@ -492,7 +595,8 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
           borderRadius: DbRadius.rPill,
           onTap: () => setState(() => _filter = id),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: DbSpace.x3, vertical: DbSpace.x1 + 2),
+            padding: const EdgeInsets.symmetric(
+                horizontal: DbSpace.x3, vertical: DbSpace.x1 + 2),
             decoration: BoxDecoration(
               color: active ? c.primarySubtle : Colors.transparent,
               borderRadius: DbRadius.rPill,
@@ -509,7 +613,8 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
                 ),
                 const SizedBox(width: DbSpace.x1 + 2),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                   decoration: BoxDecoration(
                     color: active ? c.primary : c.surfaceAlt,
                     borderRadius: DbRadius.rPill,
@@ -534,7 +639,9 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
     return DbEmptyState(
       icon: LucideIcons.searchX,
       title: isAr ? 'لا توجد دروس مطابقة' : context.t('auto.no_lessons_match'),
-      body: isAr ? 'جرّب تغيير الفلتر أو البحث.' : context.t('auto.try_a_different_filter_or_search'),
+      body: isAr
+          ? 'جرّب تغيير الفلتر أو البحث.'
+          : context.t('auto.try_a_different_filter_or_search'),
     );
   }
 
@@ -542,8 +649,7 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
   //  Term section + unit cards
   // ────────────────────────────────────────────────────────────
   Widget _termSection(DbColors c, _FilteredTerm ft, int termIndex, bool isAr) {
-    final termLessons =
-        ft.units.fold<int>(0, (n, u) => n + u.lessons.length);
+    final termLessons = ft.units.fold<int>(0, (n, u) => n + u.lessons.length);
     return Padding(
       padding: const EdgeInsets.only(bottom: DbSpace.x6),
       child: Column(
@@ -588,12 +694,14 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
             child: InkWell(
               onTap: () => setState(() => _openUnits[u.id] = !open),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(DbSpace.x4, DbSpace.x3 + 2, DbSpace.x4, DbSpace.x3 + 2),
+                padding: const EdgeInsets.fromLTRB(
+                    DbSpace.x4, DbSpace.x3 + 2, DbSpace.x4, DbSpace.x3 + 2),
                 child: Row(
                   children: [
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
-                      child: Icon(LucideIcons.bookOpen, size: 16, color: c.textFaint),
+                      child:
+                          const EryduArt('book_open', size: 22, fallback: '📖'),
                     ),
                     const SizedBox(width: DbSpace.x3),
                     Expanded(
@@ -605,7 +713,8 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
                               u.title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: DbType.title.copyWith(color: c.text, fontSize: 14),
+                              style: DbType.title
+                                  .copyWith(color: c.text, fontSize: 14),
                             ),
                             const SizedBox(height: 4),
                           ],
@@ -614,24 +723,28 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
                             children: [
                               Text(
                                 '${u.lessonCount} ${isAr ? 'درس' : (u.lessonCount == 1 ? context.t('book.lesson') : context.t('book.lessons'))}',
-                                style: DbType.caption.copyWith(color: c.textMuted),
+                                style:
+                                    DbType.caption.copyWith(color: c.textMuted),
                               ),
                               if (u.doneCount > 0)
                                 Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(LucideIcons.check, size: 12, color: c.success),
+                                    Icon(LucideIcons.check,
+                                        size: 12, color: c.success),
                                     const SizedBox(width: 3),
                                     Text(
                                       '${u.doneCount} ${isAr ? 'مكتمل' : 'done'}',
-                                      style: DbType.caption.copyWith(color: c.success),
+                                      style: DbType.caption
+                                          .copyWith(color: c.success),
                                     ),
                                   ],
                                 ),
                               if (u.inProgressCount > 0)
                                 Text(
                                   '${u.inProgressCount} ${isAr ? 'قيد التقدم' : 'in progress'}',
-                                  style: DbType.caption.copyWith(color: c.warning),
+                                  style:
+                                      DbType.caption.copyWith(color: c.warning),
                                 ),
                             ],
                           ),
@@ -651,9 +764,12 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
                     if (!kIsWeb) ...[
                       const SizedBox(width: DbSpace.x1),
                       PopupMenuButton<String>(
-                        icon: Icon(LucideIcons.moreVertical, size: 18, color: c.textFaint),
+                        icon: Icon(LucideIcons.moreVertical,
+                            size: 18, color: c.textFaint),
                         onSelected: (value) {
-                          if (value == 'download_unit') _downloadUnit(context, u);
+                          if (value == 'download_unit') {
+                            _downloadUnit(context, u);
+                          }
                         },
                         itemBuilder: (ctx) => [
                           PopupMenuItem(
@@ -663,7 +779,9 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
                               children: [
                                 const Icon(LucideIcons.cloudDownload, size: 16),
                                 const SizedBox(width: 8),
-                                Text(isAr ? 'تنزيل الوحدة' : context.t('auto.download_unit')),
+                                Text(isAr
+                                    ? 'تنزيل الوحدة'
+                                    : context.t('auto.download_unit')),
                               ],
                             ),
                           ),
@@ -675,7 +793,8 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
                       turns: open ? 0.5 : 0,
                       duration: DbMotion.fast,
                       curve: DbMotion.easeOut,
-                      child: Icon(LucideIcons.chevronDown, size: 18, color: c.textFaint),
+                      child: Icon(LucideIcons.chevronDown,
+                          size: 18, color: c.textFaint),
                     ),
                   ],
                 ),
@@ -721,7 +840,8 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
           );
         },
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: DbSpace.x4, vertical: DbSpace.x3),
+          padding: const EdgeInsets.symmetric(
+              horizontal: DbSpace.x4, vertical: DbSpace.x3),
           child: Row(
             children: [
               // Marker
@@ -762,18 +882,21 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
                       children: [
                         Text(
                           l.title,
-                          style: DbType.title.copyWith(color: c.text, fontSize: 14),
+                          style: DbType.title
+                              .copyWith(color: c.text, fontSize: 14),
                         ),
                         if (l.summary != null && l.summary!.isNotEmpty)
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
                               color: c.surfaceAlt,
                               borderRadius: DbRadius.rSm,
                             ),
                             child: Text(
                               l.summary!,
-                              style: DbType.label.copyWith(fontSize: 10, color: c.textMuted),
+                              style: DbType.label
+                                  .copyWith(fontSize: 10, color: c.textMuted),
                             ),
                           ),
                         if (isInProgress)
@@ -802,11 +925,13 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(LucideIcons.crosshair, size: 11, color: c.textMuted),
+                              Icon(LucideIcons.crosshair,
+                                  size: 11, color: c.textMuted),
                               const SizedBox(width: 3),
                               Text(
                                 '${l.answeredCount}/${l.exerciseBlockCount} ${isAr ? 'تمارين' : context.t('auto.exercises')}',
-                                style: DbType.caption.copyWith(color: c.textMuted),
+                                style:
+                                    DbType.caption.copyWith(color: c.textMuted),
                               ),
                             ],
                           ),
@@ -862,7 +987,8 @@ class _LessonDownloadIcon extends StatelessWidget {
           height: 18,
           child: CircularProgressIndicator(
             strokeWidth: 2,
-            value: progress.status == LessonDlStatus.downloading && progress.percent > 0
+            value: progress.status == LessonDlStatus.downloading &&
+                    progress.percent > 0
                 ? progress.percent
                 : null,
             color: c.primary,
@@ -872,8 +998,10 @@ class _LessonDownloadIcon extends StatelessWidget {
         return Icon(LucideIcons.cloudCheck, size: 18, color: c.success);
       case LessonDlStatus.unsupported:
         return Tooltip(
-          message: isAr ? 'يتطلب اتصالاً بالإنترنت' : context.t('auto.requires_internet'),
-          child: Icon(LucideIcons.cloudOff, size: 18, color: c.warning),
+          message: isAr
+              ? 'يتطلب اتصالاً بالإنترنت'
+              : context.t('auto.requires_internet'),
+          child: const EryduArt('offline', size: 23, fallback: '📵'),
         );
       case LessonDlStatus.failed:
         return Material(
@@ -897,12 +1025,22 @@ class _LessonDownloadIcon extends StatelessWidget {
           shape: const CircleBorder(),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: () => mgr.enqueueLesson(lessonId),
+            onTap: () {
+              final role = context.read<AuthProvider>().user?.role;
+              if (context.read<ProProvider>().isPro ||
+                  const {'admin', 'developer', 'teacher'}.contains(role)) {
+                mgr.enqueueLesson(lessonId);
+              } else {
+                Navigator.pushNamed(context, '/pro');
+              }
+            },
             child: Padding(
               padding: const EdgeInsets.all(2),
               child: Tooltip(
-                message: isAr ? 'تنزيل للاستخدام دون اتصال' : context.t('auto.download_for_offline'),
-                child: Icon(LucideIcons.cloudDownload, size: 16, color: c.textFaint),
+                message: isAr
+                    ? 'تنزيل للاستخدام دون اتصال'
+                    : context.t('auto.download_for_offline'),
+                child: const EryduArt('download', size: 22, fallback: '📥'),
               ),
             ),
           ),

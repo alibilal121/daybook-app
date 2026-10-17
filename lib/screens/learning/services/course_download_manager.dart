@@ -133,7 +133,10 @@ class CourseDownloadManager extends ChangeNotifier {
   final ApiClient _api;
   final LearningRepository _repo;
   final ConnectivityService? _connectivity;
-  final Dio _dio = Dio();
+  final Dio _dio = Dio(BaseOptions(
+    connectTimeout: const Duration(seconds: 20),
+    receiveTimeout: const Duration(seconds: 45),
+  ));
 
   Future<OfflineLocalDb> get _database => LearningOfflineDb.instance();
 
@@ -166,7 +169,30 @@ class CourseDownloadManager extends ChangeNotifier {
     final db = await _database;
     final rows = await db.getAllLearningDownloads();
     for (final row in rows) {
-      final prog = LearningDownloadProgress.fromRow(row);
+      var prog = LearningDownloadProgress.fromRow(row);
+      if (prog.status == LearningDownloadStatus.complete) {
+        // OS restores and disk-cleanup tools may remove files independently
+        // of our SQLite manifest. Revalidate before showing "Downloaded".
+        final files = await db.getLearningMediaFiles(prog.lessonId);
+        var missing = false;
+        for (final media in files) {
+          final localPath = media['local_path'] as String?;
+          if (media['status'] != 'complete' ||
+              localPath == null ||
+              !await File(localPath).exists()) {
+            missing = true;
+            break;
+          }
+        }
+        if (missing) {
+          const message =
+              'Some offline media files are missing. Retry the download.';
+          await db.updateLearningDownloadFields(
+              prog.lessonId, {'status': 'failed', 'error': message});
+          prog = prog.copyWith(
+              status: LearningDownloadStatus.failed, error: message);
+        }
+      }
       _progress[prog.lessonId] = prog;
       if (prog.status == LearningDownloadStatus.queued ||
           prog.status == LearningDownloadStatus.downloading) {
@@ -224,18 +250,27 @@ class CourseDownloadManager extends ChangeNotifier {
 
   /// Enqueues every lesson in every unit of [courseId].
   Future<void> enqueueCourse(String courseId) async {
-    try {
-      final units = await _repo.getUnits(courseId);
-      for (final u in units) {
-        await enqueueUnit(u.id);
-      }
-    } catch (e) {
-      debugPrint('enqueueCourse($courseId) error: $e');
+    // Download is an explicit paid action; never use a stale local Pro flag.
+    // Check the account's current subscription OR purchased-course access.
+    final response = await _api.get(
+        '/learning/courses/${Uri.encodeComponent(courseId)}/offline-access');
+    if (response.data is! Map || response.data['can_download'] != true) {
+      throw StateError('Offline downloads require Pro or a purchased course.');
+    }
+    await _repo.getCourses();
+    final units = await _repo.getUnits(courseId);
+    if (units.isEmpty) {
+      throw StateError('This course has no lessons to download.');
+    }
+    for (final unit in units) {
+      await enqueueUnit(unit.id);
     }
   }
 
   // ── Delete ────────────────────────────────────────────────────
   Future<void> deleteDownload(String lessonId) async {
+    // Never delete a file being written by an in-flight download.
+    if (_active.contains(lessonId)) return;
     final db = await _database;
     final mediaFiles = await db.getLearningMediaFiles(lessonId);
     for (final row in mediaFiles) {
@@ -279,7 +314,8 @@ class CourseDownloadManager extends ChangeNotifier {
       (_progress[lessonId] ??
               LearningDownloadProgress(
                   lessonId: lessonId, status: LearningDownloadStatus.queued))
-          .copyWith(status: LearningDownloadStatus.downloading, clearError: true),
+          .copyWith(
+              status: LearningDownloadStatus.downloading, clearError: true),
     );
     await db.updateLearningDownloadFields(lessonId, {'status': 'downloading'});
 
@@ -294,11 +330,24 @@ class CourseDownloadManager extends ChangeNotifier {
       for (final ex in exercises) {
         final audio = ex.audioUrl;
         if (audio != null && audio.isNotEmpty && !audio.startsWith('file://')) {
-          targets.add(_MediaTarget(exerciseId: ex.id, type: 'audio', url: audio));
+          targets
+              .add(_MediaTarget(exerciseId: ex.id, type: 'audio', url: audio));
+        }
+        final optionAudio = ex.metadata['option_audio'];
+        if (optionAudio is List) {
+          for (final entry in optionAudio) {
+            if (entry is! Map || entry['reviewed'] != true) continue;
+            final url = entry['audio_url']?.toString() ?? '';
+            if (url.isNotEmpty && !url.startsWith('file://')) {
+              targets.add(
+                  _MediaTarget(exerciseId: ex.id, type: 'audio', url: url));
+            }
+          }
         }
         final image = ex.imageUrl;
         if (image != null && image.isNotEmpty && !image.startsWith('file://')) {
-          targets.add(_MediaTarget(exerciseId: ex.id, type: 'image', url: image));
+          targets
+              .add(_MediaTarget(exerciseId: ex.id, type: 'image', url: image));
         }
       }
 
@@ -358,15 +407,40 @@ class CourseDownloadManager extends ChangeNotifier {
             m[key] = 'file://${localByUrl[v]}';
           }
         }
+        final metadataRaw = m['metadata'];
+        Map<String, dynamic>? metadata;
+        if (metadataRaw is Map) {
+          metadata = Map<String, dynamic>.from(metadataRaw);
+        } else if (metadataRaw is String) {
+          try {
+            final decoded = jsonDecode(metadataRaw);
+            if (decoded is Map) metadata = Map<String, dynamic>.from(decoded);
+          } catch (_) {}
+        }
+        if (metadata != null && metadata['option_audio'] is List) {
+          metadata['option_audio'] =
+              (metadata['option_audio'] as List).map((entry) {
+            if (entry is! Map) return entry;
+            final option = Map<String, dynamic>.from(entry);
+            final url = option['audio_url'];
+            if (url is String && localByUrl.containsKey(url)) {
+              option['audio_url'] = 'file://${localByUrl[url]}';
+            }
+            return option;
+          }).toList();
+          m['metadata'] = metadata;
+        }
         return m;
       }).toList();
 
-      final allFailed = targets.isNotEmpty && done == 0;
+      // An incomplete media pack must not appear as fully offline-ready.
+      final incomplete = failed > 0;
       final now = DateTime.now().toIso8601String();
-      final error = failed > 0 ? '$failed of ${targets.length} media files failed' : null;
+      final error =
+          failed > 0 ? '$failed of ${targets.length} media files failed' : null;
 
       await db.updateLearningDownloadFields(lessonId, {
-        'status': allFailed ? 'failed' : 'complete',
+        'status': incomplete ? 'failed' : 'complete',
         'exercises_json': jsonEncode(rewritten),
         'completed_at': now,
         'error': error,
@@ -374,7 +448,7 @@ class CourseDownloadManager extends ChangeNotifier {
       _setProgress(
         lessonId,
         _progress[lessonId]!.copyWith(
-          status: allFailed
+          status: incomplete
               ? LearningDownloadStatus.failed
               : LearningDownloadStatus.complete,
           error: error,
@@ -389,7 +463,8 @@ class CourseDownloadManager extends ChangeNotifier {
         (_progress[lessonId] ??
                 LearningDownloadProgress(
                     lessonId: lessonId, status: LearningDownloadStatus.failed))
-            .copyWith(status: LearningDownloadStatus.failed, error: e.toString()),
+            .copyWith(
+                status: LearningDownloadStatus.failed, error: e.toString()),
       );
     } finally {
       _active.remove(lessonId);
@@ -409,7 +484,9 @@ class CourseDownloadManager extends ChangeNotifier {
     final db = await _database;
     final dir = await _mediaDirectory();
     final ext = _extensionFor(target.url, target.type);
-    final filename = '${target.url.hashCode.toRadixString(16)}$ext';
+    // Dart String.hashCode can change between processes. Use a stable FNV-1a
+    // hash so media survives app restarts and avoids collisions by URL.
+    final filename = '${_stableMediaHash(_resolveUrl(target.url))}$ext';
     final file = File(p.join(dir.path, filename));
 
     if (await file.exists()) {
@@ -431,11 +508,24 @@ class CourseDownloadManager extends ChangeNotifier {
       }
     }
 
-    final tmpPath = '${file.path}.part';
-    await _dio.download(_resolveUrl(target.url), tmpPath);
+    // Parallel lessons may share a URL; each job gets its own temporary file.
+    final tmpPath = '${file.path}.${_stableMediaHash(lessonId)}.part';
+    try {
+      await _dio.download(_resolveUrl(target.url), tmpPath,
+          options: Options(followRedirects: true));
+    } catch (_) {
+      final partial = File(tmpPath);
+      if (await partial.exists()) await partial.delete();
+      rethrow;
+    }
     final tmp = File(tmpPath);
     if (!await tmp.exists()) {
       throw StateError('Download produced no file for ${target.url}');
+    }
+    final downloadedBytes = await tmp.length();
+    if (downloadedBytes == 0) {
+      await tmp.delete();
+      throw StateError('Empty media download for ${target.url}');
     }
     await tmp.rename(file.path);
     final size = await file.length();
@@ -467,12 +557,22 @@ class CourseDownloadManager extends ChangeNotifier {
 
   String _resolveUrl(String url) {
     if (url.startsWith('http://') || url.startsWith('https://')) return url;
-    return '${AppConfig.mediaBaseUrl}$url';
+    return AppConfig.resolveAssetUrl(url) ?? url;
+  }
+
+  String _stableMediaHash(String value) {
+    var hash = 0xcbf29ce484222325;
+    for (final byte in utf8.encode(value)) {
+      hash = ((hash ^ byte) * 0x100000001b3) & 0xffffffffffffffff;
+    }
+    return hash.toRadixString(16).padLeft(16, '0');
   }
 
   String _extensionFor(String url, String mediaType) {
     final uri = Uri.tryParse(url);
-    final last = (uri != null && uri.pathSegments.isNotEmpty) ? uri.pathSegments.last : '';
+    final last = (uri != null && uri.pathSegments.isNotEmpty)
+        ? uri.pathSegments.last
+        : '';
     final dot = last.lastIndexOf('.');
     if (dot != -1 && dot < last.length - 1 && last.length - dot <= 6) {
       return last.substring(dot);

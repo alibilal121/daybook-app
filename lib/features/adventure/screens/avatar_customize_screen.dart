@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -288,7 +289,7 @@ class _AvatarCustomizeScreenState extends State<AvatarCustomizeScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.error_outline, size: 48, color: _parchmentD),
+                const Icon(LucideIcons.circleAlert, size: 48, color: _parchmentD),
                 const SizedBox(height: 16),
                 Text(
                   _error!,
@@ -758,7 +759,7 @@ class _NoneTile extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.block, size: 26, color: Color(0x8CF0E4C8)),
+            Icon(LucideIcons.ban, size: 26, color: Color(0x8CF0E4C8)),
             SizedBox(height: 6),
             Text(
               context.t('auto.none'),

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../core/config/learning_media_catalog.dart';
+import '../media/learning_media_artwork.dart';
 import '../db/db.dart';
 
 /// Option list for multiple-choice / select exercises.
@@ -17,6 +19,8 @@ class Challenge extends StatelessWidget {
     required this.status, // null | true | false
     required this.onSelect,
     required this.disabled,
+    this.illustrate = false,
+    this.onPronounce,
   });
 
   final List<ChallengeOption> options;
@@ -24,10 +28,22 @@ class Challenge extends StatelessWidget {
   final bool? status;
   final ValueChanged<String> onSelect;
   final bool disabled;
+  final bool illustrate;
+  final ValueChanged<int>? onPronounce;
 
   @override
   Widget build(BuildContext context) {
+    if (!illustrate) return _buildChoices(null);
+    return FutureBuilder<LearningMediaCatalog>(
+      future: LearningMediaCatalog.get(),
+      builder: (context, snapshot) => _buildChoices(snapshot.data),
+    );
+  }
+
+  Widget _buildChoices(LearningMediaCatalog? media) {
     final isWide = options.any((o) => o.text.length > 22);
+    final pictures = options.map((o) => media?.optionImageUrl(o.text)).toList();
+    final showPictures = illustrate && pictures.every((s) => s != null);
 
     return GridView.builder(
       shrinkWrap: true,
@@ -37,17 +53,21 @@ class Challenge extends StatelessWidget {
         crossAxisCount: isWide ? 1 : 2,
         mainAxisSpacing: DbSpace.x2 + 2,
         crossAxisSpacing: DbSpace.x2 + 2,
-        mainAxisExtent: 68,
+        mainAxisExtent: showPictures ? 106 : 68,
       ),
       itemBuilder: (ctx, i) {
         final o = options[i];
         return _OptionCard(
+          picture: showPictures ? pictures[i] : null,
           text: o.text,
           shortcut: '${i + 1}',
           selected: selectedId == o.id,
           status: status,
           disabled: disabled,
-          onTap: () => onSelect(o.id),
+          onTap: () {
+            onSelect(o.id);
+            onPronounce?.call(i);
+          },
         );
       },
     );
@@ -57,6 +77,7 @@ class Challenge extends StatelessWidget {
 class _OptionCard extends StatelessWidget {
   const _OptionCard({
     required this.text,
+    required this.picture,
     required this.shortcut,
     required this.selected,
     required this.status,
@@ -65,6 +86,7 @@ class _OptionCard extends StatelessWidget {
   });
 
   final String text;
+  final String? picture;
   final String shortcut;
   final bool selected;
   final bool? status;
@@ -101,19 +123,12 @@ class _OptionCard extends StatelessWidget {
     return DbCard(
       onTap: disabled ? null : onTap,
       borderColor: border,
-      padding: const EdgeInsets.symmetric(horizontal: DbSpace.x4, vertical: DbSpace.x3),
+      padding: const EdgeInsets.symmetric(
+          horizontal: DbSpace.x4, vertical: DbSpace.x3),
       color: bg,
       radius: DbRadius.xl,
       child: Row(
         children: [
-          Expanded(
-            child: Text(
-              text,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: DbType.titleLg.copyWith(color: fg, fontSize: 16),
-            ),
-          ),
           Container(
             width: 26,
             height: 26,
@@ -140,6 +155,31 @@ class _OptionCard extends StatelessWidget {
                 color: isCorrect || isWrong ? Colors.white : c.textMuted,
                 fontSize: 12,
               ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          if (picture != null) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LearningMediaPicture(
+                url: picture!,
+                width: 64,
+                height: 64,
+                fit: BoxFit.contain,
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
+          Expanded(
+            child: Text(
+              text,
+              textAlign: TextAlign.start,
+              textDirection: RegExp(r'[\u0590-\u08FF]').hasMatch(text)
+                  ? TextDirection.rtl
+                  : TextDirection.ltr,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: DbType.titleLg.copyWith(color: fg, fontSize: 16),
             ),
           ),
         ],

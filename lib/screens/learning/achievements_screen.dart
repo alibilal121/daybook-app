@@ -1,3 +1,4 @@
+import '../../widgets/brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -56,7 +57,8 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
               onAction: _load,
             );
           } else {
-            child = _AchievementsBody(key: const ValueKey('loaded'), list: list);
+            child =
+                _AchievementsBody(key: const ValueKey('loaded'), list: list);
           }
 
           return AnimatedSwitcher(
@@ -89,11 +91,14 @@ class _AchievementsBody extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(context.t('dashboard.yourBadges'), style: DbType.caption.copyWith(color: Colors.white.withValues(alpha: 0.75))),
+              Text(context.t('dashboard.yourBadges'),
+                  style: DbType.caption
+                      .copyWith(color: Colors.white.withValues(alpha: 0.75))),
               const SizedBox(height: DbSpace.x1),
               Text(
                 '$unlocked / ${list.length} unlocked',
-                style: DbType.display.copyWith(color: Colors.white, fontSize: 24),
+                style:
+                    DbType.display.copyWith(color: Colors.white, fontSize: 24),
               ),
             ],
           ),
@@ -114,13 +119,14 @@ class _AchievementsBody extends StatelessWidget {
               return DbCard(
                 padding: const EdgeInsets.all(DbSpace.x3 + 2),
                 color: locked ? c.surfaceAlt : c.surface,
-                borderColor: locked ? c.border : c.warning.withValues(alpha: 0.4),
+                borderColor:
+                    locked ? c.border : c.warning.withValues(alpha: 0.4),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Opacity(
                       opacity: locked ? 0.35 : 1.0,
-                      child: Text(a.icon, style: const TextStyle(fontSize: 42)),
+                      child: EryduBadgeIcon(a.icon, size: 66),
                     ),
                     const SizedBox(height: DbSpace.x2),
                     Text(
@@ -135,7 +141,9 @@ class _AchievementsBody extends StatelessWidget {
                     ),
                     const SizedBox(height: DbSpace.x1),
                     Text(
-                      locked ? context.t('learn.locked') : context.t('auto.unlocked'),
+                      locked
+                          ? context.t('learn.locked')
+                          : context.t('auto.unlocked'),
                       style: DbType.label.copyWith(
                         fontSize: 10,
                         color: locked ? c.textFaint : c.primary,
@@ -145,7 +153,8 @@ class _AchievementsBody extends StatelessWidget {
                       const SizedBox(height: DbSpace.x1),
                       Text(
                         '+${a.xpReward} XP',
-                        style: DbType.label.copyWith(fontSize: 10, color: c.warning),
+                        style: DbType.label
+                            .copyWith(fontSize: 10, color: c.warning),
                       ),
                     ],
                   ],

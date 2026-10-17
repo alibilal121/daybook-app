@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 
 /// Compact inline name editor. Tap → text field. Enter saves, Esc cancels,
@@ -141,7 +142,7 @@ class _NameInlineState extends State<NameInline> {
               ),
             ),
             const SizedBox(width: 10),
-            Icon(Icons.edit_outlined, size: 16, color: _goldDim),
+            Icon(LucideIcons.pencil, size: 16, color: _goldDim),
           ],
         ),
       ),

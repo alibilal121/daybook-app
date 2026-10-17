@@ -1,3 +1,4 @@
+import '../brand/erydu_icons.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
@@ -179,7 +180,6 @@ class _MessageBubbleState extends State<MessageBubble> {
     }
   }
 
-
   // ── Media host resolver ──
   // Attachments come back from the API as relative paths like
   // /media/images/xxx.png. Those must be fetched from the media host
@@ -219,8 +219,8 @@ class _MessageBubbleState extends State<MessageBubble> {
   // In-chat search: highlight the matching substring instead of hiding
   // non-matching messages, so results read like every other messenger's.
   Widget _buildBodyText(Color textColor) {
-    final style = DbType.bodyLg
-        .copyWith(color: textColor, fontSize: 14.5, height: 1.45);
+    final style =
+        DbType.bodyLg.copyWith(color: textColor, fontSize: 14.5, height: 1.45);
     final query = widget.highlightQuery?.trim() ?? '';
     final direction = _bodyDirection(message.body);
     if (query.isEmpty) {
@@ -275,8 +275,7 @@ class _MessageBubbleState extends State<MessageBubble> {
             children: [
               // ── Floating emoji pill (flat emojis, no circles) ──
               Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 6, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                 decoration: BoxDecoration(
                   color: c.surface,
                   borderRadius: BorderRadius.circular(32),
@@ -301,8 +300,7 @@ class _MessageBubbleState extends State<MessageBubble> {
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 5, vertical: 6),
-                          child: Text(e,
-                              style: const TextStyle(fontSize: 26)),
+                          child: EryduEmoji(e, size: 30),
                         ),
                       ),
                     const SizedBox(width: 4),
@@ -365,16 +363,14 @@ class _MessageBubbleState extends State<MessageBubble> {
                       palette: c,
                       onTap: () {
                         Navigator.pop(ctx);
-                        Clipboard.setData(
-                            ClipboardData(text: message.body));
+                        Clipboard.setData(ClipboardData(text: message.body));
                       },
                     ),
                     if (widget.onStar != null && !message.deleted)
                       _ActionRow(
                         icon: LucideIcons.star,
                         iconFill: widget.isStarred ? 1 : 0,
-                        iconColor:
-                            widget.isStarred ? c.primary : null,
+                        iconColor: widget.isStarred ? c.primary : null,
                         label: widget.isStarred
                             ? context.t('chat.unstar')
                             : 'Star',
@@ -521,7 +517,7 @@ class _MessageBubbleState extends State<MessageBubble> {
     // stretches the whole bubble to its 78% max — even for a two-word
     // message or a small voice pill.
     final content = IntrinsicWidth(
-      child: Column(
+        child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -931,7 +927,7 @@ class _MessageBubbleState extends State<MessageBubble> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(e.key, style: const TextStyle(fontSize: 13)),
+                            EryduEmoji(e.key, size: 17),
                             if (count > 1) ...[
                               const SizedBox(width: 3.0),
                               Text('$count',
@@ -1190,7 +1186,7 @@ class _SelectCircle extends StatelessWidget {
       ),
       alignment: Alignment.center,
       child: selected
-          ? const Icon(Icons.check, size: 12, color: Colors.white)
+          ? const Icon(LucideIcons.check, size: 12, color: Colors.white)
           : null,
     );
   }

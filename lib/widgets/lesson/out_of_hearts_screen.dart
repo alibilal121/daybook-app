@@ -1,3 +1,4 @@
+import '../brand/erydu_icons.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -99,10 +100,11 @@ class _OutOfHeartsScreenState extends State<OutOfHeartsScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
-                    '💔',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 96, height: 1.0),
+                  const Center(
+                    child: EryduArt('heart_broken',
+                        size: 124,
+                        fallback: '💔',
+                        semanticLabel: 'Out of hearts'),
                   ),
                   const SizedBox(height: DbSpace.x5),
                   Text(
@@ -123,13 +125,14 @@ class _OutOfHeartsScreenState extends State<OutOfHeartsScreen> {
                   const SizedBox(height: DbSpace.x8),
 
                   // Empty heart row
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: DbSpace.x2,
+                    runSpacing: DbSpace.x2,
                     children: List.generate(widget.heartsMax, (_) {
                       return Container(
                         width: 32,
                         height: 32,
-                        margin: const EdgeInsets.symmetric(horizontal: DbSpace.x1),
                         decoration: BoxDecoration(
                           color: c.danger.withValues(alpha: 0.1),
                           shape: BoxShape.circle,
@@ -139,7 +142,8 @@ class _OutOfHeartsScreenState extends State<OutOfHeartsScreen> {
                           ),
                         ),
                         alignment: Alignment.center,
-                        child: Icon(LucideIcons.heart, size: 16, color: c.danger.withValues(alpha: 0.6)),
+                        child: const EryduArt('heart_empty',
+                            size: 26, fallback: '♡'),
                       );
                     }),
                   ),
@@ -149,15 +153,18 @@ class _OutOfHeartsScreenState extends State<OutOfHeartsScreen> {
                     const SizedBox(height: DbSpace.x8),
                     DbCard(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: DbSpace.x5, vertical: DbSpace.x4,
+                        horizontal: DbSpace.x5,
+                        vertical: DbSpace.x4,
                       ),
                       child: Column(
                         children: [
-                          Text('NEXT HEART IN', style: DbType.label.copyWith(color: c.textMuted)),
+                          Text('NEXT HEART IN',
+                              style: DbType.label.copyWith(color: c.textMuted)),
                           const SizedBox(height: DbSpace.x2),
                           Text(
                             remaining,
-                            style: DbType.display.copyWith(color: c.primary, fontSize: 40),
+                            style: DbType.display
+                                .copyWith(color: c.primary, fontSize: 40),
                           ),
                           if (widget.refillMinutes > 0) ...[
                             const SizedBox(height: DbSpace.x2),
@@ -206,7 +213,8 @@ class _OutOfHeartsScreenState extends State<OutOfHeartsScreen> {
                   Text(
                     paid
                         ? 'Or wait ${waiting ? remaining : 'a bit'} for your next free heart.'
-                        : context.t('auto.hearts_refill_automatically_over_time_no_xp_needed'),
+                        : context.t(
+                            'auto.hearts_refill_automatically_over_time_no_xp_needed'),
                     textAlign: TextAlign.center,
                     style: DbType.caption.copyWith(
                       color: c.textFaint,

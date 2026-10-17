@@ -3,7 +3,6 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
-import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 
 import '../core/api/api_client.dart';
 
@@ -246,7 +245,6 @@ class ProProvider extends ChangeNotifier {
   Future<void> initApple() async {
     if (!isIos) return;
     try {
-      InAppPurchaseStoreKitPlatform.enableStoreKit2();
       final iap = InAppPurchase.instance;
       if (!await iap.isAvailable()) return;
       _appleSub ??= iap.purchaseStream.listen(_onApplePurchases, onError: (e) {

@@ -1,3 +1,4 @@
+import '../brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import '../../models/profile.dart';
 import '../../theme/app_theme.dart';
@@ -24,7 +25,7 @@ class StreakCalendar extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Text('🔥', style: TextStyle(fontSize: 20)),
+              const EryduArt('flame', size: 26, fallback: '🔥'),
               const SizedBox(width: 8),
               Text(
                 context.t('profile.streakCalendar'),

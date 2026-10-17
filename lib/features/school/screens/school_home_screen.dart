@@ -24,9 +24,10 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
-  void _load() {
+  Future<void> _load() async {
+    if (!mounted) return;
     final lang = context.read<LocaleProvider>().locale.languageCode;
-    context.read<SchoolProvider>().load(lang: lang);
+    await context.read<SchoolProvider>().load(lang: lang);
   }
 
   @override
@@ -36,6 +37,27 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
     Widget child;
     if (p.loading) {
       child = const _SchoolSkeleton(key: ValueKey('loading'));
+    } else if (p.error != null) {
+      // A failed curriculum request used to look exactly like a school
+      // with no grades or books. Surface the problem and permit a retry.
+      final ar = Localizations.localeOf(context).languageCode == 'ar';
+      child = ListView(
+        key: const ValueKey('school-load-error'),
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          DbEmptyState(
+            icon: LucideIcons.wifiOff,
+            title: ar
+                ? 'تعذّر تحميل الكتب الدراسية'
+                : 'Could not load school books',
+            body: ar
+                ? 'تحقق من الاتصال ثم أعد المحاولة.'
+                : 'Check your connection and try again.',
+            actionLabel: ar ? 'إعادة المحاولة' : 'Retry',
+            onAction: _load,
+          ),
+        ],
+      );
     } else {
       child = KeyedSubtree(
         key: ValueKey(p.isEnrolled ? 'enrolled' : 'picker'),
@@ -46,7 +68,7 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
     }
 
     return RefreshIndicator(
-      onRefresh: () async => _load(),
+      onRefresh: _load,
       child: AnimatedSwitcher(
         duration: DbMotion.base,
         switchInCurve: DbMotion.easeOut,
@@ -60,13 +82,17 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
     final c = DbColors.of(context);
     return ListView(
       padding: const EdgeInsets.fromLTRB(
-        DbSpace.x4, DbSpace.x4, DbSpace.x4, DbSpace.x4 + kBottomNavReserve,
+        DbSpace.x4,
+        DbSpace.x4,
+        DbSpace.x4,
+        DbSpace.x4 + kBottomNavReserve,
       ),
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: DbSpace.x3),
           child: Text(
-            context.t('auto.pick_your_grade_to_start_studying_for_the_ministerial_exams'),
+            context.t(
+                'auto.pick_your_grade_to_start_studying_for_the_ministerial_exams'),
             style: DbType.body.copyWith(color: c.textMuted),
           ),
         ),
@@ -83,20 +109,40 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
                 child: DbCard(
                   padding: EdgeInsets.zero,
                   onTap: () async {
-                    await p.enroll(g.id);
-                    if (context.mounted) _load();
+                    final messenger = ScaffoldMessenger.of(context);
+                    final isArabic =
+                        Localizations.localeOf(context).languageCode == 'ar';
+                    try {
+                      // enroll() already refreshes the SchoolProvider;
+                      // a second _load() caused duplicate requests and
+                      // could race while opening the selected grade.
+                      await p.enroll(g.id,
+                          lang: context.read<LocaleProvider>().locale.languageCode);
+                    } catch (error) {
+                      debugPrint('[school] grade enrollment failed: $error');
+                      if (!mounted) return;
+                      messenger.showSnackBar(SnackBar(
+                        content: Text(isArabic
+                            ? 'تعذّر فتح الصف الدراسي. أعد المحاولة.'
+                            : 'Could not open this grade. Please try again.'),
+                      ));
+                    }
                   },
                   child: DbListRow(
                     title: g.name,
-                    leadingIcon: g.isExamYear ? LucideIcons.star : LucideIcons.bookOpen,
+                    leadingIcon:
+                        g.isExamYear ? LucideIcons.star : LucideIcons.bookOpen,
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (g.isExamYear) ...[
-                          DbPill(label: context.t('auto.exam_year'), color: c.accent),
+                          DbPill(
+                              label: context.t('auto.exam_year'),
+                              color: c.accent),
                           const SizedBox(width: DbSpace.x2),
                         ],
-                        Icon(LucideIcons.chevronRight, size: 18, color: c.textFaint),
+                        Icon(LucideIcons.chevronRight,
+                            size: 18, color: c.textFaint),
                       ],
                     ),
                   ),
@@ -109,9 +155,13 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
   Widget _buildEnrolled(BuildContext context, SchoolProvider p) {
     final c = DbColors.of(context);
     final gradeId = p.curriculum!['grade_id'] as String;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     return ListView(
       padding: const EdgeInsets.fromLTRB(
-        DbSpace.x4, DbSpace.x4, DbSpace.x4, DbSpace.x4 + kBottomNavReserve,
+        DbSpace.x4,
+        DbSpace.x4,
+        DbSpace.x4,
+        DbSpace.x4 + kBottomNavReserve,
       ),
       children: [
         Padding(
@@ -132,7 +182,8 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
               MaterialPageRoute(builder: (_) => const MockExamListScreen())),
           child: Row(
             children: [
-              const Icon(LucideIcons.clipboardList, color: Colors.white, size: 28),
+              const Icon(LucideIcons.clipboardList,
+                  color: Colors.white, size: 28),
               const SizedBox(width: DbSpace.x4),
               Expanded(
                 child: Column(
@@ -171,7 +222,8 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
                   borderRadius: DbRadius.rLg,
                 ),
                 alignment: Alignment.center,
-                child: Icon(LucideIcons.cloudDownload, color: c.textMuted, size: 22),
+                child: Icon(LucideIcons.cloudDownload,
+                    color: c.textMuted, size: 22),
               ),
               const SizedBox(width: DbSpace.x4),
               Expanded(
@@ -179,7 +231,8 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(context.t('auto.downloads'), style: DbType.title.copyWith(color: c.text)),
+                    Text(context.t('auto.downloads'),
+                        style: DbType.title.copyWith(color: c.text)),
                     const SizedBox(height: 3),
                     Text(
                       context.t('auto.lessons_saved_for_offline_use'),
@@ -211,7 +264,8 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
                     borderRadius: DbRadius.rLg,
                   ),
                   alignment: Alignment.center,
-                  child: Icon(LucideIcons.calendarClock, color: c.accent, size: 22),
+                  child: Icon(LucideIcons.calendarClock,
+                      color: c.accent, size: 22),
                 ),
                 const SizedBox(width: DbSpace.x4),
                 Expanded(
@@ -260,7 +314,9 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
                     context,
                     MaterialPageRoute(
                       builder: (_) => SubjectHomeScreen(
-                          gradeId: gradeId, subjectId: s.id, subjectName: s.name),
+                          gradeId: gradeId,
+                          subjectId: s.id,
+                          subjectName: s.name),
                     ),
                   ),
                   child: Padding(
@@ -293,13 +349,17 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '${s.lessonCount} lesson${s.lessonCount == 1 ? '' : 's'}',
-                                style: DbType.caption.copyWith(color: c.textMuted),
+                                isArabic
+                                    ? '${s.lessonCount} درس'
+                                    : '${s.lessonCount} lesson${s.lessonCount == 1 ? '' : 's'}',
+                                style:
+                                    DbType.caption.copyWith(color: c.textMuted),
                               ),
                             ],
                           ),
                         ),
-                        Icon(LucideIcons.chevronRight, size: 18, color: c.textFaint),
+                        Icon(LucideIcons.chevronRight,
+                            size: 18, color: c.textFaint),
                       ],
                     ),
                   ),

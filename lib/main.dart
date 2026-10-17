@@ -4,10 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:firebase_core/firebase_core.dart';
 
 import 'app.dart';
-import 'firebase_options.dart';
 import 'core/api/api_client.dart';
 import 'core/network/connectivity_service.dart';
 import 'core/rewards/rewards_service.dart';
@@ -55,13 +53,13 @@ void main() async {
   // calls log API payloads and chat messages. Silence it outside debug.
   if (kReleaseMode) debugPrint = (String? message, {int? wrapWidth}) {};
 
-  // Initialize Firebase with options from plist
+  // All Firebase consumers share one guarded initialization pathway.
+  // Push must not prevent the entire app from starting when FCM is offline
+  // or the local Firebase configuration needs attention.
   try {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
+    await fb_service.FirebaseService.init();
   } catch (e) {
-    print('Firebase init error: $e');
+    debugPrint('Firebase startup deferred: $e');
   }
 
   // Warm the shared rewards config — one table rules every XP value.

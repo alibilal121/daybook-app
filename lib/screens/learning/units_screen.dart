@@ -1,3 +1,4 @@
+import '../../widgets/brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -27,9 +28,13 @@ class _UnitsScreenState extends State<UnitsScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final lp = context.read<LearningProvider>();
+      if (!mounted) return;
       await lp.loadUnits(widget.courseId, force: true);
+      if (!mounted) return;
       await lp.loadProgress();
+      if (!mounted) return;
       for (final u in lp.unitsFor(widget.courseId)) {
+        if (!mounted) return;
         await lp.loadLessons(u.id);
       }
     });
@@ -46,7 +51,9 @@ class _UnitsScreenState extends State<UnitsScreen> {
         actions: [
           IconButton(
             onPressed: () {
-              context.read<CourseDownloadManager>().enqueueCourse(widget.courseId);
+              context
+                  .read<CourseDownloadManager>()
+                  .enqueueCourse(widget.courseId);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(
@@ -101,12 +108,13 @@ class _UnitsScreenState extends State<UnitsScreen> {
                         children: [
                           Text(
                             units.isEmpty
-                                ? context.t('common.loading')
+                                ? (loading
+                                    ? context.t('common.loading')
+                                    : context.t('auto.no_units_yet'))
                                 : '${units.length} units · ${units.fold<int>(0, (s, u) => s + u.vocabCount)} words',
                             style: DbType.body.copyWith(color: c.textMuted),
                           ),
                           const SizedBox(height: DbSpace.x6),
-
                           AnimatedSwitcher(
                             duration: DbMotion.base,
                             switchInCurve: DbMotion.easeOut,
@@ -127,10 +135,12 @@ class _UnitsScreenState extends State<UnitsScreen> {
                                         key: const ValueKey('empty'),
                                         icon: LucideIcons.bookOpen,
                                         title: context.t('auto.no_units_yet'),
-                                        body: context.t('auto.this_course_has_no_units_yet'),
+                                        body: context.t(
+                                            'auto.this_course_has_no_units_yet'),
                                         actionLabel: context.t('common.retry'),
                                         onAction: () => lp.loadUnits(
-                                            widget.courseId, force: true),
+                                            widget.courseId,
+                                            force: true),
                                       )
                                     : Column(
                                         key: const ValueKey('loaded'),
@@ -143,7 +153,8 @@ class _UnitsScreenState extends State<UnitsScreen> {
                                                 unit: u,
                                                 completed:
                                                     lp.isUnitCompleted(u.id),
-                                                onTap: () => Navigator.pushNamed(
+                                                onTap: () =>
+                                                    Navigator.pushNamed(
                                                   context,
                                                   '/lessons',
                                                   arguments: {
@@ -156,9 +167,7 @@ class _UnitsScreenState extends State<UnitsScreen> {
                                         ],
                                       ),
                           ),
-
                           const SizedBox(height: DbSpace.x8),
-
                           if (units.isNotEmpty)
                             DbButton(
                               label: context.t('auto.back_to_learn'),
@@ -170,7 +179,6 @@ class _UnitsScreenState extends State<UnitsScreen> {
                                 '/learn',
                               ),
                             ),
-
                           const SizedBox(height: DbSpace.x6),
                         ],
                       ),
@@ -220,7 +228,7 @@ class _UnitRow extends StatelessWidget {
                 borderRadius: DbRadius.rLg,
               ),
               alignment: Alignment.center,
-              child: Icon(icon, color: accent, size: 22),
+              child: EryduSymbol(icon: icon, color: accent, size: 37),
             ),
             const SizedBox(width: DbSpace.x4),
             Expanded(
@@ -231,7 +239,8 @@ class _UnitRow extends StatelessWidget {
                   Text('UNIT ${unit.orderNumber}',
                       style: DbType.label.copyWith(color: c.textFaint)),
                   const SizedBox(height: 3),
-                  Text(unit.title, style: DbType.titleLg.copyWith(color: c.text)),
+                  Text(unit.title,
+                      style: DbType.titleLg.copyWith(color: c.text)),
                   if (unit.description.isNotEmpty) ...[
                     const SizedBox(height: 3),
                     Text(
@@ -244,7 +253,8 @@ class _UnitRow extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     '${unit.vocabCount} words',
-                    style: DbType.label.copyWith(color: c.textMuted, fontSize: 10.5),
+                    style: DbType.label
+                        .copyWith(color: c.textMuted, fontSize: 10.5),
                   ),
                 ],
               ),
@@ -255,8 +265,8 @@ class _UnitRow extends StatelessWidget {
                   context.read<CourseDownloadManager>().enqueueUnit(unit.id);
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text(
-                          'Downloading "${unit.title}" for offline use…'),
+                      content:
+                          Text('Downloading "${unit.title}" for offline use…'),
                     ),
                   );
                 },

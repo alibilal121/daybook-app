@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -27,7 +28,7 @@ class ProUpgradeCard extends StatelessWidget {
         shape: BoxShape.circle,
         boxShadow: [BoxShadow(color: cs.primary.withValues(alpha: .3), blurRadius: 12, offset: const Offset(0, 4))],
       ),
-      child: Icon(isPro ? Icons.verified_rounded : Icons.workspace_premium_rounded, color: Colors.white, size: compact ? 22 : 26),
+      child: Icon(isPro ? LucideIcons.badgeCheck : LucideIcons.award, color: Colors.white, size: compact ? 22 : 26),
     );
 
     if (compact) {

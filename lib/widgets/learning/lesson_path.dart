@@ -1,9 +1,11 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../media/learning_media_artwork.dart';
 
 import '../../models/lesson.dart';
 import '../../models/story.dart';
-import '../media/duo_image.dart';
+import 'story_cover_tile.dart';
 import '../../core/i18n/l10n.dart';
 
 /// Ported from React's LessonNode + UnitSection in CourseDetail.jsx.
@@ -31,6 +33,10 @@ class CourseUnitSection extends StatelessWidget {
     this.unitTitleTarget,
     this.unitDescription,
     required this.unitIndex,
+    this.unitId,
+    this.unitIllustrationUrl,
+    this.currentLessonKey,
+    this.focusLessonId,
     required this.lessons,
     required this.isCompleted,
     required this.onLessonTap,
@@ -47,7 +53,11 @@ class CourseUnitSection extends StatelessWidget {
   final String unitTitle;
   final String? unitTitleTarget;
   final String? unitDescription;
-  final int unitIndex;         // 1-based, shown as "UNIT {n}"
+  final String? unitId;
+  final String? unitIllustrationUrl;
+  final GlobalKey? currentLessonKey;
+  final String? focusLessonId;
+  final int unitIndex; // 1-based, shown as "UNIT {n}"
   final List<Lesson> lessons;
   final bool Function(String lessonId) isCompleted;
   final void Function(Lesson lesson) onLessonTap;
@@ -67,8 +77,8 @@ class CourseUnitSection extends StatelessWidget {
     // — but never while the unit itself is locked, or its first lesson
     // would show as the reachable "current" node before the prior unit
     // is even done.
-    final currentIdx =
-        locked ? -1 : lessons.indexWhere((l) => !isCompleted(l.id));
+    final firstUnfinished = lessons.indexWhere((l) => !isCompleted(l.id));
+    final currentIdx = locked ? -1 : firstUnfinished;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -80,7 +90,7 @@ class CourseUnitSection extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 448),
               child: Container(
-                padding: const EdgeInsets.all(20),
+                clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   color: locked ? _zinc300 : _emerald600,
                   borderRadius: BorderRadius.circular(16),
@@ -95,82 +105,135 @@ class CourseUnitSection extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        if (locked) ...[
-                          const Icon(LucideIcons.lock,
-                              size: 12, color: _zinc600),
-                          const SizedBox(width: 5),
-                        ],
-                        Text(
-                          '${context.t('course.unitLabel')} \u2066$unitIndex\u2069',
-                          style: TextStyle(
-                            fontSize: 11,
-                            letterSpacing: 1.65,
-                            fontWeight: FontWeight.w700,
-                            color: locked ? _zinc600 : const Color(0xCCFFFFFF),
-                          ),
-                        ),
-                        const Spacer(),
-                        if (total > 0)
-                          Text(
-                            '$completedCount / $total',
-                            textDirection: TextDirection.ltr,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: locked ? _zinc600 : const Color(0xCCFFFFFF),
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
+                    if (unitIllustrationUrl != null &&
+                        unitIllustrationUrl!.isNotEmpty)
+                      LearningMediaSvg(
+                        url: unitIllustrationUrl,
+                        width: double.infinity,
+                        height: 140,
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              if (locked) ...[
+                                const Icon(LucideIcons.lock,
+                                    size: 12, color: _zinc600),
+                                const SizedBox(width: 5),
                               ],
+                              Flexible(
+                                child: Text(
+                                  '${context.t('course.unitLabel')} \u2066$unitIndex\u2069',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    letterSpacing: 1.65,
+                                    fontWeight: FontWeight.w700,
+                                    color: locked
+                                        ? _zinc600
+                                        : const Color(0xCCFFFFFF),
+                                  ),
+                                ),
+                              ),
+                              const Spacer(),
+                              if (total > 0)
+                                Text(
+                                  '$completedCount / $total',
+                                  textDirection: TextDirection.ltr,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: locked
+                                        ? _zinc600
+                                        : const Color(0xCCFFFFFF),
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '\u2068$unitTitle\u2069',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.2,
+                              height: 1.2,
+                              color: locked ? _zinc600 : Colors.white,
                             ),
                           ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '\u2068$unitTitle\u2069',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.2,
-                        height: 1.2,
-                        color: locked ? _zinc600 : Colors.white,
+                          if (unitTitleTarget != null &&
+                              unitTitleTarget!.isNotEmpty &&
+                              unitTitleTarget != unitTitle) ...[
+                            const SizedBox(height: 4),
+                            Text('\u2068${unitTitleTarget!}\u2069',
+                                style: TextStyle(
+                                    fontSize: 12,
+                                    color: locked
+                                        ? _zinc600
+                                        : const Color(0xCCFFFFFF))),
+                          ],
+                          if (unitDescription != null &&
+                              unitDescription!.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              '\u2068${unitDescription!}\u2069',
+                              style: TextStyle(
+                                fontSize: 13,
+                                height: 1.5,
+                                color:
+                                    locked ? _zinc600 : const Color(0xE6FFFFFF),
+                              ),
+                            ),
+                          ],
+                          if (!locked &&
+                              unitId != null &&
+                              unitId!.isNotEmpty) ...[
+                            const SizedBox(height: 12),
+                            TextButton.icon(
+                              onPressed: () => Navigator.pushNamed(
+                                  context, '/guidebook', arguments: {
+                                'unitId': unitId,
+                                'unitTitle': unitTitle
+                              }),
+                              icon: const Icon(LucideIcons.bookOpen, size: 14),
+                              label: Text(_tr(context, 'auto.unit_guidebook',
+                                  'Unit guidebook', 'دليل الوحدة')),
+                              style: TextButton.styleFrom(
+                                foregroundColor: _emerald800,
+                                backgroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 8),
+                              ),
+                            ),
+                          ],
+                          if (total > 0) ...[
+                            const SizedBox(height: 12),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(999),
+                              child: Container(
+                                height: 6,
+                                color:
+                                    locked ? _zinc400 : const Color(0x33FFFFFF),
+                                child: FractionallySizedBox(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  widthFactor:
+                                      total > 0 ? completedCount / total : 0,
+                                  child: Container(
+                                      color: locked ? _zinc600 : Colors.white),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
-                    if (unitTitleTarget != null && unitTitleTarget!.isNotEmpty && unitTitleTarget != unitTitle) ...[
-                      const SizedBox(height: 4),
-                      Text('\u2068${unitTitleTarget!}\u2069',
-                        style: TextStyle(fontSize: 12, color: locked ? _zinc600 : const Color(0xCCFFFFFF))),
-                    ],
-                    if (unitDescription != null &&
-                        unitDescription!.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        '\u2068${unitDescription!}\u2069',
-                        style: TextStyle(
-                          fontSize: 13,
-                          height: 1.5,
-                          color: locked ? _zinc600 : const Color(0xE6FFFFFF),
-                        ),
-                      ),
-                    ],
-                    if (total > 0) ...[
-                      const SizedBox(height: 12),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(999),
-                        child: Container(
-                          height: 6,
-                          color: locked ? _zinc400 : const Color(0x33FFFFFF),
-                          child: FractionallySizedBox(
-                            alignment: AlignmentDirectional.centerStart,
-                            widthFactor: total > 0 ? completedCount / total : 0,
-                            child: Container(
-                                color: locked ? _zinc600 : Colors.white),
-                          ),
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ),
@@ -178,17 +241,19 @@ class CourseUnitSection extends StatelessWidget {
           ),
         ),
 
-        const SizedBox(height: 32),
+        // React .course-unit-lessons uses mt-12 (48px), leaving space
+        // for the absolutely positioned START label above current node.
+        const SizedBox(height: 48),
 
-        // ── Winding path ────────────────────────────────────────
+        // ── React CourseDetail.jsx lesson path ──────────────────
+        // 72px flat emerald/gray nodes, 5px solid bottom edge, 40px
+        // winding offsets; no 3D images, gloss, or dotted connections.
         if (lessons.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 32),
             child: Center(
-              child: Text(
-                context.t('auto.no_lessons_yet'),
-                style: const TextStyle(color: _zinc400, fontSize: 14),
-              ),
+              child: Text(context.t('auto.no_lessons_yet'),
+                  style: const TextStyle(color: _zinc400, fontSize: 14)),
             ),
           )
         else
@@ -197,7 +262,10 @@ class CourseUnitSection extends StatelessWidget {
               for (var i = 0; i < lessons.length; i++)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 16),
-                  child: _LessonNode(
+                  child: CourseLessonPathNode(
+                    key: lessons[i].id == focusLessonId
+                        ? currentLessonKey
+                        : null,
                     lesson: lessons[i],
                     index: i,
                     isCurrent: i == currentIdx,
@@ -220,18 +288,25 @@ class CourseUnitSection extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(children: [
-                      const Icon(LucideIcons.bookOpen, size: 15, color: _emerald700),
+                      const Icon(LucideIcons.bookOpen,
+                          size: 15, color: _emerald700),
                       const SizedBox(width: 6),
                       Text(
-                        _tr(context, 'stories.unitStory', 'This unit’s story', 'قصة هذه الوحدة'),
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _emerald700),
+                        _tr(context, 'stories.unitStory', 'This unit’s story',
+                            'قصة هذه الوحدة'),
+                        style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: _emerald700),
                       ),
                     ]),
                     const SizedBox(height: 8),
                     for (final story in stories)
                       _UnitStoryCard(
                         story: story,
-                        onTap: story.available && onStoryTap != null ? () => onStoryTap!(story) : null,
+                        onTap: story.available && onStoryTap != null
+                            ? () => onStoryTap!(story)
+                            : null,
                       ),
                   ],
                 ),
@@ -260,7 +335,8 @@ class _UnitStoryCard extends StatelessWidget {
     final ar = Localizations.localeOf(context).languageCode == 'ar';
     final locked = !story.available;
     final action = locked
-        ? _tr(context, 'stories.unlock', 'Finish earlier units', 'أكمل الوحدات السابقة')
+        ? _tr(context, 'stories.unlock', 'Finish earlier units',
+            'أكمل الوحدات السابقة')
         : story.completed
             ? _tr(context, 'stories.readAgain', 'Read again', 'اقرأ مجددًا')
             : _tr(context, 'stories.read', 'Read the story', 'اقرأ القصة');
@@ -279,23 +355,50 @@ class _UnitStoryCard extends StatelessWidget {
               border: Border.all(color: _zinc200, width: 1.5),
             ),
             child: Row(children: [
-              DuoImage(src: story.imageUrl, width: 64, height: 64, radius: BorderRadius.circular(12)),
+              StoryCoverTile(
+                  src: story.imageUrl,
+                  imageIndex: story.imageIndex,
+                  width: 64,
+                  height: 64),
               const SizedBox(width: 12),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('\u2068${story.titleFor(ar)}\u2069',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF18181B))),
-                  if (ar && (story.titleAr ?? '').isNotEmpty && story.title.isNotEmpty)
-                    Text(story.title, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 12, color: _zinc400)),
-                  const SizedBox(height: 6),
-                  Row(children: [
-                    Icon(locked ? LucideIcons.lock : story.completed ? LucideIcons.check : LucideIcons.bookOpen, size: 14, color: _emerald700),
-                    const SizedBox(width: 5),
-                    Flexible(child: Text(action, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _emerald700))),
-                  ]),
-                ]),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('\u2068${story.titleFor(ar)}\u2069',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF18181B))),
+                      if (ar &&
+                          (story.titleAr ?? '').isNotEmpty &&
+                          story.title.isNotEmpty)
+                        Text(story.title,
+                            textDirection: TextDirection.ltr,
+                            style:
+                                const TextStyle(fontSize: 12, color: _zinc400)),
+                      const SizedBox(height: 6),
+                      Row(children: [
+                        Icon(
+                          locked
+                              ? LucideIcons.lock
+                              : story.completed
+                                  ? LucideIcons.check
+                                  : LucideIcons.bookOpen,
+                          size: 14,
+                          color: _emerald700,
+                        ),
+                        const SizedBox(width: 5),
+                        Flexible(
+                            child: Text(action,
+                                style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: _emerald700))),
+                      ]),
+                    ]),
               ),
             ]),
           ),
@@ -306,10 +409,13 @@ class _UnitStoryCard extends StatelessWidget {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-//  One node — matches React's <LessonNode> shape 1:1
+// React CourseDetail.jsx <LessonNode> visual equivalent.
+// A single flat 72px button with a darker 5px bottom edge. Icons are
+// Lucide vectors (no Erydu 3D assets); progression logic is unchanged.
 // ═══════════════════════════════════════════════════════════════════
-class _LessonNode extends StatelessWidget {
-  const _LessonNode({
+class CourseLessonPathNode extends StatelessWidget {
+  const CourseLessonPathNode({
+    super.key,
     required this.lesson,
     required this.index,
     required this.isCurrent,
@@ -325,111 +431,137 @@ class _LessonNode extends StatelessWidget {
   final bool completed;
   final VoidCallback onTap;
 
-  static const _offsets = <double>[0, 40, 0, -40];
+  static const offsets = <double>[0, 40, 0, -40];
 
   @override
   Widget build(BuildContext context) {
-    final offset = _offsets[index % 4];
     final locked = !completed && !isCurrent;
-
-    // Matches React's colour logic exactly.
-    final Color bg = completed
+    final bg = completed
         ? _emerald500
         : isCurrent
             ? _emerald600
             : _zinc200;
-    final Color bottomEdge = completed
+    final edge = completed
         ? _emerald700
         : isCurrent
             ? _emerald800
             : _zinc300;
-    final Color iconColor = locked ? _zinc400 : Colors.white;
-
-    final IconData iconData = completed
+    final iconColor = locked ? _zinc400 : Colors.white;
+    final icon = completed
         ? LucideIcons.check
         : isLast
             ? LucideIcons.crown
             : LucideIcons.star;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final labelColor = locked
+        ? (dark ? const Color(0xFF919BA6) : _zinc400)
+        : (dark ? const Color(0xFFD4D4D8) : _zinc600);
+    final rtl = Directionality.of(context) == TextDirection.rtl;
 
     return Transform.translate(
-      offset: Offset(offset, 0),
+      offset: Offset((rtl ? -1 : 1) * offsets[index % 4], 0),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // ── START bubble for the current node ───────────────
-          if (isCurrent)
-            _StartBubble(label: context.t('auto.start')),
-
-          // ── The raised circular button ──────────────────────
-          // Tailwind's `border-b-[5px]` gives a flat darker edge on the
-          // bottom of the circle. Flutter emulation: a stack with a
-          // darker circle offset down 5px peeking out from behind the
-          // main circle.
-          SizedBox(
-            width: 72,
-            height: 77,
-            child: Stack(
-              children: [
+          // Reserve just enough air for START not to cover the title of
+          // the preceding lesson; retain React's bubble and button style.
+          if (isCurrent) const SizedBox(height: 32),
+          // React positions START at -top-10 so it does not change
+          // the spacing of this or any other node.
+          Stack(
+            alignment: Alignment.topCenter,
+            clipBehavior: Clip.none,
+            children: [
+              if (isCurrent)
                 Positioned(
-                  top: 5,
-                  left: 0,
-                  child: Container(
-                    width: 72,
-                    height: 72,
-                    decoration: BoxDecoration(
-                      color: bottomEdge,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
+                  top: -40,
+                  child: _StartBubble(label: context.t('auto.start')),
                 ),
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  child: GestureDetector(
+              Semantics(
+                label: '\u2068${lesson.title}\u2069',
+                button: true,
+                enabled: !locked,
+                selected: isCurrent,
+                child: Material(
+                  color: Colors.transparent,
+                  shape: const CircleBorder(),
+                  child: InkWell(
                     onTap: locked ? null : onTap,
-                    child: Container(
+                    customBorder: const CircleBorder(),
+                    child: SizedBox(
                       width: 72,
-                      height: 72,
-                      decoration: BoxDecoration(
-                        color: bg,
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: Icon(
-                        iconData,
-                        size: 30,
-                        color: iconColor,
+                      height: 77,
+                      child: Stack(
+                        alignment: Alignment.topCenter,
+                        children: [
+                          Positioned(
+                            top: 5,
+                            child: Container(
+                              width: 72,
+                              height: 72,
+                              decoration: BoxDecoration(
+                                color: edge,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            top: 0,
+                            child: Container(
+                              width: 72,
+                              height: 72,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: bg,
+                                shape: BoxShape.circle,
+                              ),
+                              child: isCurrent && !isLast
+                                  ? const CustomPaint(
+                                      size: Size(30, 30),
+                                      painter: _FilledReactStarPainter(),
+                                    )
+                                  : Icon(icon, size: 30, color: iconColor),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-
-          // ── Lesson title ────────────────────────────────────
           const SizedBox(height: 8),
           SizedBox(
             width: 130,
             child: Text(
               '\u2068${lesson.title}\u2069',
               textAlign: TextAlign.center,
-              maxLines: 2,
+              maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
-                color: locked ? _zinc400 : _zinc600,
                 height: 1.35,
+                color: labelColor,
               ),
             ),
           ),
-
-          if (lesson.titleTarget != null && lesson.titleTarget!.isNotEmpty && lesson.titleTarget != lesson.title)
-            SizedBox(width: 150, child: Text('\u2068${lesson.titleTarget!}\u2069',
-              textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, color: _zinc600))),
-
-          // ── XP hint for the current lesson ──────────────────
+          if (lesson.titleTarget != null &&
+              lesson.titleTarget!.isNotEmpty &&
+              lesson.titleTarget != lesson.title) ...[
+            const SizedBox(height: 2),
+            SizedBox(
+              width: 150,
+              child: Text(
+                '\u2068${lesson.titleTarget!}\u2069',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 10, color: labelColor),
+              ),
+            ),
+          ],
           if (isCurrent && lesson.xpReward > 0) ...[
             const SizedBox(height: 2),
             Text(
@@ -445,6 +577,36 @@ class _LessonNode extends StatelessWidget {
       ),
     );
   }
+}
+
+// Web uses a filled white Lucide star on the current lesson. This small
+// flat vector reproduces it without any 3D artwork or image downloads.
+class _FilledReactStarPainter extends CustomPainter {
+  const _FilledReactStarPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final outer = math.min(center.dx, center.dy) * .90;
+    final inner = outer * .44;
+    final path = Path();
+    for (var i = 0; i < 10; i++) {
+      final a = -math.pi / 2 + i * math.pi / 5;
+      final r = i.isEven ? outer : inner;
+      final x = center.dx + math.cos(a) * r;
+      final y = center.dy + math.sin(a) * r;
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    path.close();
+    canvas.drawPath(path, Paint()..color = Colors.white);
+  }
+
+  @override
+  bool shouldRepaint(covariant _FilledReactStarPainter oldDelegate) => false;
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -468,7 +630,19 @@ class _StartBubbleState extends State<_StartBubble>
     _ctrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),
-    )..repeat(reverse: true);
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Respect iOS/Android accessibility preference for reduced motion.
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _ctrl.stop();
+      _ctrl.value = 0;
+    } else if (!_ctrl.isAnimating) {
+      _ctrl.repeat(reverse: true);
+    }
   }
 
   @override

@@ -1,3 +1,4 @@
+import '../brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../theme/tokens.dart';
@@ -78,7 +79,7 @@ class LessonHeader extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(LucideIcons.heart, size: 22, color: c.danger),
+              const EryduArt('heart', size: 24, fallback: '❤️'),
               const SizedBox(width: 4),
               if (hasActiveSubscription)
                 Icon(LucideIcons.infinity, size: 20, color: c.danger)

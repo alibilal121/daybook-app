@@ -33,7 +33,7 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
     _IntroSlide(
       useLogo: true,
       icon: LucideIcons.calendarCheck,
-      headlineEn: 'Welcome to Daybook',
+      headlineEn: 'Welcome to Erydu',
       headlineAr: 'مرحبًا بك في دفتر اليوم',
       bodyEn:
           'Your Home tab tracks your daily goal, streak, and progress at a glance.',
@@ -64,8 +64,7 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
       headlineAr: 'الدردشة والتواصل',
       bodyEn:
           'Practice with the chat assistant, add friends, and see what the community is learning.',
-      bodyAr:
-          'تدرّب مع مساعد الدردشة، وأضف أصدقاء، وتابع ما يتعلمه المجتمع.',
+      bodyAr: 'تدرّب مع مساعد الدردشة، وأضف أصدقاء، وتابع ما يتعلمه المجتمع.',
     ),
     _IntroSlide(
       icon: LucideIcons.partyPopper,
@@ -191,8 +190,7 @@ class _SlideView extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: DbSpace.x8),
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          minHeight:
-              MediaQuery.of(context).size.height * 0.5,
+          minHeight: MediaQuery.of(context).size.height * 0.5,
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

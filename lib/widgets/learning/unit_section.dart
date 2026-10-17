@@ -1,3 +1,4 @@
+import '../brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../models/learn_path.dart';
@@ -119,7 +120,8 @@ class UnitSection extends StatelessWidget {
               _OptionRow(
                 icon: LucideIcons.rotateCcw,
                 title: context.t('nav.review'),
-                subtitle: 'Repeat this lesson · ${RewardsService.instance.get('lesson_complete', lesson.xpReward)} XP',
+                subtitle:
+                    'Repeat this lesson · ${RewardsService.instance.get('lesson_complete', lesson.xpReward)} XP',
                 color: c.info,
                 onTap: () {
                   Navigator.pop(context);
@@ -217,7 +219,7 @@ class _UnitBanner extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(LucideIcons.bookOpen, size: 16, color: c.primary),
+                  const EryduArt('book_open', size: 23, fallback: '📖'),
                   const SizedBox(width: 6),
                   Text(
                     'GUIDEBOOK',
@@ -273,9 +275,12 @@ class _OptionRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(title, style: DbType.titleLg.copyWith(color: c.text, fontSize: 16)),
+                Text(title,
+                    style:
+                        DbType.titleLg.copyWith(color: c.text, fontSize: 16)),
                 const SizedBox(height: 2),
-                Text(subtitle, style: DbType.caption.copyWith(color: c.textMuted)),
+                Text(subtitle,
+                    style: DbType.caption.copyWith(color: c.textMuted)),
               ],
             ),
           ),

@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,7 +21,7 @@ Future<void> showNewUserNotices(BuildContext context) async {
     final verified = !(r.data is Map && r.data['verified'] == false);
     if (!verified && context.mounted) {
       messenger.showMaterialBanner(MaterialBanner(
-        leading: const Icon(Icons.mark_email_unread_outlined),
+        leading: const Icon(LucideIcons.mailOpen),
         content: Text(ar ? 'يرجى تأكيد بريدك الإلكتروني. أرسلنا لك رابطًا.' : 'Please confirm your email. We sent you a link.'),
         actions: [
           TextButton(
@@ -64,7 +65,7 @@ Future<void> showNewUserNotices(BuildContext context) async {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(children: [
-                const Icon(Icons.workspace_premium_rounded, color: Colors.amber),
+                const Icon(LucideIcons.award, color: Colors.amber),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(ar ? 'تعلّم أكثر مع إيريدو برو' : 'Learn more with Erydu Pro',

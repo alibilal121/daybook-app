@@ -1,3 +1,4 @@
+import '../../../widgets/brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -49,8 +50,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
         setState(() => _error = e.toString());
       } else {
         // Refresh failed — keep showing the previously loaded items.
-        final isAr =
-            context.read<LocaleProvider>().locale.languageCode == 'ar';
+        final isAr = context.read<LocaleProvider>().locale.languageCode == 'ar';
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(isAr
@@ -70,7 +70,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
 
     if (_error != null && items == null) {
       return AdventureScaffold(
-        appBar: AdventureAppBar(title: Text(isAr ? 'الحقيبة' : context.t('adv.satchel'))),
+        appBar: AdventureAppBar(
+            title: Text(isAr ? 'الحقيبة' : context.t('adv.satchel'))),
         body: DbEmptyState(
           icon: LucideIcons.wifiOff,
           title: isAr ? 'تعذر التحميل' : context.t('auto.couldnt_load_satchel'),
@@ -86,7 +87,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
 
     if (items == null) {
       return AdventureScaffold(
-        appBar: AdventureAppBar(title: Text(isAr ? 'الحقيبة' : context.t('adv.satchel'))),
+        appBar: AdventureAppBar(
+            title: Text(isAr ? 'الحقيبة' : context.t('adv.satchel'))),
         body: const Padding(
           padding: EdgeInsets.all(DbSpace.x5),
           child: DbListSkeleton(rows: 4),
@@ -126,7 +128,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
                   const SizedBox(height: DbSpace.x10),
                   DbEmptyState(
                     icon: LucideIcons.backpack,
-                    title: isAr ? 'حقيبتك فارغة' : context.t('adv.satchelEmpty'),
+                    title:
+                        isAr ? 'حقيبتك فارغة' : context.t('adv.satchelEmpty'),
                     body: isAr
                         ? 'أكمل المهام لتحصل على القطع'
                         : context.t('auto.complete_quests_to_earn_artifacts'),
@@ -136,8 +139,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
             : GridView.builder(
                 padding: const EdgeInsets.fromLTRB(
                     DbSpace.x4, DbSpace.x3, DbSpace.x4, DbSpace.x8),
-                gridDelegate:
-                    const SliverGridDelegateWithFixedCrossAxisCount(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
                   crossAxisSpacing: DbSpace.x3,
                   mainAxisSpacing: DbSpace.x3,
@@ -165,21 +167,21 @@ class _Rarity {
 }
 
 const _rarity = <String, _Rarity>{
-  'common':    _Rarity(Color(0xFF9CA3AF), 'Common',    'عادي'),
-  'uncommon':  _Rarity(Color(0xFF10B981), 'Uncommon',  'غير شائع'),
-  'rare':      _Rarity(Color(0xFF3B82F6), 'Rare',      'نادر'),
-  'epic':      _Rarity(Color(0xFF8B5CF6), 'Epic',      'ملحمي'),
+  'common': _Rarity(Color(0xFF9CA3AF), 'Common', 'عادي'),
+  'uncommon': _Rarity(Color(0xFF10B981), 'Uncommon', 'غير شائع'),
+  'rare': _Rarity(Color(0xFF3B82F6), 'Rare', 'نادر'),
+  'epic': _Rarity(Color(0xFF8B5CF6), 'Epic', 'ملحمي'),
   'legendary': _Rarity(Color(0xFFF59E0B), 'Legendary', 'أسطوري'),
 };
 
 const _typeEmoji = <String, String>{
-  'artifact': '\u{1F3FA}',   // 🏺
-  'coin':     '\u{1FA99}',   // 🪙
-  'key':      '\u{1F5DD}',   // 🗝
-  'scroll':   '\u{1F4DC}',   // 📜
-  'weapon':   '\u{2694}',    // ⚔
-  'book':     '\u{1F4D6}',   // 📖
-  'gem':      '\u{1F48E}',   // 💎
+  'artifact': '\u{1F3FA}', // 🏺
+  'coin': '\u{1FA99}', // 🪙
+  'key': '\u{1F5DD}', // 🗝
+  'scroll': '\u{1F4DC}', // 📜
+  'weapon': '\u{2694}', // ⚔
+  'book': '\u{1F4D6}', // 📖
+  'gem': '\u{1F48E}', // 💎
 };
 
 // ═══════════════════════════════════════════════════════════════════
@@ -195,8 +197,7 @@ class _ItemCard extends StatelessWidget {
     final c = DbColors.of(context);
     final rarityKey = (item['rarity'] ?? 'common').toString();
     final r = _rarity[rarityKey] ?? _rarity['common']!;
-    final emoji =
-        _typeEmoji[item['item_type']?.toString()] ?? '\u2726'; // ✦
+    final emoji = _typeEmoji[item['item_type']?.toString()] ?? '\u2726'; // ✦
     final titleEn = (item['title_en'] ?? '').toString();
     final titleAr = (item['title_ar'] ?? '').toString();
     final quantity = (item['quantity'] as num?)?.toInt() ?? 1;
@@ -254,10 +255,7 @@ class _ItemCard extends StatelessWidget {
                         color: r.color.withValues(alpha: 0.33),
                       ),
                     ),
-                    child: Text(
-                      emoji,
-                      style: const TextStyle(fontSize: 40),
-                    ),
+                    child: EryduBadgeIcon(emoji, size: 66),
                   ),
                 ),
                 const SizedBox(height: DbSpace.x3),
