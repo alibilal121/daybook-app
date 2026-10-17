@@ -38,10 +38,14 @@ void main() {
   const channel = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
   final storage = <String, String>{};
   var failDelete = false;
+  Completer<void>? deleteGate;
+  Completer<void>? deleteStarted;
 
   setUp(() async {
     storage.clear();
     failDelete = false;
+    deleteGate = null;
+    deleteStarted = null;
     SharedPreferences.setMockInitialValues({});
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
@@ -54,6 +58,10 @@ void main() {
           storage[key!] = values['value'] as String;
           return null;
         case 'delete':
+          if (deleteGate != null) {
+            deleteStarted?.complete();
+            await deleteGate!.future;
+          }
           if (failDelete) {
             throw PlatformException(code: 'keychain-locked');
           }
@@ -109,6 +117,22 @@ void main() {
     await SessionTokenStore.instance.initialize(prefs);
     expect(SessionTokenStore.instance.token, isNull);
     expect(storage, isEmpty);
+    expect(prefs.getBool('erydu_session_signed_out_locally'), isNull);
+  });
+
+  test('a delayed logout deletion cannot erase a newer login token', () async {
+    await SessionTokenStore.instance.save('old-token');
+    deleteGate = Completer<void>();
+    deleteStarted = Completer<void>();
+    final loggingOut = SessionTokenStore.instance.clear();
+    await deleteStarted!.future;
+    final loggingIn = SessionTokenStore.instance.save('new-token');
+    deleteGate!.complete();
+    await loggingOut;
+    await loggingIn;
+    expect(SessionTokenStore.instance.token, 'new-token');
+    expect(storage.values, contains('new-token'));
+    final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('erydu_session_signed_out_locally'), isNull);
   });
 

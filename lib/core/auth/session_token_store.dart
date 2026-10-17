@@ -18,6 +18,18 @@ class SessionTokenStore {
   String? _token;
   String? get token => _token;
 
+  // Native secure-storage operations must be ordered. Otherwise a slow
+  // logout delete can erase a newer login's token from the Keychain.
+  Future<void> _storageTail = Future<void>.value();
+  int _changeVersion = 0;
+
+  Future<void> _serialize(Future<void> Function() operation) {
+    final next = _storageTail.then((_) => operation());
+    _storageTail =
+        next.then<void>((_) {}, onError: (Object error, StackTrace stack) {});
+    return next;
+  }
+
   /// Migrate only after the native secure write succeeds. A failed write
   /// leaves the old preference intact, avoiding an irreversible sign-out.
   Future<void> initialize(SharedPreferences prefs) async {
@@ -48,23 +60,28 @@ class SessionTokenStore {
     }
   }
 
-  Future<void> save(String token) async {
-    await _secure.write(key: _storageKey, value: token);
-    _token = token;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(AppConfig.tokenKey);
-    await prefs.remove(_signedOutKey);
+  Future<void> save(String token) {
+    final version = ++_changeVersion;
+    return _serialize(() async {
+      await _secure.write(key: _storageKey, value: token);
+      if (version == _changeVersion) _token = token;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(AppConfig.tokenKey);
+      await prefs.remove(_signedOutKey);
+    });
   }
 
-  /// Clear before awaiting the native deletion to stop outgoing requests.
-  Future<void> clear() async {
+  /// Invalidate outgoing requests immediately; serialize persistent cleanup.
+  Future<void> clear() {
+    ++_changeVersion;
     _token = null;
-    final prefs = await SharedPreferences.getInstance();
-    // Write-ahead marker prevents a failed Keychain delete from silently
-    // restoring the session after a user explicitly logs out.
-    await prefs.setBool(_signedOutKey, true);
-    await _secure.delete(key: _storageKey);
-    await prefs.remove(_signedOutKey);
+    return _serialize(() async {
+      final prefs = await SharedPreferences.getInstance();
+      // Keep a crash-safe marker until the native deletion succeeds.
+      await prefs.setBool(_signedOutKey, true);
+      await _secure.delete(key: _storageKey);
+      await prefs.remove(_signedOutKey);
+    });
   }
 
   /// A 401 for an older request must not sign out a newer session.
