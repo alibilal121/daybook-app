@@ -17,6 +17,21 @@ flutter build apk --debug
 
 The existing GitHub quality workflow independently runs analysis, all tests, and a web release build. Require a green workflow on the exact review commit. Signing and any distribution are separate actions requiring release credentials and explicit authorization.
 
+## Personal-team iOS Debug signing
+
+The `Runner/Runner.entitlements` file for **Debug** intentionally omits
+`aps-environment`: Apple's free/personal development team cannot provision
+Push Notifications. Requesting APNs causes `flutter run` to fail codesigning
+before login can be tested. Native secure storage still links and can use the
+Keychain without APNs. `RunnerRelease.entitlements` for Release/Profile
+retains the push entitlement for a properly provisioned distribution team.
+Push on a personal-team debug build is not a supported QA signal.
+
+If a new Flutter plugin was added while `flutter run` was already active,
+perform a full native rebuild and in-place reinstall, **not only hot restart**,
+to avoid `MissingPluginException`. Do not uninstall the user's app, as that
+would destroy its sandbox data.
+
 ## Safe native-device test setup
 
 A wireless iPhone is detectable from the development Mac. **Do not install over the production app** with bundle ID `com.erydu.book`: this risks altering the user's persisted profile, downloaded lessons and queued work. Use a separately signed testing identifier and a disposable/staging backend account, or a disposable test device with a fully verified backup. Do not expose Firebase keys in Git.
