@@ -117,7 +117,10 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
                       // a second _load() caused duplicate requests and
                       // could race while opening the selected grade.
                       await p.enroll(g.id,
-                          lang: context.read<LocaleProvider>().locale.languageCode);
+                          lang: context
+                              .read<LocaleProvider>()
+                              .locale
+                              .languageCode);
                     } catch (error) {
                       debugPrint('[school] grade enrollment failed: $error');
                       if (!mounted) return;
@@ -290,6 +293,43 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
             ),
           ),
         ],
+
+        DbSectionHeader(
+          title: Localizations.localeOf(context).languageCode == 'ar'
+              ? 'كتب أضفتها إلى الصف'
+              : 'Books added to my class',
+          actionLabel: Localizations.localeOf(context).languageCode == 'ar'
+              ? 'إضافة من المكتبة'
+              : 'Add from library',
+          onAction: () async {
+            await Navigator.pushNamed(context, '/marketplace/library');
+            if (mounted) await _load();
+          },
+        ),
+        ...((p.curriculum?['library_imports_version'] == 1
+                    ? (p.curriculum?['purchased_books'] as List?)
+                    : null) ??
+                [])
+            .whereType<Map>()
+            .map((b) => Padding(
+                  padding: const EdgeInsets.only(bottom: DbSpace.x3),
+                  child: DbCard(
+                      padding: EdgeInsets.zero,
+                      child: ListTile(
+                        leading: const Icon(Icons.menu_book_outlined),
+                        title: Text(
+                            (Localizations.localeOf(context).languageCode ==
+                                            'ar'
+                                        ? b['title_ar'] ?? b['title_en']
+                                        : b['title_en'] ?? b['title_ar'])
+                                    ?.toString() ??
+                                ''),
+                        trailing: const Icon(Icons.chevron_left),
+                        onTap: () => Navigator.pushNamed(
+                            context, '/school/books',
+                            arguments: {'bookId': b['id'].toString()}),
+                      )),
+                )),
 
         DbSectionHeader(
           title: context.t('auto.subjects'),

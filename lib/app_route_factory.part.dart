@@ -5,17 +5,18 @@ Route<dynamic>? generateAppRoute(RouteSettings settings) {
   // React-parity URLs are normalized independently of UI routes.
   final effectiveSettings = canonicalizeRouteSettings(settings);
 
-  // ── Prefix route: /school/lessons/<id> ──
-  // today_tab.dart pushes URL-style paths with the lesson id
-  // in the path. The switch below matches exact names only, so
-  // we intercept that shape here and route to LessonScreen.
+  // URL lesson links (Home continue, notifications, review) use the same
+  // authored lesson player as the book list, with its existing offline fallback.
   final nameStr = effectiveSettings.name ?? '';
-  if (nameStr.startsWith('/school/lessons/') &&
-      nameStr != '/school/lessons/' &&
-      !nameStr.startsWith('/school/lessons/webview')) {
-    final lessonId = nameStr.substring('/school/lessons/'.length);
+  final uri = Uri.tryParse(nameStr);
+  final parts = uri?.pathSegments ?? const <String>[];
+  if (parts.length == 3 &&
+      parts[0] == 'school' &&
+      parts[1] == 'lessons' &&
+      parts[2].isNotEmpty &&
+      parts[2] != 'webview') {
     return MaterialPageRoute(
-      builder: (_) => school_lesson.LessonScreen(lessonId: lessonId),
+      builder: (_) => LessonWebViewScreen(lessonId: parts[2]),
     );
   }
 

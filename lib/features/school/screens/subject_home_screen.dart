@@ -1,3 +1,4 @@
+import '../../../widgets/db/db_shimmer_loading.dart';
 import '../../../widgets/brand/erydu_icons.dart';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -229,17 +230,7 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
           switchInCurve: DbMotion.easeOut,
           switchOutCurve: DbMotion.easeIn,
           child: _loading
-              ? const Padding(
-                  key: ValueKey('loading'),
-                  padding: EdgeInsets.all(DbSpace.x4),
-                  child: Column(
-                    children: [
-                      DbCourseCardSkeleton(),
-                      SizedBox(height: DbSpace.x4),
-                      DbListSkeleton(rows: 4, showAvatar: false),
-                    ],
-                  ),
-                )
+              ? const DbBookLessonsShimmer(key: ValueKey('loading'))
               : _loadFailed
                   ? DbEmptyState(
                       key: const ValueKey('school-subject-load-error'),
@@ -492,7 +483,9 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
       borderColor: c.primary.withValues(alpha: 0.3),
       onTap: () => Navigator.pushNamed(
         context,
-        '/school/lessons',
+        lesson.hasCustomLayout && !kIsWeb
+            ? '/school/lessons/webview'
+            : '/school/lessons',
         arguments: {'lessonId': lesson.id},
       ),
       child: Column(

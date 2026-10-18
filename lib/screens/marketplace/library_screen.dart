@@ -11,6 +11,7 @@ import 'package:daybook_app/widgets/db/db.dart';
 import '../../core/api/api_client.dart';
 import '../../providers/locale_provider.dart';
 import 'marketplace_api.dart';
+import '../../features/school/providers/school_provider.dart';
 import '../library/library_text.dart';
 import 'widgets/book_card.dart';
 
@@ -27,6 +28,70 @@ class _LibraryScreenState extends State<LibraryScreen> {
   bool _error = false;
   List<Map<String, dynamic>> _mine = [];
   bool _uploading = false;
+  Set<String> _schoolBooks = {};
+  String? _schoolGrade;
+  bool _schoolImportsLoading = true, _schoolImportsError = false;
+  String? _schoolImportBusy;
+
+  Future<void> _loadSchoolImports() async {
+    try {
+      final r =
+          await context.read<ApiClient>().get('/school/me/library-imports');
+      if (!mounted) return;
+      setState(() {
+        _schoolGrade = r.data['grade_id']?.toString();
+        _schoolBooks = ((r.data['book_ids'] as List?) ?? [])
+            .map((e) => e.toString())
+            .toSet();
+        _schoolImportsError = false;
+        _schoolImportsLoading = false;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _schoolImportsError = true;
+          _schoolImportsLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _toggleSchoolBook(Map<String, dynamic> b) async {
+    if (_schoolImportBusy != null) return;
+    if (_schoolImportsError) {
+      await _loadSchoolImports();
+      return;
+    }
+    if (_schoolGrade == null) {
+      await Navigator.pushNamed(context, '/school');
+      if (mounted) await _loadSchoolImports();
+      return;
+    }
+    final id = b['id'].toString();
+    setState(() => _schoolImportBusy = id);
+    try {
+      final r = await context.read<ApiClient>().put(
+          '/school/me/library-imports/$id',
+          data: {'imported': !_schoolBooks.contains(id)});
+      if (!mounted) return;
+      setState(() {
+        _schoolBooks = ((r.data['book_ids'] as List?) ?? [])
+            .map((e) => e.toString())
+            .toSet();
+      });
+      await context
+          .read<SchoolProvider>()
+          .load(lang: context.read<LocaleProvider>().locale.languageCode);
+    } catch (_) {
+      if (mounted) {
+        _snack(Localizations.localeOf(context).languageCode == 'ar'
+            ? 'تعذّر تغيير كتب الصف. أعد المحاولة.'
+            : 'Could not update class books. Try again.');
+      }
+    } finally {
+      if (mounted) setState(() => _schoolImportBusy = null);
+    }
+  }
 
   @override
   void initState() {
@@ -34,6 +99,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     _api = MarketplaceApi(context.read<ApiClient>());
     _load();
     _loadMine();
+    _loadSchoolImports();
   }
 
   Future<void> _loadMine() async {
@@ -435,6 +501,39 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                       'bookId': _shown[i]['id'].toString()
                                     },
                                   ),
+                                ),
+                              ),
+                              PositionedDirectional(
+                                top: 6,
+                                start: 6,
+                                child: FilledButton.tonalIcon(
+                                  style: FilledButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 8)),
+                                  onPressed: _schoolImportsLoading ||
+                                          _schoolImportBusy != null
+                                      ? null
+                                      : () => _toggleSchoolBook(_shown[i]),
+                                  icon: Icon(
+                                      _schoolBooks.contains(
+                                              _shown[i]['id'].toString())
+                                          ? Icons.check
+                                          : Icons.school_outlined,
+                                      size: 16),
+                                  label: Text(
+                                      _schoolImportsError
+                                          ? (lang == 'ar'
+                                              ? 'إعادة المحاولة'
+                                              : 'Retry')
+                                          : _schoolBooks.contains(
+                                                  _shown[i]['id'].toString())
+                                              ? (lang == 'ar'
+                                                  ? 'إزالة من الصف'
+                                                  : 'Remove from class')
+                                              : (lang == 'ar'
+                                                  ? 'إضافة للصف'
+                                                  : 'Add to class'),
+                                      style: const TextStyle(fontSize: 11)),
                                 ),
                               ),
                               PositionedDirectional(

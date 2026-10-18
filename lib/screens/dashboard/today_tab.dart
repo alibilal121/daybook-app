@@ -87,6 +87,7 @@ class _TodayTabState extends State<TodayTab> {
 
   /// Bumped on pull-to-refresh so the self-loading cards refetch too.
   int _tick = 0;
+  int _loadGeneration = 0;
 
   @override
   void initState() {
@@ -96,6 +97,7 @@ class _TodayTabState extends State<TodayTab> {
 
   Future<void> _load() async {
     if (!mounted) return;
+    final generation = ++_loadGeneration;
     final firstLoad = _data == null;
     if (firstLoad) {
       setState(() {
@@ -129,7 +131,7 @@ class _TodayTabState extends State<TodayTab> {
           debugPrint('[TodayTab] school continue failed: $e');
         }
 
-        if (!mounted) return;
+        if (!mounted || generation != _loadGeneration) return;
         setState(() {
           _data = raw is Map ? Map<String, dynamic>.from(raw) : null;
           _schoolContinue = school;
@@ -143,12 +145,12 @@ class _TodayTabState extends State<TodayTab> {
             '[TodayTab] /home-summary attempt ${attempt + 1} failed: $e');
         if (attempt == 0) {
           await Future.delayed(const Duration(milliseconds: 700));
-          if (!mounted) return;
+          if (!mounted || generation != _loadGeneration) return;
         }
       }
     }
 
-    if (!mounted) return;
+    if (!mounted || generation != _loadGeneration) return;
     debugPrint('[TodayTab] giving up after retries: $lastError');
     setState(() {
       _loading = false;
@@ -221,9 +223,8 @@ class _TodayBody extends StatelessWidget {
 
   bool get _showSchool {
     final kind = schoolContinue?['kind']?.toString();
-    return schoolContinue != null &&
-        kind != 'not_enrolled' &&
-        kind != 'all_complete';
+    return (kind == 'in_progress' || kind == 'next_unstarted') &&
+        (schoolContinue?['lesson_id']?.toString().isNotEmpty ?? false);
   }
 
   @override
@@ -233,7 +234,9 @@ class _TodayBody extends StatelessWidget {
     final lang = continueLesson == null
         ? null
         : _Next.language(context, continueLesson!);
-    final school = _showSchool ? _Next.school(context, schoolContinue!) : null;
+    final school = _showSchool
+        ? _Next.school(context, schoolContinue!, onReturn: onReload)
+        : null;
     final langInProgress = (lang?.progress ?? 0) > 0;
     final primary = langInProgress ? lang : (school ?? lang);
     final secondary = primary == lang ? school : lang;
@@ -456,7 +459,8 @@ class _Next {
     );
   }
 
-  factory _Next.school(BuildContext context, Map<String, dynamic> d) {
+  factory _Next.school(BuildContext context, Map<String, dynamic> d,
+      {Future<void> Function()? onReturn}) {
     final id = d['lesson_id']?.toString();
     final subject = d['subject_name']?.toString();
     return _Next(
@@ -469,11 +473,15 @@ class _Next {
               context.t('auto.continue_lesson'))
           .toString(),
       subtitle: d['unit_title']?.toString(),
+      progress: (dayInt(d['progress_pct']) / 100).clamp(0.0, 1.0),
       icon: LucideIcons.graduationCap,
       tint: dayParseHex(d['subject_color']?.toString()) ?? DayTone.blue,
       onTap: id == null
           ? null
-          : (ctx) => Navigator.pushNamed(ctx, '/school/lessons/$id'),
+          : (ctx) async {
+              await Navigator.pushNamed(ctx, '/school/lessons/$id');
+              if (ctx.mounted) await onReturn?.call();
+            },
     );
   }
 }

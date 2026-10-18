@@ -12,6 +12,7 @@ class DbShimmer extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    if (MediaQuery.disableAnimationsOf(context)) return child;
     return Shimmer.fromColors(
       baseColor: isDark ? c.surfaceAlt : const Color(0xFFE8ECEA),
       highlightColor: isDark ? c.borderStrong : const Color(0xFFF5F8F6),
@@ -150,7 +151,8 @@ class DbListSkeleton extends StatelessWidget {
             for (var i = 0; i < rows; i++) ...[
               Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: DbSpace.x4, vertical: DbSpace.x3,
+                  horizontal: DbSpace.x4,
+                  vertical: DbSpace.x3,
                 ),
                 child: Row(
                   children: [
@@ -172,7 +174,11 @@ class DbListSkeleton extends StatelessWidget {
                 ),
               ),
               if (i < rows - 1)
-                Divider(height: 1, color: c.border, indent: DbSpace.x4, endIndent: DbSpace.x4),
+                Divider(
+                    height: 1,
+                    color: c.border,
+                    indent: DbSpace.x4,
+                    endIndent: DbSpace.x4),
             ],
           ],
         ),

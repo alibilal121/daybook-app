@@ -9,15 +9,19 @@ class SchoolGrade {
   final String name;
   final int rankOrder;
   final bool isExamYear;
-  SchoolGrade({required this.id, required this.code, required this.name,
-               required this.rankOrder, required this.isExamYear});
+  SchoolGrade(
+      {required this.id,
+      required this.code,
+      required this.name,
+      required this.rankOrder,
+      required this.isExamYear});
   factory SchoolGrade.fromJson(Map<String, dynamic> j) => SchoolGrade(
-    id: j['id'] as String,
-    code: j['code'] as String? ?? '',
-    name: j['name'] as String? ?? j['code'] as String? ?? '',
-    rankOrder: (j['rank_order'] as num?)?.toInt() ?? 0,
-    isExamYear: j['is_exam_year'] == 1 || j['is_exam_year'] == true,
-  );
+        id: j['id'] as String,
+        code: j['code'] as String? ?? '',
+        name: j['name'] as String? ?? j['code'] as String? ?? '',
+        rankOrder: (j['rank_order'] as num?)?.toInt() ?? 0,
+        isExamYear: j['is_exam_year'] == 1 || j['is_exam_year'] == true,
+      );
 }
 
 class SchoolSubject {
@@ -26,15 +30,19 @@ class SchoolSubject {
   final String name;
   final String? color;
   final int lessonCount;
-  SchoolSubject({required this.id, required this.code, required this.name,
-                 this.color, this.lessonCount = 0});
+  SchoolSubject(
+      {required this.id,
+      required this.code,
+      required this.name,
+      this.color,
+      this.lessonCount = 0});
   factory SchoolSubject.fromJson(Map<String, dynamic> j) => SchoolSubject(
-    id: j['id'] as String,
-    code: j['code'] as String? ?? '',
-    name: j['name'] as String? ?? j['code'] as String? ?? '',
-    color: j['color'] as String?,
-    lessonCount: (j['lesson_count'] as num?)?.toInt() ?? 0,
-  );
+        id: j['id'] as String,
+        code: j['code'] as String? ?? '',
+        name: j['name'] as String? ?? j['code'] as String? ?? '',
+        color: j['color'] as String?,
+        lessonCount: (j['lesson_count'] as num?)?.toInt() ?? 0,
+      );
 }
 
 class SchoolLesson {
@@ -69,24 +77,24 @@ class SchoolLesson {
   });
 
   factory SchoolLesson.fromJson(Map<String, dynamic> j) => SchoolLesson(
-    id: j['id'] as String,
-    code: j['code'] as String? ?? '',
-    title: j['title'] as String? ?? j['code'] as String? ?? '',
-    summary: j['summary'] as String?,
-    estimatedMinutes: (j['estimated_minutes'] as num?)?.toInt() ?? 10,
-    itemCount: (j['item_count'] as num?)?.toInt() ?? 0,
-    blockCount: (j['block_count'] as num?)?.toInt() ?? 0,
-    exerciseBlockCount: (j['exercise_block_count'] as num?)?.toInt() ?? 0,
-    answeredCount: (j['answered_count'] as num?)?.toInt() ?? 0,
-    progressStatus: j['progress_status'] as String? ?? 'new',
-    progressPct: (j['progress_pct'] as num?)?.toDouble() ?? 0,
-    hasCustomLayout: j['has_custom_layout'] == true ||
-        j['has_custom_layout'] == 1 ||
-        j['has_custom_layout'] == '1',
-    lastAnsweredAt: j['last_answered_at'] != null
-        ? DateTime.tryParse(j['last_answered_at'].toString())
-        : null,
-  );
+        id: j['id'] as String,
+        code: j['code'] as String? ?? '',
+        title: j['title'] as String? ?? j['code'] as String? ?? '',
+        summary: j['summary'] as String?,
+        estimatedMinutes: (j['estimated_minutes'] as num?)?.toInt() ?? 10,
+        itemCount: (j['item_count'] as num?)?.toInt() ?? 0,
+        blockCount: (j['block_count'] as num?)?.toInt() ?? 0,
+        exerciseBlockCount: (j['exercise_block_count'] as num?)?.toInt() ?? 0,
+        answeredCount: (j['answered_count'] as num?)?.toInt() ?? 0,
+        progressStatus: j['progress_status'] as String? ?? 'new',
+        progressPct: (j['progress_pct'] as num?)?.toDouble() ?? 0,
+        hasCustomLayout: j['has_custom_layout'] == true ||
+            j['has_custom_layout'] == 1 ||
+            j['has_custom_layout'] == '1',
+        lastAnsweredAt: j['last_answered_at'] != null
+            ? DateTime.tryParse(j['last_answered_at'].toString())
+            : null,
+      );
 }
 
 class SchoolUnit {
@@ -143,12 +151,14 @@ class SchoolTerm {
         .map((x) => SchoolLesson.fromJson(x as Map<String, dynamic>))
         .toList();
     if (direct.isNotEmpty) {
-      units.insert(0, SchoolUnit(
-        id: '${j['id']}-direct',
-        code: '',
-        title: '',
-        lessons: direct,
-      ));
+      units.insert(
+          0,
+          SchoolUnit(
+            id: '${j['id']}-direct',
+            code: '',
+            title: '',
+            lessons: direct,
+          ));
     }
     return SchoolTerm(
       id: j['id'] as String,
@@ -164,15 +174,19 @@ class SchoolItem {
   final String templateName;
   final double difficulty;
   final Map<String, dynamic> payload;
-  SchoolItem({required this.id, required this.templateCode, required this.templateName,
-              required this.difficulty, required this.payload});
+  SchoolItem(
+      {required this.id,
+      required this.templateCode,
+      required this.templateName,
+      required this.difficulty,
+      required this.payload});
   factory SchoolItem.fromJson(Map<String, dynamic> j) => SchoolItem(
-    id: j['id'] as String,
-    templateCode: j['template_code'] as String? ?? '',
-    templateName: j['template_name'] as String? ?? '',
-    difficulty: (j['difficulty'] as num?)?.toDouble() ?? 1.5,
-    payload: Map<String, dynamic>.from((j['payload'] as Map?) ?? {}),
-  );
+        id: j['id'] as String,
+        templateCode: j['template_code'] as String? ?? '',
+        templateName: j['template_name'] as String? ?? '',
+        difficulty: (j['difficulty'] as num?)?.toDouble() ?? 1.5,
+        payload: Map<String, dynamic>.from((j['payload'] as Map?) ?? {}),
+      );
 }
 
 class SchoolBlock {
@@ -181,16 +195,16 @@ class SchoolBlock {
   final Map<String, dynamic> props;
   SchoolBlock({required this.id, required this.type, required this.props});
   factory SchoolBlock.fromJson(Map<String, dynamic> j) => SchoolBlock(
-    id: j['id']?.toString() ?? '',
-    type: j['type']?.toString() ?? '',
-    // BlockNote keeps text spans beside props. Both native renderers and the
-    // local WebView consume props, so carry the authored content into that
-    // payload without flattening spans or mutating the API response.
-    props: {
-      ...Map<String, dynamic>.from((j['props'] as Map?) ?? {}),
-      if (j['content'] != null) 'content': j['content'],
-    },
-  );
+        id: j['id']?.toString() ?? '',
+        type: j['type']?.toString() ?? '',
+        // BlockNote keeps text spans beside props. Both native renderers and the
+        // local WebView consume props, so carry the authored content into that
+        // payload without flattening spans or mutating the API response.
+        props: {
+          ...Map<String, dynamic>.from((j['props'] as Map?) ?? {}),
+          if (j['content'] != null) 'content': j['content'],
+        },
+      );
 }
 
 /// The authored HTML/CSS frame for a custom-layout lesson.
@@ -200,9 +214,9 @@ class LessonLayout {
   const LessonLayout({required this.html, required this.css});
 
   factory LessonLayout.fromJson(Map<String, dynamic> j) => LessonLayout(
-    html: (j['html'] ?? '').toString(),
-    css:  (j['css']  ?? '').toString(),
-  );
+        html: (j['html'] ?? '').toString(),
+        css: (j['css'] ?? '').toString(),
+      );
 }
 
 class SchoolLessonDetail {
@@ -213,9 +227,16 @@ class SchoolLessonDetail {
   final List<SchoolItem> items;
   final List<SchoolBlock> blocks;
   final LessonLayout? layout;
-  SchoolLessonDetail({required this.id, required this.title, this.summary,
-                     required this.notPublished, required this.items,
-                     required this.blocks, this.layout});
+  final Map<String, dynamic>? physicsBook;
+  SchoolLessonDetail(
+      {required this.id,
+      required this.title,
+      this.summary,
+      required this.notPublished,
+      required this.items,
+      required this.blocks,
+      this.layout,
+      this.physicsBook});
   bool get hasBlocks => blocks.isNotEmpty;
   bool get hasLayout => layout != null && layout!.html.isNotEmpty;
   factory SchoolLessonDetail.fromJson(Map<String, dynamic> j) {
@@ -237,25 +258,29 @@ class SchoolLessonDetail {
         .toList();
 
     // Title: accept 'title', then locale-specific fallbacks.
-    final title = (j['title'] ??
-            j['title_en'] ??
-            j['title_ar'] ??
-            j['title_ku'] ??
-            '')
-        .toString();
+    final title =
+        (j['title'] ?? j['title_en'] ?? j['title_ar'] ?? j['title_ku'] ?? '')
+            .toString();
 
     // Summary: same pattern.
     final summary = (j['summary'] ??
-            j['summary_en'] ??
-            j['summary_ar'] ??
-            j['summary_ku']) as String?;
+        j['summary_en'] ??
+        j['summary_ar'] ??
+        j['summary_ku']) as String?;
 
     // Published: accept not_published OR status-based shape.
     final status = j['status']?.toString();
     // A published preview is not a playable lesson. The server blocks
     // completion until its real content is ready.
     final isPlaceholder = content?['is_placeholder'] == true;
-    final notPublished = isPlaceholder || j['not_published'] == true ||
+    // The server can advertise a published lesson with no published body.
+    // Never expose its draft content or present it as a question-only lesson.
+    final missingPublishedBody = j.containsKey('content_json_published') &&
+        j['content_json_published'] == null &&
+        ((j['items'] as List?)?.isEmpty ?? true);
+    final notPublished = isPlaceholder ||
+        missingPublishedBody ||
+        j['not_published'] == true ||
         (status != null && status != 'published' && status != 'active');
 
     // Layout is optional — only custom-layout lessons have it.
@@ -275,6 +300,9 @@ class SchoolLessonDetail {
           .toList(),
       blocks: blocks,
       layout: layout,
+      physicsBook: content?['physicsBook'] is Map
+          ? Map<String, dynamic>.from(content!['physicsBook'] as Map)
+          : null,
     );
   }
 }
@@ -285,15 +313,19 @@ class SchoolMastery {
   final String state;
   final double score;
   final int evidence;
-  SchoolMastery({required this.skillId, required this.title, required this.state,
-                 required this.score, required this.evidence});
+  SchoolMastery(
+      {required this.skillId,
+      required this.title,
+      required this.state,
+      required this.score,
+      required this.evidence});
   factory SchoolMastery.fromJson(Map<String, dynamic> j) => SchoolMastery(
-    skillId: j['skill_id'] as String,
-    title: j['title'] as String? ?? j['skill_id'] as String? ?? '',
-    state: j['state'] as String? ?? 'learning',
-    score: (j['mastery_score'] as num?)?.toDouble() ?? 0,
-    evidence: (j['evidence_count'] as num?)?.toInt() ?? 0,
-  );
+        skillId: j['skill_id'] as String,
+        title: j['title'] as String? ?? j['skill_id'] as String? ?? '',
+        state: j['state'] as String? ?? 'learning',
+        score: (j['mastery_score'] as num?)?.toDouble() ?? 0,
+        evidence: (j['evidence_count'] as num?)?.toInt() ?? 0,
+      );
 }
 
 class SchoolReviewItem {
@@ -302,13 +334,17 @@ class SchoolReviewItem {
   final int intervalDays;
   final double ease;
   final double masteryScore;
-  SchoolReviewItem({required this.skillId, required this.title, required this.intervalDays,
-                    required this.ease, required this.masteryScore});
+  SchoolReviewItem(
+      {required this.skillId,
+      required this.title,
+      required this.intervalDays,
+      required this.ease,
+      required this.masteryScore});
   factory SchoolReviewItem.fromJson(Map<String, dynamic> j) => SchoolReviewItem(
-    skillId: j['skill_id'] as String,
-    title: j['title'] as String? ?? j['skill_id'] as String? ?? '',
-    intervalDays: (j['interval_days'] as num?)?.toInt() ?? 1,
-    ease: (j['ease_factor'] as num?)?.toDouble() ?? 2.5,
-    masteryScore: (j['mastery_score'] as num?)?.toDouble() ?? 0,
-  );
+        skillId: j['skill_id'] as String,
+        title: j['title'] as String? ?? j['skill_id'] as String? ?? '',
+        intervalDays: (j['interval_days'] as num?)?.toInt() ?? 1,
+        ease: (j['ease_factor'] as num?)?.toDouble() ?? 2.5,
+        masteryScore: (j['mastery_score'] as num?)?.toDouble() ?? 0,
+      );
 }

@@ -1,3 +1,4 @@
+import '../../../widgets/db/db_shimmer_loading.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -500,6 +501,7 @@ class _LessonScreenState extends State<LessonScreen> {
               lessonId: widget.lessonId,
               title: lesson.title,
               layout: lesson.layout!,
+              physicsBook: lesson.physicsBook,
               blocks: lesson.blocks,
               initialAnswers: _answeredMap,
               lang: lang,
@@ -872,17 +874,9 @@ class _LessonSkeleton extends StatelessWidget {
           tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
           onPressed: () => Navigator.maybePop(context),
         ),
-        title: const DbShimmer(child: DbSkeletonBox(width: 160, height: 10)),
+        title: const DbSkeletonBox(width: 160, height: 10),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(DbSpace.x4),
-        physics: const NeverScrollableScrollPhysics(),
-        children: const [
-          DbCourseCardSkeleton(),
-          SizedBox(height: DbSpace.x4),
-          DbListSkeleton(rows: 4, showAvatar: false),
-        ],
-      ),
+      body: const DbLessonShimmer(showHeader: false),
     );
   }
 }

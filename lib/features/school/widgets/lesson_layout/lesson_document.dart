@@ -80,6 +80,7 @@ class LessonDocument {
     required String lang,
     required Color primary,
     required String mediaBaseUrl,
+    String extraScript = '',
   }) async {
     await preload();
     final isAr = lang == 'ar';
@@ -122,6 +123,7 @@ class LessonDocument {
 <main id="db-lesson" class="lesson-custom-scope"></main>
 <script type="application/json" id="db-lesson-data">$json</script>
 <script>${_js!}</script>
+${extraScript.isEmpty ? '' : '<script>' + _scriptSafe(extraScript) + '</script>'}
 </body>
 </html>''';
   }
@@ -155,7 +157,8 @@ class LessonDocument {
   /// Brand colours from the Flutter theme. The lesson canvas itself stays
   /// light in dark mode because authors design their layouts in light.
   static String _themeCss(Color primary) {
-    final soft = Color.alphaBlend(primary.withValues(alpha: 0.12), Colors.white);
+    final soft =
+        Color.alphaBlend(primary.withValues(alpha: 0.12), Colors.white);
     final ink = Color.lerp(primary, Colors.black, 0.28)!;
     return ':root{--db-primary:${_hex(primary)};'
         '--db-primary-soft:${_hex(soft)};'
@@ -177,6 +180,9 @@ class LessonDocument {
     }
     return raw;
   }
+
+  static String _scriptSafe(String js) =>
+      js.replaceAll(RegExp(r'</script', caseSensitive: false), r'<\/script');
 
   static String _styleSafe(String css) =>
       css.replaceAll(RegExp(r'</style', caseSensitive: false), r'<\/style');
