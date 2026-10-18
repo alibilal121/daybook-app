@@ -1,5 +1,6 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -30,12 +31,22 @@ class LearningMediaSvg extends StatelessWidget {
             width: width, height: height, fit: fit)
         : SizedBox(width: width, height: height);
     if (url == null || url!.isEmpty) return fallback;
-    return FutureBuilder<File?>(
-      future: LearningMediaFileCache.get(url!),
+    if (kIsWeb) {
+      return SvgPicture.network(url!,
+          width: width,
+          height: height,
+          fit: fit,
+          errorBuilder: (_, error, stack) => fallback);
+    }
+    // Memory SVG works across platforms; SvgPicture.file is intentionally
+    // native-only in flutter_svg and cannot compile against dart:io on web.
+    return FutureBuilder<Uint8List?>(
+      future:
+          LearningMediaFileCache.get(url!).then((file) => file?.readAsBytes()),
       builder: (context, snapshot) {
-        final file = snapshot.data;
-        if (file == null) return fallback;
-        return SvgPicture.file(file,
+        final bytes = snapshot.data;
+        if (bytes == null) return fallback;
+        return SvgPicture.memory(bytes,
             width: width,
             height: height,
             fit: fit,
@@ -59,23 +70,30 @@ class LearningMediaPicture extends StatelessWidget {
   final BoxFit fit;
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<File?>(
-        future: LearningMediaFileCache.get(url),
-        builder: (context, snapshot) {
-          final file = snapshot.data;
-          if (file == null) {
-            return SizedBox(
+  Widget build(BuildContext context) => kIsWeb
+      ? Image.network(url,
+          width: width,
+          height: height,
+          fit: fit,
+          errorBuilder: (_, error, stack) =>
+              SizedBox(width: width, height: height))
+      : FutureBuilder<File?>(
+          future: LearningMediaFileCache.get(url),
+          builder: (context, snapshot) {
+            final file = snapshot.data;
+            if (file == null) {
+              return SizedBox(
+                  width: width,
+                  height: height,
+                  child:
+                      const Center(child: Icon(LucideIcons.image, size: 24)));
+            }
+            return Image.file(file,
                 width: width,
                 height: height,
-                child:
-                    const Center(child: Icon(LucideIcons.image, size: 24)));
-          }
-          return Image.file(file,
-              width: width,
-              height: height,
-              fit: fit,
-              errorBuilder: (_, error, stack) =>
-                  SizedBox(width: width, height: height));
-        },
-      );
+                fit: fit,
+                errorBuilder: (_, error, stack) =>
+                    SizedBox(width: width, height: height));
+          },
+        );
 }

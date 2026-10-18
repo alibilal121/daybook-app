@@ -49,10 +49,10 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
             icon: LucideIcons.wifiOff,
             title: ar
                 ? 'تعذّر تحميل الكتب الدراسية'
-                : 'Could not load school books',
+                : context.t('ui.could_not_load_school_books'),
             body: ar
                 ? 'تحقق من الاتصال ثم أعد المحاولة.'
-                : 'Check your connection and try again.',
+                : context.t('auto.check_your_connection_and_try_again'),
             actionLabel: ar ? 'إعادة المحاولة' : 'Retry',
             onAction: _load,
           ),
@@ -117,14 +117,17 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
                       // a second _load() caused duplicate requests and
                       // could race while opening the selected grade.
                       await p.enroll(g.id,
-                          lang: context.read<LocaleProvider>().locale.languageCode);
+                          lang: context
+                              .read<LocaleProvider>()
+                              .locale
+                              .languageCode);
                     } catch (error) {
                       debugPrint('[school] grade enrollment failed: $error');
-                      if (!mounted) return;
+                      if (!context.mounted) return;
                       messenger.showSnackBar(SnackBar(
                         content: Text(isArabic
                             ? 'تعذّر فتح الصف الدراسي. أعد المحاولة.'
-                            : 'Could not open this grade. Please try again.'),
+                            : context.t('ui.could_not_open_this_grade_please_try_again')),
                       ));
                     }
                   },
@@ -274,7 +277,7 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        '${p.reviewDue} skill${p.reviewDue == 1 ? '' : 's'} due for review',
+                        context.t('ui.skill_due_for_review', {'v0': (p.reviewDue).toString()}),
                         style: DbType.title.copyWith(color: c.text),
                       ),
                       const SizedBox(height: 3),
@@ -290,6 +293,43 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
             ),
           ),
         ],
+
+        DbSectionHeader(
+          title: Localizations.localeOf(context).languageCode == 'ar'
+              ? 'كتب أضفتها إلى الصف'
+              : 'Books added to my class',
+          actionLabel: Localizations.localeOf(context).languageCode == 'ar'
+              ? 'إضافة من المكتبة'
+              : 'Add from library',
+          onAction: () async {
+            await Navigator.pushNamed(context, '/marketplace/library');
+            if (mounted) await _load();
+          },
+        ),
+        ...((p.curriculum?['library_imports_version'] == 1
+                    ? (p.curriculum?['purchased_books'] as List?)
+                    : null) ??
+                [])
+            .whereType<Map>()
+            .map((b) => Padding(
+                  padding: const EdgeInsets.only(bottom: DbSpace.x3),
+                  child: DbCard(
+                      padding: EdgeInsets.zero,
+                      child: ListTile(
+                        leading: const Icon(Icons.menu_book_outlined),
+                        title: Text(
+                            (Localizations.localeOf(context).languageCode ==
+                                            'ar'
+                                        ? b['title_ar'] ?? b['title_en']
+                                        : b['title_en'] ?? b['title_ar'])
+                                    ?.toString() ??
+                                ''),
+                        trailing: const Icon(Icons.chevron_left),
+                        onTap: () => Navigator.pushNamed(
+                            context, '/school/books',
+                            arguments: {'bookId': b['id'].toString()}),
+                      )),
+                )),
 
         DbSectionHeader(
           title: context.t('auto.subjects'),
@@ -351,7 +391,7 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
                               Text(
                                 isArabic
                                     ? '${s.lessonCount} درس'
-                                    : '${s.lessonCount} lesson${s.lessonCount == 1 ? '' : 's'}',
+                                    : context.t('ui.lesson', {'v0': (s.lessonCount).toString()}),
                                 style:
                                     DbType.caption.copyWith(color: c.textMuted),
                               ),

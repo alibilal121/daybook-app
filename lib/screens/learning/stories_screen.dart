@@ -89,7 +89,7 @@ class _StoriesScreenState extends State<StoriesScreen> {
               title: context.t('auto.no_active_course'),
               body: Localizations.localeOf(context).languageCode == 'ar'
                   ? 'افتح قسم التعلّم لتحديد دورتك. ستستخدم القصص الدورة المختارة تلقائيًا.'
-                  : 'Open Learn to set your course. Stories will use it automatically.',
+                  : context.t('ui.open_learn_to_set_your_course_stories_will_use_it_automatically'),
               actionLabel: Localizations.localeOf(context).languageCode == 'ar'
                   ? 'افتح التعلّم'
                   : 'Open Learn',
@@ -122,7 +122,7 @@ class _StoriesScreenState extends State<StoriesScreen> {
                       title: context.t('learn.noStories'),
                       body: Localizations.localeOf(context).languageCode == 'ar'
                           ? 'لم تُنشر قصص لهذه الدورة بعد.'
-                          : 'No stories are published for your current course yet.',
+                          : context.t('ui.no_stories_are_published_for_your_current_course_yet'),
                     );
             } else {
               child = ListView.builder(
@@ -204,7 +204,7 @@ class _StoryCard extends StatelessWidget {
                   children: [
                     DbPill(
                         label:
-                            '+${RewardsService.instance.get('lesson_complete', story.xpReward)} XP',
+                            context.t('ui.xp', {'v0': (RewardsService.instance.get('lesson_complete', story.xpReward)).toString()}),
                         color: c.accent),
                     const SizedBox(width: DbSpace.x2),
                     if (!story.available) ...[
@@ -217,7 +217,7 @@ class _StoryCard extends StatelessWidget {
                     Text(
                       story.unitOrder != null
                           ? '${context.t('course.unitLabel')} ${story.unitOrder}'
-                          : 'Lvl ${story.difficulty}',
+                          : context.t('ui.lvl', {'v0': (story.difficulty).toString()}),
                       style: DbType.label.copyWith(color: c.textFaint),
                     ),
                   ],

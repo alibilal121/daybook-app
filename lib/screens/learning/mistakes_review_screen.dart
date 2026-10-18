@@ -188,7 +188,7 @@ class _MistakesReviewScreenState extends State<MistakesReviewScreen> {
                                           size: 14, color: c.danger),
                                       const SizedBox(width: 6),
                                       Text(
-                                        'Missed ${m.wrongCount} time${m.wrongCount == 1 ? "" : "s"}',
+                                        context.t('ui.missed_time', {'v0': (m.wrongCount).toString()}),
                                         style: DbType.caption.copyWith(
                                           fontWeight: FontWeight.w800,
                                           color: c.danger,
@@ -326,7 +326,7 @@ class _MistakesReviewScreenState extends State<MistakesReviewScreen> {
                                     child: Text(
                                       _lastCorrect == true
                                           ? context.t('auto.correct')
-                                          : '✗ Correct: ${m.correctAnswer}',
+                                          : context.t('ui.correct_687811', {'v0': (m.correctAnswer).toString()}),
                                       style: TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.w800,

@@ -1,3 +1,4 @@
+import 'helpers/ui_test_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -69,14 +70,14 @@ void main() {
   testWidgets('Arabic RTL shows support meanings but grades original pair IDs',
       (tester) async {
     final completed = <String>[];
-    await tester.pumpWidget(MaterialApp(
+    await tester.pumpWidget(withUiLocale(MaterialApp(
       locale: const Locale('ar'),
       supportedLocales: const [Locale('en'), Locale('ar')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: Scaffold(
           body: MatchingExercise(
               exercise: exercise(), onComplete: completed.add)),
-    ));
+    )));
     await tester.pumpAndSettle();
     expect(find.text('مرحبًا'), findsOneWidget);
     expect(find.text('إلى اللقاء'), findsOneWidget);
@@ -96,14 +97,14 @@ void main() {
       'switching interface language changes labels without resetting pairs',
       (tester) async {
     final completed = <String>[];
-    Future<void> show(String lang) => tester.pumpWidget(MaterialApp(
+    Future<void> show(String lang) => tester.pumpWidget(withUiLocale(MaterialApp(
           locale: Locale(lang),
           supportedLocales: const [Locale('en'), Locale('ar')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           home: Scaffold(
               body: MatchingExercise(
                   exercise: exercise(), onComplete: completed.add)),
-        ));
+        )));
     await show('ar');
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('match-left-0')));

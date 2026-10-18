@@ -1,3 +1,4 @@
+import 'helpers/ui_test_locale.dart';
 import 'package:daybook_app/core/api/api_client.dart';
 import 'package:daybook_app/models/side_quest.dart';
 import 'package:daybook_app/providers/side_quest_provider.dart';
@@ -99,7 +100,7 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     final provider = SideQuestProvider(api);
     await tester.runAsync(() => provider.loadQuests(force: true));
-    await tester.pumpWidget(MultiProvider(
+    await tester.pumpWidget(withUiLocale(MultiProvider(
       providers: [
         ChangeNotifierProvider<SideQuestProvider>.value(value: provider),
         ChangeNotifierProvider<LocaleProvider>(
@@ -120,7 +121,7 @@ void main() {
         },
         home: const SideQuestListScreen(),
       ),
-    ));
+    )));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(SideQuestCard), findsOneWidget);
     await tester.tap(find
@@ -135,7 +136,7 @@ void main() {
 
   testWidgets('compact card is fully tappable with flat icon', (tester) async {
     var taps = 0;
-    await tester.pumpWidget(MaterialApp(
+    await tester.pumpWidget(withUiLocale(MaterialApp(
       home: Scaffold(
         body: Center(
           child: SideQuestCard(
@@ -145,7 +146,7 @@ void main() {
           ),
         ),
       ),
-    ));
+    )));
     expect(find.byType(EryduBadgeIcon), findsOneWidget);
     expect(find.text('Greetings Sprint'), findsOneWidget);
     await tester.tap(find.text('Greetings Sprint'));
@@ -157,7 +158,7 @@ void main() {
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(320, 700));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(MaterialApp(
+    await tester.pumpWidget(withUiLocale(MaterialApp(
       home: MediaQuery(
         data: const MediaQueryData(
           size: Size(320, 700),
@@ -178,7 +179,7 @@ void main() {
           ),
         ),
       ),
-    ));
+    )));
     expect(find.text('سباق التحيات'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

@@ -1,3 +1,4 @@
+import '../../../core/i18n/system_labels.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -142,7 +143,7 @@ class _RiderPickerSheetState extends State<_RiderPickerSheet>
                                 ),
                               Positioned(
                                 left: 0, right: 0, bottom: 6,
-                                child: Text(r.label,
+                                child: Text(uiSystemLabel(context, r.label),
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       fontSize: 10, fontWeight: FontWeight.w700,
@@ -192,7 +193,7 @@ class _RiderPickerSheetState extends State<_RiderPickerSheet>
                         borderRadius: BorderRadius.circular(999),
                       ),
                     ),
-                    child: const Text('SELECT',
+                    child:  Text(context.t('ui.select').toUpperCase(),
                         style: TextStyle(
                           fontSize: 12, fontWeight: FontWeight.w800,
                           letterSpacing: 1.4,

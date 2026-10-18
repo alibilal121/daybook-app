@@ -93,7 +93,7 @@ class WordBank extends StatelessWidget {
 
         // Divider label
         Center(
-          child: Text('WORD BANK', style: DbType.label.copyWith(color: c.textMuted)),
+          child: Text(context.t('lesson.wordBank').toUpperCase(), style: DbType.label.copyWith(color: c.textMuted)),
         ),
         const SizedBox(height: DbSpace.x2 + 2),
 

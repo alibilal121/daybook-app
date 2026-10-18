@@ -115,7 +115,7 @@ class _SpeakingReviewScreenState extends State<SpeakingReviewScreen> {
                             Icon(LucideIcons.star, size: 14, color: c.warning),
                             const SizedBox(width: 4),
                             Text(
-                              'Score: ${s.score}',
+                              context.t('ui.score', {'v0': (s.score).toString()}),
                               style: DbType.caption.copyWith(
                                 color: c.text,
                                 fontWeight: FontWeight.w700,

@@ -250,7 +250,7 @@ class _IdentityCard extends StatelessWidget {
               PfSummaryCell(
                 icon: LucideIcons.calendarDays,
                 tint: DayTone.blue,
-                value: _fmtDate(joined!),
+                value: _fmtDate(context, joined!),
                 label: context.t('profile.joined'),
               ),
             if (league != null)
@@ -275,7 +275,7 @@ class _IdentityCard extends StatelessWidget {
                   ),
                   const Spacer(),
                   Text(
-                    '${dayThousands(xp)} / ${dayThousands(next)} XP',
+                    context.t('ui.xp_34e442', {'v0': (dayThousands(xp)).toString(), 'v1': (dayThousands(next)).toString()}),
                     style: DbType.caption.copyWith(
                       color: c.text,
                       fontWeight: FontWeight.w700,
@@ -616,20 +616,5 @@ class _ProfileSkeleton extends StatelessWidget {
   Widget build(BuildContext context) => const ProfileSkeleton();
 }
 
-String _fmtDate(DateTime d) {
-  const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-  return '${months[d.month - 1]} ${d.year}';
-}
+String _fmtDate(BuildContext context, DateTime d) =>
+    MaterialLocalizations.of(context).formatMonthYear(d);

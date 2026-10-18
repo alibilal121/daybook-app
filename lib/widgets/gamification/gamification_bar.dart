@@ -1,3 +1,4 @@
+import '../../core/i18n/l10n.dart';
 import '../brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -147,7 +148,7 @@ class _LevelChip extends StatelessWidget {
               const EryduArt('star', size: 19, fallback: '⭐'),
               const SizedBox(width: 5),
               Text(
-                'Lv ${summary.level}',
+                context.t('ui.lv', {'v0': (summary.level).toString()}),
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w800,

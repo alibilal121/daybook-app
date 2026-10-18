@@ -69,7 +69,7 @@ class _FlashcardsGameState extends State<FlashcardsGame> {
               ),
               DbPill(
                 icon: LucideIcons.layers,
-                label: 'FLASHCARDS',
+                label: context.t('admin.auto.flashcards').toUpperCase(),
                 color: c.primary,
               ),
             ],

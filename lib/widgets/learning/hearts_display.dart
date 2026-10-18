@@ -1,3 +1,4 @@
+import '../../core/i18n/l10n.dart';
 import 'package:flutter/material.dart';
 import '../brand/erydu_icons.dart';
 
@@ -23,7 +24,7 @@ class HeartsDisplay extends StatelessWidget {
     final safeMax = maxHearts.clamp(0, 99);
     final visible = safeMax.clamp(0, 12);
     return Semantics(
-      label: '$hearts of $maxHearts hearts remaining',
+      label: context.t('ui.of_hearts_remaining', {'v0': (hearts).toString(), 'v1': (maxHearts).toString()}),
       child: Wrap(
         alignment: WrapAlignment.center,
         crossAxisAlignment: WrapCrossAlignment.center,

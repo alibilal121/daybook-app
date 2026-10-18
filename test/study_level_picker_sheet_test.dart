@@ -1,3 +1,4 @@
+import 'helpers/ui_test_locale.dart';
 import 'package:daybook_app/screens/settings/study_level_picker_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -19,7 +20,7 @@ Future<void> showPicker(
   required String language,
   required Future<bool> Function(String, String?) onPick,
 }) async {
-  await tester.pumpWidget(MaterialApp(
+  await tester.pumpWidget(withUiLocale(MaterialApp(
     locale: Locale(language),
     supportedLocales: const [Locale('en'), Locale('ar')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -43,7 +44,7 @@ Future<void> showPicker(
                 ),
               )),
     ),
-  ));
+  )));
   await tester.tap(find.text('OPEN'));
   await tester.pumpAndSettle();
 }

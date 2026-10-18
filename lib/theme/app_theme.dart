@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'tokens.dart';
+import 'theme.dart' as shared;
 
 /// ═══════════════════════════════════════════════════════════════
 /// Daybook App Theme — single source of truth for all visual tokens
@@ -7,7 +9,7 @@ import 'package:flutter/material.dart';
 // ── Duolingo / Daybook palette ───────────────────────────
 class AppColors {
   // Primary green (Duolingo)
-  static const green = Color(0xFF2B6E63);  // Daybook pine
+  static const green = Color(0xFF2B6E63); // Daybook pine
   static const greenDark = Color(0xFF1F544B);
 
   // Sky blue (primary action)
@@ -58,29 +60,29 @@ class AppColors {
 
 // ── Daybook native tokens (from web index.css) ─────────
 class DaybookColors {
-  static const paper   = Color(0xFFF1F4F0);
+  static const paper = Color(0xFFF1F4F0);
   static const surface = Color(0xFFFFFFFF);
-  static const raised  = Color(0xFFF4F7F3);
-  static const ink     = Color(0xFF10201C);
-  static const slate   = Color(0xFF5F7069);
-  static const mute    = Color(0xFF7A8B84);
-  static const line    = Color(0xFFDDE4DF);
-  static const pine    = Color(0xFF2B6E63);
-  static const sky     = Color(0xFF3E9AD8);
-  static const amber   = Color(0xFFC68014);
-  static const violet  = Color(0xFF6A4CE8);
+  static const raised = Color(0xFFF4F7F3);
+  static const ink = Color(0xFF10201C);
+  static const slate = Color(0xFF5F7069);
+  static const mute = Color(0xFF7A8B84);
+  static const line = Color(0xFFDDE4DF);
+  static const pine = Color(0xFF2B6E63);
+  static const sky = Color(0xFF3E9AD8);
+  static const amber = Color(0xFFC68014);
+  static const violet = Color(0xFF6A4CE8);
 
-  static const darkPaper   = Color(0xFF0C1311);
+  static const darkPaper = Color(0xFF0C1311);
   static const darkSurface = Color(0xFF141C19);
-  static const darkRaised  = Color(0xFF1C2622);
-  static const darkInk     = Color(0xFFE8EFEA);
-  static const darkSlate   = Color(0xFF91A39B);
-  static const darkMute    = Color(0xFF71857D);
-  static const darkLine    = Color(0xFF22302B);
-  static const darkPine    = Color(0xFF52C2A8);
-  static const darkSky     = Color(0xFF6DB6EA);
-  static const darkAmber   = Color(0xFFF0B760);
-  static const darkViolet  = Color(0xFFA48FFF);
+  static const darkRaised = Color(0xFF1C2622);
+  static const darkInk = Color(0xFFE8EFEA);
+  static const darkSlate = Color(0xFF91A39B);
+  static const darkMute = Color(0xFF71857D);
+  static const darkLine = Color(0xFF22302B);
+  static const darkPine = Color(0xFF52C2A8);
+  static const darkSky = Color(0xFF6DB6EA);
+  static const darkAmber = Color(0xFFF0B760);
+  static const darkViolet = Color(0xFFA48FFF);
 }
 
 // ── The palette (adapts to dark mode) ────────────────────
@@ -109,29 +111,20 @@ class AppPalette {
   static AppPalette of(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark ? dark : light;
 
-  static const light = AppPalette(
-    isDark: false,
-    paper: Color(0xFFF1F4F0),
-    surface: Color(0xFFFFFFFF),
-    ink: Color(0xFF10201C),
-    slate: Color(0xFF5F7069),
-    line: Color(0xFFDDE4DF),
-    primary: AppColors.green,
-    onPrimary: Colors.white,
-    danger: AppColors.rose,
-  );
+  static final light = _fromColors(DbColors.light);
+  static final dark = _fromColors(DbColors.dark);
 
-  static const dark = AppPalette(
-    isDark: true,
-    paper: Color(0xFF0C1311),
-    surface: Color(0xFF141C19),
-    ink: Color(0xFFE8EFEA),
-    slate: Color(0xFF91A39B),
-    line: Color(0xFF22302B),
-    primary: Color(0xFF52C2A8),
-    onPrimary: Color(0xFF0F1A1C),
-    danger: Color(0xFFFF7B7B),
-  );
+  static AppPalette _fromColors(DbColors c) => AppPalette(
+        isDark: identical(c, DbColors.dark),
+        paper: c.bg,
+        surface: c.surface,
+        ink: c.text,
+        slate: c.textMuted,
+        line: c.border,
+        primary: c.primary,
+        onPrimary: c.primaryFg,
+        danger: c.danger,
+      );
 
   // Aliases so existing code that used DaybookPalette keeps working
   Color get pine => primary;
@@ -189,60 +182,9 @@ class AppText {
 /// Alias kept for backward compatibility
 
 // ── Material theme ────────────────────────────────────────
-ThemeData buildAppTheme({required Brightness brightness}) {
-  final p = brightness == Brightness.dark ? AppPalette.dark : AppPalette.light;
-  return ThemeData(
-    brightness: brightness,
-    scaffoldBackgroundColor: p.paper,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: AppColors.green,
-      brightness: brightness,
-    ).copyWith(
-      primary: AppColors.green,
-      onPrimary: Colors.white,
-      error: AppColors.rose,
-    ),
-    fontFamily: 'Rubik',
-    useMaterial3: true,
-    appBarTheme: AppBarTheme(
-      backgroundColor: p.surface,
-      foregroundColor: p.ink,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      surfaceTintColor: Colors.transparent,
-    ),
-    textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(foregroundColor: AppColors.sky),
-    ),
-    elevatedButtonTheme: ElevatedButtonThemeData(
-      style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.green,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
-      ),
-    ),
-    inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: p.surface,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: p.line, width: 2),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: p.line, width: 2),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.sky, width: 2),
-      ),
-    ),
-  );
-}
+ThemeData buildAppTheme(
+        {required Brightness brightness, String langCode = 'ar'}) =>
+    shared.buildDbTheme(brightness, langCode: langCode);
 
 // ── Date helper ───────────────────────────────────────────
 String daybookDateLine([bool arabic = false]) {

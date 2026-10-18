@@ -784,9 +784,9 @@ String dayCompact(int n) {
 String dayTimeAgo(BuildContext context, DateTime d) {
   final diff = DateTime.now().difference(d);
   if (diff.inMinutes < 1) return dayTr(context, 'auto.just_now', 'now');
-  if (diff.inHours < 1) return '${diff.inMinutes}m';
-  if (diff.inDays < 1) return '${diff.inHours}h';
-  if (diff.inDays < 7) return '${diff.inDays}d';
+  if (diff.inHours < 1) return context.t('ui.minutesAgoShort', {'n': '${diff.inMinutes}'});
+  if (diff.inDays < 1) return context.t('ui.hoursAgoShort', {'n': '${diff.inHours}'});
+  if (diff.inDays < 7) return context.t('ui.daysAgoShort', {'n': '${diff.inDays}'});
   if (diff.inDays < 30) return '${(diff.inDays / 7).floor()}w';
   return '${(diff.inDays / 30).floor()}mo';
 }

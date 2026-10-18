@@ -1,3 +1,4 @@
+import '../../../core/i18n/system_labels.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 
@@ -139,7 +140,7 @@ class _SoundPickerSheetState extends State<_SoundPickerSheet> {
               const SizedBox(height: 8),
               Text(
                 isPiano
-                    ? '${tracks.length} tracks · scroll to browse'
+                    ? context.t('ui.tracks_scroll_to_browse', {'v0': (tracks.length).toString()})
                     : context.t('auto.music_by_kevin_macleod_cc_by_4_0'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
@@ -164,7 +165,7 @@ class _SoundPickerSheetState extends State<_SoundPickerSheet> {
       ),
       child: Row(
         children: [
-          Text('Sound ${_soundOn ? "on" : "off"}',
+          Text(context.t('ui.sound', {'v0': (context.t(_soundOn ? 'ui.soundOn' : 'ui.soundOff')).toString()}),
               style: const TextStyle(
                 fontSize: 10.5, letterSpacing: 1.4,
                 color: _goldDim, fontWeight: FontWeight.w700,
@@ -220,7 +221,7 @@ class _SoundPickerSheetState extends State<_SoundPickerSheet> {
                       : null,
                 ),
                 alignment: Alignment.center,
-                child: Text(c.label,
+                child: Text(uiSystemLabel(context, c.label),
                     style: TextStyle(
                       fontSize: 11, fontWeight: FontWeight.w700,
                       color: on ? _goldLit : const Color(0xB3F0E4C8),
@@ -246,13 +247,13 @@ class _SoundPickerSheetState extends State<_SoundPickerSheet> {
           const Icon(LucideIcons.audioLines, size: 14, color: _goldLit),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(t.label,
+            child: Text(uiSystemLabel(context, t.label),
                 maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: _goldLit, fontSize: 12, fontWeight: FontWeight.w600,
                 )),
           ),
-          Text(t.category.toUpperCase(),
+          Text(uiSystemLabel(context, t.category).toUpperCase(),
               style: const TextStyle(
                 color: Color(0x73F0E4C8), fontSize: 10, letterSpacing: 1.2,
               )),
@@ -292,7 +293,7 @@ class _SoundPickerSheetState extends State<_SoundPickerSheet> {
                         )),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text(t.label,
+                      child: Text(uiSystemLabel(context, t.label),
                           maxLines: 1, overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 11,

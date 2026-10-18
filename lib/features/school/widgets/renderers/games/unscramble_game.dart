@@ -113,17 +113,17 @@ class _UnscrambleGameState extends State<UnscrambleGame> {
     final words = _words;
     if (words.isEmpty) {
       return GameShell(
-        icon: '🔤', label: 'Letter Scramble', title: '',
+        icon: '🔤', label: context.t('auto.letter_scramble'), title: '',
         theme: theme,
         child: Text(context.t('auto.no_words_configured')),
       );
     }
     if (_result != null) {
       return GameShell(
-        icon: '🔤', label: 'Letter Scramble', title: (widget.payload['title'] ?? '').toString(),
+        icon: '🔤', label: context.t('auto.letter_scramble'), title: (widget.payload['title'] ?? '').toString(),
         theme: theme, result: _result,
         child: Center(
-          child: Text('Solved ${_result!.score.toInt()} of ${words.length}',
+          child: Text(context.t('ui.solved_of', {'v0': (_result!.score.toInt()).toString(), 'v1': (words.length).toString()}),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
         ),
       );
@@ -135,7 +135,7 @@ class _UnscrambleGameState extends State<UnscrambleGame> {
 
     return GameShell(
       icon: '🔤',
-      label: 'Letter Scramble',
+      label: context.t('auto.letter_scramble'),
       title: (widget.payload['title'] ?? '').toString(),
       theme: theme,
       stats: [GameStat(label: context.t('game.word'), value: '${_idx + 1} / ${words.length}')],

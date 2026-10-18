@@ -186,7 +186,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         }
       });
       _snack(
-          lang == 'ar' ? 'تم تحديث المرحلة الدراسية' : 'Study level updated');
+          lang == 'ar' ? 'تم تحديث المرحلة الدراسية' : context.t('ui.study_level_updated'));
       return true;
     } catch (_) {
       if (mounted) _snack(context.t('auto.failed_to_change_level'));
@@ -413,7 +413,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _rowWithAction(
                   c,
                   icon: LucideIcons.clock,
-                  label: lang == 'ar' ? 'تنسيق الوقت' : 'Time format',
+                  label: lang == 'ar' ? 'تنسيق الوقت' : context.t('ui.time_format'),
                   sub: lang == 'ar'
                       ? 'طريقة عرض وقت الرسائل'
                       : 'How message times are displayed',
@@ -427,11 +427,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     items: [
                       DropdownMenuItem(
                         value: '24h',
-                        child: Text(lang == 'ar' ? 'نظام ٢٤ ساعة' : '24-hour'),
+                        child: Text(lang == 'ar' ? 'نظام ٢٤ ساعة' : context.t('ui.24_hour')),
                       ),
                       DropdownMenuItem(
                         value: '12h',
-                        child: Text(lang == 'ar' ? 'نظام ١٢ ساعة' : '12-hour'),
+                        child: Text(lang == 'ar' ? 'نظام ١٢ ساعة' : context.t('ui.12_hour')),
                       ),
                     ],
                     onChanged: (v) {
@@ -474,7 +474,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _signOutButton(c),
               const SizedBox(height: 20),
               Center(
-                child: Text('Made with ♥ by Erydu.com',
+                child: Text(context.t('ui.made_with_by_erydu_com'),
                     style: TextStyle(fontSize: 11, color: c.textMuted)),
               ),
             ],
@@ -538,7 +538,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _toggleRow(
         c,
         icon: LucideIcons.circleDot,
-        label: 'Show online status',
+        label: context.t('settings.showOnlineStatus'),
         sub: 'Let others see when you\'re online and your last seen time',
         value: _showOnlineStatus,
         onChanged: (v) {
@@ -886,7 +886,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       c,
       icon: LucideIcons.footprints,
       iconColor: p.enabled ? c.primary : null,
-      label: ar ? 'عدّ الخطوات تلقائيًا' : 'Count steps automatically',
+      label: ar ? 'عدّ الخطوات تلقائيًا' : context.t('ui.count_steps_automatically'),
       sub: sub,
       value: p.enabled,
       onChanged: (v) => p.setEnabled(v),
@@ -948,7 +948,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(lang == 'ar' ? 'المرحلة الحالية' : 'Current level',
+                    Text(lang == 'ar' ? 'المرحلة الحالية' : context.t('ui.current_level'),
                         style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
@@ -991,7 +991,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 Icon(LucideIcons.alertTriangle, size: 18, color: c.primary),
                 const SizedBox(width: 8),
                 Text(
-                  isAr ? 'منطقة الخطر' : 'Danger zone',
+                  isAr ? 'منطقة الخطر' : context.t('today.demotionZone'),
                   style: const TextStyle(
                       fontSize: 13, fontWeight: FontWeight.w700),
                 ),
@@ -1030,7 +1030,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   icon: const Icon(LucideIcons.trash2, size: 16),
                   label: Text(
-                    isAr ? 'حذف حسابي' : 'Delete my account',
+                    isAr ? 'حذف حسابي' : context.t('auto.delete_my_account'),
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -1051,7 +1051,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     } catch (_) {}
                   },
                   icon: const Icon(LucideIcons.check, size: 16),
-                  label: Text(isAr ? 'إلغاء الحذف' : 'Cancel deletion'),
+                  label: Text(isAr ? 'إلغاء الحذف' : context.t('auto.cancel_deletion')),
                 ),
               ),
           ],

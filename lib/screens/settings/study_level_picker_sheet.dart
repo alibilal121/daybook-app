@@ -1,3 +1,4 @@
+import '../../core/i18n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -186,7 +187,7 @@ class _StudyLevelPickerSheetState extends State<StudyLevelPickerSheet> {
                     IconButton(
                       onPressed: _saving ? null : () => Navigator.pop(context),
                       icon: Icon(LucideIcons.x, color: c.textMuted, size: 20),
-                      tooltip: ar ? 'إغلاق' : 'Close',
+                      tooltip: ar ? 'إغلاق' : context.t('notif.close'),
                     ),
                   ],
                 ),
@@ -200,7 +201,7 @@ class _StudyLevelPickerSheetState extends State<StudyLevelPickerSheet> {
                       Padding(
                         padding: const EdgeInsets.all(26),
                         child: Text(
-                          ar ? 'لا توجد مراحل متاحة' : 'No levels available',
+                          ar ? 'لا توجد مراحل متاحة' : context.t('ui.no_levels_available'),
                           textAlign: TextAlign.center,
                           style: TextStyle(color: c.textMuted),
                         ),
@@ -238,7 +239,7 @@ class _StudyLevelPickerSheetState extends State<StudyLevelPickerSheet> {
                 onPressed: _saving ? null : () => Navigator.pop(context),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text(ar ? 'إلغاء' : 'Cancel',
+                  child: Text(ar ? 'إلغاء' : context.t('adv.cancel'),
                       style: TextStyle(color: c.textMuted)),
                 ),
               ),

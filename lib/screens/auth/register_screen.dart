@@ -1,3 +1,5 @@
+import '../../widgets/db/db.dart';
+import '../../core/i18n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -101,17 +103,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         );
                       },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2B6E63),
-                  foregroundColor: Colors.white,
+                  backgroundColor: DbColors.of(context).primary,
+                  foregroundColor: DbColors.of(context).primaryFg,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
                 child: auth.isLoading
-                    ? const SizedBox(
+                    ? SizedBox(
                         height: 24,
                         width: 24,
                         child: CircularProgressIndicator(
                           strokeWidth: 2.5,
-                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                          valueColor: AlwaysStoppedAnimation<Color>(DbColors.of(context).primaryFg),
                         ),
                       )
                     : Text(strings.t('auth.register'),
@@ -126,17 +128,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     Navigator.push(ctx, MaterialPageRoute(builder: (_) => LegalScreen(slug: slug)));
                 return Text.rich(
                   TextSpan(style: style, children: [
-                    TextSpan(text: ar ? 'بإنشاء حساب فإنك توافق على ' : 'By creating an account you agree to our '),
+                    TextSpan(text: ar ? 'بإنشاء حساب فإنك توافق على ' : context.t('ui.by_creating_an_account_you_agree_to_our')),
                     WidgetSpan(
                       alignment: PlaceholderAlignment.baseline,
                       baseline: TextBaseline.alphabetic,
-                      child: GestureDetector(onTap: () => open('terms'), child: Text(ar ? 'شروط الاستخدام' : 'Terms of Use', style: link)),
+                      child: GestureDetector(onTap: () => open('terms'), child: Text(ar ? 'شروط الاستخدام' : context.t('ui.terms_of_use'), style: link)),
                     ),
-                    TextSpan(text: ar ? ' و' : ' and '),
+                    TextSpan(text: ar ? ' و' : context.t('ui.and')),
                     WidgetSpan(
                       alignment: PlaceholderAlignment.baseline,
                       baseline: TextBaseline.alphabetic,
-                      child: GestureDetector(onTap: () => open('privacy'), child: Text(ar ? 'سياسة الخصوصية' : 'Privacy Policy', style: link)),
+                      child: GestureDetector(onTap: () => open('privacy'), child: Text(ar ? 'سياسة الخصوصية' : context.t('legal.privacy'), style: link)),
                     ),
                     const TextSpan(text: '.'),
                   ]),

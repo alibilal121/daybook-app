@@ -279,7 +279,7 @@ class _ManageMembersScreenState extends State<ManageMembersScreen> {
                                 if (m.id == myId)
                                   Padding(
                                     padding: const EdgeInsets.only(left: DbSpace.x2),
-                                    child: Text('(you)',
+                                    child: Text(context.t('chat.you'),
                                         style: DbType.caption.copyWith(color: c.textMuted)),
                                   ),
                                 if (isOwner) ...[
@@ -310,14 +310,14 @@ class _ManageMembersScreenState extends State<ManageMembersScreen> {
                                           if (myRole == 'owner' && !isAdmin)
                                             ChatAction(
                                               icon: LucideIcons.shieldPlus,
-                                              label: 'Make admin',
+                                              label: context.t('chat.makeAdmin'),
                                               onTap: () =>
                                                   _setRole(m.id, 'admin'),
                                             ),
                                           if (myRole == 'owner' && isAdmin)
                                             ChatAction(
                                               icon: LucideIcons.shieldMinus,
-                                              label: 'Remove as admin',
+                                              label: context.t('chat.removeAdmin'),
                                               onTap: () =>
                                                   _setRole(m.id, 'member'),
                                             ),

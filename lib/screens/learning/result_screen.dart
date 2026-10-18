@@ -162,7 +162,7 @@ class _ResultScreenState extends State<ResultScreen> {
                                                   .languageCode ==
                                               'ar'
                                           ? 'حُفظ تقدمك على الجهاز. ستتم مزامنته عند عودة الاتصال، وستظهر نقاط الخبرة بعدها.'
-                                          : 'Saved on this device. Progress will sync when you reconnect; XP updates after syncing.',
+                                          : context.t('ui.saved_on_this_device_progress_will_sync_when_you_reconnect_xp_update'),
                                       style: DbType.caption
                                           .copyWith(color: c.text),
                                     )),
@@ -217,7 +217,7 @@ class _ResultScreenState extends State<ResultScreen> {
                                             MainAxisAlignment.spaceBetween,
                                         children: [
                                           Text(
-                                            'Level ${summary.level}',
+                                            context.t('ui.level', {'v0': (summary.level).toString()}),
                                             style: DbType.titleLg.copyWith(
                                               fontSize: 15,
                                               fontWeight: FontWeight.w800,
@@ -225,7 +225,7 @@ class _ResultScreenState extends State<ResultScreen> {
                                             ),
                                           ),
                                           Text(
-                                            '${summary.xpInLevel}/${summary.xpForLevel} XP',
+                                            context.t('ui.xp_a3f5c9', {'v0': (summary.xpInLevel).toString(), 'v1': (summary.xpForLevel).toString()}),
                                             style: DbType.label.copyWith(
                                               color: c.textMuted,
                                               fontWeight: FontWeight.w700,
@@ -273,7 +273,7 @@ class _ResultScreenState extends State<ResultScreen> {
                                             ),
                                           ),
                                           Text(
-                                            '${goal.currentXp}/${goal.targetXp} XP',
+                                            context.t('ui.xp_a3f5c9', {'v0': (goal.currentXp).toString(), 'v1': (goal.targetXp).toString()}),
                                             style: DbType.label.copyWith(
                                               color: c.textMuted,
                                               fontWeight: FontWeight.w700,

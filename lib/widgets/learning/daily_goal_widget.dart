@@ -28,7 +28,7 @@ class DailyGoalWidget extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text('TODAY', style: DaybookText.dateLine(p.slate)),
+              Text(context.t('tab.today').toUpperCase(), style: DaybookText.dateLine(p.slate)),
               const Spacer(),
               if (goal.isComplete)
                 DaybookPill(
@@ -40,7 +40,7 @@ class DailyGoalWidget extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            goal.isComplete ? 'Daily goal complete' : context.t('game.dailyGoal'),
+            goal.isComplete ? context.t('ui.daily_goal_complete') : context.t('game.dailyGoal'),
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,

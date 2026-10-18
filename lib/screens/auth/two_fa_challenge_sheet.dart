@@ -229,7 +229,7 @@ class _TwoFAChallengeSheetState extends State<_TwoFAChallengeSheet> {
 
               // Submit
               DbButton(
-                label: _busy ? 'Verifying…' : context.t('auto.verify'),
+                label: _busy ? context.t('auto.verifying') : context.t('auto.verify'),
                 expand: true,
                 loading: _busy,
                 onPressed: _busy ? null : _submit,
@@ -250,8 +250,8 @@ class _TwoFAChallengeSheetState extends State<_TwoFAChallengeSheet> {
                       },
                 child: Text(
                   _useBackup
-                      ? 'Use authenticator code instead'
-                      : 'Use a backup code instead',
+                      ? context.t('ui.use_authenticator_code_instead')
+                      : context.t('ui.use_a_backup_code_instead'),
                   style: DbType.caption.copyWith(
                     color: c.primary,
                     fontWeight: FontWeight.w600,

@@ -124,8 +124,8 @@ class _RoleplayListScreenState extends State<RoleplayListScreen> {
                           const SizedBox(height: DbSpace.x16),
                           DbEmptyState(
                             icon: LucideIcons.wifiOff,
-                            title: "Couldn't load scenarios",
-                            body: 'Check your connection and try again.',
+                            title: context.t('ui.couldn_t_load_scenarios'),
+                            body: context.t('auto.check_your_connection_and_try_again'),
                             actionLabel: context.t('common.retry'),
                             onAction: _load,
                           ),
@@ -273,7 +273,7 @@ class _ScenarioCard extends StatelessWidget {
               children: [
                 Icon(LucideIcons.clock, size: 14, color: c.textFaint),
                 const SizedBox(width: DbSpace.x1),
-                Text('$minutes min',
+                Text(context.t('ui.min_76b785', {'v0': (minutes).toString()}),
                     style: DbType.caption.copyWith(color: c.textMuted)),
               ],
             ),

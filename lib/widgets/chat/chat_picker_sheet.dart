@@ -131,7 +131,7 @@ class _ChatPickerSheetState extends State<ChatPickerSheet> {
                                       const SizedBox(height: 2),
                                       Text(
                                         conv.isGroup
-                                            ? '${conv.participants.length} members'
+                                            ? context.t('chat.members', {'n': (conv.participants.length).toString()})
                                             : context.t('auto.direct_message'),
                                         style: DbType.caption.copyWith(color: c.textMuted),
                                       ),

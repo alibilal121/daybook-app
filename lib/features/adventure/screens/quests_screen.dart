@@ -59,13 +59,13 @@ class _QuestsScreenState extends State<QuestsScreen> {
       final r = await api.claimQuest(id);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('+${r['reward_xp']} XP · +${r['reward_gems']} gems')),
+        SnackBar(content: Text(context.t('ui.xp_gems', {'v0': (r['reward_xp']).toString(), 'v1': (r['reward_gems']).toString()}))),
       );
       await _load();
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Claim failed: $e')),
+        SnackBar(content: Text(context.t('ui.claim_failed'))),
       );
     } finally {
       if (mounted) setState(() => _claimingId = null);
@@ -82,7 +82,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
         appBar: AdventureAppBar(title: Text(context.t('adv.quests'))),
         body: DbEmptyState(
           icon: LucideIcons.wifiOff,
-          title: "Couldn't load quests",
+          title: context.t('ui.couldn_t_load_quests'),
           body: _error,
           actionLabel: context.t('common.retry'),
           onAction: () {
@@ -336,8 +336,8 @@ class _QuestCard extends StatelessWidget {
                 spacing: 6,
                 runSpacing: 6,
                 children: [
-                  if (rewardXp > 0) DbPill(label: '+$rewardXp XP', color: c.warning),
-                  if (rewardGems > 0) DbPill(label: '+$rewardGems gems', color: c.info),
+                  if (rewardXp > 0) DbPill(label: context.t('ui.xp', {'v0': (rewardXp).toString()}), color: c.warning),
+                  if (rewardGems > 0) DbPill(label: context.t('ui.gems', {'v0': (rewardGems).toString()}), color: c.info),
                 ],
               ),
             ],

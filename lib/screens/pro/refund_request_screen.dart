@@ -1,3 +1,4 @@
+import '../../widgets/db/db.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -68,7 +69,7 @@ class _RefundRequestScreenState extends State<RefundRequestScreen> {
       backgroundColor: t.colorScheme.surfaceContainerLowest,
       appBar: AppBar(title: Text(tx.refundTitle), elevation: 0),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const DbFormShimmer()
           : status == 'pending'
               ? _status(tx, LucideIcons.hourglass, tx.refundPending, tx.refundPendingDesc)
               : ListView(
@@ -80,7 +81,7 @@ class _RefundRequestScreenState extends State<RefundRequestScreen> {
                         child: Container(
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
-                            color: (status == 'approved' ? Colors.green : t.colorScheme.error).withValues(alpha: 0.1),
+                            color: (status == 'approved' ? DbColors.of(context).success : t.colorScheme.error).withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(16),
                           ),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -1,3 +1,4 @@
+import '../../core/i18n/l10n.dart';
 import '../brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -51,7 +52,7 @@ class _StreakWagerCardState extends State<StreakWagerCard> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Failed: $e')));
+            .showSnackBar(SnackBar(content: Text(context.t('ui.failed'))));
       }
     } finally {
       if (mounted) setState(() => _placing = false);
@@ -113,13 +114,13 @@ class _StreakWagerCardState extends State<StreakWagerCard> {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  Text('$lessonsDone / $goal lessons',
+                  Text(context.t('common.lessonsRatio', {'done': (lessonsDone).toString(), 'goal': (goal).toString()}),
                       style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: c.textMuted)),
                   const Spacer(),
-                  Text('Win ${bet * 2} 💎',
+                  Text(context.t('ui.win', {'v0': (bet * 2).toString()}),
                       style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
@@ -138,7 +139,7 @@ class _StreakWagerCardState extends State<StreakWagerCard> {
               ),
               const SizedBox(height: 10),
               Text(
-                  'Complete $goal lesson${goal > 1 ? "s" : ""} today to win your bet back doubled.',
+                  context.t('ui.complete_lesson_today_to_win_your_bet_back_doubled', {'v0': (goal).toString()}),
                   style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
@@ -294,7 +295,7 @@ class _StreakWagerCardState extends State<StreakWagerCard> {
                 child: Text(
                   _placing
                       ? t.t('auto.placing_2')
-                      : 'Bet ${safeBet.toInt()} gems — win ${(safeBet.toInt()) * 2}',
+                      : context.t('ui.bet_gems_win', {'v0': (safeBet.toInt()).toString(), 'v1': ((safeBet.toInt()) * 2).toString()}),
                   style: const TextStyle(
                       fontWeight: FontWeight.w800, fontSize: 13),
                 ),

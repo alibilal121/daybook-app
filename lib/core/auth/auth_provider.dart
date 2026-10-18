@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import '../api/api_client.dart';
 import '../api/api_exception.dart';
 import 'social_auth_service.dart';
 import 'two_fa_service.dart';
+import 'session_token_store.dart';
 
 /// Why a 2FA verification attempt failed, so the UI can show a message that
 /// actually matches the cause instead of one generic string for everything.
@@ -20,6 +22,13 @@ class AuthProvider extends ChangeNotifier {
   }
   final ApiClient _api;
   final SharedPreferences _prefs;
+
+  /// Injected by app composition; unregisters before credentials vanish.
+  Future<void> Function()? onBeforeLogout;
+
+  /// Closes active connections and removes account-bound in-memory state.
+  Future<void> Function()? onSessionEnded;
+
   User? _user;
   bool _isLoading = false;
   String? _pending2FAToken;
@@ -40,10 +49,18 @@ class AuthProvider extends ChangeNotifier {
     if (_user == null) return;
     _user = null;
     _pending2FAToken = null;
+    final cleanup = onSessionEnded?.call();
+    if (cleanup != null) {
+      unawaited(cleanup.catchError((Object error) {
+        debugPrint('Session cleanup failed: $error');
+      }));
+    }
     notifyListeners();
   }
 
   void _loadUser() {
+    // Cached profile information alone is not a valid signed-in session.
+    if (SessionTokenStore.instance.token == null) return;
     try {
       final userJson = _prefs.getString('user');
       if (userJson != null && userJson.isNotEmpty) {
@@ -56,7 +73,9 @@ class AuthProvider extends ChangeNotifier {
     } catch (e) {
       debugPrint('Error loading user: $e');
       _prefs.remove('user');
-      _prefs.remove('token');
+      unawaited(SessionTokenStore.instance.clear().catchError((Object e) {
+        debugPrint('Could not invalidate malformed session: ${e.runtimeType}');
+      }));
     }
   }
 
@@ -83,13 +102,15 @@ class AuthProvider extends ChangeNotifier {
 
       final data = response.data;
 
-      debugPrint('LOGIN: response keys = ${data is Map ? data.keys.toList() : data.runtimeType}, '
+      debugPrint(
+          'LOGIN: response keys = ${data is Map ? data.keys.toList() : data.runtimeType}, '
           'bodyBytes=${response.headers.value('content-length')}');
 
       // Safe check for token
       final token = data['token'];
       if (token == null || token is! String || token.isEmpty) {
-        debugPrint('Login failed: no token in response (token type=${token.runtimeType})');
+        debugPrint(
+            'Login failed: no token in response (token type=${token.runtimeType})');
         _isLoading = false;
         notifyListeners();
         return false;
@@ -98,7 +119,8 @@ class AuthProvider extends ChangeNotifier {
       // Safe check for user
       final userData = data['user'];
       if (userData == null || userData is! Map) {
-        debugPrint('Login failed: no user in response (user type=${userData.runtimeType})');
+        debugPrint(
+            'Login failed: no user in response (user type=${userData.runtimeType})');
         _isLoading = false;
         notifyListeners();
         return false;
@@ -108,7 +130,7 @@ class AuthProvider extends ChangeNotifier {
 
       // Store token first
       debugPrint('LOGIN_MID: about to save token');
-      await _prefs.setString('token', token);
+      await SessionTokenStore.instance.save(token);
       debugPrint('LOGIN_MID: token saved');
 
       // Create user (email is optional, add it if provided)
@@ -123,7 +145,7 @@ class AuthProvider extends ChangeNotifier {
 
       _user = User.fromJson(userMap);
       _isLoading = false;
-      debugPrint('LOGIN_TAIL: _user=$_user, isAuth=$isAuthenticated, isLoading=$_isLoading');
+      debugPrint('LOGIN_TAIL: isAuth=$isAuthenticated, isLoading=$_isLoading');
       notifyListeners();
       debugPrint('LOGIN_TAIL: notify returned');
       return true;
@@ -167,7 +189,7 @@ class AuthProvider extends ChangeNotifier {
       }
 
       debugPrint('LOGIN_MID: about to save token');
-      await _prefs.setString('token', token);
+      await SessionTokenStore.instance.save(token);
       debugPrint('LOGIN_MID: token saved');
 
       final userMap = Map<String, dynamic>.from(userData);
@@ -195,10 +217,24 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> logout() async {
-    await _prefs.remove('token');
+    try {
+      await onBeforeLogout?.call();
+    } catch (error) {
+      debugPrint('Pre-logout cleanup failed: $error');
+    }
+    try {
+      await SessionTokenStore.instance.clear();
+    } catch (error) {
+      debugPrint('Secure token deletion deferred: ${error.runtimeType}');
+    }
     await _prefs.remove('user');
     _user = null;
     _pending2FAToken = null;
+    try {
+      await onSessionEnded?.call();
+    } catch (error) {
+      debugPrint('Session cleanup failed: $error');
+    }
     notifyListeners();
   }
 
@@ -272,7 +308,7 @@ class AuthProvider extends ChangeNotifier {
     final newUser = User.fromJson(Map<String, dynamic>.from(user));
     // Persist before flipping _user/notifying so the very next API call
     // reads a token that's actually there (see verify2FA for the same fix).
-    await _prefs.setString('token', token);
+    await SessionTokenStore.instance.save(token);
     await _prefs.setString('user', json.encode(newUser.toJson()));
     _user = newUser;
     _isLoading = false;
@@ -317,7 +353,7 @@ class AuthProvider extends ChangeNotifier {
       // Persist before flipping _user/notifying so the very next API call
       // (dashboard load, sync, etc.) reads a token that's actually there.
       debugPrint('LOGIN_MID: about to save token');
-      await _prefs.setString('token', token);
+      await SessionTokenStore.instance.save(token);
       debugPrint('LOGIN_MID: token saved');
       await _prefs.setString('user', json.encode(u.toJson()));
       _user = u;

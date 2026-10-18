@@ -1,3 +1,4 @@
+import '../../core/i18n/l10n.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -59,10 +60,10 @@ Future<void> showSupportSheet(BuildContext context) async {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(ar ? 'تحتاج مساعدة؟' : 'Need help?',
+            Text(ar ? 'تحتاج مساعدة؟' : context.t('ui.need_help'),
                 style:
                     const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-            Text(ar ? 'تحدث مع فريق إيريدو.' : 'Talk to the Erydu team.'),
+            Text(ar ? 'تحدث مع فريق إيريدو.' : context.t('ui.talk_to_the_erydu_team')),
             const SizedBox(height: 14),
             if (info['bot_enabled'] == true)
               SizedBox(
@@ -73,7 +74,7 @@ Future<void> showSupportSheet(BuildContext context) async {
                     showAssistantDialog(context, info);
                   },
                   icon: const Icon(LucideIcons.bot),
-                  label: Text(ar ? 'اسأل المساعد' : 'Ask the assistant'),
+                  label: Text(ar ? 'اسأل المساعد' : context.t('ui.ask_the_assistant')),
                 ),
               ),
             if (info['chat_enabled'] == true)
@@ -84,7 +85,7 @@ Future<void> showSupportSheet(BuildContext context) async {
                   child: FilledButton.icon(
                     onPressed: () => startChat(sheetContext),
                     icon: const Icon(LucideIcons.messageCircle),
-                    label: Text(ar ? 'الدردشة مع الدعم' : 'Chat with support'),
+                    label: Text(ar ? 'الدردشة مع الدعم' : context.t('ui.chat_with_support')),
                   ),
                 ),
               ),
@@ -113,7 +114,7 @@ Future<void> showSupportSheet(BuildContext context) async {
                     onPressed: () =>
                         launchUrl(Uri.parse('mailto:${info['email']}')),
                     icon: const Icon(LucideIcons.mail),
-                    label: Text(ar ? 'راسلنا بالبريد' : 'Email us'),
+                    label: Text(ar ? 'راسلنا بالبريد' : context.t('ui.email_us')),
                   ),
                 ),
               ),
@@ -210,7 +211,7 @@ Future<void> showAssistantDialog(
                       },
                       decoration: InputDecoration(
                           hintText:
-                              ar ? 'اكتب سؤالك...' : 'Type your question...'))),
+                              ar ? 'اكتب سؤالك...' : context.t('ui.type_your_question')))),
               IconButton(
                   icon: const Icon(LucideIcons.send),
                   onPressed: () async {
@@ -275,7 +276,7 @@ class _SupportFabState extends State<SupportFab> {
     final ar = Localizations.localeOf(context).languageCode == 'ar';
     return FloatingActionButton.small(
       heroTag: 'support-fab',
-      tooltip: ar ? 'الدعم' : 'Support',
+      tooltip: ar ? 'الدعم' : context.t('ui.support'),
       onPressed: () => showSupportSheet(context),
       child: const Icon(LucideIcons.headset),
     );

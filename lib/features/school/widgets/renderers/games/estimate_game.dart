@@ -119,7 +119,7 @@ class _EstimateGameState extends State<EstimateGame> {
           ),
           if (_reveal) ...[
             const SizedBox(height: 16),
-            Text('Answer: $_answer',
+            Text(context.t('ui.answer', {'v0': (_answer).toString()}),
                 style: TextStyle(fontSize: 13, color: p.slate, fontStyle: FontStyle.italic)),
           ],
         ],

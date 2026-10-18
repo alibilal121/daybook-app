@@ -65,7 +65,7 @@ class SideQuestResultScreen extends StatelessWidget {
                             children: [
                               Expanded(
                                 child: _Stat(
-                                  label: 'SCORE',
+                                  label: context.t('game.score').toUpperCase(),
                                   value: '${r?.score ?? 0}',
                                   color: c.warning,
                                 ),
@@ -73,7 +73,7 @@ class SideQuestResultScreen extends StatelessWidget {
                               const SizedBox(width: DbSpace.x3),
                               Expanded(
                                 child: _Stat(
-                                  label: 'ACCURACY',
+                                  label: context.t('lesson.accuracy').toUpperCase(),
                                   value: '$accuracy%',
                                   color: c.success,
                                 ),
@@ -85,7 +85,7 @@ class SideQuestResultScreen extends StatelessWidget {
                             children: [
                               Expanded(
                                 child: _Stat(
-                                  label: 'CORRECT',
+                                  label: context.t('review.correct').toUpperCase(),
                                   value: '$correct / $total',
                                   color: c.info,
                                 ),
@@ -93,7 +93,7 @@ class SideQuestResultScreen extends StatelessWidget {
                               const SizedBox(width: DbSpace.x3),
                               Expanded(
                                 child: _Stat(
-                                  label: 'XP EARNED',
+                                  label: context.t('game.xpEarned').toUpperCase(),
                                   value: '+${r?.xpEarned ?? 0}',
                                   color: c.primary,
                                 ),

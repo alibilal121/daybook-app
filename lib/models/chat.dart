@@ -292,6 +292,7 @@ class ChatMessage {
     DateTime? pinnedAt,
     DateTime? starredAt,
     String? status,
+    ChatMessage? replyTo,
   }) {
     return ChatMessage(
       id: id,
@@ -303,7 +304,7 @@ class ChatMessage {
       attachmentType: attachmentType,
       metadata: metadata,
       replyToId: replyToId,
-      replyTo: replyTo,
+      replyTo: replyTo ?? this.replyTo,
       reactions: reactions ?? this.reactions,
       readByUserIds: readByUserIds ?? this.readByUserIds,
       createdAt: createdAt,

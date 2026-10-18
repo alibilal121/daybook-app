@@ -1,3 +1,4 @@
+import '../../../core/i18n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -102,7 +103,7 @@ class _MatchingExerciseState extends State<MatchingExercise> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          '${_matched.length} / ${_left.length} matched',
+          context.t('ui.matched', {'v0': (_matched.length).toString(), 'v1': (_left.length).toString()}),
           textAlign: TextAlign.center,
           style: AppText.body(AppColors.neutral500),
         ),

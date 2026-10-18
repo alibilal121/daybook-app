@@ -1,3 +1,4 @@
+import '../../theme/tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:daybook_app/widgets/db/db_shimmer_loading.dart';
@@ -93,7 +94,7 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
       });
       _snack(context.t('profile.twoFAEnabled'));
     } catch (e) {
-      _snack('Invalid code — try again');
+      _snack(context.t('ui.invalid_code_try_again'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -106,7 +107,7 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
       await api.post('/2fa/disable', data: {'token': code});
       if (!mounted) return;
       setState(() => _enabled = false);
-      _snack('Two-factor disabled');
+      _snack(context.t('ui.two_factor_disabled'));
     } catch (e) {
       _snack(context.t('profile.twoFADisableFailed'));
     } finally {
@@ -267,7 +268,7 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
             ),
             const SizedBox(height: 20),
             Text(
-              'Disable 2FA',
+              context.t('admin.auto.disable_2fa'),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 16,
@@ -333,8 +334,8 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              child: const Text(
-                'Disable 2FA',
+              child:  Text(
+                context.t('admin.auto.disable_2fa'),
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
               ),
             ),
@@ -399,7 +400,7 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
                   FilledButton.icon(
                     onPressed: _busy ? null : _startSetup,
                     icon: const Icon(LucideIcons.qrCode, size: 18),
-                    label: const Text('Set up 2FA'),
+                    label:  Text(context.t('ui.set_up_2fa')),
                     style: FilledButton.styleFrom(
                       backgroundColor: p.primary,
                       padding: const EdgeInsets.symmetric(vertical: 14),
@@ -433,7 +434,7 @@ class _Security2FAScreenState extends State<Security2FAScreen> {
                   OutlinedButton.icon(
                     onPressed: _busy ? null : _showDisableSheet,
                     icon: const Icon(LucideIcons.unlock, size: 18),
-                    label: const Text('Disable 2FA'),
+                    label:  Text(context.t('admin.auto.disable_2fa')),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.red,
                       side:
@@ -492,7 +493,7 @@ class _StatusBanner extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              enabled ? '2FA is enabled' : '2FA is not enabled',
+              enabled ? context.t('ui.2fa_is_enabled') : context.t('ui.2fa_is_not_enabled'),
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
@@ -651,7 +652,7 @@ class _HelpText extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Text(
-        'Compatible with Google Authenticator, Authy, 1Password, and any TOTP app.',
+        context.t('ui.compatible_with_google_authenticator_authy_1password_and_any_totp_ap'),
         style: TextStyle(
           fontSize: 12,
           height: 1.4,
@@ -689,34 +690,21 @@ class _Palette {
   final Color warnBg;
   final Color warnInk;
 
-  static _Palette of(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark ? dark : light;
+  static _Palette of(BuildContext context) {
+    final c = DbColors.of(context);
+    return _Palette(
+      paper: c.bg,
+      surface: c.surface,
+      ink: c.text,
+      slate: c.textMuted,
+      line: c.border,
+      primary: c.primary,
+      primaryBg: c.primarySubtle,
+      primaryInk: c.primary,
+      warnAccent: c.warning,
+      warnBg: Color.alphaBlend(c.warning.withValues(alpha: .12), c.surface),
+      warnInk: c.text,
+    );
+  }
 
-  static const light = _Palette(
-    paper: Color(0xFFFAFAFA),
-    surface: Color(0xFFFFFFFF),
-    ink: Color(0xFF18181B),
-    slate: Color(0xFF71717A),
-    line: Color(0xFFE4E4E7),
-    primary: Color(0xFF059669),
-    primaryBg: Color(0xFFECFDF5),
-    primaryInk: Color(0xFF064E3B),
-    warnAccent: Color(0xFFF59E0B),
-    warnBg: Color(0xFFFFFBEB),
-    warnInk: Color(0xFF78350F),
-  );
-
-  static const dark = _Palette(
-    paper: Color(0xFF0C1311),
-    surface: Color(0xFF141C19),
-    ink: Color(0xFFE8EFEA),
-    slate: Color(0xFF91A39B),
-    line: Color(0xFF22302B),
-    primary: Color(0xFF52C2A8),
-    primaryBg: Color(0xFF1A302B),
-    primaryInk: Color(0xFFB9F3E4),
-    warnAccent: Color(0xFFFBBF24),
-    warnBg: Color(0xFF332711),
-    warnInk: Color(0xFFF0B760),
-  );
 }

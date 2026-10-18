@@ -200,7 +200,7 @@ class _LanguagePickerScreenState extends State<LanguagePickerScreen> {
                   // ── Title + subtitle ────────────────────────
                   Text(
                     widget.fromOnboarding
-                        ? 'What do you want to learn?'
+                        ? context.t('ui.what_do_you_want_to_learn')
                         : (isAr
                             ? 'غيّر لغة التعلّم'
                             : 'Change learning language'),
@@ -213,7 +213,7 @@ class _LanguagePickerScreenState extends State<LanguagePickerScreen> {
                   const SizedBox(height: DbSpace.x2),
                   Text(
                     widget.fromOnboarding
-                        ? 'Pick a language to begin. You can switch later.'
+                        ? context.t('ui.pick_a_language_to_begin_you_can_switch_later')
                         : (isAr
                             ? 'اختر لغة جديدة للدراسة.'
                             : 'Pick a new language to study.'),
@@ -226,7 +226,7 @@ class _LanguagePickerScreenState extends State<LanguagePickerScreen> {
                   if (_loading)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: DbSpace.x8),
-                      child: Center(child: CircularProgressIndicator()),
+                      child: DbListSkeleton(rows: 4, showAvatar: true),
                     )
                   else if (languages.isEmpty)
                     DbEmptyState(
@@ -278,7 +278,7 @@ class _LanguagePickerScreenState extends State<LanguagePickerScreen> {
                             )
                           : Text(
                               widget.fromOnboarding
-                                  ? 'Start learning'
+                                  ? context.t('setup.finish')
                                   : (isAr ? 'حفظ' : 'Save'),
                               style: const TextStyle(
                                 fontSize: 14,

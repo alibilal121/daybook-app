@@ -1,3 +1,4 @@
+import '../../widgets/db/db.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -56,7 +57,7 @@ class _MyBookReaderScreenState extends State<MyBookReaderScreen> {
     final t = LibText(lang);
     final b = _book;
     if (_failed) return Scaffold(appBar: AppBar(), body: Center(child: Text(t.loadFailed)));
-    if (b == null) return Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator()));
+    if (b == null) return Scaffold(appBar: AppBar(), body: const DbLessonShimmer(showHeader: false));
     return StudyShell(
       title: t.myBooks,
       subtitle: '${b['title'] ?? ''}',

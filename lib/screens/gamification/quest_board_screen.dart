@@ -224,7 +224,7 @@ class _QuestCard extends StatelessWidget {
                         ),
                         const SizedBox(width: DbSpace.x2),
                         Text(
-                          '· +${quest.xpReward} XP',
+                          context.t('ui.xp_ac1902', {'v0': (quest.xpReward).toString()}),
                           textDirection: TextDirection.ltr,
                           style: DbType.caption.copyWith(
                               color: c.warning, fontWeight: FontWeight.w600),

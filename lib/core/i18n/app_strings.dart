@@ -128,7 +128,12 @@ class AppStrings {
   String tp(String key, Map<String, String> params) => t(key, params);
 
   /// Check if a translation exists.
-  bool has(String key) => _strings.containsKey(key);
+  bool has(String key) =>
+      _strings.containsKey(key) ||
+      (_storyTranslations[langCode == 'ar' ? 'ar' : 'en']?.containsKey(key) ??
+          false) ||
+      (_navTranslations[langCode == 'ar' ? 'ar' : 'en']?.containsKey(key) ??
+          false);
 
   /// Get all keys (for debug).
   List<String> get keys => _strings.keys.toList();

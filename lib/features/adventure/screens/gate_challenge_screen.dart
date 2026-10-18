@@ -1,3 +1,4 @@
+import '../../../widgets/db/db.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -187,7 +188,7 @@ class _GateChallengeScreenState extends State<GateChallengeScreen> {
           const AdventureBackdrop(),
           SafeArea(
             child: _loading
-                ? const Center(child: CircularProgressIndicator())
+                ? const DbLessonShimmer(showHeader: false)
                 : _error != null
                     ? _buildError(isAr, isDark)
                     : _buildBody(isAr, isDark),
@@ -384,7 +385,7 @@ class _GateChallengeScreenState extends State<GateChallengeScreen> {
           if (xp > 0) ...[
             const SizedBox(height: 16),
             Text(
-              '+$xp XP${replay ? (isAr ? ' (إعادة)' : ' (replay)') : ''}',
+              context.t('ui.xp_3b4171', {'v0': (xp).toString(), 'v1': (replay ? (isAr ? ' (إعادة)' : ' (replay)') : '').toString()}),
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,

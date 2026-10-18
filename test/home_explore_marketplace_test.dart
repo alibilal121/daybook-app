@@ -1,3 +1,4 @@
+import 'helpers/ui_test_locale.dart';
 import 'package:daybook_app/core/api/api_client.dart';
 import 'package:daybook_app/features/adventure/world/broomrider/br_variants.dart';
 import 'package:daybook_app/providers/locale_provider.dart';
@@ -47,7 +48,7 @@ void main() {
     final api = ApiClient(prefs);
     var opens = 0;
     await tester.pumpWidget(
-      ChangeNotifierProvider(
+      withUiLocale(ChangeNotifierProvider(
         create: (_) => LocaleProvider(api, prefs),
         child: MaterialApp(
           home: Scaffold(
@@ -64,7 +65,7 @@ void main() {
             ),
           ),
         ),
-      ),
+      )),
     );
     await tester.pump();
     expect(find.byType(AdventureExploreCharacter), findsOneWidget);
@@ -82,7 +83,7 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(320, 740));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
-      ChangeNotifierProvider(
+      withUiLocale(ChangeNotifierProvider(
         create: (_) => LocaleProvider(api, prefs),
         child: MaterialApp(
           home: MediaQuery(
@@ -114,7 +115,7 @@ void main() {
             ),
           ),
         ),
-      ),
+      )),
     );
     await tester.pump();
     expect(find.text('مميز'), findsOneWidget);
@@ -129,7 +130,7 @@ void main() {
 
   testWidgets('unrated marketplace books do not show fabricated ratings',
       (tester) async {
-    await tester.pumpWidget(MaterialApp(
+    await tester.pumpWidget(withUiLocale(MaterialApp(
       home: Scaffold(
         body: TodayMarketplaceBookTile(
           book: {
@@ -145,7 +146,7 @@ void main() {
           onTap: () {},
         ),
       ),
-    ));
+    )));
     expect(find.text('New'), findsOneWidget);
     expect(find.text('8,000'), findsNothing);
     expect(find.text('8000 IQD'), findsOneWidget);

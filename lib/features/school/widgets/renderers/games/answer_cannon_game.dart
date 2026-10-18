@@ -66,17 +66,17 @@ class _AnswerCannonGameState extends State<AnswerCannonGame> {
 
     if (_questions.isEmpty) {
       return GameShell(
-        icon: '💣', label: 'Answer Cannon', title: '',
+        icon: '💣', label: context.t('ui.answer_cannon'), title: '',
         theme: theme, child: Text(context.t('auto.no_questions_configured')),
       );
     }
     if (_result != null) {
       return GameShell(
-        icon: '💣', label: 'Answer Cannon',
+        icon: '💣', label: context.t('ui.answer_cannon'),
         title: (widget.payload['title'] ?? '').toString(),
         theme: theme, result: _result,
         child: Center(
-          child: Text('Hit ${_result!.score.toInt()} of $_goal targets',
+          child: Text(context.t('ui.hit_of_targets', {'v0': (_result!.score.toInt()).toString(), 'v1': (_goal).toString()}),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
         ),
       );
@@ -91,7 +91,7 @@ class _AnswerCannonGameState extends State<AnswerCannonGame> {
     final correctIdx = shuffled.indexOf(correct);
 
     return GameShell(
-      icon: '💣', label: 'Answer Cannon',
+      icon: '💣', label: context.t('ui.answer_cannon'),
       title: (widget.payload['title'] ?? '').toString(),
       theme: theme,
       stats: [

@@ -100,11 +100,11 @@ class _OutOfHeartsScreenState extends State<OutOfHeartsScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Center(
+                   Center(
                     child: EryduArt('heart_broken',
                         size: 124,
                         fallback: '💔',
-                        semanticLabel: 'Out of hearts'),
+                        semanticLabel: context.t('auto.out_of_hearts')),
                   ),
                   const SizedBox(height: DbSpace.x5),
                   Text(
@@ -114,8 +114,7 @@ class _OutOfHeartsScreenState extends State<OutOfHeartsScreen> {
                   ),
                   const SizedBox(height: DbSpace.x2),
                   Text(
-                    'You made ${widget.correctCount} correct '
-                    'answer${widget.correctCount == 1 ? '' : 's'} before running out.',
+                    context.t('ui.you_made_correct_answer_before_running_out', {'v0': (widget.correctCount).toString()}),
                     textAlign: TextAlign.center,
                     style: DbType.bodyLg.copyWith(
                       color: c.textMuted,
@@ -158,7 +157,7 @@ class _OutOfHeartsScreenState extends State<OutOfHeartsScreen> {
                       ),
                       child: Column(
                         children: [
-                          Text('NEXT HEART IN',
+                          Text(context.t('ui.next_heart_in').toUpperCase(),
                               style: DbType.label.copyWith(color: c.textMuted)),
                           const SizedBox(height: DbSpace.x2),
                           Text(
@@ -169,9 +168,7 @@ class _OutOfHeartsScreenState extends State<OutOfHeartsScreen> {
                           if (widget.refillMinutes > 0) ...[
                             const SizedBox(height: DbSpace.x2),
                             Text(
-                              '+${widget.refillAmount} heart'
-                              '${widget.refillAmount == 1 ? '' : 's'} '
-                              'every ${widget.refillMinutes} min',
+                              context.t('ui.heart_every_min', {'v0': (widget.refillAmount).toString(), 'v2': (widget.refillMinutes).toString()}),
                               style: DbType.caption.copyWith(
                                 color: c.textMuted,
                                 fontWeight: FontWeight.w700,
@@ -190,7 +187,7 @@ class _OutOfHeartsScreenState extends State<OutOfHeartsScreen> {
                     DbButton(
                       label: _refilling
                           ? context.t('auto.refilling')
-                          : 'Refill now — ${widget.refillCostXp} XP',
+                          : context.t('ui.refill_now_xp', {'v0': (widget.refillCostXp).toString()}),
                       icon: LucideIcons.heart,
                       variant: DbButtonVariant.primary,
                       size: DbButtonSize.lg,
@@ -202,7 +199,7 @@ class _OutOfHeartsScreenState extends State<OutOfHeartsScreen> {
 
                   // Quit
                   DbButton(
-                    label: 'QUIT LESSON',
+                    label: context.t('lesson.quit').toUpperCase(),
                     variant: DbButtonVariant.secondary,
                     size: DbButtonSize.lg,
                     expand: true,
@@ -212,7 +209,7 @@ class _OutOfHeartsScreenState extends State<OutOfHeartsScreen> {
                   const SizedBox(height: DbSpace.x5),
                   Text(
                     paid
-                        ? 'Or wait ${waiting ? remaining : 'a bit'} for your next free heart.'
+                        ? context.t('lesson.waitForHeart', {'time': (waiting ? remaining : 'a bit').toString()})
                         : context.t(
                             'auto.hearts_refill_automatically_over_time_no_xp_needed'),
                     textAlign: TextAlign.center,

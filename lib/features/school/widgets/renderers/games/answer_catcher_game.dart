@@ -138,13 +138,13 @@ class _AnswerCatcherGameState extends State<AnswerCatcherGame> {
 
     if (_statements.isEmpty) {
       return GameShell(
-        icon: '⭐', label: 'Answer Catcher', title: '',
+        icon: '⭐', label: context.t('ui.answer_catcher'), title: '',
         theme: theme, child: Text(context.t('auto.no_statements_configured')),
       );
     }
 
     return GameShell(
-      icon: '⭐', label: 'Answer Catcher',
+      icon: '⭐', label: context.t('ui.answer_catcher'),
       title: (widget.payload['title'] ?? '').toString(),
       theme: theme,
       stats: [

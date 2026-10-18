@@ -1,3 +1,4 @@
+import '../../core/i18n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../models/unit.dart';
@@ -71,7 +72,7 @@ class UnitCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('UNIT ${unit.orderNumber}',
+                      Text(context.t('stories.unit', {'n': (unit.orderNumber).toString()}),
                           style: DaybookText.dateLine(p.slate)),
                       const SizedBox(height: 4),
                       Text(
@@ -94,7 +95,7 @@ class UnitCard extends StatelessWidget {
                       ],
                       const SizedBox(height: 6),
                       Text(
-                        '${unit.vocabCount} words',
+                        context.t('admin.studio.wordsCount', {'n': (unit.vocabCount).toString()}),
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,

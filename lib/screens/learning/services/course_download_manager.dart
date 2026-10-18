@@ -561,9 +561,13 @@ class CourseDownloadManager extends ChangeNotifier {
   }
 
   String _stableMediaHash(String value) {
-    var hash = 0xcbf29ce484222325;
+    // FNV-1a 64 bit using BigInt: exact in both Dart VM and dart2js.
+    // The original 64-bit integer literals cannot be represented by JS.
+    final mask = BigInt.parse('ffffffffffffffff', radix: 16);
+    final prime = BigInt.parse('100000001b3', radix: 16);
+    var hash = BigInt.parse('cbf29ce484222325', radix: 16);
     for (final byte in utf8.encode(value)) {
-      hash = ((hash ^ byte) * 0x100000001b3) & 0xffffffffffffffff;
+      hash = ((hash ^ BigInt.from(byte)) * prime) & mask;
     }
     return hash.toRadixString(16).padLeft(16, '0');
   }

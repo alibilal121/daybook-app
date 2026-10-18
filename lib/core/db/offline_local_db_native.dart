@@ -5,11 +5,14 @@
 library;
 
 import 'dart:convert';
+import '../auth/active_account.dart';
+import '../auth/session_token_store.dart';
+import 'offline_write_policy.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 const _dbName = 'daybook_offline.db';
-const _dbVersion = 2;
+const _dbVersion = 3;
 
 class OfflineLocalDb {
   OfflineLocalDb._(this._db);
@@ -37,6 +40,34 @@ class OfflineLocalDb {
     if (oldVersion < 2) {
       await db.execute(
           'ALTER TABLE learning_units ADD COLUMN illustration_url TEXT');
+    }
+    if (oldVersion < 3) {
+      await db.execute(
+          'ALTER TABLE pending_writes ADD COLUMN owner_user_id INTEGER');
+      // Older learning payloads already record the owner. Older school and
+      // adventure writes cannot be confidently attributed to an account.
+      final rows = await db
+          .query('pending_writes', columns: ['id', 'feature', 'payload_json']);
+      final batch = db.batch();
+      for (final row in rows) {
+        if (row['feature'] != 'learning') continue;
+        try {
+          final payload = jsonDecode(row['payload_json'] as String);
+          if (payload is! Map) continue;
+          final value = payload['user_id'];
+          final id = value is int
+              ? value
+              : value is String
+                  ? int.tryParse(value)
+                  : null;
+          if (id == null) continue;
+          batch.update('pending_writes', {'owner_user_id': id},
+              where: 'id = ?', whereArgs: [row['id']]);
+        } catch (_) {}
+      }
+      await batch.commit(noResult: true);
+      await db.execute('CREATE INDEX idx_pending_writes_owner '
+          'ON pending_writes (feature, owner_user_id, status)');
     }
   }
 
@@ -185,6 +216,7 @@ class OfflineLocalDb {
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         feature TEXT NOT NULL,
         op_type TEXT NOT NULL,
+        owner_user_id INTEGER,
         payload_json TEXT NOT NULL,
         idempotency_key TEXT UNIQUE NOT NULL,
         status TEXT NOT NULL DEFAULT 'pending',
@@ -197,6 +229,8 @@ class OfflineLocalDb {
     await db.execute(
       'CREATE INDEX idx_pending_writes_status ON pending_writes (status)',
     );
+    await db.execute('CREATE INDEX idx_pending_writes_owner '
+        'ON pending_writes (feature, owner_user_id, status)');
 
     // ── Learning (language-course) curriculum index — browsable offline ──
     // Separate, additive feature: pre-downloading "learn language" course
@@ -510,22 +544,36 @@ class OfflineLocalDb {
     return rows.isNotEmpty;
   }
 
-  // ── Adventure cache (generic k/v) ───────────────────────────────
-  Future<void> setCache(String key, dynamic value) => _db.insert(
-        'adventure_cache',
-        {
-          'cache_key': key,
-          'json': jsonEncode(value),
-          'synced_at': DateTime.now().toIso8601String(),
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+  // ── Adventure cache (per-account k/v) ──────────────────────────
+  /// Leave old, unowned cache keys intact instead of assigning them to a
+  /// newly signed-in user. Offline state belongs to an account, not a device.
+  Future<String> _ownedCacheKey(String key) async {
+    final userId = await ActiveAccount.userId();
+    if (userId == null) {
+      throw StateError('Cannot access private cache without an account');
+    }
+    return 'user:$userId:$key';
+  }
+
+  Future<void> setCache(String key, dynamic value) async {
+    final scopedKey = await _ownedCacheKey(key);
+    await _db.insert(
+      'adventure_cache',
+      {
+        'cache_key': scopedKey,
+        'json': jsonEncode(value),
+        'synced_at': DateTime.now().toIso8601String(),
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
 
   Future<dynamic> getCache(String key) async {
+    final scopedKey = await _ownedCacheKey(key);
     final rows = await _db.query(
       'adventure_cache',
       where: 'cache_key = ?',
-      whereArgs: [key],
+      whereArgs: [scopedKey],
       limit: 1,
     );
     if (rows.isEmpty) return null;
@@ -537,10 +585,11 @@ class OfflineLocalDb {
   }
 
   Future<DateTime?> getCacheSyncedAt(String key) async {
+    final scopedKey = await _ownedCacheKey(key);
     final rows = await _db.query(
       'adventure_cache',
       where: 'cache_key = ?',
-      whereArgs: [key],
+      whereArgs: [scopedKey],
       limit: 1,
     );
     if (rows.isEmpty) return null;
@@ -557,44 +606,105 @@ class OfflineLocalDb {
     required String opType,
     required Map<String, dynamic> payload,
     bool coalesce = false,
+    bool ambiguousOutcome = false,
+    String? expectedSessionToken,
   }) async {
+    final ownerUserId = await ActiveAccount.userId();
+    if (expectedSessionToken != null &&
+        SessionTokenStore.instance.token != expectedSessionToken) {
+      throw StateError('Session changed before offline write was queued');
+    }
+    if (ownerUserId == null) {
+      throw StateError('Cannot queue offline work without an active account');
+    }
     if (coalesce) {
       await _db.delete(
         'pending_writes',
-        where: "feature = ? AND op_type = ? AND status != 'syncing'",
-        whereArgs: [feature, opType],
+        where: "feature = ? AND op_type = ? AND owner_user_id = ? "
+            "AND status != 'syncing'",
+        whereArgs: [feature, opType, ownerUserId],
       );
+    }
+    if (expectedSessionToken != null &&
+        SessionTokenStore.instance.token != expectedSessionToken) {
+      throw StateError('Session changed while offline write was prepared');
     }
     final now = DateTime.now();
     await _db.insert('pending_writes', {
       'feature': feature,
       'op_type': opType,
+      'owner_user_id': ownerUserId,
       'payload_json': jsonEncode(payload),
       'idempotency_key': '${now.microsecondsSinceEpoch}_${payload.hashCode}',
-      'status': 'pending',
+      'status': ambiguousOutcome &&
+              !OfflineWritePolicy.canRetry(feature: feature, opType: opType)
+          ? 'failed'
+          : 'pending',
+      'last_error': ambiguousOutcome &&
+              !OfflineWritePolicy.canRetry(feature: feature, opType: opType)
+          ? OfflineWritePolicy.uncertainOutcome
+          : null,
       'attempt_count': 0,
       'created_at': now.toIso8601String(),
       'updated_at': now.toIso8601String(),
     });
   }
 
-  /// Recover writes left in 'syncing' if the process died mid-request.
-  /// Completion requests are idempotent on the server (already-done earns 0 XP).
-  Future<void> requeueInterruptedLearningWrites() async {
-    await _db.update('pending_writes',
-        {'status': 'pending', 'updated_at': DateTime.now().toIso8601String()},
-        where: "feature = 'learning' AND status = 'syncing'");
+  /// Recover only the signed-in account's interrupted operations.
+  /// Legacy unowned writes remain held for explicit reconciliation.
+  Future<void> requeueInterruptedWrites({
+    required String feature,
+    required int ownerUserId,
+  }) async {
+    final interrupted = await _db.query('pending_writes',
+        columns: ['id', 'op_type'],
+        where: "feature = ? AND owner_user_id = ? AND status = 'syncing'",
+        whereArgs: [feature, ownerUserId]);
+    final timestamp = DateTime.now().toIso8601String();
+    for (final row in interrupted) {
+      final operation = row['op_type'] as String;
+      // A request can have reached the server before an app crash.
+      final repeatable =
+          OfflineWritePolicy.canRetry(feature: feature, opType: operation);
+      await _db.update(
+          'pending_writes',
+          {
+            'status': repeatable ? 'pending' : 'failed',
+            'last_error':
+                repeatable ? null : OfflineWritePolicy.uncertainOutcome,
+            'updated_at': timestamp,
+          },
+          where: 'id = ?',
+          whereArgs: [row['id']]);
+    }
   }
 
-  Future<List<Map<String, dynamic>>> getPendingWrites({String? feature}) =>
-      _db.query(
-        'pending_writes',
-        where: feature == null
-            ? "status IN ('pending','failed')"
-            : "status IN ('pending','failed') AND feature = ?",
-        whereArgs: feature == null ? null : [feature],
-        orderBy: 'created_at ASC',
-      );
+  Future<void> requeueInterruptedLearningWrites() async {
+    final id = await ActiveAccount.userId();
+    if (id != null) {
+      await requeueInterruptedWrites(feature: 'learning', ownerUserId: id);
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getPendingWrites({
+    String? feature,
+    int? ownerUserId,
+  }) {
+    final clauses = <String>["status IN ('pending','failed')"];
+    final args = <Object>[];
+    if (feature != null) {
+      clauses.add('feature = ?');
+      args.add(feature);
+    }
+    if (ownerUserId != null) {
+      clauses.add('owner_user_id = ?');
+      args.add(ownerUserId);
+    }
+    return _db.query('pending_writes',
+        where: clauses.join(' AND '),
+        whereArgs: args,
+        orderBy: 'created_at ASC');
+  }
 
   Future<int> countPendingWrites({String? feature}) async {
     final rows = await getPendingWrites(feature: feature);

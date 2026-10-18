@@ -201,7 +201,7 @@ class _BookMapScreenState extends State<BookMapScreen> {
                   Text(
                     isAr
                         ? '$passed من $total · ${(pct * 100).round()}%'
-                        : '$passed / $total passed · ${(pct * 100).round()}%',
+                        : context.t('ui.passed', {'v0': (passed).toString(), 'v1': (total).toString(), 'v2': ((pct * 100).round()).toString()}),
                     style: DbType.caption.copyWith(color: c.textMuted),
                   ),
                 ],
@@ -357,7 +357,7 @@ class _UnitBand extends StatelessWidget {
               if (complete) ...[
                 const SizedBox(width: DbSpace.x2),
                 DbPill(
-                  label: isAr ? 'مكتمل' : 'COMPLETE',
+                  label: isAr ? 'مكتمل' : context.t('today.complete').toUpperCase(),
                   icon: LucideIcons.check,
                   color: c.success,
                   filled: true,
@@ -649,7 +649,7 @@ class _NextTermDoor extends StatelessWidget {
                 const EryduArt('unlock', size: 26, fallback: '🔓'),
                 const SizedBox(width: DbSpace.x2),
                 Text(
-                  isAr ? 'افتح $termName' : 'Open $termName',
+                  isAr ? 'افتح $termName' : context.t('ui.open', {'v0': (termName).toString()}),
                   style: DbType.title.copyWith(color: c.success),
                 ),
                 const SizedBox(width: 4),
@@ -681,7 +681,7 @@ class _NextTermDoor extends StatelessWidget {
             child: Text(
               isAr
                   ? 'أكمل ${(unlockPct * 100).round()}٪ من هذا الفصل لفتح $termName'
-                  : 'Reach ${(unlockPct * 100).round()}% of this term to open $termName',
+                  : context.t('ui.reach_of_this_term_to_open', {'v0': ((unlockPct * 100).round()).toString(), 'v1': (termName).toString()}),
               textAlign: TextAlign.center,
               style: DbType.caption.copyWith(color: c.textMuted),
             ),

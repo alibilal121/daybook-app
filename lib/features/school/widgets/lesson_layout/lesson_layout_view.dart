@@ -13,6 +13,7 @@ import '../../../../widgets/db/db.dart';
 import '../../models/school_models.dart';
 import '../renderers/renderer_registry.dart';
 import 'lesson_document.dart';
+import 'specialized_lesson_layout.dart';
 
 /// An answer coming out of a layout lesson, inline or from a native sheet.
 class LessonBlockAnswer {
@@ -45,6 +46,7 @@ class LessonLayoutView extends StatefulWidget {
     required this.lessonId,
     required this.title,
     required this.layout,
+    this.physicsBook,
     required this.blocks,
     required this.initialAnswers,
     required this.lang,
@@ -57,6 +59,7 @@ class LessonLayoutView extends StatefulWidget {
   final String lessonId;
   final String title;
   final LessonLayout layout;
+  final Map<String, dynamic>? physicsBook;
   final List<SchoolBlock> blocks;
 
   /// Saved answers keyed by block key: `{is_correct, answer_json}`.
@@ -123,6 +126,8 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
 
   // ── Document ───────────────────────────────────────────────────────────
 
+  String? _preparedMathDocument;
+
   String? get _mathDocumentHtml {
     if (!RegExp(r'^<div data-math-lesson="lesson-\d{2}"></div>')
         .hasMatch(widget.layout.html)) {
@@ -140,26 +145,51 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
 
   Future<void> _buildDocument() async {
     if (_mathDocumentHtml != null) {
+      final palette = jsonDecode(await rootBundle.loadString(
+          'assets/lesson_shell/mathlab-palette.json')) as Map<String, dynamic>;
+      if (!mounted) return;
+      final theme =
+          Theme.of(context).brightness == Brightness.dark ? 'dark' : 'light';
+      final script =
+          (palette['fn'] as String).replaceAll('</script', '<\\/script');
+      _preparedMathDocument = _mathDocumentHtml!
+          .replaceFirst('</head>',
+              '<style>${palette['css']} body>header.bar{display:none!important}.ml-progress{display:none!important}</style></head>')
+          .replaceFirst(
+              '</body>',
+              '<script>document.documentElement.dataset.theme="$theme";($script)();'
+                  r'''
+          try { const color=localStorage.getItem('erydu:math-palette')||'1';window.postMessage({type:'erydu:palette',palette:color},'*'); } catch (_) {}
+          addEventListener('message',e=>{if(e.source!==window)return;if(e.data?.type==='erydu:palette-select')try{localStorage.setItem('erydu:math-palette',e.data.palette)}catch(_){}});
+        '''
+                  '</script></body>');
       if (mounted) setState(() => _html = 'math-document');
       return;
     }
     final primary = DbColors.of(context).primary;
-    final shellBlocks = [
-      for (final b in widget.blocks)
-        LessonShellBlock(
-          id: b.id,
-          key: widget.keyOf(b),
-          type: normalizeBlockType(b.type),
-          props: b.props,
-          interactive: widget.isInteractive(b),
-          label: activityLabel(b.type, isAr: _isAr),
-        ),
-    ];
     try {
+      final prepared = await prepareSchoolPage(
+        layout: widget.layout,
+        blocks: widget.blocks,
+        physicsBook: widget.physicsBook,
+      );
+      if (!mounted) return;
+      final shellBlocks = [
+        for (final b in prepared.blocks)
+          LessonShellBlock(
+            id: b.id,
+            key: widget.keyOf(b),
+            type: normalizeBlockType(b.type),
+            props: b.props,
+            interactive: widget.isInteractive(b),
+            label: activityLabel(b.type, isAr: _isAr),
+          ),
+      ];
       final html = await LessonDocument.build(
         title: widget.title,
-        layout: widget.layout,
+        layout: prepared.layout,
         blocks: shellBlocks,
+        extraScript: prepared.script,
         answers: _answers,
         lang: widget.lang,
         primary: primary,
@@ -312,7 +342,10 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
     final uri = Uri.tryParse(request.url);
     if (uri == null) return NavigationDecision.prevent;
     if (!request.isMainFrame) return NavigationDecision.navigate;
-    if (const {'about', 'data', 'blob', 'javascript'}.contains(uri.scheme)) {
+    // Block script-scheme main-frame navigations, even when generated HTML
+    // happens to contain a javascript: link. Activity events use the bridge.
+    if (uri.scheme == 'javascript') return NavigationDecision.prevent;
+    if (const {'about', 'data', 'blob'}.contains(uri.scheme)) {
       return NavigationDecision.navigate;
     }
     final base = Uri.parse(LessonDocument.baseUrlFor(widget.lessonId));
@@ -345,18 +378,12 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
                 child: _webView(context, html),
               ),
             ),
-          Positioned.fill(
-            child: IgnorePointer(
-              ignoring: _ready,
-              child: AnimatedOpacity(
-                opacity: _ready ? 0 : 1,
-                duration: DbMotion.base,
-                curve: DbMotion.easeOut,
-                child: ColoredBox(
-                    color: c.surface, child: const _LayoutSkeleton()),
-              ),
+          if (!_ready && !_failed)
+            Positioned.fill(
+              child: ColoredBox(
+                  color: c.surface,
+                  child: const DbLessonShimmer(showHeader: false)),
             ),
-          ),
           if (_failed)
             Positioned.fill(
               child: ColoredBox(
@@ -388,17 +415,16 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
   }
 
   WebViewController _createWebView(String html) {
-    final mathDocument = _mathDocumentHtml;
+    final mathDocument = _preparedMathDocument ?? _mathDocumentHtml;
     if (mathDocument != null) {
       return WebViewController()
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
         ..setBackgroundColor(Colors.transparent)
         ..setNavigationDelegate(NavigationDelegate(
-          onNavigationRequest: (request) =>
-              request.url == 'about:blank' ||
-                      request.url == 'https://math-lesson.invalid/'
-                  ? NavigationDecision.navigate
-                  : NavigationDecision.prevent,
+          onNavigationRequest: (request) => request.url == 'about:blank' ||
+                  request.url == 'https://math-lesson.invalid/'
+              ? NavigationDecision.navigate
+              : NavigationDecision.prevent,
           onPageFinished: (_) => _markReady(),
           onWebResourceError: (error) {
             if (error.isForMainFrame == true && mounted) {
@@ -592,23 +618,6 @@ class _ActivitySheetState extends State<_ActivitySheet> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _LayoutSkeleton extends StatelessWidget {
-  const _LayoutSkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(DbSpace.x4),
-      physics: const NeverScrollableScrollPhysics(),
-      children: const [
-        DbCourseCardSkeleton(),
-        SizedBox(height: DbSpace.x4),
-        DbListSkeleton(rows: 5, showAvatar: false),
-      ],
     );
   }
 }

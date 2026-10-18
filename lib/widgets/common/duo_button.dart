@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../theme/app_theme.dart';
+import 'package:flutter/services.dart';
+import '../../theme/tokens.dart';
 
 enum DuoButtonVariant {
   default_,
@@ -45,79 +46,43 @@ class _DuoButtonState extends State<DuoButton> {
   bool _pressed = false;
 
   _ButtonStyle _styleFor(DuoButtonVariant v) {
+    final c = DbColors.of(context);
+    final edge = Color.lerp(c.primary, c.text, .18)!;
     switch (v) {
       case DuoButtonVariant.primary:
-        return const _ButtonStyle(
-          bg: AppColors.sky,
-          border: AppColors.skyDark,
-          text: Colors.white,
-          bold: true,
-        );
-      case DuoButtonVariant.primaryOutline:
-        return const _ButtonStyle(
-          bg: Colors.white,
-          border: AppColors.neutral200,
-          text: AppColors.sky,
-        );
       case DuoButtonVariant.secondary:
-        return const _ButtonStyle(
-          bg: AppColors.green,
-          border: AppColors.greenDark,
-          text: Colors.white,
-          bold: true,
-        );
-      case DuoButtonVariant.secondaryOutline:
-        return const _ButtonStyle(
-          bg: Colors.white,
-          border: AppColors.neutral200,
-          text: AppColors.greenDark,
-        );
-      case DuoButtonVariant.danger:
-        return const _ButtonStyle(
-          bg: AppColors.rose,
-          border: AppColors.roseDark,
-          text: Colors.white,
-          bold: true,
-        );
-      case DuoButtonVariant.dangerOutline:
-        return const _ButtonStyle(
-          bg: Colors.white,
-          border: AppColors.neutral200,
-          text: AppColors.rose,
-        );
       case DuoButtonVariant.super_:
-        return const _ButtonStyle(
-          bg: AppColors.indigo,
-          border: AppColors.indigoDark,
-          text: Colors.white,
-          bold: true,
-        );
+        return _ButtonStyle(
+            bg: c.primary, border: edge, text: c.primaryFg, bold: true);
+      case DuoButtonVariant.primaryOutline:
+      case DuoButtonVariant.secondaryOutline:
+        return _ButtonStyle(
+            bg: c.surface, border: c.borderStrong, text: c.primary);
+      case DuoButtonVariant.danger:
+        return _ButtonStyle(
+            bg: c.danger,
+            border: c.danger,
+            text: Theme.of(context).colorScheme.onError,
+            bold: true);
+      case DuoButtonVariant.dangerOutline:
+        return _ButtonStyle(
+            bg: c.surface, border: c.borderStrong, text: c.danger);
       case DuoButtonVariant.locked:
-        return const _ButtonStyle(
-          bg: AppColors.neutral200,
-          border: AppColors.neutral400,
-          text: AppColors.neutral400,
-        );
+        return _ButtonStyle(
+            bg: c.surfaceAlt, border: c.border, text: c.textFaint);
       case DuoButtonVariant.ghost:
       case DuoButtonVariant.sidebar:
-        return const _ButtonStyle(
-          bg: Colors.transparent,
-          border: Colors.transparent,
-          text: AppColors.neutral500,
-          noBorder: true,
-        );
+        return _ButtonStyle(
+            bg: Colors.transparent,
+            border: Colors.transparent,
+            text: c.textMuted,
+            noBorder: true);
       case DuoButtonVariant.sidebarOutline:
-        return const _ButtonStyle(
-          bg: AppColors.skyLight,
-          border: AppColors.skyBorder,
-          text: AppColors.sky,
-        );
+        return _ButtonStyle(
+            bg: c.primarySubtle, border: c.borderStrong, text: c.primary);
       case DuoButtonVariant.default_:
-        return const _ButtonStyle(
-          bg: Colors.white,
-          border: AppColors.neutral200,
-          text: AppColors.neutral500,
-        );
+        return _ButtonStyle(
+            bg: c.surface, border: c.borderStrong, text: c.textMuted);
     }
   }
 
@@ -138,7 +103,8 @@ class _DuoButtonState extends State<DuoButton> {
 
   @override
   Widget build(BuildContext context) {
-    final style = _styleFor(widget.variant);
+    final style = _styleFor(
+        widget.onPressed == null ? DuoButtonVariant.locked : widget.variant);
     final sizing = _sizeFor(widget.size);
     final bottomW = (_pressed && !style.noBorder) ? 2.0 : 4.0;
     final topW = style.noBorder ? 0.0 : 2.0;
@@ -152,53 +118,77 @@ class _DuoButtonState extends State<DuoButton> {
               if (widget.label != null) const SizedBox(width: 8),
             ],
             if (widget.label != null)
-              Text(
+              Flexible(
+                  child: Text(
                 widget.label!.toUpperCase(),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: sizing.fs,
                   fontWeight: style.bold ? FontWeight.w800 : FontWeight.w700,
                   letterSpacing: 0.6,
                   color: style.text,
                 ),
-              ),
+              )),
           ],
         );
 
-    return GestureDetector(
-      onTapDown: widget.onPressed != null
-          ? (_) => setState(() => _pressed = true)
-          : null,
-      onTapUp: widget.onPressed != null
-          ? (_) {
-              setState(() => _pressed = false);
-              widget.onPressed!();
-            }
-          : null,
-      onTapCancel: () => setState(() => _pressed = false),
-      child: SizedBox(
-        height: sizing.h,
-        width: widget.fullWidth ? double.infinity : null,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 60),
-          decoration: BoxDecoration(
-            color: style.bg,
-            borderRadius: BorderRadius.circular(sizing.radius),
-            border: style.noBorder
-                ? null
-                : Border(
-                    top: BorderSide(color: style.border, width: topW),
-                    left: BorderSide(color: style.border, width: topW),
-                    right: BorderSide(color: style.border, width: topW),
-                    bottom: BorderSide(color: style.border, width: bottomW),
+    return FocusableActionDetector(
+        enabled: widget.onPressed != null,
+        shortcuts: const {
+          SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+          SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+        },
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) {
+            widget.onPressed?.call();
+            return null;
+          }),
+        },
+        child: Semantics(
+            button: true,
+            enabled: widget.onPressed != null,
+            child: GestureDetector(
+              onTapDown: widget.onPressed != null
+                  ? (_) => setState(() => _pressed = true)
+                  : null,
+              onTapUp: widget.onPressed != null
+                  ? (_) {
+                      setState(() => _pressed = false);
+                      widget.onPressed!();
+                    }
+                  : null,
+              onTapCancel: () => setState(() => _pressed = false),
+              child: SizedBox(
+                height: sizing.h *
+                    MediaQuery.textScalerOf(context).scale(sizing.fs) /
+                    sizing.fs,
+                width: widget.fullWidth ? double.infinity : null,
+                child: AnimatedContainer(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 60),
+                  decoration: BoxDecoration(
+                    color: style.bg,
+                    borderRadius: BorderRadius.circular(sizing.radius),
+                    border: style.noBorder
+                        ? null
+                        : Border(
+                            top: BorderSide(color: style.border, width: topW),
+                            left: BorderSide(color: style.border, width: topW),
+                            right: BorderSide(color: style.border, width: topW),
+                            bottom:
+                                BorderSide(color: style.border, width: bottomW),
+                          ),
                   ),
-          ),
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: sizing.px),
-            child: Center(child: content),
-          ),
-        ),
-      ),
-    );
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: sizing.px),
+                    child: Center(child: content),
+                  ),
+                ),
+              ),
+            )));
   }
 }
 

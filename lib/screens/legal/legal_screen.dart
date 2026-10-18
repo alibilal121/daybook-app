@@ -90,7 +90,7 @@ class _LegalScreenState extends State<LegalScreen> {
                               Padding(
                                 padding: const EdgeInsets.only(bottom: DbSpace.x3),
                                 child: Text(
-                                  'Last updated: ${_fmtDate(_page!.updatedAt!)}',
+                                  context.t('ui.last_updated', {'v0': (_fmtDate(_page!.updatedAt!)).toString()}),
                                   style: DbType.caption.copyWith(color: c.textMuted),
                                 ),
                               ),

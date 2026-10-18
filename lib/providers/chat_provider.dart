@@ -7,6 +7,7 @@ import 'package:socket_io_client/socket_io_client.dart' as io;
 
 import '../core/api/api_client.dart';
 import '../core/config/app_config.dart';
+import '../core/auth/session_token_store.dart';
 import '../core/db/chat_local_db.dart';
 import '../core/network/connectivity_service.dart';
 import '../models/chat.dart';
@@ -62,6 +63,7 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
   io.Socket? _socket;
   bool _connected = false;
   int? _myUserId;
+  int _previewEpoch = 0;
 
   final List<Conversation> _conversations = [];
   final Map<int, List<ChatMessage>> _messagesByConv = {};
@@ -111,8 +113,54 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
     return total;
   }
 
-  List<ChatMessage> messagesFor(int convId) =>
-      _messagesByConv[convId] ?? const [];
+  List<ChatMessage> messagesFor(int convId) {
+    final messages = _messagesByConv[convId] ?? const <ChatMessage>[];
+    final byId = {for (final message in messages) message.id: message};
+    return [for (final message in messages) _resolveReply(message, byId)];
+  }
+
+  ChatMessage _resolveReply(ChatMessage message, Map<int, ChatMessage> byId,
+      {ChatMessage? previous}) {
+    final previousQuote = previous?.replyTo ?? byId[message.id]?.replyTo;
+    final target = byId[message.replyToId] ??
+        (previousQuote?.id == message.replyToId ? previousQuote : null);
+    if (target == null ||
+        target.id == message.id ||
+        target.conversationId != message.conversationId) {
+      return message;
+    }
+    return message.copyWith(replyTo: target);
+  }
+
+  /// Fetch a peek without opening a thread or changing its unread state.
+  /// Account changes invalidate both cached and in-flight preview results.
+  Future<List<ChatMessage>> previewMessages(int convId) async {
+    final owner = _myUserId;
+    final epoch = _previewEpoch;
+    final db = _db;
+    bool current() =>
+        owner != null &&
+        owner == _myUserId &&
+        epoch == _previewEpoch &&
+        identical(db, _db);
+    if (!current() || conversationById(convId) == null) return const [];
+    final cached = List<ChatMessage>.of(messagesFor(convId));
+    if (cached.isNotEmpty) return cached;
+    try {
+      final local = await db?.getMessages(convId, limit: 8) ?? <ChatMessage>[];
+      if (!current()) return const [];
+      if (local.isNotEmpty) return local;
+      final res = await _api.get('/chat/conversations/$convId/messages',
+          queryParams: {'limit': 8});
+      if (!current()) return const [];
+      return (res.data as List)
+          .map((j) =>
+              ChatMessage.fromJson(j as Map<String, dynamic>, myUserId: owner))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
 
   Set<int> typingFor(int convId) => _typingByConv[convId] ?? const {};
 
@@ -136,14 +184,8 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (_initialized) return;
     _initialized = true;
 
-    // 1. Open local DB
-    try {
-      _db = await ChatLocalDb.open();
-    } catch (e) {
-      debugPrint('chat DB open failed: $e');
-    }
-
-    // 2. Load my user ID
+    // 1. Resolve the owner *before* opening any disk cache. A global chat
+    // database can otherwise expose conversations across account switches.
     try {
       final raw = _prefs.getString(AppConfig.userKey);
       if (_myUserId == null && raw != null && raw.isNotEmpty) {
@@ -151,6 +193,21 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
         if (match != null) _myUserId = int.tryParse(match.group(1) ?? '');
       }
     } catch (_) {}
+    final owner = _myUserId;
+    if (owner == null ||
+        owner <= 0 ||
+        SessionTokenStore.instance.token == null) {
+      _initialized = false;
+      return;
+    }
+
+    // 2. Each account gets a separate SQLite file. The historic unowned
+    // database is left intact but is never automatically reopened.
+    try {
+      _db = await ChatLocalDb.open(userId: owner);
+    } catch (e) {
+      debugPrint('chat DB open failed: $e');
+    }
 
     // 3. Hydrate from DB instantly (offline-first)
     await _hydrateFromDb();
@@ -190,27 +247,13 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// signed in as the old user. When the id changes, drop all of that and
   /// start again for the new account.
   Future<void> bindUser(int userId) async {
-    if (_initialized && _myUserId != null && _myUserId != userId) {
+    if (_myUserId != null && _myUserId != userId) {
       _socketLog('account changed $_myUserId -> $userId: resetting chat');
-      _socket?.dispose();
-      _socket = null;
-      _connected = false;
-      _conversations.clear();
-      _messagesByConv.clear();
-      _typingByConv.clear();
-      _onlineUserIds.clear();
-      _sendingLocalIds.clear();
-      _pinVersion.clear();
-      _unreadCount = 0;
-      try {
-        await _db?.clearAll();
-      } catch (e) {
-        debugPrint('chat clearAll failed: $e');
-      }
+      // Disconnect and close the previous user's cache, without deleting
+      // their unsent messages. The new account opens its own database.
+      await endSession();
       _myUserId = userId;
-      notifyListeners();
-      _connectSocket();
-      unawaited(loadConversations());
+      await init();
       return;
     }
     _myUserId = userId;
@@ -247,8 +290,9 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
     // from prefs. That survives JWT rotation, the case where the old token
     // expired overnight and the client would otherwise keep resending the
     // dead one forever.
-    final initialToken = _prefs.getString(AppConfig.tokenKey);
-    _socketLog('token present = ${initialToken != null && initialToken.isNotEmpty}'
+    final initialToken = SessionTokenStore.instance.token;
+    _socketLog(
+        'token present = ${initialToken != null && initialToken.isNotEmpty}'
         '${initialToken != null && initialToken.length >= 10 ? ' (${initialToken.substring(0, 10)}...)' : ''}');
     if (initialToken == null || initialToken.isEmpty) return;
 
@@ -261,7 +305,7 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
       io.OptionBuilder()
           .setPath(path)
           .setTransports(transports)
-          .setAuthFn((cb) => cb({'token': _prefs.getString(AppConfig.tokenKey)}))
+          .setAuthFn((cb) => cb({'token': SessionTokenStore.instance.token}))
           .enableReconnection()
           .setReconnectionAttempts(20)
           .setReconnectionDelay(1500)
@@ -322,15 +366,15 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
     });
 
     _socket!.onReconnectFailed((_) {
-      _socketLog('RECONNECT_FAILED — giving up after $_reconnectAttempt attempts. '
+      _socketLog(
+          'RECONNECT_FAILED — giving up after $_reconnectAttempt attempts. '
           'Call ChatProvider.reconnectSocket() to retry manually.');
     });
 
     _socket!.on('chat:message', (data) async {
       debugPrint('SOCKET: chat:message received = $data');
       try {
-        final msg = ChatMessage.fromJson(
-            Map<String, dynamic>.from(data as Map),
+        final msg = ChatMessage.fromJson(Map<String, dynamic>.from(data as Map),
             myUserId: _myUserId);
         await _persistMessage(msg);
         await _bumpConversationPreview(msg);
@@ -522,8 +566,33 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
     _connectSocket();
   }
 
+  /// Disconnect on logout/401 and hide all in-memory user state.
+  /// Keep the last owner ID so [bindUser] can erase stale local chat data
+  /// before any different account is allowed to hydrate it.
+  Future<void> endSession() async {
+    _previewEpoch++;
+    _socket?.dispose();
+    _socket = null;
+    _connected = false;
+    _initialized = false;
+    _conversations.clear();
+    _messagesByConv.clear();
+    _typingByConv.clear();
+    _onlineUserIds.clear();
+    _sendingLocalIds.clear();
+    _pinVersion.clear();
+    _unreadCount = 0;
+    _loadingList = false;
+    _loadingThread = false;
+    final previous = _db;
+    _db = null;
+    notifyListeners();
+    await previous?.close();
+  }
+
   @override
   void dispose() {
+    _previewEpoch++;
     WidgetsBinding.instance.removeObserver(this);
     _connectivity.removeListener(_onConnectivityChanged);
     _socket?.dispose();
@@ -646,9 +715,15 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
           .where((m) => m.conversationId == convId)
           .toList();
 
-      final merged = <ChatMessage>[...list, ...pending];
+      final previous = {for (final m in messagesFor(convId)) m.id: m};
+      final byId = {...previous, for (final m in list) m.id: m};
+      final merged = <ChatMessage>[
+        for (final m in list) _resolveReply(m, byId, previous: previous[m.id]),
+        ...pending,
+      ];
       _messagesByConv[convId] = merged;
-      await db?.upsertMessages(list);
+      await db?.upsertMessages(
+          merged.where((m) => !m.isPending && !m.isFailed).toList());
       await db?.setMessagesSyncedAt(convId, DateTime.now());
     } catch (e) {
       debugPrint('loadMessages: $e');
@@ -660,6 +735,9 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   // ── Persistence helpers ──────────────────────────
   Future<void> _persistMessage(ChatMessage msg) async {
+    msg = _resolveReply(msg, {
+      for (final m in messagesFor(msg.conversationId)) m.id: m,
+    });
     final list = _messagesByConv.putIfAbsent(msg.conversationId, () => []);
     final idx = list.indexWhere((m) => m.id == msg.id && msg.id != 0);
     if (idx >= 0) {
@@ -675,8 +753,7 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
       // since this loop already consumed the pending row. A full reload
       // dedupes by real id, which is why refreshing "fixes" it.
       final pendingIdx = msg.isMe
-          ? list.indexWhere(
-              (m) => m.status == 'pending' && m.body == msg.body)
+          ? list.indexWhere((m) => m.status == 'pending' && m.body == msg.body)
           : -1;
       if (pendingIdx >= 0) {
         final localId = list[pendingIdx].localId;
@@ -757,6 +834,7 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
       attachmentType: attachmentType,
       metadata: metadata,
       replyToId: replyToId,
+      replyTo: {for (final m in messagesFor(convId)) m.id: m}[replyToId],
       createdAt: DateTime.now(),
       isMe: true,
       localId: localId,
@@ -811,8 +889,14 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
           '/chat/conversations/${pending.conversationId}/messages',
           data: payload,
         );
-        final real = ChatMessage.fromJson(res.data as Map<String, dynamic>,
+        var real = ChatMessage.fromJson(res.data as Map<String, dynamic>,
             myUserId: _myUserId);
+        real = _resolveReply(real, {
+          for (final m in messagesFor(pending.conversationId)) m.id: m,
+        });
+        if (real.replyTo == null && real.replyToId == pending.replyToId) {
+          real = real.copyWith(replyTo: pending.replyTo);
+        }
 
         // Replace the pending entry
         final list = _messagesByConv[pending.conversationId]!;

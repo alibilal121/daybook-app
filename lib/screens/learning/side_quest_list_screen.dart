@@ -34,7 +34,7 @@ class _SideQuestListScreenState extends State<SideQuestListScreen> {
     final ar = lang == 'ar';
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: Text(ar ? 'تحديات سريعة' : 'Side Quests')),
+      appBar: AppBar(title: Text(ar ? 'تحديات سريعة' : context.t('page.sideQuests'))),
       body: Consumer<SideQuestProvider>(
         builder: (context, sp, _) => RefreshIndicator(
           onRefresh: () => sp.loadQuests(force: true),
@@ -69,7 +69,7 @@ class _SideQuestListScreenState extends State<SideQuestListScreen> {
                             child: Text(
                               ar
                                   ? 'تحديات قصيرة، وقت محدود، ومكافآت إضافية'
-                                  : 'Quick challenges. Beat the clock and earn XP.',
+                                  : context.t('ui.quick_challenges_beat_the_clock_and_earn_xp'),
                               style: DbType.body.copyWith(
                                 color: c.textMuted,
                                 height: 1.4,
@@ -282,14 +282,14 @@ class SideQuestCard extends StatelessWidget {
                   icon: LucideIcons.listChecks,
                   label: ar
                       ? '${quest.exerciseCount} أسئلة'
-                      : '${quest.exerciseCount} questions',
+                      : context.t('ui.questions', {'v0': (quest.exerciseCount).toString()}),
                   color: c.textMuted,
                 ),
                 Directionality(
                   textDirection: TextDirection.ltr,
                   child: DbPill(
                     icon: LucideIcons.star,
-                    label: '+$xp XP',
+                    label: context.t('ui.xp', {'v0': (xp).toString()}),
                     color: c.warning,
                   ),
                 ),
@@ -300,7 +300,7 @@ class SideQuestCard extends StatelessWidget {
               Text(
                 ar
                     ? 'أفضل نتيجة: ${quest.bestScore}'
-                    : 'Best score: ${quest.bestScore} · ${quest.attempts} attempts',
+                    : context.t('ui.best_score_attempts', {'v0': (quest.bestScore).toString(), 'v1': (quest.attempts).toString()}),
                 style: DbType.caption.copyWith(
                   color: c.textFaint,
                   fontSize: 11,

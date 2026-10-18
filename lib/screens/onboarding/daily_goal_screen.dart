@@ -20,35 +20,35 @@ class _DailyGoalScreenState extends State<DailyGoalScreen> {
   int _selected = 10;
   bool _saving = false;
 
-  static const _goals = [
+  List<_GoalOption> get _goals => [
     _GoalOption(
         minutes: 5,
-        label: 'Casual',
-        subtitle: '5 min / day',
+        label: context.t('ui.casual'),
+        subtitle: context.t('ui.5_min_day'),
         icon: '🌱',
         xp: 30),
     _GoalOption(
         minutes: 10,
-        label: 'Regular',
-        subtitle: '10 min / day',
+        label: context.t('setup.goal50'),
+        subtitle: context.t('ui.10_min_day'),
         icon: '📚',
         xp: 50),
     _GoalOption(
         minutes: 15,
-        label: 'Serious',
-        subtitle: '15 min / day',
+        label: context.t('setup.goal100'),
+        subtitle: context.t('ui.15_min_day'),
         icon: '🎯',
         xp: 80),
     _GoalOption(
         minutes: 20,
-        label: 'Intense',
-        subtitle: '20 min / day',
+        label: context.t('setup.goal200'),
+        subtitle: context.t('ui.20_min_day'),
         icon: '🔥',
         xp: 100),
     _GoalOption(
         minutes: 30,
-        label: 'Insane',
-        subtitle: '30 min / day',
+        label: context.t('ui.insane'),
+        subtitle: context.t('ui.30_min_day'),
         icon: '⚡',
         xp: 150),
   ];
@@ -98,7 +98,7 @@ class _DailyGoalScreenState extends State<DailyGoalScreen> {
                                     size: 95, fallback: '🎯')),
                             const SizedBox(height: 16),
                             Text(
-                              'How much do you\nwant to learn?',
+                              context.t('ui.how_much_do_you_want_to_learn'),
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 30,
@@ -235,7 +235,7 @@ class _GoalCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${option.subtitle} · ${option.xp} XP',
+                    context.t('ui.xp_113fda', {'v0': (option.subtitle).toString(), 'v1': (option.xp).toString()}),
                     style: const TextStyle(
                         fontSize: 13, color: AppColors.neutral500),
                   ),

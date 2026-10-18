@@ -121,7 +121,7 @@ class UnitSection extends StatelessWidget {
                 icon: LucideIcons.rotateCcw,
                 title: context.t('nav.review'),
                 subtitle:
-                    'Repeat this lesson · ${RewardsService.instance.get('lesson_complete', lesson.xpReward)} XP',
+                    context.t('ui.repeat_this_lesson_xp', {'v0': (RewardsService.instance.get('lesson_complete', lesson.xpReward)).toString()}),
                 color: c.info,
                 onTap: () {
                   Navigator.pop(context);
@@ -183,7 +183,7 @@ class _UnitBanner extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'UNIT $unitNumber',
+            context.t('stories.unit', {'n': (unitNumber).toString()}),
             style: DbType.label.copyWith(
               color: Colors.white.withValues(alpha: 0.85),
             ),
@@ -222,7 +222,7 @@ class _UnitBanner extends StatelessWidget {
                   const EryduArt('book_open', size: 23, fallback: '📖'),
                   const SizedBox(width: 6),
                   Text(
-                    'GUIDEBOOK',
+                    context.t('learn.guidebook').toUpperCase(),
                     style: DbType.label.copyWith(color: c.primary),
                   ),
                 ],

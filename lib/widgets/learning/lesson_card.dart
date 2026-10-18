@@ -87,7 +87,7 @@ class LessonCard extends StatelessWidget {
                       Row(
                         children: [
                           Text(
-                            '${RewardsService.instance.get('lesson_complete', lesson.xpReward)} XP',
+                            context.t('ui.xp_c8e5f6', {'v0': (RewardsService.instance.get('lesson_complete', lesson.xpReward)).toString()}),
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,
@@ -99,7 +99,7 @@ class LessonCard extends StatelessWidget {
                               style: TextStyle(color: p.slate, fontSize: 11)),
                           const SizedBox(width: 8),
                           Text(
-                            '~${lesson.estimatedTime} min',
+                            context.t('ui.min', {'v0': (lesson.estimatedTime).toString()}),
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w500,

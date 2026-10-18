@@ -60,10 +60,18 @@ class OfflineLocalDb {
     required String opType,
     required Map<String, dynamic> payload,
     bool coalesce = false,
+    bool ambiguousOutcome = false,
+    String? expectedSessionToken,
   }) async {}
   Future<void> requeueInterruptedLearningWrites() async {}
-  Future<List<Map<String, dynamic>>> getPendingWrites(
-          {String? feature}) async =>
+  Future<void> requeueInterruptedWrites({
+    required String feature,
+    required int ownerUserId,
+  }) async {}
+  Future<List<Map<String, dynamic>>> getPendingWrites({
+    String? feature,
+    int? ownerUserId,
+  }) async =>
       [];
   Future<int> countPendingWrites({String? feature}) async => 0;
   Future<void> markWriteSyncing(int id) async {}

@@ -1,4 +1,5 @@
 import '../../../core/db/offline_local_db.dart';
+import '../../../core/auth/session_token_store.dart';
 import '../../../core/network/connectivity_service.dart';
 import '../world/world_api.dart';
 import 'adventure_api.dart';
@@ -167,6 +168,7 @@ class AdventureRepository {
     required String baseCode,
     String? baseId,
   }) async {
+    final originalToken = SessionTokenStore.instance.token;
     final payload = <String, dynamic>{
       'base_code': baseCode,
       if (baseId != null) 'base_id': baseId,
@@ -181,6 +183,7 @@ class AdventureRepository {
         return data;
       } catch (_) {
         return _queueAndOptimistic(
+          expectedSessionToken: originalToken,
           opType: 'avatar_select',
           payload: payload,
           coalesce: true,
@@ -189,6 +192,7 @@ class AdventureRepository {
       }
     }
     return _queueAndOptimistic(
+      expectedSessionToken: originalToken,
       opType: 'avatar_select',
       payload: payload,
       coalesce: true,
@@ -199,6 +203,7 @@ class AdventureRepository {
   /// Equip cosmetics onto the avatar. Coalesced — only the latest equip
   /// state matters while offline.
   Future<Map<String, dynamic>> equipAvatar(Map<String, dynamic> body) async {
+    final originalToken = SessionTokenStore.instance.token;
     if (connectivity.isOnline) {
       try {
         final data = await adventureApi.equipAvatar(body);
@@ -206,6 +211,7 @@ class AdventureRepository {
         return data;
       } catch (_) {
         return _queueAndOptimistic(
+          expectedSessionToken: originalToken,
           opType: 'avatar_equip',
           payload: body,
           coalesce: true,
@@ -214,6 +220,7 @@ class AdventureRepository {
       }
     }
     return _queueAndOptimistic(
+      expectedSessionToken: originalToken,
       opType: 'avatar_equip',
       payload: body,
       coalesce: true,
@@ -223,19 +230,23 @@ class AdventureRepository {
 
   /// Buy a cosmetic. Not coalesced — every purchase is a distinct event.
   Future<Map<String, dynamic>> buyCosmetic(String cosmeticId) async {
+    final originalToken = SessionTokenStore.instance.token;
     final payload = <String, dynamic>{'cosmetic_id': cosmeticId};
     if (connectivity.isOnline) {
       try {
         return await adventureApi.buyCosmetic(cosmeticId);
       } catch (_) {
         return _queueAndOptimistic(
+          expectedSessionToken: originalToken,
           opType: 'avatar_buy',
           payload: payload,
           coalesce: false,
+          ambiguousOutcome: true,
         );
       }
     }
     return _queueAndOptimistic(
+      expectedSessionToken: originalToken,
       opType: 'avatar_buy',
       payload: payload,
       coalesce: false,
@@ -245,19 +256,23 @@ class AdventureRepository {
   /// Claim a completed quest. Not coalesced — every claim is a distinct
   /// event.
   Future<Map<String, dynamic>> claimQuest(String id) async {
+    final originalToken = SessionTokenStore.instance.token;
     final payload = <String, dynamic>{'id': id};
     if (connectivity.isOnline) {
       try {
         return await adventureApi.claimQuest(id);
       } catch (_) {
         return _queueAndOptimistic(
+          expectedSessionToken: originalToken,
           opType: 'quest_claim',
           payload: payload,
           coalesce: false,
+          ambiguousOutcome: true,
         );
       }
     }
     return _queueAndOptimistic(
+      expectedSessionToken: originalToken,
       opType: 'quest_claim',
       payload: payload,
       coalesce: false,
@@ -270,6 +285,7 @@ class AdventureRepository {
   /// the cached `progress` blob so the world screen reflects the step
   /// immediately, without waiting for sync.
   Future<Map<String, dynamic>> advance(String lessonId, double score) async {
+    final originalToken = SessionTokenStore.instance.token;
     final payload = <String, dynamic>{'lesson_id': lessonId, 'score': score};
     if (connectivity.isOnline) {
       try {
@@ -280,17 +296,21 @@ class AdventureRepository {
         await db.enqueueWrite(
           feature: _feature,
           opType: 'progress_advance',
+          expectedSessionToken: originalToken,
           payload: payload,
+          ambiguousOutcome: true,
         );
-        return _optimisticAdvance(lessonId);
+        return _optimisticAdvance(lessonId,
+            expectedSessionToken: originalToken);
       }
     }
     await db.enqueueWrite(
       feature: _feature,
       opType: 'progress_advance',
+      expectedSessionToken: originalToken,
       payload: payload,
     );
-    return _optimisticAdvance(lessonId);
+    return _optimisticAdvance(lessonId, expectedSessionToken: originalToken);
   }
 
   /// Best-effort local mutation of the cached progress blob: marks
@@ -300,11 +320,15 @@ class AdventureRepository {
   /// webview), so this mirrors the fields `_loadWorld()` actually reads
   /// (`unlocked_location_ids`, `current_location_id`) rather than
   /// asserting a full response shape.
-  Future<Map<String, dynamic>> _optimisticAdvance(String lessonId) async {
+  Future<Map<String, dynamic>> _optimisticAdvance(String lessonId,
+      {String? expectedSessionToken}) async {
+    if (expectedSessionToken != null &&
+        SessionTokenStore.instance.token != expectedSessionToken) {
+      throw StateError('Session changed during optimistic adventure update');
+    }
     final progress = await _cachedMapOrNull('progress') ?? <String, dynamic>{};
     final unlocked = Set<String>.from(
-      (progress['unlocked_location_ids'] as List?)?.cast<String>() ??
-          const [],
+      (progress['unlocked_location_ids'] as List?)?.cast<String>() ?? const [],
     );
     unlocked.add(lessonId);
     progress['unlocked_location_ids'] = unlocked.toList();
@@ -317,15 +341,25 @@ class AdventureRepository {
     required String opType,
     required Map<String, dynamic> payload,
     required bool coalesce,
+    required String? expectedSessionToken,
     String? cacheKey,
+    bool ambiguousOutcome = false,
   }) async {
     await db.enqueueWrite(
       feature: _feature,
       opType: opType,
       payload: payload,
       coalesce: coalesce,
+      ambiguousOutcome: ambiguousOutcome,
+      expectedSessionToken: expectedSessionToken,
     );
-    final result = <String, dynamic>{...payload, 'offline_pending': true};
+    final result = <String, dynamic>{
+      ...payload,
+      'offline_pending': true,
+      if (ambiguousOutcome &&
+          !{'avatar_select', 'avatar_equip'}.contains(opType))
+        'needs_reconciliation': true,
+    };
     if (cacheKey != null) {
       final cached = await _cachedMapOrNull(cacheKey) ?? <String, dynamic>{};
       cached
