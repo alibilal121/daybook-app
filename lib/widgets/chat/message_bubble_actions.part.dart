@@ -40,11 +40,12 @@ class _ActionRow extends StatelessWidget {
                 color: destructive ? c.danger : (iconColor ?? c.textMuted),
               ),
               const SizedBox(width: DbSpace.x4),
-              Text(
+              Expanded(
+                  child: Text(
                 label,
                 style: DbType.bodyLg
                     .copyWith(color: fg, fontWeight: FontWeight.w500),
-              ),
+              )),
             ],
           ),
         ),

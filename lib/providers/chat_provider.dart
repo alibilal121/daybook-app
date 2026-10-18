@@ -63,6 +63,7 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
   io.Socket? _socket;
   bool _connected = false;
   int? _myUserId;
+  int _previewEpoch = 0;
 
   final List<Conversation> _conversations = [];
   final Map<int, List<ChatMessage>> _messagesByConv = {};
@@ -114,6 +115,36 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   List<ChatMessage> messagesFor(int convId) =>
       _messagesByConv[convId] ?? const [];
+
+  /// Fetch a peek without opening a thread or changing its unread state.
+  /// Account changes invalidate both cached and in-flight preview results.
+  Future<List<ChatMessage>> previewMessages(int convId) async {
+    final owner = _myUserId;
+    final epoch = _previewEpoch;
+    final db = _db;
+    bool current() =>
+        owner != null &&
+        owner == _myUserId &&
+        epoch == _previewEpoch &&
+        identical(db, _db);
+    if (!current() || conversationById(convId) == null) return const [];
+    final cached = List<ChatMessage>.of(messagesFor(convId));
+    if (cached.isNotEmpty) return cached;
+    try {
+      final local = await db?.getMessages(convId, limit: 8) ?? <ChatMessage>[];
+      if (!current()) return const [];
+      if (local.isNotEmpty) return local;
+      final res = await _api.get('/chat/conversations/$convId/messages',
+          queryParams: {'limit': 8});
+      if (!current()) return const [];
+      return (res.data as List)
+          .map((j) =>
+              ChatMessage.fromJson(j as Map<String, dynamic>, myUserId: owner))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
 
   Set<int> typingFor(int convId) => _typingByConv[convId] ?? const {};
 
@@ -523,6 +554,7 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// Keep the last owner ID so [bindUser] can erase stale local chat data
   /// before any different account is allowed to hydrate it.
   Future<void> endSession() async {
+    _previewEpoch++;
     _socket?.dispose();
     _socket = null;
     _connected = false;
@@ -544,6 +576,7 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _previewEpoch++;
     WidgetsBinding.instance.removeObserver(this);
     _connectivity.removeListener(_onConnectivityChanged);
     _socket?.dispose();

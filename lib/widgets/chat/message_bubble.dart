@@ -12,6 +12,9 @@ import '../../core/i18n/l10n.dart';
 import '../../providers/app_settings_provider.dart';
 import '../db/db.dart';
 import 'chat_avatar.dart';
+import 'chat_context_menu.dart';
+import 'chat_conversation_preview.dart';
+import 'emoji_picker.dart';
 
 part 'message_bubble_actions.part.dart';
 
@@ -40,6 +43,7 @@ class MessageBubble extends StatefulWidget {
     this.onToggleSelect,
     this.highlightQuery,
     this.otherParticipantIds = const [],
+    this.currentUserId,
   });
 
   final ChatMessage message;
@@ -92,6 +96,7 @@ class MessageBubble extends StatefulWidget {
   /// "read by everyone else" once the sender's own id may or may not be
   /// in that list.
   final List<int> otherParticipantIds;
+  final int? currentUserId;
 
   @override
   State<MessageBubble> createState() => _MessageBubbleState();
@@ -100,6 +105,7 @@ class MessageBubble extends StatefulWidget {
 class _MessageBubbleState extends State<MessageBubble> {
   final AudioPlayer _player = AudioPlayer();
   bool _playing = false;
+  final _bubbleKey = GlobalKey();
 
   ChatMessage get message => widget.message;
   bool get showSender => widget.showSender;
@@ -262,155 +268,162 @@ class _MessageBubbleState extends State<MessageBubble> {
   // ═══════════════════════════════════════════════════════════════════
   //  Long-press actions sheet
   // ═══════════════════════════════════════════════════════════════════
-  void _showActions(BuildContext context) {
+  Future<void> _showActions(BuildContext context) async {
+    if (message.isPending || message.isFailed) return;
     HapticFeedback.mediumImpact();
     final c = DbColors.of(context);
-    showModalBottomSheet<void>(
+    final box = _bubbleKey.currentContext?.findRenderObject() as RenderBox?;
+    final anchor =
+        box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+    var moreReactions = false;
+    await showChatContextMenu(
       context: context,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black54,
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // ── Floating emoji pill (flat emojis, no circles) ──
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                decoration: BoxDecoration(
-                  color: c.surface,
-                  borderRadius: BorderRadius.circular(32),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x22000000),
-                      blurRadius: 12,
-                      offset: Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final e in _quickReactions)
-                      InkWell(
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          widget.onReact?.call(e);
-                        },
-                        customBorder: const CircleBorder(),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 5, vertical: 6),
-                          child: EryduEmoji(e, size: 30),
-                        ),
-                      ),
-                    const SizedBox(width: 4),
-                    Material(
-                      color: c.surfaceAlt,
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: () => Navigator.pop(ctx),
-                        child: SizedBox(
-                          width: 38,
-                          height: 38,
-                          child: Icon(LucideIcons.plus,
-                              size: 20, color: c.textMuted),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-              // ── Action card ──
-              Container(
-                decoration: BoxDecoration(
-                  color: c.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x22000000),
-                      blurRadius: 12,
-                      offset: Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _ActionRow(
-                      icon: LucideIcons.reply,
-                      label: context.t('chat.reply'),
-                      palette: c,
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        widget.onReply?.call();
-                      },
-                    ),
-                    if (widget.onForward != null && !message.deleted)
-                      _ActionRow(
-                        icon: LucideIcons.forward,
-                        label: context.t('chat.forward'),
-                        palette: c,
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          widget.onForward?.call();
-                        },
-                      ),
-                    _ActionRow(
-                      icon: LucideIcons.copy,
-                      label: 'Copy',
-                      palette: c,
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        Clipboard.setData(ClipboardData(text: message.body));
-                      },
-                    ),
-                    if (widget.onStar != null && !message.deleted)
-                      _ActionRow(
-                        icon: LucideIcons.star,
-                        iconFill: widget.isStarred ? 1 : 0,
-                        iconColor: widget.isStarred ? c.primary : null,
-                        label: widget.isStarred
-                            ? context.t('chat.unstar')
-                            : 'Star',
-                        palette: c,
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          widget.onStar?.call();
-                        },
-                      ),
-                    if (widget.onPin != null && !message.deleted)
-                      _ActionRow(
-                        icon: LucideIcons.pin,
-                        label: 'Pin',
-                        palette: c,
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          widget.onPin?.call();
-                        },
-                      ),
-                    if (message.isMe && !message.deleted) ...[
-                      Divider(height: 1, color: c.border),
-                      _ActionRow(
-                        icon: LucideIcons.trash2,
-                        label: context.t('chat.delete'),
-                        destructive: true,
-                        palette: c,
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          widget.onDelete?.call();
-                        },
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
+      anchor: anchor,
+      preferredWidth: 360,
+      previewExtent:
+          message.body.length > 80 || message.hasAttachment ? 160 : 96,
+      alignEnd:
+          message.isMe != (Directionality.of(context) == TextDirection.rtl),
+      previewBuilder: (_) => Material(
+        color: c.bg,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(DbSpace.x3),
+          child: ChatMessagePreview(message: message),
         ),
+      ),
+      reactionsBuilder: message.deleted || widget.onReact == null
+          ? null
+          : (ctx) => Material(
+                color: c.surface,
+                borderRadius: DbRadius.rPill,
+                clipBehavior: Clip.antiAlias,
+                child: Row(children: [
+                  for (final emoji in _quickReactions)
+                    Expanded(
+                        child: Semantics(
+                      button: true,
+                      selected: message.reactions[emoji]
+                              ?.contains(widget.currentUserId) ??
+                          false,
+                      label: emoji,
+                      child: InkWell(
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          widget.onReact?.call(emoji);
+                        },
+                        child: Container(
+                          alignment: Alignment.center,
+                          margin: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            color: message.reactions[emoji]
+                                        ?.contains(widget.currentUserId) ==
+                                    true
+                                ? c.primarySubtle
+                                : null,
+                            shape: BoxShape.circle,
+                          ),
+                          child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: EryduEmoji(emoji, size: 32)),
+                        ),
+                      ),
+                    )),
+                  Expanded(
+                      child: IconButton(
+                    tooltip: context.t('chat.moreEmoji'),
+                    icon: Icon(LucideIcons.plus, color: c.textMuted, size: 22),
+                    onPressed: () {
+                      moreReactions = true;
+                      Navigator.pop(ctx);
+                    },
+                  )),
+                ]),
+              ),
+      menuBuilder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (widget.onReply != null && !message.deleted)
+            _ActionRow(
+              icon: LucideIcons.reply,
+              label: context.t('chat.reply'),
+              palette: c,
+              onTap: () {
+                Navigator.pop(ctx);
+                widget.onReply?.call();
+              },
+            ),
+          if (widget.onForward != null && !message.deleted)
+            _ActionRow(
+              icon: LucideIcons.forward,
+              label: context.t('chat.forward'),
+              palette: c,
+              onTap: () {
+                Navigator.pop(ctx);
+                widget.onForward?.call();
+              },
+            ),
+          if (!message.deleted && message.body.isNotEmpty)
+            _ActionRow(
+              icon: LucideIcons.copy,
+              label: context.t('chat.copy'),
+              palette: c,
+              onTap: () {
+                Navigator.pop(ctx);
+                Clipboard.setData(ClipboardData(text: message.body));
+              },
+            ),
+          if (widget.onStar != null && !message.deleted)
+            _ActionRow(
+              icon: LucideIcons.star,
+              iconFill: widget.isStarred ? 1 : 0,
+              iconColor: widget.isStarred ? c.primary : null,
+              label: widget.isStarred
+                  ? context.t('chat.unstar')
+                  : context.t('chat.star'),
+              palette: c,
+              onTap: () {
+                Navigator.pop(ctx);
+                widget.onStar?.call();
+              },
+            ),
+          if (widget.onPin != null && !message.deleted)
+            _ActionRow(
+              icon: LucideIcons.pin,
+              label: context.t('chat.pin'),
+              palette: c,
+              onTap: () {
+                Navigator.pop(ctx);
+                widget.onPin?.call();
+              },
+            ),
+          if (message.isMe && !message.deleted) ...[
+            Divider(height: 1, color: c.border),
+            _ActionRow(
+              icon: LucideIcons.trash2,
+              label: context.t('chat.delete'),
+              destructive: true,
+              palette: c,
+              onTap: () {
+                Navigator.pop(ctx);
+                widget.onDelete?.call();
+              },
+            ),
+          ],
+        ],
+      ),
+    );
+    if (!mounted || !moreReactions) return;
+    await showModalBottomSheet<void>(
+      context: this.context,
+      backgroundColor: c.surface,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+        child: EmojiPickerSheet(onPick: (emoji) {
+          Navigator.pop(ctx);
+          widget.onReact?.call(emoji);
+        }),
       ),
     );
   }
@@ -776,6 +789,7 @@ class _MessageBubbleState extends State<MessageBubble> {
     // Match React: max-w-[min(78%,560px)]
     final maxW = (MediaQuery.of(context).size.width * 0.78).clamp(0.0, 560.0);
     final bubbleContainer = Container(
+      key: _bubbleKey,
       constraints: BoxConstraints(maxWidth: maxW),
       padding: EdgeInsets.fromLTRB(
         DbSpace.x3,
@@ -838,7 +852,9 @@ class _MessageBubbleState extends State<MessageBubble> {
     return Directionality(
       textDirection: TextDirection.ltr,
       child: GestureDetector(
-        onLongPress: widget.selectMode ? null : () => _showActions(context),
+        onLongPress: widget.selectMode || message.isPending || message.isFailed
+            ? null
+            : () => _showActions(context),
         onTap: widget.selectMode
             ? () => widget.onToggleSelect?.call()
             : ((failed && widget.onRetry != null) ? widget.onRetry : null),
@@ -917,28 +933,39 @@ class _MessageBubbleState extends State<MessageBubble> {
                     spacing: 4,
                     children: message.reactions.entries.map((e) {
                       final count = e.value.length;
-                      return Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: DbSpace.x2, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: c.primarySubtle,
-                          borderRadius: DbRadius.rPill,
-                          border: Border.all(
-                              color: c.primary.withValues(alpha: 0.25)),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            EryduEmoji(e.key, size: 17),
-                            if (count > 1) ...[
-                              const SizedBox(width: 3.0),
-                              Text('$count',
-                                  style: DbType.label.copyWith(
-                                    color: c.primary,
-                                    fontSize: 11,
-                                  )),
-                            ],
-                          ],
+                      final mine = e.value.contains(widget.currentUserId);
+                      return Semantics(
+                        button: widget.onReact != null,
+                        selected: mine,
+                        label: '${e.key} $count',
+                        child: GestureDetector(
+                          onTap: widget.onReact == null || message.deleted
+                              ? null
+                              : () => _showActions(context),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: DbSpace.x2, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: mine ? c.primarySubtle : c.surface,
+                              borderRadius: DbRadius.rPill,
+                              border: Border.all(
+                                  color: mine ? c.primary : c.border),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                EryduEmoji(e.key, size: 17),
+                                if (count > 1) ...[
+                                  const SizedBox(width: 3.0),
+                                  Text('$count',
+                                      style: DbType.label.copyWith(
+                                        color: c.primary,
+                                        fontSize: 11,
+                                      )),
+                                ],
+                              ],
+                            ),
+                          ),
                         ),
                       );
                     }).toList(),

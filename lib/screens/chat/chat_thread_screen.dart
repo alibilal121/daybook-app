@@ -733,6 +733,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                                                     ),
                                                   MessageBubble(
                                                     message: m,
+                                                    currentUserId:
+                                                        chat.myUserId,
                                                     selectMode: _selectMode,
                                                     selected: _selectedIds
                                                         .contains(m.id),

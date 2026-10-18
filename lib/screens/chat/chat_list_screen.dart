@@ -7,8 +7,11 @@ import '../../core/i18n/l10n.dart';
 import '../../core/auth/active_account.dart';
 import '../../core/chat/chat_draft_keys.dart';
 import '../../providers/chat_provider.dart';
+import '../../providers/app_settings_provider.dart';
 import '../../models/chat.dart';
 import '../../widgets/chat/chat_avatar.dart';
+import '../../widgets/chat/chat_context_menu.dart';
+import '../../widgets/chat/chat_conversation_preview.dart';
 import '../../widgets/db/db.dart';
 
 class ChatListScreen extends StatefulWidget {
@@ -27,12 +30,21 @@ class _ChatListScreenState extends State<ChatListScreen> {
 
   String _timeAgo(DateTime? dt) {
     if (dt == null) return '';
-    final d = DateTime.now().difference(dt);
-    if (d.inMinutes < 1) return 'now';
-    if (d.inHours < 1) return '${d.inMinutes}m';
-    if (d.inDays < 1) return '${d.inHours}h';
-    if (d.inDays < 7) return '${d.inDays}d';
-    return '${dt.day}/${dt.month}';
+    final local = dt.toLocal();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(local.year, local.month, local.day);
+    final l10n = MaterialLocalizations.of(context);
+    if (day == today) {
+      return l10n.formatTimeOfDay(TimeOfDay.fromDateTime(local),
+          alwaysUse24HourFormat:
+              context.read<AppSettingsProvider?>()?.is24HourTime ??
+                  MediaQuery.alwaysUse24HourFormatOf(context));
+    }
+    if (day == DateTime(now.year, now.month, now.day - 1)) {
+      return context.t('chat.yesterday');
+    }
+    return l10n.formatShortDate(local);
   }
 
   @override
@@ -42,56 +54,57 @@ class _ChatListScreenState extends State<ChatListScreen> {
       children: [
         Column(
           children: [
-        Consumer<ChatProvider>(
-          builder: (context, chatProv, _) {
-            final convs = chatProv.conversations;
-            return Row(
-              children: [
-                Expanded(
-                  child: _ChatTabsRow(
-                    active: _tab,
-                    onChanged: (t) => setState(() => _tab = t),
-                    counts: {
-                      'all': convs.where((c) => !c.isArchived).length,
-                      'unread': convs
-                          .where((c) =>
-                              (c.unreadCount > 0 || c.markedUnread) &&
-                              !c.isArchived)
-                          .length,
-                      'favorites': convs
-                          .where((c) => c.isFavorite && !c.isArchived)
-                          .length,
-                      'groups':
-                          convs.where((c) => c.isGroup && !c.isArchived).length,
-                      'archived': convs.where((c) => c.isArchived).length,
-                    },
-                  ),
-                ),
-                // Starred messages is its own screen, not a filter over this
-                // list (a message, not a conversation, is what gets
-                // starred) — a fixed icon here rather than a pill in the
-                // scrolling tab row makes that distinction clear instead of
-                // looking like a sixth tab that behaves differently from
-                // the other five.
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: IconButton(
-                    icon: const Icon(LucideIcons.star, size: 20),
-                    tooltip: context.t('chat.starredMessages'),
-                    onPressed: () =>
-                        Navigator.pushNamed(context, '/chat/starred'),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-        Expanded(
-          child: _ChatListBody(
-            timeAgo: _timeAgo,
-            tab: _tab,
-          ),
-        ),
+            Consumer<ChatProvider>(
+              builder: (context, chatProv, _) {
+                final convs = chatProv.conversations;
+                return Row(
+                  children: [
+                    Expanded(
+                      child: _ChatTabsRow(
+                        active: _tab,
+                        onChanged: (t) => setState(() => _tab = t),
+                        counts: {
+                          'all': convs.where((c) => !c.isArchived).length,
+                          'unread': convs
+                              .where((c) =>
+                                  (c.unreadCount > 0 || c.markedUnread) &&
+                                  !c.isArchived)
+                              .length,
+                          'favorites': convs
+                              .where((c) => c.isFavorite && !c.isArchived)
+                              .length,
+                          'groups': convs
+                              .where((c) => c.isGroup && !c.isArchived)
+                              .length,
+                          'archived': convs.where((c) => c.isArchived).length,
+                        },
+                      ),
+                    ),
+                    // Starred messages is its own screen, not a filter over this
+                    // list (a message, not a conversation, is what gets
+                    // starred) — a fixed icon here rather than a pill in the
+                    // scrolling tab row makes that distinction clear instead of
+                    // looking like a sixth tab that behaves differently from
+                    // the other five.
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: IconButton(
+                        icon: const Icon(LucideIcons.star, size: 20),
+                        tooltip: context.t('chat.starredMessages'),
+                        onPressed: () =>
+                            Navigator.pushNamed(context, '/chat/starred'),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+            Expanded(
+              child: _ChatListBody(
+                timeAgo: _timeAgo,
+                tab: _tab,
+              ),
+            ),
           ],
         ),
         PositionedDirectional(
@@ -253,7 +266,7 @@ class _ChatListBodyState extends State<_ChatListBody> {
               ),
               itemCount: filtered.length,
               separatorBuilder: (_, __) => Padding(
-                padding: const EdgeInsets.symmetric(horizontal: DbSpace.x5),
+                padding: const EdgeInsetsDirectional.only(start: 84, end: 16),
                 child: Divider(height: 1, color: DbColors.of(context).border),
               ),
               itemBuilder: (context, i) {
@@ -291,7 +304,8 @@ class _ChatListBodyState extends State<_ChatListBody> {
                     '/chat/thread',
                     arguments: {'chatId': c.id},
                   ),
-                  onLongPress: () => _showRowMenu(context, chat, c),
+                  onLongPress: (anchor) =>
+                      _showRowMenu(context, chat, c, anchor),
                 );
               },
             ),
@@ -453,157 +467,113 @@ class _ChatRow extends StatelessWidget {
   final bool isBlocked;
   final bool isDraft;
   final VoidCallback onTap;
-  final VoidCallback? onLongPress;
+  final ValueChanged<Rect>? onLongPress;
 
   @override
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Container(
-      // A soft wash across the whole row, not just a ring around the
-      // avatar, so an unread chat reads as "lit up" at a glance.
-      color: hasUnread
-          ? c.primary.withValues(alpha: isDark ? 0.08 : 0.05)
-          : Colors.transparent,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          onLongPress: onLongPress,
-          child: Padding(
-            padding: const EdgeInsetsDirectional.only(
-                start: 16, top: 14, bottom: 14, end: 48),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(2),
-                decoration: hasUnread
-                    ? BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: c.primary,
-                          width: 2,
-                        ),
-                      )
-                    : null,
-                child: ChatAvatar(
-                  name: name,
-                  isGroup: isGroup,
-                  avatarUrl: avatarUrl,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        onLongPress: onLongPress == null
+            ? null
+            : () {
+                final box = context.findRenderObject() as RenderBox?;
+                if (box != null && box.hasSize) {
+                  onLongPress!(box.localToGlobal(Offset.zero) & box.size);
+                }
+              },
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 12),
+          child: Row(children: [
+            ChatAvatar(
+                name: name, isGroup: isGroup, avatarUrl: avatarUrl, size: 54),
+            const SizedBox(width: 14),
+            Expanded(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        if (isPinned) ...[
-                          Transform.rotate(
-                            angle: 0.7854,
-                            child: Icon(LucideIcons.pin,
-                                size: 13, color: c.textMuted, fill: 1),
-                          ),
-                          const SizedBox(width: 4),
-                        ],
-                        if (isFavorite) ...[
-                          Icon(LucideIcons.star,
-                              size: 13,
-                              color: const Color(0xFFF59E0B),
-                              fill: 1),
-                          const SizedBox(width: 4),
-                        ],
-                        Expanded(
-                          child: Text(
-                            name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: DbType.title.copyWith(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  Expanded(
+                      child: Text(name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: DbType.title.copyWith(
                               color: c.text,
-                              fontWeight:
-                                  hasUnread ? FontWeight.w700 : FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        if (muted) ...[
-                          const SizedBox(width: 4),
-                          Icon(LucideIcons.bellOff,
-                              size: 14, color: c.textFaint),
-                        ],
-                        if (timestamp.isNotEmpty) ...[
-                          const SizedBox(width: DbSpace.x2),
-                          Text(
-                            timestamp,
-                            style: DbType.label.copyWith(
-                              color: hasUnread ? c.primary : c.textFaint,
-                              fontSize: 11.5,
-                              fontWeight:
-                                  hasUnread ? FontWeight.w600 : FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Row(
-                      children: [
-                        if (isDraft) ...[
-                          Text(
-                            '${context.t('chat.draft')}:',
-                            style: DbType.label.copyWith(
-                              color: const Color(0xFFE11D48),
+                              fontWeight: hasUnread
+                                  ? FontWeight.w700
+                                  : FontWeight.w600))),
+                  const SizedBox(width: 8),
+                  Text(timestamp,
+                      style: DbType.caption.copyWith(
+                          color: hasUnread ? c.primary : c.textFaint,
+                          fontSize: 11,
+                          fontWeight:
+                              hasUnread ? FontWeight.w600 : FontWeight.w400)),
+                ]),
+                const SizedBox(height: 6),
+                Row(children: [
+                  if (isDraft) ...[
+                    Text('${context.t('chat.draft')}:',
+                        style: DbType.caption.copyWith(color: c.danger)),
+                    const SizedBox(width: 4),
+                  ] else if (lastMessageIsMe) ...[
+                    Icon(
+                        lastMessageRead
+                            ? LucideIcons.checkCheck
+                            : LucideIcons.check,
+                        size: 16,
+                        color: lastMessageRead ? c.info : c.textFaint),
+                    const SizedBox(width: 4),
+                  ],
+                  Expanded(
+                      child: Text(preview,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: DbType.caption.copyWith(
+                              color: c.textMuted,
                               fontSize: 13.5,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                        ] else if (lastMessageIsMe) ...[
-                          Icon(
-                            lastMessageRead
-                                ? LucideIcons.checkCheck
-                                : LucideIcons.check,
-                            size: 15,
-                            color: lastMessageRead
-                                ? const Color(0xFF53BDEB)
-                                : c.textFaint,
-                          ),
-                          const SizedBox(width: 4),
-                        ],
-                        Expanded(
-                          child: Text(
-                            preview,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: DbType.caption.copyWith(
-                              color: hasUnread ? c.text : c.textMuted,
-                              fontSize: 13.5,
-                              height: 1.35,
-                              fontWeight:
-                                  hasUnread ? FontWeight.w500 : FontWeight.w400,
-                            ),
-                          ),
-                        ),
-                        if (unreadCount > 0) ...[
-                          const SizedBox(width: DbSpace.x2),
-                          DbPill(
-                            label: unreadCount > 99 ? '99+' : '$unreadCount',
-                            color: c.primary,
-                            filled: true,
-                          ),
-                        ],
-                      ],
+                              height: 1.35))),
+                  if (muted) ...[
+                    const SizedBox(width: 6),
+                    Icon(LucideIcons.bellOff, size: 14, color: c.textFaint),
+                  ],
+                  if (isPinned) ...[
+                    const SizedBox(width: 6),
+                    Transform.rotate(
+                        angle: .6,
+                        child: Icon(LucideIcons.pin,
+                            size: 14, color: c.textFaint)),
+                  ],
+                  if (isFavorite) ...[
+                    const SizedBox(width: 6),
+                    Icon(LucideIcons.star, size: 14, color: c.warning),
+                  ],
+                  if (hasUnread) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      constraints: BoxConstraints(
+                          minWidth: unreadCount > 0 ? 20 : 10,
+                          minHeight: unreadCount > 0 ? 20 : 10),
+                      padding: unreadCount > 0
+                          ? const EdgeInsets.symmetric(
+                              horizontal: 5, vertical: 2)
+                          : EdgeInsets.zero,
+                      decoration: BoxDecoration(
+                          color: c.primary, borderRadius: DbRadius.rPill),
+                      alignment: Alignment.center,
+                      child: unreadCount > 0
+                          ? Text(unreadCount > 99 ? '99+' : '$unreadCount',
+                              style: DbType.label
+                                  .copyWith(color: c.primaryFg, fontSize: 11))
+                          : null,
                     ),
                   ],
-                ),
-              ),
-            ],
-          ),
-        ),
+                ]),
+              ],
+            )),
+          ]),
         ),
       ),
     );
@@ -611,223 +581,210 @@ class _ChatRow extends StatelessWidget {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-//  Row actions bottom sheet (long-press a chat row)
+//  Floating conversation preview and actions
 // ═══════════════════════════════════════════════════════════════════
 Future<void> _showRowMenu(
   BuildContext context,
   ChatProvider chat,
   Conversation conv,
+  Rect anchor,
 ) async {
-  final c = DbColors.of(context);
   final isGroup = conv.isGroup;
   final other = conv.otherParticipant(myId: chat.myUserId);
 
-  await showModalBottomSheet<void>(
+  final preview = chat.previewMessages(conv.id);
+  await showChatContextMenu(
     context: context,
-    backgroundColor: Colors.transparent,
-    barrierColor: Colors.black54,
-    builder: (ctx) {
-      return SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-          child: Container(
-            decoration: BoxDecoration(
-              color: c.surface,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x22000000),
-                  blurRadius: 12,
-                  offset: Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                  DbSpace.x5, 0, DbSpace.x5, DbSpace.x2),
-              child: Text(
-                conv.displayName(myId: chat.myUserId),
-                style: DbType.titleLg.copyWith(color: c.text),
-              ),
-            ),
-            _MenuTile(
-              icon: LucideIcons.pin,
-              label: conv.isPinned
-                  ? context.t('chat.menu.unpinChat')
-                  : context.t('chat.menu.pinChat'),
-              onTap: () async {
-                Navigator.pop(ctx);
-                final ok = await chat.pinConversation(conv.id, !conv.isPinned);
-                if (!context.mounted) return;
-                _showSnack(
-                    context,
-                    ok
-                        ? (conv.isPinned
-                            ? context.t('chat.unpinned')
-                            : context.t('chat.pinned'))
-                        : context.t('chat.failed'));
-              },
-            ),
-            _MenuTile(
-              icon: LucideIcons.star,
-              label: conv.isFavorite
-                  ? context.t('chat.menu.removeFavorite')
-                  : context.t('chat.menu.addFavorite'),
-              onTap: () async {
-                Navigator.pop(ctx);
-                final ok =
-                    await chat.favoriteConversation(conv.id, !conv.isFavorite);
-                if (!context.mounted) return;
-                _showSnack(
-                    context,
-                    ok
-                        ? (conv.isFavorite
-                            ? context.t('chat.menu.removedFavorite')
-                            : context.t('chat.menu.addedFavorite'))
-                        : context.t('chat.failed'));
-              },
-            ),
-            _MenuTile(
-              icon: conv.muted ? LucideIcons.bellOff : LucideIcons.bell,
-              label: conv.muted
-                  ? context.t('chat.menu.unmute')
-                  : context.t('chat.menu.muteNotifications'),
-              onTap: () async {
-                Navigator.pop(ctx);
-                if (conv.muted) {
-                  await chat.muteConversation(conv.id, false);
-                } else {
-                  await chat.muteConversation(conv.id, true, duration: '8h');
-                }
-                if (!context.mounted) return;
-                _showSnack(context, context.t('chat.conversationMuted'));
-              },
-            ),
-            _MenuTile(
-              // No translation key exists server-side for the "read"
-              // direction yet (strings.t() falls back to the raw key,
-              // matching a couple of other literals already in this
-              // file), so this uses a plain English fallback like those.
-              icon: LucideIcons.mailOpen,
-              label: (conv.unreadCount > 0 || conv.markedUnread)
-                  ? context.strings.has('chat.menu.markRead')
-                      ? context.t('chat.menu.markRead')
-                      : 'Mark as read'
-                  : context.t('chat.menu.markUnread'),
-              onTap: () async {
-                Navigator.pop(ctx);
-                final markingUnread =
-                    !(conv.unreadCount > 0 || conv.markedUnread);
-                final ok = markingUnread
-                    ? await chat.markConversationUnread(conv.id)
-                    : await chat.markConversationRead(conv.id);
-                if (!context.mounted) return;
-                _showSnack(
-                    context,
-                    ok
-                        ? (markingUnread
-                            ? context.t('chat.markedUnread')
-                            : 'Marked as read')
-                        : context.t('chat.failed'));
-              },
-            ),
-            _MenuTile(
-              icon: LucideIcons.archive,
-              label: conv.isArchived
-                  ? context.t('chat.menu.unarchive')
-                  : context.t('chat.menu.archive'),
-              onTap: () async {
-                Navigator.pop(ctx);
-                final ok =
-                    await chat.archiveConversation(conv.id, !conv.isArchived);
-                if (!context.mounted) return;
-                _showSnack(
-                    context,
-                    ok
-                        ? (conv.isArchived
-                            ? context.t('chat.unarchived')
-                            : context.t('chat.archived'))
-                        : context.t('chat.failed'));
-              },
-            ),
-            _MenuTile(
-              icon: LucideIcons.trash2,
-              label: context.t('chat.menu.clearChat'),
-              danger: true,
-              onTap: () async {
-                Navigator.pop(ctx);
-                final confirmed = await _confirm(
-                    context, context.t('chat.menu.clearedConfirm'));
-                if (!confirmed) return;
-                final ok = await chat.clearConversation(conv.id);
-                if (!context.mounted) return;
-                _showSnack(
-                    context,
-                    ok
-                        ? context.t('chat.menu.clearedChat')
-                        : context.t('chat.failed'));
-              },
-            ),
-            if (!isGroup && other != null)
-              _MenuTile(
-                icon: LucideIcons.ban,
-                label: context.t('chat.menu.block'),
-                danger: true,
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  final confirmed = await _confirm(
-                      context, context.t('chat.menu.blockConfirm'));
-                  if (!confirmed) return;
-                  final ok = await chat.blockUser(other.id);
-                  if (!context.mounted) return;
-                  _showSnack(
-                      context,
-                      ok
-                          ? context.t('chat.menu.blockedUser')
-                          : context.t('chat.failed'));
-                },
-              ),
-            _MenuTile(
-              icon: LucideIcons.trash2,
-              // Group owners delete the group outright; other members can
-              // only leave it. Mirrors the thread's own ⋮ menu, and fixes
-              // the bug where this row used to call leave for every group
-              // regardless of role.
-              label: (isGroup && conv.myRole != 'owner')
-                  ? context.t('auto.leave_group')
-                  : context.t('chat.menu.deleteChat'),
-              danger: true,
-              onTap: () async {
-                Navigator.pop(ctx);
-                final isMemberLeaving = isGroup && conv.myRole != 'owner';
-                final confirmed = await _confirm(
-                    context,
-                    isGroup
-                        ? context.t('chat.deleteGroupConfirm')
-                        : context.t('chat.deleteChatConfirm'));
-                if (!confirmed) return;
-                final ok = isMemberLeaving
-                    ? await chat.leaveConversation(conv.id)
-                    : await chat.deleteConversation(conv.id);
-                if (!context.mounted) return;
-                if (ok) {
-                  _showSnack(context, context.t('chat.chatDeleted'));
-                } else {
-                  _showSnack(context, context.t('chat.failed'));
-                }
-              },
-            ),
-            const SizedBox(height: DbSpace.x3),
-              ],
-            ),
-          ),
+    anchor: anchor,
+    previewBuilder: (ctx) => ChatConversationPreview(
+      name: conv.displayName(myId: chat.myUserId),
+      avatarUrl: conv.avatar,
+      isGroup: conv.isGroup,
+      messages: preview,
+      initialMessages: List.of(chat.messagesFor(conv.id)),
+      fallback: conv.lastMessagePreview ?? context.t('auto.no_messages_yet'),
+      onOpen: () {
+        Navigator.pop(ctx);
+        Navigator.pushNamed(context, '/chat/thread',
+            arguments: {'chatId': conv.id});
+      },
+    ),
+    menuBuilder: (ctx) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _MenuTile(
+          icon: LucideIcons.pin,
+          label: conv.isPinned
+              ? context.t('chat.menu.unpinChat')
+              : context.t('chat.menu.pinChat'),
+          onTap: () async {
+            Navigator.pop(ctx);
+            final ok = await chat.pinConversation(conv.id, !conv.isPinned);
+            if (!context.mounted) return;
+            _showSnack(
+                context,
+                ok
+                    ? (conv.isPinned
+                        ? context.t('chat.unpinned')
+                        : context.t('chat.pinned'))
+                    : context.t('chat.failed'));
+          },
         ),
-      );
-    },
+        _MenuTile(
+          icon: LucideIcons.star,
+          label: conv.isFavorite
+              ? context.t('chat.menu.removeFavorite')
+              : context.t('chat.menu.addFavorite'),
+          onTap: () async {
+            Navigator.pop(ctx);
+            final ok =
+                await chat.favoriteConversation(conv.id, !conv.isFavorite);
+            if (!context.mounted) return;
+            _showSnack(
+                context,
+                ok
+                    ? (conv.isFavorite
+                        ? context.t('chat.menu.removedFavorite')
+                        : context.t('chat.menu.addedFavorite'))
+                    : context.t('chat.failed'));
+          },
+        ),
+        _MenuTile(
+          icon: conv.muted ? LucideIcons.bellOff : LucideIcons.bell,
+          label: conv.muted
+              ? context.t('chat.menu.unmute')
+              : context.t('chat.menu.muteNotifications'),
+          onTap: () async {
+            Navigator.pop(ctx);
+            if (conv.muted) {
+              await chat.muteConversation(conv.id, false);
+            } else {
+              await chat.muteConversation(conv.id, true, duration: '8h');
+            }
+            if (!context.mounted) return;
+            _showSnack(
+                context,
+                context.t(conv.muted
+                    ? 'chat.conversationUnmuted'
+                    : 'chat.conversationMuted'));
+          },
+        ),
+        _MenuTile(
+          // No translation key exists server-side for the "read"
+          // direction yet (strings.t() falls back to the raw key,
+          // matching a couple of other literals already in this
+          // file), so this uses a plain English fallback like those.
+          icon: LucideIcons.mailOpen,
+          label: (conv.unreadCount > 0 || conv.markedUnread)
+              ? context.strings.has('chat.menu.markRead')
+                  ? context.t('chat.menu.markRead')
+                  : 'Mark as read'
+              : context.t('chat.menu.markUnread'),
+          onTap: () async {
+            Navigator.pop(ctx);
+            final markingUnread = !(conv.unreadCount > 0 || conv.markedUnread);
+            final ok = markingUnread
+                ? await chat.markConversationUnread(conv.id)
+                : await chat.markConversationRead(conv.id);
+            if (!context.mounted) return;
+            _showSnack(
+                context,
+                ok
+                    ? (markingUnread
+                        ? context.t('chat.markedUnread')
+                        : 'Marked as read')
+                    : context.t('chat.failed'));
+          },
+        ),
+        _MenuTile(
+          icon: LucideIcons.archive,
+          label: conv.isArchived
+              ? context.t('chat.menu.unarchive')
+              : context.t('chat.menu.archive'),
+          onTap: () async {
+            Navigator.pop(ctx);
+            final ok =
+                await chat.archiveConversation(conv.id, !conv.isArchived);
+            if (!context.mounted) return;
+            _showSnack(
+                context,
+                ok
+                    ? (conv.isArchived
+                        ? context.t('chat.unarchived')
+                        : context.t('chat.archived'))
+                    : context.t('chat.failed'));
+          },
+        ),
+        _MenuTile(
+          icon: LucideIcons.trash2,
+          label: context.t('chat.menu.clearChat'),
+          danger: true,
+          onTap: () async {
+            Navigator.pop(ctx);
+            final confirmed =
+                await _confirm(context, context.t('chat.menu.clearedConfirm'));
+            if (!confirmed) return;
+            final ok = await chat.clearConversation(conv.id);
+            if (!context.mounted) return;
+            _showSnack(
+                context,
+                ok
+                    ? context.t('chat.menu.clearedChat')
+                    : context.t('chat.failed'));
+          },
+        ),
+        if (!isGroup && other != null)
+          _MenuTile(
+            icon: LucideIcons.ban,
+            label: context.t('chat.menu.block'),
+            danger: true,
+            onTap: () async {
+              Navigator.pop(ctx);
+              final confirmed =
+                  await _confirm(context, context.t('chat.menu.blockConfirm'));
+              if (!confirmed) return;
+              final ok = await chat.blockUser(other.id);
+              if (!context.mounted) return;
+              _showSnack(
+                  context,
+                  ok
+                      ? context.t('chat.menu.blockedUser')
+                      : context.t('chat.failed'));
+            },
+          ),
+        _MenuTile(
+          icon: LucideIcons.trash2,
+          // Group owners delete the group outright; other members can
+          // only leave it. Mirrors the thread's own ⋮ menu, and fixes
+          // the bug where this row used to call leave for every group
+          // regardless of role.
+          label: (isGroup && conv.myRole != 'owner')
+              ? context.t('auto.leave_group')
+              : context.t('chat.menu.deleteChat'),
+          danger: true,
+          onTap: () async {
+            Navigator.pop(ctx);
+            final isMemberLeaving = isGroup && conv.myRole != 'owner';
+            final confirmed = await _confirm(
+                context,
+                isGroup
+                    ? context.t('chat.deleteGroupConfirm')
+                    : context.t('chat.deleteChatConfirm'));
+            if (!confirmed) return;
+            final ok = isMemberLeaving
+                ? await chat.leaveConversation(conv.id)
+                : await chat.deleteConversation(conv.id);
+            if (!context.mounted) return;
+            if (ok) {
+              _showSnack(context, context.t('chat.chatDeleted'));
+            } else {
+              _showSnack(context, context.t('chat.failed'));
+            }
+          },
+        ),
+      ],
+    ),
   );
 }
 
