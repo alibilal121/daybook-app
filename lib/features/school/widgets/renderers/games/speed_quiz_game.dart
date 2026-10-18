@@ -113,7 +113,7 @@ class _SpeedQuizGameState extends State<SpeedQuizGame> {
         title: (widget.payload['title'] ?? '').toString(),
         theme: theme, result: _result,
         child: Center(
-          child: Text('$_correct / ${_questions.length} correct',
+          child: Text(context.t('ui.correct', {'v0': (_correct).toString(), 'v1': (_questions.length).toString()}),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
         ),
       );
@@ -124,7 +124,7 @@ class _SpeedQuizGameState extends State<SpeedQuizGame> {
     final options = ((q['options'] as List?) ?? []).map((e) => e.toString()).toList();
 
     return GameShell(
-      icon: '⚡', label: 'Speed Quiz',
+      icon: '⚡', label: context.t('auto.speed_quiz'),
       title: (widget.payload['title'] ?? '').toString(),
       theme: theme,
       stats: [

@@ -256,7 +256,7 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
                         Icon(LucideIcons.star, color: c.warning, size: 22),
                         const SizedBox(width: DbSpace.x2),
                         Text(
-                          '+$xp XP',
+                          context.t('ui.xp', {'v0': (xp).toString()}),
                           style: DbType.display
                               .copyWith(color: c.primary, fontSize: 26),
                         ),
@@ -264,7 +264,7 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
                     ),
                     const SizedBox(height: DbSpace.x1 + 2),
                     Text(
-                      '$tier · $msgs messages',
+                      context.t('ui.messages', {'v0': (tier).toString(), 'v1': (msgs).toString()}),
                       style: DbType.caption.copyWith(color: c.primary),
                     ),
                   ],
@@ -289,12 +289,12 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Next: ${next['tierName'] ?? ''}',
+                              context.t('ui.next', {'v0': (next['tierName'] ?? '').toString()}),
                               style: DbType.title
                                   .copyWith(color: c.text, fontSize: 13),
                             ),
                             Text(
-                              '${next['minMessages']} messages · +${next['xpReward']} XP',
+                              context.t('ui.messages_xp', {'v0': (next['minMessages']).toString(), 'v1': (next['xpReward']).toString()}),
                               style: DbType.caption
                                   .copyWith(color: c.textMuted, fontSize: 11.5),
                             ),
@@ -693,7 +693,7 @@ class _Composer extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: DbSpace.x1 + 2),
                 child: Text(
                   remaining > 0
-                      ? '$remaining messages left'
+                      ? context.t('ui.messages_left', {'v0': (remaining).toString()})
                       : context.t('auto.session_limit_reached_tap_finish'),
                   style: DbType.label.copyWith(
                     color: remaining > 0 ? c.textMuted : c.warning,

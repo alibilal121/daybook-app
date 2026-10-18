@@ -94,8 +94,6 @@ const _categories = <String, List<String>>{
     '😡',
     '😠',
     '🤬',
-    '😈',
-    '👿',
   ],
   'Gestures': [
     '👋',
@@ -114,7 +112,6 @@ const _categories = <String, List<String>>{
     '👈',
     '👉',
     '👆',
-    '🖕',
     '👇',
     '☝️',
     '👍',

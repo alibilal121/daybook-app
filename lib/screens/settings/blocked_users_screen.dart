@@ -49,7 +49,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Unblock $name?'),
+        title: Text(context.t('ui.unblock', {'v0': (name).toString()})),
         content: Text(context.t('auto.they_will_be_able_to_message_you_again')),
         actions: [
           TextButton(

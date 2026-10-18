@@ -94,7 +94,7 @@ class _DeleteAccountModalState extends State<DeleteAccountModal> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          isAr ? 'حذف الحساب' : 'Delete account',
+                          isAr ? 'حذف الحساب' : context.t('auto.delete_account'),
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
@@ -105,7 +105,7 @@ class _DeleteAccountModalState extends State<DeleteAccountModal> {
                         Text(
                           isAr
                               ? 'فترة سماح 30 يومًا. سجّل الدخول خلالها لإلغاء الحذف.'
-                              : '30-day grace period. Log in to cancel.',
+                              : context.t('ui.30_day_grace_period_log_in_to_cancel'),
                           style: TextStyle(
                             fontSize: 12,
                             color: c.textMuted,
@@ -120,7 +120,7 @@ class _DeleteAccountModalState extends State<DeleteAccountModal> {
 
               // Password
               Text(
-                isAr ? 'كلمة المرور' : 'Your password',
+                isAr ? 'كلمة المرور' : context.t('auto.your_password'),
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: c.text),
               ),
               const SizedBox(height: 6),
@@ -137,7 +137,7 @@ class _DeleteAccountModalState extends State<DeleteAccountModal> {
 
               // Confirm text
               Text(
-                isAr ? 'اكتب DELETE للتأكيد' : 'Type DELETE to confirm',
+                isAr ? 'اكتب DELETE للتأكيد' : context.t('auto.type_delete'),
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: c.text),
               ),
               const SizedBox(height: 6),
@@ -173,7 +173,7 @@ class _DeleteAccountModalState extends State<DeleteAccountModal> {
                     Text(
                       isAr
                           ? '• يتم تعطيل حسابك فورًا.\n• سجّل الدخول خلال 30 يومًا للإلغاء.\n• بعد 30 يومًا سيتم الحذف نهائيًا.'
-                          : '• Your account is deactivated immediately.\n• Log in within 30 days to cancel.\n• After 30 days, everything is permanently deleted.',
+                          : context.t('ui.your_account_is_deactivated_immediately_log_in_within_30_days_to_can'),
                       style: TextStyle(fontSize: 11.5, color: c.textMuted, height: 1.4),
                     ),
                   ],
@@ -196,7 +196,7 @@ class _DeleteAccountModalState extends State<DeleteAccountModal> {
                 children: [
                   TextButton(
                     onPressed: _busy ? null : () => Navigator.of(context).pop(),
-                    child: Text(isAr ? 'إلغاء' : 'Cancel'),
+                    child: Text(isAr ? 'إلغاء' : context.t('adv.cancel')),
                   ),
                   const SizedBox(width: 8),
                   FilledButton.icon(
@@ -215,7 +215,7 @@ class _DeleteAccountModalState extends State<DeleteAccountModal> {
                             ),
                           )
                         : const Icon(LucideIcons.trash2, size: 14),
-                    label: Text(isAr ? 'حذف الحساب' : 'Delete my account'),
+                    label: Text(isAr ? 'حذف الحساب' : context.t('auto.delete_my_account')),
                   ),
                 ],
               ),

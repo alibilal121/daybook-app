@@ -1,3 +1,4 @@
+import '../../theme/tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
@@ -801,30 +802,19 @@ class _Palette {
   final Color onPine;
   final Color danger;
 
-  static _Palette of(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark ? dark : light;
+  static _Palette of(BuildContext context) {
+    final c = DbColors.of(context);
+    return _Palette(
+      isDark: Theme.of(context).brightness == Brightness.dark,
+      paper: c.bg,
+      surface: c.surface,
+      ink: c.text,
+      slate: c.textMuted,
+      line: c.border,
+      pine: c.primary,
+      onPine: c.primaryFg,
+      danger: c.danger,
+    );
+  }
 
-  static const light = _Palette(
-    isDark: false,
-    paper: Color(0xFFF2F5F1),
-    surface: Color(0xFFFFFFFF),
-    ink: Color(0xFF10201C),
-    slate: Color(0xFF6B7C76),
-    line: Color(0xFFDCE4DE),
-    pine: Color(0xFF2B6E63),
-    onPine: Color(0xFFFFFFFF),
-    danger: Color(0xFFB3261E),
-  );
-
-  static const dark = _Palette(
-    isDark: true,
-    paper: Color(0xFF0D1614),
-    surface: Color(0xFF14211E),
-    ink: Color(0xFFE8EFEA),
-    slate: Color(0xFF8FA39C),
-    line: Color(0xFF27352F),
-    pine: Color(0xFF4FA593),
-    onPine: Color(0xFF06201B),
-    danger: Color(0xFFF2B8B5),
-  );
 }

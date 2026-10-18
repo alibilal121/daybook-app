@@ -85,7 +85,7 @@ class _StepSolverRendererState extends State<StepSolverRenderer> {
                         child: Text('${i + 1}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: c.text)),
                       ),
                       const SizedBox(width: 8),
-                      Expanded(child: Text(s['step_label']?.toString() ?? 'Step ${i + 1}',
+                      Expanded(child: Text(s['step_label']?.toString() ?? context.t('ui.step', {'v0': (i + 1).toString()}),
                         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500))),
                       if (state == 'correct') const Text('✅', style: TextStyle(fontSize: 18)),
                       if (state == 'wrong') const Text('❌', style: TextStyle(fontSize: 18)),
@@ -119,7 +119,7 @@ class _StepSolverRendererState extends State<StepSolverRenderer> {
                     ]),
                     if (state == 'wrong' && s['hint'] != null) Padding(
                       padding: const EdgeInsets.only(top: 6),
-                      child: Text('💡 Hint: ${s['hint']}', style: TextStyle(fontSize: 12, color: c.danger)),
+                      child: Text(context.t('ui.hint', {'v0': (s['hint']).toString()}), style: TextStyle(fontSize: 12, color: c.danger)),
                     ),
                   ],
                 ),

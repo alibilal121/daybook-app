@@ -39,7 +39,7 @@ class _GemStoreScreenState extends State<GemStoreScreen> {
     if (res['success'] == true) {
       messenger.showSnackBar(
         SnackBar(
-          content: Text('$label unlocked!'),
+          content: Text(context.t('ui.unlocked', {'v0': (label).toString()})),
           backgroundColor: c.success,
         ),
       );

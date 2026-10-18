@@ -89,7 +89,7 @@ class _SkillDetailScreenState extends State<SkillDetailScreen> {
               const SizedBox(height: DbSpace.x2),
               Text('${score.round()}%', style: DbType.display.copyWith(color: c.text)),
               Text(
-                '${stats['correct']} / ${stats['attempts']} correct',
+                context.t('ui.correct', {'v0': (stats['correct']).toString(), 'v1': (stats['attempts']).toString()}),
                 style: DbType.caption.copyWith(color: c.textMuted),
               ),
               const SizedBox(height: DbSpace.x3),

@@ -49,7 +49,7 @@ class _WidgetsTabState extends State<WidgetsTab> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Remove "$name"?'),
+        title: Text(context.t('ui.remove', {'v0': (name).toString()})),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -99,7 +99,7 @@ class _WidgetsTabState extends State<WidgetsTab> {
                   Text(context.t('auto.my_widgets'), style: DbType.titleLg.copyWith(color: c.text)),
                   const SizedBox(height: 3),
                   Text(
-                    '${_widgets.length} installed',
+                    context.t('ui.installed', {'v0': (_widgets.length).toString()}),
                     style: DbType.caption.copyWith(color: c.textMuted),
                   ),
                 ],

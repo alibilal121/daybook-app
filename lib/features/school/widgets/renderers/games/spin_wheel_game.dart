@@ -104,7 +104,7 @@ class _SpinWheelGameState extends State<SpinWheelGame>
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12)),
               ),
-              child: Text(_spinning ? 'Spinning…' : 'SPIN',
+              child: Text(_spinning ? context.t('ui.spinning') : context.t('ui.spin').toUpperCase(),
                   style: const TextStyle(
                       fontWeight: FontWeight.w900, fontSize: 15)),
             ),

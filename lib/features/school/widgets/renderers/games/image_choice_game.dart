@@ -1,11 +1,17 @@
+import '../../../../../widgets/media/content_image.dart';
 import 'package:flutter/material.dart';
 import '../../gamekit/game_kit.dart';
 import '../../../../../theme/app_theme.dart';
 
 import '../../../../../core/i18n/l10n.dart';
+
 class ImageChoiceGame extends StatefulWidget {
-  const ImageChoiceGame({super.key, required this.payload, required this.rtl,
-    required this.onAnswer, this.locked = false});
+  const ImageChoiceGame(
+      {super.key,
+      required this.payload,
+      required this.rtl,
+      required this.onAnswer,
+      this.locked = false});
   final Map<String, dynamic> payload;
   final bool rtl;
   final GameAnswerCallback onAnswer;
@@ -20,7 +26,9 @@ class _ImageChoiceGameState extends State<ImageChoiceGame> {
 
   List<Map<String, dynamic>> get _options =>
       ((widget.payload['options'] as List?) ?? [])
-          .whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
 
   void _pick(int i) {
     if (widget.locked || _picked != null) return;
@@ -36,13 +44,20 @@ class _ImageChoiceGameState extends State<ImageChoiceGame> {
     final theme = themeForCategory('check');
     final question = (widget.payload['question'] ?? '').toString();
     if (_options.isEmpty) {
-      return GameShell(icon: '🖼️', label: context.t('auto.picture_quiz'), title: '',
-        theme: theme, child: Text(context.t('auto.no_options_configured')));
+      return GameShell(
+          icon: '🖼️',
+          label: context.t('auto.picture_quiz'),
+          title: '',
+          theme: theme,
+          child: Text(context.t('auto.no_options_configured')));
     }
 
     return GameShell(
-      icon: '🖼️', label: context.t('auto.picture_quiz'),
-      title: question.isEmpty ? (widget.payload['title'] ?? '').toString() : question,
+      icon: '🖼️',
+      label: context.t('auto.picture_quiz'),
+      title: question.isEmpty
+          ? (widget.payload['title'] ?? '').toString()
+          : question,
       theme: theme,
       result: _result,
       child: GridView.count(
@@ -82,14 +97,18 @@ class _ImageChoiceGameState extends State<ImageChoiceGame> {
                   Expanded(
                     child: url.isEmpty
                         ? Container(color: theme.soft)
-                        : Image.network(url, fit: BoxFit.cover, width: double.infinity,
-                            errorBuilder: (_, __, ___) => Container(color: theme.soft)),
+                        : ContentImage(url,
+                            fit: BoxFit.cover,
+                            width: double.infinity,
+                            errorBuilder: (_, __, ___) =>
+                                Container(color: theme.soft)),
                   ),
                   if (label.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.all(6),
                       child: Text(label,
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                          style: const TextStyle(
+                              fontSize: 12, fontWeight: FontWeight.w700)),
                     ),
                 ],
               ),

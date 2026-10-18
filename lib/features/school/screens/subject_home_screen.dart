@@ -14,6 +14,9 @@ import '../providers/school_provider.dart';
 import '../models/school_models.dart';
 import '../services/lesson_download_manager.dart';
 
+part 'subject_home_widgets.part.dart';
+part 'subject_home_models_and_painter.part.dart';
+
 class SubjectHomeScreen extends StatefulWidget {
   const SubjectHomeScreen({
     super.key,
@@ -105,7 +108,7 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
             Text(isAr ? 'تنزيل المادة؟' : context.t('auto.download_subject_2')),
         content: Text(isAr
             ? 'سيتم تنزيل ${lessonIds.length} درس للاستخدام دون اتصال بالإنترنت.'
-            : 'This downloads ${lessonIds.length} lesson${lessonIds.length == 1 ? '' : 's'} for offline use.'),
+            : context.t('ui.this_downloads_lesson_for_offline_use', {'v0': (lessonIds.length).toString()})),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx, false),
@@ -113,7 +116,7 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx, true),
-            child: Text(isAr ? 'تنزيل' : 'Download'),
+            child: Text(isAr ? 'تنزيل' : context.t('ui.download')),
           ),
         ],
       ),
@@ -226,27 +229,17 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
           switchInCurve: DbMotion.easeOut,
           switchOutCurve: DbMotion.easeIn,
           child: _loading
-              ? const Padding(
-                  key: ValueKey('loading'),
-                  padding: EdgeInsets.all(DbSpace.x4),
-                  child: Column(
-                    children: [
-                      DbCourseCardSkeleton(),
-                      SizedBox(height: DbSpace.x4),
-                      DbListSkeleton(rows: 4, showAvatar: false),
-                    ],
-                  ),
-                )
+              ? const DbBookLessonsShimmer(key: ValueKey('loading'))
               : _loadFailed
                   ? DbEmptyState(
                       key: const ValueKey('school-subject-load-error'),
                       icon: LucideIcons.wifiOff,
                       title: isAr
                           ? 'تعذّر تحميل الدروس'
-                          : 'Could not load lessons',
+                          : context.t('ui.could_not_load_lessons'),
                       body: isAr
                           ? 'تحقق من الاتصال ثم أعد المحاولة.'
-                          : 'Check your connection and try again.',
+                          : context.t('auto.check_your_connection_and_try_again'),
                       actionLabel: isAr ? 'إعادة المحاولة' : 'Retry',
                       onAction: _load,
                     )
@@ -349,7 +342,7 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
           if (!isPremium)
             TextButton(
               onPressed: () => Navigator.pushNamed(context, '/pro'),
-              child: Text(isAr ? 'برو' : 'Go Pro'),
+              child: Text(isAr ? 'برو' : context.t('ui.go_pro')),
             ),
         ],
       ),
@@ -489,7 +482,9 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
       borderColor: c.primary.withValues(alpha: 0.3),
       onTap: () => Navigator.pushNamed(
         context,
-        '/school/lessons',
+        lesson.hasCustomLayout && !kIsWeb
+            ? '/school/lessons/webview'
+            : '/school/lessons',
         arguments: {'lessonId': lesson.id},
       ),
       child: Column(
@@ -567,7 +562,7 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
       controller: _searchCtrl,
       onChanged: (v) => setState(() => _query = v),
       decoration: InputDecoration(
-        hintText: isAr ? 'ابحث في الدروس' : 'Search lessons',
+        hintText: isAr ? 'ابحث في الدروس' : context.t('admin.auto.search_lessons'),
         prefixIcon: const Icon(LucideIcons.search, size: 18),
         isDense: true,
       ),
@@ -968,153 +963,3 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
 ///  unsupported → cloud-off + "Requires internet" tooltip (only media was
 ///                a YouTube video, so nothing meaningful was downloadable)
 ///  failed      → tap to retry
-class _LessonDownloadIcon extends StatelessWidget {
-  const _LessonDownloadIcon({required this.lessonId, required this.isAr});
-  final String lessonId;
-  final bool isAr;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = DbColors.of(context);
-    final mgr = context.watch<LessonDownloadManager>();
-    final progress = mgr.progressOf(lessonId);
-
-    switch (progress.status) {
-      case LessonDlStatus.queued:
-      case LessonDlStatus.downloading:
-        return SizedBox(
-          width: 18,
-          height: 18,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            value: progress.status == LessonDlStatus.downloading &&
-                    progress.percent > 0
-                ? progress.percent
-                : null,
-            color: c.primary,
-          ),
-        );
-      case LessonDlStatus.complete:
-        return Icon(LucideIcons.cloudCheck, size: 18, color: c.success);
-      case LessonDlStatus.unsupported:
-        return Tooltip(
-          message: isAr
-              ? 'يتطلب اتصالاً بالإنترنت'
-              : context.t('auto.requires_internet'),
-          child: const EryduArt('offline', size: 23, fallback: '📵'),
-        );
-      case LessonDlStatus.failed:
-        return Material(
-          color: Colors.transparent,
-          shape: const CircleBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => mgr.retryDownload(lessonId),
-            child: Padding(
-              padding: const EdgeInsets.all(2),
-              child: Tooltip(
-                message: isAr ? 'إعادة المحاولة' : context.t('common.retry'),
-                child: Icon(LucideIcons.refreshCw, size: 16, color: c.danger),
-              ),
-            ),
-          ),
-        );
-      case LessonDlStatus.none:
-        return Material(
-          color: Colors.transparent,
-          shape: const CircleBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () {
-              final role = context.read<AuthProvider>().user?.role;
-              if (context.read<ProProvider>().isPro ||
-                  const {'admin', 'developer', 'teacher'}.contains(role)) {
-                mgr.enqueueLesson(lessonId);
-              } else {
-                Navigator.pushNamed(context, '/pro');
-              }
-            },
-            child: Padding(
-              padding: const EdgeInsets.all(2),
-              child: Tooltip(
-                message: isAr
-                    ? 'تنزيل للاستخدام دون اتصال'
-                    : context.t('auto.download_for_offline'),
-                child: const EryduArt('download', size: 22, fallback: '📥'),
-              ),
-            ),
-          ),
-        );
-    }
-  }
-}
-
-// ── Value types ────────────────────────────────────────────────────
-class _FilteredTerm {
-  final SchoolTerm term;
-  final List<_FilteredUnit> units;
-  _FilteredTerm({required this.term, required this.units});
-}
-
-class _FilteredUnit {
-  final SchoolUnit unit;
-  final List<_NumberedLesson> lessons;
-  _FilteredUnit({required this.unit, required this.lessons});
-}
-
-class _NumberedLesson {
-  final SchoolLesson lesson;
-  final int number;
-  _NumberedLesson({required this.lesson, required this.number});
-}
-
-// ── Progress ring painter ──────────────────────────────────────────
-class _RingPainter extends CustomPainter {
-  _RingPainter({
-    required this.percent,
-    required this.trackColor,
-    required this.progressColor,
-    required this.stroke,
-  });
-
-  final double percent;
-  final Color trackColor;
-  final Color progressColor;
-  final double stroke;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final radius = (size.shortestSide - stroke) / 2;
-
-    final track = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..color = trackColor;
-    canvas.drawCircle(center, radius, track);
-
-    final value = percent.clamp(0, 100).toDouble();
-    if (value > 0) {
-      final progress = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke
-        ..strokeCap = StrokeCap.round
-        ..color = progressColor;
-      final sweep = 2 * math.pi * (value / 100);
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius),
-        -math.pi / 2,
-        sweep,
-        false,
-        progress,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _RingPainter old) =>
-      old.percent != percent ||
-      old.trackColor != trackColor ||
-      old.progressColor != progressColor ||
-      old.stroke != stroke;
-}

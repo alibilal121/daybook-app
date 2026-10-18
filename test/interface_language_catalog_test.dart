@@ -130,6 +130,16 @@ void main() {
     expect(locale.strings.t('nav.home'), 'الرئيسية');
   });
 
+  test('fallback translations are discoverable before loading a catalog', () {
+    for (final code in ['ar', 'en']) {
+      final strings = AppStrings.fallbackFor(code);
+      expect(strings.has('nav.home'), true);
+      expect(strings.has('stories.completed'), true);
+      expect(strings.t('stories.completed'), isNot('stories.completed'));
+      expect(strings.has('missing.audit.key'), false);
+    }
+  });
+
   test('other interface languages fall back to English, never Arabic', () {
     final strings = AppStrings.fallbackFor('fr');
     expect(strings.langCode, 'en');

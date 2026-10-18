@@ -87,7 +87,7 @@ class _ListenChooseGameState extends State<ListenChooseGame> {
                 if (speakText.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text('(Text: $speakText)',
+                    child: Text(context.t('ui.text', {'v0': (speakText).toString()}),
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 12, color: p.slate, fontStyle: FontStyle.italic)),
                   ),

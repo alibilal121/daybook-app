@@ -1,3 +1,4 @@
+import '../../../../../widgets/media/content_image.dart';
 import 'package:flutter/material.dart';
 import '../../gamekit/game_kit.dart';
 import '../../../../../core/i18n/l10n.dart';
@@ -42,7 +43,8 @@ class _TypeAnswerGameState extends State<TypeAnswerGame> {
     final ok = answers.any((a) => norm(a, strict: strict) == userNorm);
     final r = GameResult(score: ok ? 1 : 0, max: 1);
     setState(() => _result = r);
-    widget.onAnswer(isCorrect: ok, score: ok ? 1 : 0, answerJson: {'text': _ctl.text});
+    widget.onAnswer(
+        isCorrect: ok, score: ok ? 1 : 0, answerJson: {'text': _ctl.text});
   }
 
   void _retry() {
@@ -57,10 +59,14 @@ class _TypeAnswerGameState extends State<TypeAnswerGame> {
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
     final theme = themeForCategory('check');
-    final question = (widget.payload['question'] ?? widget.payload['prompt'] ?? '').toString();
+    final question =
+        (widget.payload['question'] ?? widget.payload['prompt'] ?? '')
+            .toString();
     final hint = (widget.payload['hint'] ?? '').toString();
     final imageUrl = (widget.payload['imageUrl'] ?? '').toString();
-    final answers = ((widget.payload['answers'] as List?) ?? []).map((e) => e.toString()).toList();
+    final answers = ((widget.payload['answers'] as List?) ?? [])
+        .map((e) => e.toString())
+        .toList();
     final frozen = widget.locked || _result != null;
 
     return GameShell(
@@ -81,9 +87,11 @@ class _TypeAnswerGameState extends State<TypeAnswerGame> {
               style: FilledButton.styleFrom(
                 backgroundColor: theme.band,
                 padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
               ),
-              child: Text(context.t('lesson.check'), style: const TextStyle(fontWeight: FontWeight.w800)),
+              child: Text(context.t('lesson.check'),
+                  style: const TextStyle(fontWeight: FontWeight.w800)),
             ),
           ),
         ],
@@ -94,12 +102,19 @@ class _TypeAnswerGameState extends State<TypeAnswerGame> {
           if (imageUrl.isNotEmpty) ...[
             ClipRRect(
               borderRadius: BorderRadius.circular(10),
-              child: Image.network(imageUrl, height: 180, fit: BoxFit.cover,
+              child: ContentImage(imageUrl,
+                  height: 180,
+                  fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) => const SizedBox()),
             ),
             const SizedBox(height: 12),
           ],
-          Text(question, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: p.ink, height: 1.4)),
+          Text(question,
+              style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: p.ink,
+                  height: 1.4)),
           if (hint.isNotEmpty) ...[
             const SizedBox(height: 8),
             GameHint(text: '💡 $hint'),
@@ -113,7 +128,8 @@ class _TypeAnswerGameState extends State<TypeAnswerGame> {
             style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
             decoration: InputDecoration(
               hintText: context.t('game.yourAnswer'),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              border:
+                  OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               errorText: _result != null && _result!.ratio < 1 && !_reveal
                   ? context.t('auto.not_quite_try_again')
                   : null,
@@ -122,8 +138,9 @@ class _TypeAnswerGameState extends State<TypeAnswerGame> {
           if (_reveal && answers.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(
-              'Answer: ${answers.first}',
-              style: TextStyle(fontSize: 14, color: p.slate, fontStyle: FontStyle.italic),
+              context.t('ui.answer', {'v0': (answers.first).toString()}),
+              style: TextStyle(
+                  fontSize: 14, color: p.slate, fontStyle: FontStyle.italic),
             ),
           ],
         ],

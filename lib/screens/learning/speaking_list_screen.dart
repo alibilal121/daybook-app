@@ -208,7 +208,7 @@ class _PromptCard extends StatelessWidget {
                       DbPill(
                         icon: LucideIcons.mic,
                         label:
-                            '${prompt.attempts} attempt${prompt.attempts == 1 ? "" : "s"}',
+                            context.t('ui.attempt', {'v0': (prompt.attempts).toString()}),
                         color: c.primary,
                       ),
                       const SizedBox(width: DbSpace.x2),
@@ -216,14 +216,14 @@ class _PromptCard extends StatelessWidget {
                     if (prompt.bestScore > 0)
                       DbPill(
                         icon: LucideIcons.star,
-                        label: 'Best ${prompt.bestScore}/5',
+                        label: context.t('ui.best_5', {'v0': (prompt.bestScore).toString()}),
                         color: c.warning,
                       )
                     else
                       DbPill(
                         icon: LucideIcons.star,
                         label:
-                            '+${RewardsService.instance.get('speaking_grade_base', prompt.xpReward)} XP',
+                            context.t('ui.xp', {'v0': (RewardsService.instance.get('speaking_grade_base', prompt.xpReward)).toString()}),
                         color: c.warning,
                       ),
                   ],

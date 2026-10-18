@@ -64,7 +64,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '${social.friends.length} friend${social.friends.length == 1 ? '' : 's'}',
+                              context.t('ui.friend', {'v0': (social.friends.length).toString()}),
                               style: DbType.body.copyWith(color: c.textMuted),
                             ),
                             const SizedBox(height: DbSpace.x5),
@@ -87,7 +87,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                                       const SizedBox(width: DbSpace.x3),
                                       Expanded(
                                         child: Text(
-                                          '${social.incomingRequests.length} pending friend request${social.incomingRequests.length == 1 ? '' : 's'}',
+                                          context.t('ui.pending_friend_request', {'v0': (social.incomingRequests.length).toString()}),
                                           style: DbType.title
                                               .copyWith(color: c.text),
                                         ),
@@ -116,7 +116,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                                       ? DbEmptyState(
                                           key: const ValueKey('error'),
                                           icon: LucideIcons.wifiOff,
-                                          title: "Couldn't load friends",
+                                          title: context.t('ui.couldn_t_load_friends'),
                                           body: social.error,
                                           actionLabel:
                                               strings.t('common.retry'),
@@ -198,7 +198,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                   context: context,
                   builder: (_) => AlertDialog(
                     title: Text(context.t('auto.remove_friend_2')),
-                    content: Text('Remove ${f.username} from your friends?'),
+                    content: Text(context.t('ui.remove_from_your_friends', {'v0': (f.username).toString()})),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(context, false),

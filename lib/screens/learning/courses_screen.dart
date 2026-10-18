@@ -70,14 +70,10 @@ class _CoursesScreenState extends State<CoursesScreen> {
 
   Future<void> _loadSavedCourses() async {
     try {
-      final response = await context
-          .read<LearningProvider>()
-          .api
-          .get('/enrollment/enrolled');
+      final data =
+          await context.read<LearningProvider>().savedCourseEnrollments();
       if (!mounted) return;
-      final rows = response.data is Map
-          ? (response.data['enrolled'] as List? ?? [])
-          : const [];
+      final rows = data['enrolled'] as List? ?? [];
       setState(() => _enrolledIds = rows
           .whereType<Map>()
           .map((entry) => entry['course_id']?.toString() ?? '')
@@ -92,16 +88,17 @@ class _CoursesScreenState extends State<CoursesScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Remove saved course?'),
-        content: Text(
-            'Remove ${course.name} from your saved list? Your learning progress will be kept.'),
+        title: Text(context.t('ui.remove_saved_course')),
+        content: Text(context.t(
+            'ui.remove_from_your_saved_list_your_learning_progress_will_be_kept',
+            {'v0': (course.name).toString()})),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel')),
+              child: Text(context.t('adv.cancel'))),
           TextButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Remove')),
+              child: Text(context.t('common.remove'))),
         ],
       ),
     );
@@ -121,8 +118,9 @@ class _CoursesScreenState extends State<CoursesScreen> {
       await _loadSavedCourses();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Could not remove saved course. Try again.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content:
+                Text(context.t('ui.could_not_remove_saved_course_try_again'))));
       }
     }
   }
@@ -168,7 +166,18 @@ class _CoursesScreenState extends State<CoursesScreen> {
             savedId != null &&
             savedId.isNotEmpty &&
             savedId != 'school') {
-          return CourseDetailScreen(courseId: savedId, embedded: true);
+          return Column(children: [
+            Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton.icon(
+                  onPressed: () =>
+                      Navigator.pushNamed(context, '/learn/downloads'),
+                  icon: const Icon(LucideIcons.downloadCloud, size: 18),
+                  label: Text(context.t('auto.downloads')),
+                )),
+            Expanded(
+                child: CourseDetailScreen(courseId: savedId, embedded: true)),
+          ]);
         }
         if (!_hydrated) {
           return const CoursesSkeleton();
@@ -457,7 +466,7 @@ class _CourseCard extends StatelessWidget {
                       Row(mainAxisSize: MainAxisSize.min, children: [
                         const EryduArt('check', size: 20, fallback: '✅'),
                         const SizedBox(width: 4),
-                        Text('Saved',
+                        Text(context.t('auto.saved'),
                             style: DbType.caption.copyWith(color: c.success)),
                       ]),
                   ]),
@@ -503,31 +512,32 @@ class _CourseCard extends StatelessWidget {
                       .enqueueCourse(course.id);
                   if (!context.mounted) return;
                   messenger.showSnackBar(SnackBar(
-                      content: Text(
-                          'Preparing ${course.name} for offline use. Track progress in Downloads.')));
+                      content: Text(context.t(
+                          'ui.preparing_for_offline_use_track_progress_in_downloads',
+                          {'v0': (course.name).toString()}))));
                 } catch (error) {
                   if (!context.mounted) return;
-                  messenger.showSnackBar(const SnackBar(
-                      content: Text(
-                          'Offline downloads require Pro or a purchased course. Please check your subscription or purchase.')));
+                  messenger.showSnackBar(SnackBar(
+                      content: Text(context.t(
+                          'ui.offline_downloads_require_pro_or_a_purchased_course_please_check_you'))));
                 }
               },
               icon: Icon(LucideIcons.downloadCloud, size: 16, color: c.primary),
-              label: Text('Offline',
+              label: Text(context.t('nav.offline'),
                   style: TextStyle(color: c.primary, fontSize: 12)),
             ),
           if (onProgressTap != null)
             TextButton.icon(
               onPressed: onProgressTap,
               icon: Icon(LucideIcons.barChart3, size: 16, color: c.textMuted),
-              label: Text('Progress',
+              label: Text(context.t('adv.progress'),
                   style: TextStyle(color: c.textMuted, fontSize: 12)),
             ),
           if (onRemove != null)
             TextButton.icon(
               onPressed: onRemove,
               icon: Icon(LucideIcons.trash2, size: 15, color: c.textMuted),
-              label: Text('Remove',
+              label: Text(context.t('common.remove'),
                   style: TextStyle(color: c.textMuted, fontSize: 12)),
             ),
         ]),

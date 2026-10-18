@@ -1,9 +1,7 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
-import 'package:daybook_app/theme/tokens.dart';
 import 'package:daybook_app/widgets/db/db.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:daybook_app/widgets/db/db_shimmer_loading.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
@@ -124,7 +122,7 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
       if (!mounted) return;
       setState(() => _loading = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Unlink failed: $e')),
+        SnackBar(content: Text(context.t('ui.unlink_failed'))),
       );
     }
   }
@@ -416,7 +414,7 @@ class _EnterCodeForm extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          'We sent a code to $phone',
+          context.t('ui.we_sent_a_code_to', {'v0': (phone).toString()}),
           style: TextStyle(
             fontSize: 13,
             color: c.textMuted,

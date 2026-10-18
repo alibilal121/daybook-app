@@ -1,36 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'tokens.dart';
 
-/// Single ThemeData builder. Replaces `buildAppTheme()` in app_theme.dart.
-/// Latin screens get Nunito; Arabic and Kurdish get Rubik.
-///
-/// Reads `Localizations.localeOf(context)` at the top of the widget tree
-/// (in `MaterialApp`'s `theme`/`darkTheme` callbacks) so the choice can't
-/// drift per widget.
-///
-/// IMPORTANT: `GoogleFonts.nunitoTextTheme()` defaults to
-/// `ThemeData.light().textTheme` when no base is given, which bakes in
-/// near-black (`Colors.black54`/`black87`) text colors. Because
-/// `ThemeData`'s constructor merges this *on top of* the brightness-aware
-/// default text theme (`defaultTextTheme.merge(textTheme)`), and every
-/// field in the Google Fonts theme is non-null, those black colors always
-/// win — even in dark mode. Any widget relying on the ambient text theme
-/// (a bare `Text('…')`, an `AppBar` title, etc.) then rendered black text
-/// on a dark background. Passing the brightness-correct base
-/// (`Typography.material2021().black`/`.white`) fixes that.
-TextTheme _textThemeFor(String langCode, Brightness brightness) {
-  if (langCode == 'ar' || langCode == 'ku') {
-    // Rubik is bundled as an asset; the family is picked up automatically.
-    return const TextTheme(); // inherits 'Rubik' from ThemeData.fontFamily
-  }
-  final base = brightness == Brightness.dark
-      ? Typography.material2021().white
-      : Typography.material2021().black;
-  return GoogleFonts.nunitoTextTheme(base);
-}
-
+/// Shared theme. Both font families are bundled, so UI typography works offline.
+/// ThemeData supplies brightness-aware text colors in either interface language.
 ThemeData buildDbTheme(
   Brightness brightness, {
   String langCode = 'en',
@@ -63,10 +36,8 @@ ThemeData buildDbTheme(
     brightness: brightness,
     colorScheme: scheme,
     scaffoldBackgroundColor: c.bg,
-    // Rubik covers Latin + Arabic today. When langCode is Latin we
-    // override with Nunito below.
-    fontFamily: 'Rubik',
-    textTheme: _textThemeFor(langCode, brightness),
+    // Use the bundled Arabic or Latin font for the selected interface language.
+    fontFamily: langCode == 'ar' || langCode == 'ku' ? 'Rubik' : 'Nunito',
 
     // ── AppBar ──
     appBarTheme: AppBarTheme(
@@ -155,7 +126,8 @@ ThemeData buildDbTheme(
       filled: true,
       fillColor: c.surfaceAlt,
       contentPadding: const EdgeInsets.symmetric(
-        horizontal: DbSpace.x4, vertical: DbSpace.x4,
+        horizontal: DbSpace.x4,
+        vertical: DbSpace.x4,
       ),
       hintStyle: DbType.body.copyWith(color: c.textFaint),
       border: OutlineInputBorder(
@@ -203,15 +175,14 @@ ThemeData buildDbTheme(
       labelStyle: DbType.caption.copyWith(color: c.text),
       secondaryLabelStyle: DbType.caption.copyWith(color: c.primary),
       shape: const StadiumBorder(),
-      padding: const EdgeInsets.symmetric(horizontal: DbSpace.x3, vertical: DbSpace.x1),
+      padding: const EdgeInsets.symmetric(
+          horizontal: DbSpace.x3, vertical: DbSpace.x1),
       showCheckmark: false,
     ),
 
     // ── Snackbar ──
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: brightness == Brightness.dark
-          ? c.surfaceAlt
-          : c.text,
+      backgroundColor: brightness == Brightness.dark ? c.surfaceAlt : c.text,
       contentTextStyle: DbType.body.copyWith(
         color: brightness == Brightness.dark ? c.text : c.surface,
       ),
@@ -248,17 +219,18 @@ ThemeData buildDbTheme(
       tileColor: Colors.transparent,
       shape: const RoundedRectangleBorder(borderRadius: DbRadius.rMd),
       contentPadding: const EdgeInsets.symmetric(
-        horizontal: DbSpace.x4, vertical: DbSpace.x1,
+        horizontal: DbSpace.x4,
+        vertical: DbSpace.x1,
       ),
       minVerticalPadding: DbSpace.x2,
     ),
 
     // ── Switch ──
     switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith((s) =>
-          s.contains(WidgetState.selected) ? c.primaryFg : c.surface),
-      trackColor: WidgetStateProperty.resolveWith((s) =>
-          s.contains(WidgetState.selected) ? c.primary : c.borderStrong),
+      thumbColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? c.primaryFg : c.surface),
+      trackColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? c.primary : c.borderStrong),
       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
     ),
 

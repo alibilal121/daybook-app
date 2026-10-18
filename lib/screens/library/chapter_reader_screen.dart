@@ -1,3 +1,4 @@
+import '../../widgets/db/db.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -112,7 +113,7 @@ class _ChapterReaderScreenState extends State<ChapterReaderScreen> {
     final t = LibText(lang);
     final d = _data;
     if (_failed) return Scaffold(appBar: AppBar(), body: Center(child: Text(t.loadFailed)));
-    if (d == null || _saver == null) return Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator()));
+    if (d == null || _saver == null) return Scaffold(appBar: AppBar(), body: const DbLessonShimmer(showHeader: false));
     final lesson = Map<String, dynamic>.from(d['lesson'] as Map);
     final title = MarketplaceApi.localized(lesson, 'title', lang);
     final file = _fileBlock;

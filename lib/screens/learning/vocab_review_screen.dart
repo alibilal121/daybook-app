@@ -24,7 +24,7 @@ class VocabReviewScreen extends StatelessWidget {
     final title = context.t('review.words');
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: Text(title == 'review.words' ? 'Word review' : title)),
+      appBar: AppBar(title: Text(title == 'review.words' ? context.t('review.words') : title)),
       body: SafeArea(child: VocabReviewPanel(courseId: courseId)),
     );
   }
@@ -123,7 +123,7 @@ class _VocabReviewPanelState extends State<VocabReviewPanel> {
     final c = DbColors.of(context);
 
     if (_loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const DbPageShimmer(rows: 3);
     }
 
     if (_cards.isEmpty || _i >= _cards.length) {
@@ -134,7 +134,7 @@ class _VocabReviewPanelState extends State<VocabReviewPanel> {
             ? _tr('review.sessionDone', 'Review complete')
             : _tr('review.nothingDue', 'Nothing to review right now'),
         body: done
-            ? '$_right/${_cards.length} ${_tr('review.correct', 'correct')} · +$_xp XP'
+            ? context.t('ui.xp_9b62b7', {'v0': (_right).toString(), 'v1': (_cards.length).toString(), 'v3': (_xp).toString()})
             : _tr('review.nothingDueHint',
                 'Words you learn in lessons come back here when it is time to practise them.'),
       );

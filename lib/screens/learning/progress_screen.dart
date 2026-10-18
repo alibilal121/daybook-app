@@ -103,7 +103,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                           ),
                           const SizedBox(height: DbSpace.x1),
                           Text(
-                            '${(pct * 100).round()}% complete',
+                            context.t('today.percentComplete', {'n': ((pct * 100).round()).toString()}),
                             style: DbType.display.copyWith(color: Colors.white),
                           ),
                           const SizedBox(height: DbSpace.x3),
@@ -120,7 +120,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                           ),
                           const SizedBox(height: DbSpace.x3),
                           Text(
-                            '$completedLessons of $totalLessons lessons done',
+                            context.t('ui.of_lessons_done', {'v0': (completedLessons).toString(), 'v1': (totalLessons).toString()}),
                             style: DbType.caption.copyWith(
                               color: Colors.white.withValues(alpha: 0.8),
                             ),
@@ -191,7 +191,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                                             .copyWith(color: c.text)),
                                     const SizedBox(height: 4),
                                     Text(
-                                      '$done / ${lessons.length} lessons',
+                                      context.t('common.lessonsRatio', {'done': (done).toString(), 'goal': (lessons.length).toString()}),
                                       style: DbType.caption
                                           .copyWith(color: c.textMuted),
                                     ),

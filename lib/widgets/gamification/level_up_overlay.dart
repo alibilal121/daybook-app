@@ -75,7 +75,7 @@ class _LevelUpOverlayState extends State<LevelUpOverlay>
                     const Text('🎉', style: TextStyle(fontSize: 80)),
                     const SizedBox(height: 16),
                     Text(
-                      'LEVEL UP',
+                      context.t('ui.level_up').toUpperCase(),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
@@ -85,7 +85,7 @@ class _LevelUpOverlayState extends State<LevelUpOverlay>
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Level ${widget.levelAfter}',
+                      context.t('ui.level', {'v0': (widget.levelAfter).toString()}),
                       style: TextStyle(
                         fontSize: 48,
                         fontWeight: FontWeight.w800,
@@ -108,7 +108,7 @@ class _LevelUpOverlayState extends State<LevelUpOverlay>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'Lv ${widget.levelBefore}',
+                            context.t('ui.lv', {'v0': (widget.levelBefore).toString()}),
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
@@ -120,7 +120,7 @@ class _LevelUpOverlayState extends State<LevelUpOverlay>
                               color: DaybookTracks.amber, size: 22),
                           const SizedBox(width: 12),
                           Text(
-                            'Lv ${widget.levelAfter}',
+                            context.t('ui.lv', {'v0': (widget.levelAfter).toString()}),
                             style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w800,

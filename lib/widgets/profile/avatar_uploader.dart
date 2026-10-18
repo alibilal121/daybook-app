@@ -1,13 +1,11 @@
+import '../../core/auth/session_token_store.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import '../db/db_shimmer_loading.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/auth/auth_provider.dart';
-import '../../core/config/app_config.dart';
 import '../../core/i18n/l10n.dart';
 import '../../core/upload/upload_service.dart';
 import '../chat/chat_avatar.dart';
@@ -53,7 +51,7 @@ class _AvatarUploaderState extends State<AvatarUploader> {
       if (x == null) return;
       await _upload(x.path);
     } catch (e) {
-      if (mounted) _snack('Pick failed: $e');
+      if (mounted) _snack(context.t('ui.pick_failed'));
     }
   }
 
@@ -63,8 +61,7 @@ class _AvatarUploaderState extends State<AvatarUploader> {
     final uploadFailedMsg = context.t('auto.upload_failed');
     setState(() => _uploading = true);
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString(AppConfig.tokenKey) ?? '';
+      final token = SessionTokenStore.instance.token ?? '';
       if (token.isEmpty) throw Exception(notSignedInMsg);
 
       final res = await UploadService.upload(path: path, token: token);
@@ -94,7 +91,7 @@ class _AvatarUploaderState extends State<AvatarUploader> {
         _snack(context.t('profile.avatarUpdated'));
       }
     } catch (e) {
-      if (mounted) _snack('Upload failed: $e');
+      if (mounted) _snack(context.t('ui.upload_failed'));
     } finally {
       if (mounted) setState(() => _uploading = false);
     }

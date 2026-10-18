@@ -75,7 +75,7 @@ class _DownloadRow extends StatelessWidget {
         break;
       case LearningDownloadStatus.downloading:
         statusLabel = progress.mediaTotal > 0
-            ? 'Downloading… ${progress.mediaDone}/${progress.mediaTotal}'
+            ? '${context.t('auto.downloading_2')} ${progress.mediaDone}/${progress.mediaTotal}'
             : context.t('auto.downloading_2');
         statusColor = c.primary;
         break;
@@ -93,7 +93,14 @@ class _DownloadRow extends StatelessWidget {
         progress.status == LearningDownloadStatus.downloading &&
             progress.mediaTotal == 0;
 
+    void openLesson() => Navigator.pushNamed(context, '/exercise', arguments: {
+          'lessonId': progress.lessonId,
+          'lessonTitle': progress.title,
+        });
     return DbCard(
+      onTap: progress.status == LearningDownloadStatus.complete
+          ? openLesson
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -109,11 +116,17 @@ class _DownloadRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
+              if (progress.status == LearningDownloadStatus.complete)
+                IconButton(
+                  onPressed: openLesson,
+                  icon: Icon(LucideIcons.bookOpen, size: 18, color: c.primary),
+                  tooltip: context.t('common.open'),
+                ),
               if (onRetry != null)
                 IconButton(
                   onPressed: onRetry,
                   icon: Icon(LucideIcons.refreshCw, size: 18, color: c.primary),
-                  tooltip: 'Retry failed download',
+                  tooltip: context.t('ui.retry_failed_download'),
                   visualDensity: VisualDensity.compact,
                 ),
               IconButton(

@@ -92,7 +92,7 @@ class _MasteryScreenState extends State<MasteryScreen> {
                     DbPill(label: m.state.replaceAll('_', ' '), color: stateColor),
                     const Spacer(),
                     Text(
-                      '${(m.score * 100).round()}% · ${m.evidence} attempts',
+                      context.t('ui.attempts', {'v0': ((m.score * 100).round()).toString(), 'v1': (m.evidence).toString()}),
                       style: DbType.caption.copyWith(color: c.textMuted),
                     ),
                   ],

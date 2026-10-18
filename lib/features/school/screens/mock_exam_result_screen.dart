@@ -65,11 +65,11 @@ class MockExamResultScreen extends StatelessWidget {
                 style: DbType.display.copyWith(fontSize: 56, color: color)),
           ),
           Center(
-              child: Text('$score / $maxScore correct',
+              child: Text(context.t('ui.correct', {'v0': (score).toString(), 'v1': (maxScore).toString()}),
                   style: DbType.body.copyWith(color: c.textMuted))),
           const SizedBox(height: DbSpace.x8),
           if (skills.isNotEmpty) ...[
-            Text('BY SKILL', style: DbType.label.copyWith(color: c.textFaint)),
+            Text(context.t('ui.by_skill').toUpperCase(), style: DbType.label.copyWith(color: c.textFaint)),
             const SizedBox(height: DbSpace.x3),
             ...skills.map((s) {
               final p = s['percent'] as int;
@@ -99,7 +99,7 @@ class MockExamResultScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: DbSpace.x1),
-                    Text('${s['correct']} / ${s['total']} correct',
+                    Text(context.t('ui.correct', {'v0': (s['correct']).toString(), 'v1': (s['total']).toString()}),
                         style: DbType.caption.copyWith(color: c.textFaint)),
                   ],
                 ),

@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+import 'package:path_provider/path_provider.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,6 +15,7 @@ import '../../../../widgets/db/db.dart';
 import '../../models/school_models.dart';
 import '../renderers/renderer_registry.dart';
 import 'lesson_document.dart';
+import 'specialized_lesson_layout.dart';
 
 /// An answer coming out of a layout lesson, inline or from a native sheet.
 class LessonBlockAnswer {
@@ -45,6 +48,7 @@ class LessonLayoutView extends StatefulWidget {
     required this.lessonId,
     required this.title,
     required this.layout,
+    this.physicsBook,
     required this.blocks,
     required this.initialAnswers,
     required this.lang,
@@ -57,6 +61,7 @@ class LessonLayoutView extends StatefulWidget {
   final String lessonId;
   final String title;
   final LessonLayout layout;
+  final Map<String, dynamic>? physicsBook;
   final List<SchoolBlock> blocks;
 
   /// Saved answers keyed by block key: `{is_correct, answer_json}`.
@@ -76,12 +81,14 @@ class LessonLayoutView extends StatefulWidget {
 
 class _LessonLayoutViewState extends State<LessonLayoutView> {
   WebViewController? _controller;
+  File? _localDocument;
   String? _html;
   bool _ready = false;
   bool _failed = false;
   bool _documentRequested = false;
   int _generation = 0;
   Timer? _readyFallback;
+  Timer? _loadingDeadline;
 
   late final Map<String, SchoolBlock> _blocksByKey;
   late final Set<String> _interactiveKeys;
@@ -118,10 +125,17 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
   @override
   void dispose() {
     _readyFallback?.cancel();
+    _loadingDeadline?.cancel();
+    final document = _localDocument;
+    if (document != null) {
+      unawaited(document.delete().catchError((Object _) => document));
+    }
     super.dispose();
   }
 
   // ── Document ───────────────────────────────────────────────────────────
+
+  String? _preparedMathDocument;
 
   String? get _mathDocumentHtml {
     if (!RegExp(r'^<div data-math-lesson="lesson-\d{2}"></div>')
@@ -140,26 +154,51 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
 
   Future<void> _buildDocument() async {
     if (_mathDocumentHtml != null) {
+      final palette = jsonDecode(await rootBundle.loadString(
+          'assets/lesson_shell/mathlab-palette.json')) as Map<String, dynamic>;
+      if (!mounted) return;
+      final theme =
+          Theme.of(context).brightness == Brightness.dark ? 'dark' : 'light';
+      final script =
+          (palette['fn'] as String).replaceAll('</script', '<\\/script');
+      _preparedMathDocument = _mathDocumentHtml!
+          .replaceFirst('</head>',
+              '<style>${palette['css']} body>header.bar{display:none!important}.ml-progress{display:none!important}</style></head>')
+          .replaceFirst(
+              '</body>',
+              '<script>document.documentElement.dataset.theme="$theme";($script)();'
+                  r'''
+          try { const color=localStorage.getItem('erydu:math-palette')||'1';window.postMessage({type:'erydu:palette',palette:color},'*'); } catch (_) {}
+          addEventListener('message',e=>{if(e.source!==window)return;if(e.data?.type==='erydu:palette-select')try{localStorage.setItem('erydu:math-palette',e.data.palette)}catch(_){}});
+        '''
+                  '</script></body>');
       if (mounted) setState(() => _html = 'math-document');
       return;
     }
     final primary = DbColors.of(context).primary;
-    final shellBlocks = [
-      for (final b in widget.blocks)
-        LessonShellBlock(
-          id: b.id,
-          key: widget.keyOf(b),
-          type: normalizeBlockType(b.type),
-          props: b.props,
-          interactive: widget.isInteractive(b),
-          label: activityLabel(b.type, isAr: _isAr),
-        ),
-    ];
     try {
+      final prepared = await prepareSchoolPage(
+        layout: widget.layout,
+        blocks: widget.blocks,
+        physicsBook: widget.physicsBook,
+      );
+      if (!mounted) return;
+      final shellBlocks = [
+        for (final b in prepared.blocks)
+          LessonShellBlock(
+            id: b.id,
+            key: widget.keyOf(b),
+            type: normalizeBlockType(b.type),
+            props: b.props,
+            interactive: widget.isInteractive(b),
+            label: activityLabel(b.type, isAr: _isAr),
+          ),
+      ];
       final html = await LessonDocument.build(
         title: widget.title,
-        layout: widget.layout,
+        layout: prepared.layout,
         blocks: shellBlocks,
+        extraScript: prepared.script,
         answers: _answers,
         lang: widget.lang,
         primary: primary,
@@ -175,6 +214,7 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
 
   void _retry() {
     _readyFallback?.cancel();
+    _loadingDeadline?.cancel();
     setState(() {
       _failed = false;
       _ready = false;
@@ -187,6 +227,7 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
 
   void _markReady() {
     _readyFallback?.cancel();
+    _loadingDeadline?.cancel();
     if (!_ready && mounted) setState(() => _ready = true);
   }
 
@@ -308,11 +349,28 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
 
   // ── Navigation guard ───────────────────────────────────────────────────
 
+  bool _isLocalDocumentRequest(Uri uri) {
+    final document = _localDocument?.uri;
+    // replace(fragment: '') keeps a trailing '#', so it rejects the initial
+    // file URL. Compare the actual local file identity, allowing anchors.
+    return document != null &&
+        uri.scheme == 'file' &&
+        uri.host == document.host &&
+        uri.path == document.path &&
+        !uri.hasQuery;
+  }
+
   NavigationDecision _onNavigation(NavigationRequest request) {
     final uri = Uri.tryParse(request.url);
     if (uri == null) return NavigationDecision.prevent;
     if (!request.isMainFrame) return NavigationDecision.navigate;
-    if (const {'about', 'data', 'blob', 'javascript'}.contains(uri.scheme)) {
+    // Block script-scheme main-frame navigations, even when generated HTML
+    // happens to contain a javascript: link. Activity events use the bridge.
+    if (uri.scheme == 'javascript') return NavigationDecision.prevent;
+    if (_isLocalDocumentRequest(uri)) {
+      return NavigationDecision.navigate;
+    }
+    if (const {'about', 'data', 'blob'}.contains(uri.scheme)) {
       return NavigationDecision.navigate;
     }
     final base = Uri.parse(LessonDocument.baseUrlFor(widget.lessonId));
@@ -345,18 +403,12 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
                 child: _webView(context, html),
               ),
             ),
-          Positioned.fill(
-            child: IgnorePointer(
-              ignoring: _ready,
-              child: AnimatedOpacity(
-                opacity: _ready ? 0 : 1,
-                duration: DbMotion.base,
-                curve: DbMotion.easeOut,
-                child: ColoredBox(
-                    color: c.surface, child: const _LayoutSkeleton()),
-              ),
+          if (!_ready && !_failed)
+            Positioned.fill(
+              child: ColoredBox(
+                  color: c.surface,
+                  child: const DbLessonShimmer(showHeader: false)),
             ),
-          ),
           if (_failed)
             Positioned.fill(
               child: ColoredBox(
@@ -388,25 +440,34 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
   }
 
   WebViewController _createWebView(String html) {
-    final mathDocument = _mathDocumentHtml;
+    _loadingDeadline?.cancel();
+    _loadingDeadline = Timer(const Duration(seconds: 15), () {
+      if (mounted && !_ready && !_failed) {
+        setState(() => _failed = true);
+      }
+    });
+    final mathDocument = _preparedMathDocument ?? _mathDocumentHtml;
     if (mathDocument != null) {
-      return WebViewController()
+      final controller = WebViewController();
+      controller
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
         ..setBackgroundColor(Colors.transparent)
         ..setNavigationDelegate(NavigationDelegate(
-          onNavigationRequest: (request) =>
-              request.url == 'about:blank' ||
-                      request.url == 'https://math-lesson.invalid/'
-                  ? NavigationDecision.navigate
-                  : NavigationDecision.prevent,
+          onNavigationRequest: (request) => request.url == 'about:blank' ||
+                  request.url == 'https://math-lesson.invalid/' ||
+                  _isLocalDocumentRequest(Uri.parse(request.url))
+              ? NavigationDecision.navigate
+              : NavigationDecision.prevent,
           onPageFinished: (_) => _markReady(),
           onWebResourceError: (error) {
             if (error.isForMainFrame == true && mounted) {
               setState(() => _failed = true);
             }
           },
-        ))
-        ..loadHtmlString(mathDocument, baseUrl: 'https://math-lesson.invalid/');
+        ));
+      unawaited(_loadDocument(controller, mathDocument,
+          baseUrl: 'https://math-lesson.invalid/'));
+      return controller;
     }
     final controller = WebViewController();
     controller
@@ -435,10 +496,34 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
           if (error.isForMainFrame != true) return;
           if (mounted) setState(() => _failed = true);
         },
-      ))
-      ..loadHtmlString(html,
-          baseUrl: LessonDocument.baseUrlFor(widget.lessonId));
+      ));
+    unawaited(_loadDocument(controller, html));
     return controller;
+  }
+
+  Future<void> _loadDocument(WebViewController controller, String html,
+      {String? baseUrl}) async {
+    try {
+      if (html.contains('file://')) {
+        // WKWebView cannot read device files from a synthetic HTTPS origin.
+        // A local document grants read access to its Documents directory,
+        // which also contains the downloaded lesson_media files.
+        final docs = await getApplicationDocumentsDirectory();
+        if (!mounted) return;
+        final file =
+            File('${docs.path}/school_view_${identityHashCode(this)}.html');
+        _localDocument = file;
+        await file.writeAsString(html, flush: true);
+        if (!mounted) return;
+        await controller.loadFile(file.path);
+      } else {
+        await controller.loadHtmlString(html,
+            baseUrl: baseUrl ?? LessonDocument.baseUrlFor(widget.lessonId));
+      }
+    } catch (error) {
+      debugPrint('[lesson-layout] local document failed: $error');
+      if (mounted) setState(() => _failed = true);
+    }
   }
 
   Widget _nextQuestionPill(BuildContext context, DbColors c) {
@@ -592,23 +677,6 @@ class _ActivitySheetState extends State<_ActivitySheet> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _LayoutSkeleton extends StatelessWidget {
-  const _LayoutSkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(DbSpace.x4),
-      physics: const NeverScrollableScrollPhysics(),
-      children: const [
-        DbCourseCardSkeleton(),
-        SizedBox(height: DbSpace.x4),
-        DbListSkeleton(rows: 5, showAvatar: false),
-      ],
     );
   }
 }

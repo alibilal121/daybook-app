@@ -1,3 +1,4 @@
+import '../../widgets/db/db.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -26,7 +27,7 @@ class _ProBannerState extends State<ProBanner> {
     return SafeArea(
       top: false,
       child: Material(
-        color: Colors.amber.shade50,
+        color: DbColors.of(context).primarySubtle,
         child: InkWell(
           onTap: () => Navigator.of(context).pushNamed('/pro'),
           child: Padding(
@@ -35,7 +36,7 @@ class _ProBannerState extends State<ProBanner> {
               children: [
                 Expanded(
                   child: Text(tx.usedToday(p.dailyUsed, p.dailyLimit),
-                      style: TextStyle(fontWeight: FontWeight.w800, color: Colors.amber.shade900)),
+                      style: TextStyle(fontWeight: FontWeight.w800, color: DbColors.of(context).text)),
                 ),
                 Text(tx.subscribe, style: const TextStyle(fontWeight: FontWeight.w800)),
               ],

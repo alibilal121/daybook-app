@@ -22,19 +22,28 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
   }
 
   Color _statusColor(String s) {
+    final c = DbColors.of(context);
     switch (s) {
       case 'paid':
-        return Colors.green;
+        return c.success;
       case 'pending':
-        return Colors.orange;
+        return c.warning;
       case 'refunded':
-        return Colors.blue;
+        return c.info;
       case 'failed':
-        return Colors.red;
+        return c.danger;
       default:
-        return Colors.grey;
+        return c.textMuted;
     }
   }
+
+  String _statusLabel(String status) => context.t(switch (status) {
+    'paid' => 'payments.status.paid',
+    'pending' => 'payments.status.pending',
+    'refunded' => 'payments.status.refunded',
+    'failed' => 'payments.status.failed',
+    _ => 'payments.status.unknown',
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -52,13 +61,13 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(LucideIcons.wallet, size: 64, color: Colors.grey),
+                    Icon(LucideIcons.wallet, size: 64, color: DbColors.of(context).textMuted),
                     const SizedBox(height: 16),
                     Text(context.t('auto.no_purchases_yet'), style: const TextStyle(fontSize: 16)),
                     const SizedBox(height: 8),
                     Text(
                       context.t('auto.buy_a_course_to_unlock_premium_content'),
-                      style: const TextStyle(fontSize: 13, color: Colors.grey),
+                      style: TextStyle(fontSize: 13, color: DbColors.of(context).textMuted),
                       textAlign: TextAlign.center,
                     ),
                   ],
@@ -80,13 +89,13 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
                     child: Icon(LucideIcons.receipt,
                         color: _statusColor(o.status), size: 20),
                   ),
-                  title: Text(o.courseTitle ?? 'Course #${o.courseId}'),
+                  title: Text(o.courseTitle ?? context.t('ui.course', {'v0': (o.courseId).toString()})),
                   subtitle: Text(
-                    '${o.amountLabel} · ${o.status}',
+                    '${o.amountLabel} · ${_statusLabel(o.status)}',
                     style: const TextStyle(fontSize: 12),
                   ),
                   trailing: Chip(
-                    label: Text(o.status.toUpperCase(),
+                    label: Text(_statusLabel(o.status),
                         style: TextStyle(
                           fontSize: 10,
                           color: _statusColor(o.status),

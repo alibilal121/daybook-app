@@ -1,3 +1,4 @@
+import '../../core/i18n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -114,7 +115,7 @@ class _MarketplaceHomeScreenState extends State<MarketplaceHomeScreen> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(Localizations.localeOf(context).languageCode == 'ar'
               ? 'تعذّر تحديث المفضلة، أعد المحاولة.'
-              : 'Could not update favorites. Please try again.'),
+              : context.t('ui.could_not_update_favorites_please_try_again')),
         ));
       }
     } finally {
@@ -151,7 +152,7 @@ class _MarketplaceHomeScreenState extends State<MarketplaceHomeScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(isAr
             ? 'تمت إضافة الكتاب إلى مكتبتك.'
-            : 'Book added to your library.'),
+            : context.t('ui.book_added_to_your_library')),
       ));
     } catch (error) {
       debugPrint('[marketplace] Add to Library failed: $error');
@@ -160,7 +161,7 @@ class _MarketplaceHomeScreenState extends State<MarketplaceHomeScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(isAr
             ? 'تعذّر إضافة الكتاب إلى المكتبة.'
-            : 'Could not add the book to your library.'),
+            : context.t('ui.could_not_add_the_book_to_your_library')),
       ));
     } finally {
       if (mounted) setState(() => _bookBusy.remove(id));

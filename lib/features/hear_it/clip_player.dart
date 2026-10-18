@@ -1,3 +1,4 @@
+import '../../core/i18n/l10n.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -163,7 +164,7 @@ class _ClipPlayerState extends State<ClipPlayer> {
       child = Center(
         child: Padding(
           padding: const EdgeInsets.all(DbSpace.x4),
-          child: Text('This clip could not be played.',
+          child: Text(context.t('ui.this_clip_could_not_be_played'),
               textAlign: TextAlign.center, style: DbType.body.copyWith(color: Colors.white)),
         ),
       );

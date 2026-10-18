@@ -86,7 +86,7 @@ class _MysteryBoxesGameState extends State<MysteryBoxesGame> {
                             children: [
                               const Text('🎁', style: TextStyle(fontSize: 32)),
                               const SizedBox(height: 6),
-                              Text('Box ${i + 1}',
+                              Text(context.t('ui.box', {'v0': (i + 1).toString()}),
                                   style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 13,

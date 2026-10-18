@@ -96,7 +96,7 @@ class _WordOrderScreenState extends State<WordOrderScreen> {
                       ),
                       const SizedBox(height: DbSpace.x4),
                       Text(
-                        'WORD ORDER',
+                        context.t('admin.studio.exTypeWordOrder').toUpperCase(),
                         style: DbType.label.copyWith(
                           color: c.textMuted,
                           letterSpacing: 0.9,
@@ -177,7 +177,7 @@ class _WordOrderScreenState extends State<WordOrderScreen> {
                       ),
                       const SizedBox(height: DbSpace.x6),
                       Text(
-                        'WORDS',
+                        context.t('game.words').toUpperCase(),
                         style: DbType.label.copyWith(
                           color: c.textMuted,
                           letterSpacing: 0.9,
@@ -254,7 +254,7 @@ class _WordOrderScreenState extends State<WordOrderScreen> {
                           child: Text(
                             _correct == true
                                 ? context.t('auto.correct')
-                                : '✗ Correct: ${widget.correctSentence}',
+                                : context.t('ui.correct_687811', {'v0': (widget.correctSentence).toString()}),
                             style: DbType.titleLg.copyWith(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,

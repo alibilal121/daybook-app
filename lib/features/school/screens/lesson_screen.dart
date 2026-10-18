@@ -42,9 +42,11 @@ class LessonScreen extends StatefulWidget {
     super.key,
     required this.lessonId,
     this.mode,
+    this.language,
   });
 
   final String lessonId;
+  final String? language;
 
   /// 'retry' | 'review' | null
   final String? mode;
@@ -83,13 +85,17 @@ class _LessonScreenState extends State<LessonScreen> {
   }
 
   Future<void> _load() async {
-    final lang = context.read<LocaleProvider>().locale.languageCode;
+    final lang =
+        widget.language ?? context.read<LocaleProvider>().locale.languageCode;
     if (!kIsWeb) context.read<LessonDownloadManager>().setLanguage(lang);
     final sp = context.read<SchoolProvider>();
     try {
       final results = await Future.wait<Object>([
         sp.loadLesson(widget.lessonId, lang),
-        sp.getBlockAnswers(widget.lessonId),
+        sp.getBlockAnswers(widget.lessonId).catchError((Object error) {
+          debugPrint('[school] saved answers unavailable: $error');
+          return <Map<String, dynamic>>[];
+        }),
       ]);
       final lesson = results[0] as SchoolLessonDetail;
       final saved = results[1] as List<Map<String, dynamic>>;
@@ -301,9 +307,11 @@ class _LessonScreenState extends State<LessonScreen> {
           title: isAr
               ? 'تعذّر تحميل الدرس'
               : context.t('auto.couldnt_load_this_lesson'),
-          body: isAr
-              ? 'تحقّق من اتصالك ثم أعد المحاولة.'
-              : context.t('auto.check_your_connection_then_try_again'),
+          body: error is ApiException && error.code == 'OFFLINE_ACCESS_EXPIRED'
+              ? context.t('offline.schoolAccessExpired')
+              : isAr
+                  ? 'تحقّق من اتصالك ثم أعد المحاولة.'
+                  : context.t('auto.check_your_connection_then_try_again'),
           actionLabel: isAr ? 'إعادة المحاولة' : context.t('common.retry'),
           onAction: _reload,
         ),
@@ -500,6 +508,7 @@ class _LessonScreenState extends State<LessonScreen> {
               lessonId: widget.lessonId,
               title: lesson.title,
               layout: lesson.layout!,
+              physicsBook: lesson.physicsBook,
               blocks: lesson.blocks,
               initialAnswers: _answeredMap,
               lang: lang,
@@ -592,7 +601,8 @@ class _LessonScreenState extends State<LessonScreen> {
                             Text(
                               isAr
                                   ? 'أعد المحاولة على ${blocks.length} سؤال'
-                                  : 'Retry ${blocks.length} question${blocks.length == 1 ? '' : 's'} you got wrong',
+                                  : context.t('ui.retry_question_you_got_wrong',
+                                      {'v0': (blocks.length).toString()}),
                               style:
                                   DbType.caption.copyWith(color: c.textMuted),
                             ),
@@ -872,17 +882,9 @@ class _LessonSkeleton extends StatelessWidget {
           tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
           onPressed: () => Navigator.maybePop(context),
         ),
-        title: const DbShimmer(child: DbSkeletonBox(width: 160, height: 10)),
+        title: const DbSkeletonBox(width: 160, height: 10),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(DbSpace.x4),
-        physics: const NeverScrollableScrollPhysics(),
-        children: const [
-          DbCourseCardSkeleton(),
-          SizedBox(height: DbSpace.x4),
-          DbListSkeleton(rows: 4, showAvatar: false),
-        ],
-      ),
+      body: const DbLessonShimmer(showHeader: false),
     );
   }
 }

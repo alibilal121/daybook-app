@@ -1,3 +1,4 @@
+import '../../core/i18n/l10n.dart';
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
@@ -173,7 +174,7 @@ class EryduAnimatedLogoState extends State<EryduAnimatedLogo>
     );
 
     return Semantics(
-      label: 'Erydu logo',
+      label: context.t('ui.erydu_logo'),
       image: true,
       button: widget.replayOnTap,
       child: widget.replayOnTap

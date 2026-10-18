@@ -77,7 +77,7 @@ class _DeleteAccountBannerState extends State<DeleteAccountBanner> {
                 Text(
                   isAr
                       ? 'سيتم حذف حسابك في $whenText'
-                      : 'Your account will be deleted on $whenText',
+                      : context.t('ui.your_account_will_be_deleted_on', {'v0': (whenText).toString()}),
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -87,7 +87,7 @@ class _DeleteAccountBannerState extends State<DeleteAccountBanner> {
                 Text(
                   isAr
                       ? 'سجّل الدخول خلال 30 يومًا للإلغاء.'
-                      : 'Log in within 30 days to keep your account.',
+                      : context.t('ui.log_in_within_30_days_to_keep_your_account'),
                   style: TextStyle(
                     fontSize: 11,
                     color: c.textMuted,
@@ -112,7 +112,7 @@ class _DeleteAccountBannerState extends State<DeleteAccountBanner> {
                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
                   )
                 : Text(
-                    isAr ? 'إلغاء الحذف' : 'Cancel',
+                    isAr ? 'إلغاء الحذف' : context.t('adv.cancel'),
                     style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                   ),
           ),
@@ -120,7 +120,7 @@ class _DeleteAccountBannerState extends State<DeleteAccountBanner> {
             icon: const Icon(LucideIcons.x, size: 16),
             onPressed: () => setState(() => _hidden = true),
             color: c.textMuted,
-            tooltip: isAr ? 'إخفاء' : 'Hide for now',
+            tooltip: isAr ? 'إخفاء' : context.t('auto.hide_for_now'),
           ),
         ],
       ),

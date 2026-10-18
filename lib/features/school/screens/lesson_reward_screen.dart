@@ -155,7 +155,7 @@ class LessonRewardScreen extends StatelessWidget {
                         const SizedBox(height: 10),
                         Text.rich(
                           TextSpan(
-                            text: isArabic ? 'النتيجة: ' : 'Score: ',
+                            text: isArabic ? 'النتيجة: ' : context.t('auto.score'),
                             style: TextStyle(fontSize: 14, color: zinc600),
                             children: [
                               TextSpan(
@@ -182,7 +182,7 @@ class LessonRewardScreen extends StatelessWidget {
                         Text(
                           isArabic
                               ? 'أكملت ${unitSummary['done']} من ${unitSummary['total']} دروس'
-                              : 'You finished ${unitSummary['done']} of ${unitSummary['total']} lessons',
+                              : context.t('ui.you_finished_of_lessons', {'v0': (unitSummary['done']).toString(), 'v1': (unitSummary['total']).toString()}),
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
@@ -308,7 +308,7 @@ class LessonRewardScreen extends StatelessWidget {
                                         ? (quests.length > 1
                                             ? 'مهام مكتملة'
                                             : 'مهمة مكتملة')
-                                        : 'Quest${quests.length > 1 ? 's' : ''} complete',
+                                        : context.t('ui.quest_complete'),
                                     style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w500,
@@ -337,7 +337,7 @@ class LessonRewardScreen extends StatelessWidget {
                                         ),
                                       ),
                                       Text(
-                                        '+${q['reward_xp'] ?? 0} XP · +${q['reward_gems'] ?? 0} 💎',
+                                        context.t('ui.xp_866b6c', {'v0': (q['reward_xp'] ?? 0).toString(), 'v1': (q['reward_gems'] ?? 0).toString()}),
                                         style: TextStyle(
                                           fontSize: 12,
                                           color: Color(0xFF6D28D9),
@@ -391,7 +391,7 @@ class LessonRewardScreen extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
-                                  '+${lr['xp'] ?? 0} XP · +${lr['gems'] ?? 0} ${isArabic ? "جوهرة" : "gems"}',
+                                  context.t('ui.xp_0691a1', {'v0': (lr['xp'] ?? 0).toString(), 'v1': (lr['gems'] ?? 0).toString(), 'v2': (isArabic ? "جوهرة" : "gems").toString()}),
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: amber800,
@@ -429,7 +429,7 @@ class LessonRewardScreen extends StatelessWidget {
                             Text(
                               isArabic
                                   ? '$steps/3 خطوات حتى الموقع التالي'
-                                  : '$steps/3 steps to the next location',
+                                  : context.t('ui.3_steps_to_the_next_location', {'v0': (steps).toString()}),
                               style: TextStyle(
                                 fontSize: 12,
                                 color: zinc500,
@@ -450,7 +450,7 @@ class LessonRewardScreen extends StatelessWidget {
                     icon: LucideIcons.chevronRight,
                     label: isArabic
                         ? 'الدرس التالي: $nextTitle'
-                        : 'Next lesson: $nextTitle',
+                        : context.t('ui.next_lesson', {'v0': (nextTitle).toString()}),
                     onTap: () => onNext?.call(nextLesson['id'].toString()),
                   ),
                   const SizedBox(height: 8),
@@ -473,7 +473,7 @@ class LessonRewardScreen extends StatelessWidget {
                     iconColor: rose700,
                     label: isArabic
                         ? 'راجع إجاباتك ($missedCount)'
-                        : 'Review your answers ($missedCount)',
+                        : context.t('ui.review_your_answers', {'v0': (missedCount).toString()}),
                     borderColor: zinc300,
                     onTap: onReview,
                   ),
@@ -486,7 +486,7 @@ class LessonRewardScreen extends StatelessWidget {
                     iconColor: amber800,
                     label: isArabic
                         ? 'أعد المحاولة على $missedCount سؤال'
-                        : 'Try $missedCount missed question${missedCount > 1 ? 's' : ''}',
+                        : context.t('ui.try_missed_question', {'v0': (missedCount).toString()}),
                     borderColor: amber200,
                     background: amber50,
                     textColor: amber900,

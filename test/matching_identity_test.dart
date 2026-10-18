@@ -1,3 +1,4 @@
+import 'helpers/ui_test_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:daybook_app/models/exercise.dart';
@@ -37,12 +38,12 @@ void main() {
   testWidgets('every correct pair succeeds regardless of shuffled positions',
       (tester) async {
     final completions = <String>[];
-    await tester.pumpWidget(MaterialApp(
+    await tester.pumpWidget(withUiLocale(MaterialApp(
         home: Scaffold(
             body: MatchingExercise(
       exercise: exercise('one', ['hola', 'hello', 'adiós', 'bye', 'sí', 'yes']),
       onComplete: completions.add,
-    ))));
+    )))));
     for (var id = 0; id < 3; id++) {
       await tester.tap(find.byKey(ValueKey('match-left-$id')));
       await tester.tap(find.byKey(ValueKey('match-right-$id')));
@@ -58,12 +59,12 @@ void main() {
   testWidgets('wrong pair is rejected; matching duplicates are separate tiles',
       (tester) async {
     final completions = <String>[];
-    await tester.pumpWidget(MaterialApp(
+    await tester.pumpWidget(withUiLocale(MaterialApp(
         home: Scaffold(
             body: MatchingExercise(
       exercise: exercise('duplicates', ['hola', 'hello', 'hola', 'hello']),
       onComplete: completions.add,
-    ))));
+    )))));
     await tester.tap(find.byKey(const ValueKey('match-left-0')));
     await tester.tap(find.byKey(const ValueKey('match-right-1')));
     await tester.pump();
@@ -81,12 +82,12 @@ void main() {
   testWidgets('new exercise resets progress and ignores old delayed rejection',
       (tester) async {
     final completions = <String>[];
-    Future<void> show(String id) => tester.pumpWidget(MaterialApp(
+    Future<void> show(String id) => tester.pumpWidget(withUiLocale(MaterialApp(
             home: Scaffold(
                 body: MatchingExercise(
           exercise: exercise(id, ['a', 'A', 'b', 'B']),
           onComplete: completions.add,
-        ))));
+        )))));
     await show('old');
     await tester.tap(find.byKey(const ValueKey('match-left-0')));
     await tester.tap(find.byKey(const ValueKey('match-right-1')));

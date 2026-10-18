@@ -293,7 +293,7 @@ class _MissingRenderer extends StatelessWidget {
         children: [
           const Text('🎯', style: TextStyle(fontSize: 40)),
           const SizedBox(height: 12),
-          Text('Template "$code" not yet built',
+          Text(context.t('ui.template_not_yet_built'),
               style: const TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 12),
           ElevatedButton(

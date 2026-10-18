@@ -57,7 +57,7 @@ class _UnitsScreenState extends State<UnitsScreen> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(
-                      'Downloading ${widget.courseName ?? 'course'} for offline use…'),
+                      context.t('ui.downloading_for_offline_use', {'v0': (widget.courseName ?? 'course').toString()})),
                 ),
               );
             },
@@ -111,7 +111,7 @@ class _UnitsScreenState extends State<UnitsScreen> {
                                 ? (loading
                                     ? context.t('common.loading')
                                     : context.t('auto.no_units_yet'))
-                                : '${units.length} units · ${units.fold<int>(0, (s, u) => s + u.vocabCount)} words',
+                                : context.t('ui.units_words', {'v0': (units.length).toString(), 'v1': (units.fold<int>(0, (s, u) => s + u.vocabCount)).toString()}),
                             style: DbType.body.copyWith(color: c.textMuted),
                           ),
                           const SizedBox(height: DbSpace.x6),
@@ -236,7 +236,7 @@ class _UnitRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('UNIT ${unit.orderNumber}',
+                  Text(context.t('stories.unit', {'n': (unit.orderNumber).toString()}),
                       style: DbType.label.copyWith(color: c.textFaint)),
                   const SizedBox(height: 3),
                   Text(unit.title,
@@ -252,7 +252,7 @@ class _UnitRow extends StatelessWidget {
                   ],
                   const SizedBox(height: 4),
                   Text(
-                    '${unit.vocabCount} words',
+                    context.t('admin.studio.wordsCount', {'n': (unit.vocabCount).toString()}),
                     style: DbType.label
                         .copyWith(color: c.textMuted, fontSize: 10.5),
                   ),
@@ -266,7 +266,7 @@ class _UnitRow extends StatelessWidget {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content:
-                          Text('Downloading "${unit.title}" for offline use…'),
+                          Text(context.t('ui.downloading_for_offline_use_afe096', {'v0': (unit.title).toString()})),
                     ),
                   );
                 },

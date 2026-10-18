@@ -67,12 +67,12 @@ class _StarredMessagesScreenState extends State<StarredMessagesScreen> {
           ? DbEmptyState(
         icon: LucideIcons.star,
         title: context.t('chat.noStarredMessages'),
-        body: 'Long-press a message in any chat and tap Star to save it here.',
+        body: context.t('ui.long_press_a_message_in_any_chat_and_tap_star_to_save_it_here'),
       )
           : DbEmptyState(
         icon: LucideIcons.cloudOff,
-        title: "Couldn't load starred messages",
-        body: 'Check your connection and try again.',
+        title: context.t('ui.couldn_t_load_starred_messages'),
+        body: context.t('auto.check_your_connection_and_try_again'),
         actionLabel: context.t('common.retry'),
         onAction: _load,
       ))

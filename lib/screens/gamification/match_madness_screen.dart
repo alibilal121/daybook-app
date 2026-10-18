@@ -381,7 +381,7 @@ class _MatchMadnessScreenState extends State<MatchMadnessScreen> {
                 children: [
                   Expanded(
                       child: _FinishStat(
-                          label: 'BEST COMBO',
+                          label: context.t('ui.best_combo').toUpperCase(),
                           value: 'x$_bestCombo',
                           color: c.danger)),
                   const SizedBox(width: DbSpace.x3),

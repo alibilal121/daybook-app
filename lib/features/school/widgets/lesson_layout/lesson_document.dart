@@ -64,12 +64,17 @@ class LessonDocument {
   static const _cssAsset = 'assets/lesson_shell/lesson_shell.css';
   static String? _js;
   static String? _css;
+  static String? _font;
 
   /// Loads the shell assets once. Call early (e.g. in initState) to shave a
   /// few milliseconds off the first open.
   static Future<void> preload() async {
     _js ??= await rootBundle.loadString(_jsAsset);
     _css ??= await rootBundle.loadString(_cssAsset);
+    _font ??= base64Encode((await rootBundle
+            .load('assets/fonts/Rubik/Rubik-VariableFont_wght.ttf'))
+        .buffer
+        .asUint8List());
   }
 
   static Future<String> build({
@@ -80,6 +85,7 @@ class LessonDocument {
     required String lang,
     required Color primary,
     required String mediaBaseUrl,
+    String extraScript = '',
   }) async {
     await preload();
     final isAr = lang == 'ar';
@@ -111,9 +117,7 @@ class LessonDocument {
 <meta name="color-scheme" content="light">
 <meta name="format-detection" content="telephone=no">
 <title>${_text(title)}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap">
+<style>@font-face{font-family:Rubik;src:url(data:font/ttf;base64,$_font) format('truetype');font-weight:100 900;font-style:normal;font-display:swap}</style>
 <style id="db-shell">${_styleSafe(_css!)}</style>
 <style id="db-theme">${_themeCss(primary)}</style>
 <style id="db-layout">${_styleSafe(layout.css)}</style>
@@ -122,6 +126,7 @@ class LessonDocument {
 <main id="db-lesson" class="lesson-custom-scope"></main>
 <script type="application/json" id="db-lesson-data">$json</script>
 <script>${_js!}</script>
+${extraScript.isEmpty ? '' : '<script>' + _scriptSafe(extraScript) + '</script>'}
 </body>
 </html>''';
   }
@@ -155,7 +160,8 @@ class LessonDocument {
   /// Brand colours from the Flutter theme. The lesson canvas itself stays
   /// light in dark mode because authors design their layouts in light.
   static String _themeCss(Color primary) {
-    final soft = Color.alphaBlend(primary.withValues(alpha: 0.12), Colors.white);
+    final soft =
+        Color.alphaBlend(primary.withValues(alpha: 0.12), Colors.white);
     final ink = Color.lerp(primary, Colors.black, 0.28)!;
     return ':root{--db-primary:${_hex(primary)};'
         '--db-primary-soft:${_hex(soft)};'
@@ -177,6 +183,9 @@ class LessonDocument {
     }
     return raw;
   }
+
+  static String _scriptSafe(String js) =>
+      js.replaceAll(RegExp(r'</script', caseSensitive: false), r'<\/script');
 
   static String _styleSafe(String css) =>
       css.replaceAll(RegExp(r'</style', caseSensitive: false), r'<\/style');

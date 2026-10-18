@@ -1,3 +1,4 @@
+import '../../core/i18n/l10n.dart';
 import 'package:flutter/material.dart';
 import '../../theme/daybook_theme.dart';
 
@@ -116,7 +117,7 @@ class _AchievementToastState extends State<AchievementToast>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'ACHIEVEMENT UNLOCKED',
+                            context.t('ui.achievement_unlocked').toUpperCase(),
                             style: TextStyle(
                               fontSize: 9.5,
                               fontWeight: FontWeight.w800,
@@ -159,7 +160,7 @@ class _AchievementToastState extends State<AchievementToast>
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
-                          '+${widget.xpReward} XP',
+                          context.t('ui.xp', {'v0': (widget.xpReward).toString()}),
                           style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w800,

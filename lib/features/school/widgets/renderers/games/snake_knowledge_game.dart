@@ -88,7 +88,7 @@ class _SnakeKnowledgeGameState extends State<SnakeKnowledgeGame> {
         title: (widget.payload['title'] ?? '').toString(),
         theme: theme, result: _result,
         child: Center(
-          child: Text('Ate ${_result!.score.toInt()} correct statements',
+          child: Text(context.t('ui.ate_correct_statements', {'v0': (_result!.score.toInt()).toString()}),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
         ),
       );

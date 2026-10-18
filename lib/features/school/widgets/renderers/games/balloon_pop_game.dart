@@ -128,7 +128,7 @@ class _BalloonPopGameState extends State<BalloonPopGame> {
     final theme = themeForCategory('arcade');
 
     return GameShell(
-      icon: '🎈', label: 'Balloon Pop',
+      icon: '🎈', label: context.t('ui.balloon_pop'),
       title: (widget.payload['title'] ?? '').toString(),
       theme: theme,
       stats: [

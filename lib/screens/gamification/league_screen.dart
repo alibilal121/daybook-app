@@ -237,7 +237,7 @@ class _LeagueBadge extends StatelessWidget {
           EryduBadgeIcon(emoji, size: 88),
           const SizedBox(height: DbSpace.x2),
           Text(
-            '$league League',
+            context.t('leaderboard.leagueLine', {'name': (league).toString()}),
             style: DbType.display.copyWith(color: color, fontSize: 26),
           ),
           const SizedBox(height: DbSpace.x3),
@@ -417,7 +417,7 @@ class _StandingRow extends StatelessWidget {
             ),
           ),
           Text(
-            '${standing.weeklyXp} XP',
+            context.t('ui.xp_c8e5f6', {'v0': (standing.weeklyXp).toString()}),
             style: DbType.caption
                 .copyWith(color: c.warning, fontWeight: FontWeight.w800),
           ),

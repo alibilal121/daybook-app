@@ -45,14 +45,14 @@ class _StreakRepairBannerState extends State<StreakRepairBanner> {
       final restored = (r.data as Map?)?['restoredStreak'];
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Streak restored to $restored days!')),
+          SnackBar(content: Text(context.t('ui.streak_restored_to_days', {'v0': (restored).toString()}))),
         );
       }
       await _load();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Failed: $e')));
+            .showSnackBar(SnackBar(content: Text(context.t('ui.failed'))));
       }
     } finally {
       if (mounted) setState(() => _repairing = false);
@@ -86,13 +86,13 @@ class _StreakRepairBannerState extends State<StreakRepairBanner> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Lost your $longest-day streak?',
+                Text(context.t('ui.lost_your_day_streak', {'v0': (longest).toString()}),
                     style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
                         color: Color(0xFF9F1239))),
                 const SizedBox(height: 2),
-                Text('Repair it for $kRepairCost gems and keep your progress.',
+                Text(context.t('ui.repair_it_for_gems_and_keep_your_progress', {'v0': (kRepairCost).toString()}),
                     style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -104,8 +104,8 @@ class _StreakRepairBannerState extends State<StreakRepairBanner> {
                       onPressed: _repairing ? null : _repair,
                       icon: const EryduArt('gem', size: 22, fallback: '💎'),
                       label: Text(_repairing
-                          ? 'Repairing…'
-                          : 'Repair for $kRepairCost'),
+                          ? context.t('ui.repairing')
+                          : context.t('ui.repair_for', {'v0': (kRepairCost).toString()})),
                       style: FilledButton.styleFrom(
                         backgroundColor: const Color(0xFFE11D48),
                         padding: const EdgeInsets.symmetric(horizontal: 14),

@@ -38,7 +38,7 @@ class StreakCalendar extends StatelessWidget {
               ),
               const Spacer(),
               Text(
-                '$activeDays active',
+                context.t('adv.questsActive', {'n': (activeDays).toString()}),
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -125,7 +125,7 @@ class _DayCell extends StatelessWidget {
     }
 
     return Tooltip(
-      message: '${day.date}\n${day.xp} XP',
+      message: context.t('ui.xp_a16a43', {'v0': (day.date).toString(), 'v1': (day.xp).toString()}),
       child: Container(
         decoration: BoxDecoration(
           color: bg,

@@ -48,8 +48,8 @@ class _GuidebookScreenState extends State<GuidebookScreen> {
                 child = DbEmptyState(
                   key: const ValueKey('error'),
                   icon: LucideIcons.wifiOff,
-                  title: "Couldn't load guidebook",
-                  body: 'Check your connection and try again.',
+                  title: context.t('ui.couldn_t_load_guidebook'),
+                  body: context.t('auto.check_your_connection_and_try_again'),
                   actionLabel: context.t('common.retry'),
                   onAction: () => context
                       .read<PracticeProvider>()

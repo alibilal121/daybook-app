@@ -116,7 +116,7 @@ class _RadioPlayerScreenState extends State<RadioPlayerScreen> {
         title: Text(context.t('auto.episode_complete')),
         content: Text(
           xp > 0
-              ? 'You earned $xp XP for finishing this episode.'
+              ? context.t('ui.you_earned_xp_for_finishing_this_episode', {'v0': (xp).toString()})
               : context.t('auto.you_already_completed_this_episode'),
         ),
         actions: [

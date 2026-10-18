@@ -1,9 +1,13 @@
+import 'dart:async';
 import 'dart:convert';
+import '../core/cache/account_snapshot_cache.dart';
+import '../core/network/offline_read.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api/api_client.dart';
 import '../core/api/api_exception.dart';
+import '../core/auth/session_token_store.dart';
 import '../core/cache/lesson_cache.dart';
 import '../core/db/offline_local_db.dart';
 import '../core/network/connectivity_service.dart';
@@ -21,7 +25,7 @@ import '../screens/learning/services/learning_sync_runner.dart';
 
 class LearningProvider extends ChangeNotifier {
   LearningProvider(this.api, ConnectivityService connectivity)
-      : _repo = LearningRepository(api),
+      : _repo = LearningRepository(api, connectivity),
         _connectivity = connectivity {
     LearningSyncRunner.instance.init(api: api, connectivity: connectivity);
     // Fire-and-forget: drain anything left queued from a previous offline
@@ -101,40 +105,85 @@ class LearningProvider extends ChangeNotifier {
       }
       // Paint the saved choice immediately, even without any connection.
       notifyListeners();
-      // Reconcile with account enrollments, but do not block the offline
-      // course screen on a full API timeout after an airplane-mode launch.
-      try {
-        if (!_connectivity.isOnline) return;
-        final response = await api
-            .get('/enrollment/enrolled')
-            .timeout(const Duration(seconds: 5));
-        final data = response.data;
-        // No active server enrollment must not erase a locally selected
-        // language/course. The enrollment may not have synced yet.
-        if (data is Map && data['active'] is Map) {
-          final active = data['active'] as Map;
-          final course = active['course_id']?.toString();
-          final language = active['language']?.toString();
-          if (course != null &&
-              course != 'school' &&
-              course.isNotEmpty &&
-              language != null &&
-              language.isNotEmpty) {
-            _learningLang = language;
-            _learningCourseId = course;
-            await prefs.setString('learning_lang', language);
-            await prefs.setString('learning_course_id', course);
-            await prefs.setString('learning_course_for_$language', course);
-          }
-        }
-      } catch (error) {
-        debugPrint('Using cached learning course: $error');
-      }
-      notifyListeners();
+      // Reconcile without delaying first paint or entering a downloaded course.
+      if (_connectivity.isOnline) unawaited(_reconcilePersistedChoice(prefs));
     } catch (e) {
       debugPrint('hydratePersistedChoice error: $e');
     }
   }
+
+  Future<void> _reconcilePersistedChoice(SharedPreferences prefs) async {
+    final originalId = _learningCourseId;
+    final token = SessionTokenStore.instance.token;
+    try {
+      final data = await savedCourseEnrollments();
+      if (token != SessionTokenStore.instance.token ||
+          originalId != _learningCourseId) {
+        return;
+      }
+      // No active server enrollment must not erase a locally selected
+      // language/course. The enrollment may not have synced yet.
+      if (data['active'] is Map) {
+        final active = data['active'] as Map;
+        final course = active['course_id']?.toString();
+        final language = active['language']?.toString();
+        if (course != null &&
+            course != 'school' &&
+            course.isNotEmpty &&
+            language != null &&
+            language.isNotEmpty) {
+          _learningLang = language;
+          _learningCourseId = course;
+          await prefs.setString('learning_lang', language);
+          await prefs.setString('learning_course_id', course);
+          await prefs.setString('learning_course_for_$language', course);
+        }
+      }
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Enrollment reconciliation skipped: $e');
+    }
+  }
+
+  Future<Map<String, dynamic>> savedCourseEnrollments() async {
+    final token = SessionTokenStore.instance.token;
+    const key = 'learning:enrollments';
+    return readWithOfflineFallback<Map<String, dynamic>>(
+      preferCache: !_connectivity.isOnline,
+      readCached: () async {
+        final saved = await AccountSnapshotCache.read(key);
+        if (saved is Map) return Map<String, dynamic>.from(saved);
+        if (_connectivity.isOnline) return null;
+        final prefs = await SharedPreferences.getInstance();
+        final courses = await _repo.getCourses();
+        return {
+          'enrolled': courses
+              .where((c) =>
+                  prefs.getString('learning_course_for_${c.language}') ==
+                      c.id ||
+                  c.id == _learningCourseId)
+              .map((c) => {
+                    'course_id': c.id,
+                    'language': c.language,
+                    'name': c.name,
+                    'course_name': c.name,
+                    'icon': c.icon,
+                    'level': c.level,
+                  })
+              .toList()
+        };
+      },
+      fetchLive: () async {
+        final response = await api.get('/enrollment/enrolled');
+        final data = Map<String, dynamic>.from(response.data as Map);
+        await AccountSnapshotCache.write(key, data, expectedToken: token);
+        return data;
+      },
+    );
+  }
+
+  Future<Map<String, dynamic>> loadCourse(String courseId) =>
+      _repo.getCourse(courseId);
 
   /// Called from the course screen after a successful load.
   Future<void> setLearningCourseId(String? id) async {
@@ -153,7 +202,12 @@ class LearningProvider extends ChangeNotifier {
         // Remember the choice on the server too, so every endpoint (and the
         // web app) resolves the same learning course.
         try {
-          await api.post('/enrollment/enroll', data: {'courseId': id});
+          if (_connectivity.isOnline) {
+            unawaited(api.post('/enrollment/enroll',
+                data: {'courseId': id}).then<void>((_) {}, onError: (Object e) {
+              debugPrint('enroll sync skipped: $e');
+            }));
+          }
         } catch (e) {
           debugPrint('enroll sync skipped: $e');
         }
@@ -346,6 +400,8 @@ class LearningProvider extends ChangeNotifier {
       {String? correctAnswer,
       String type = 'multiple-choice',
       Map<String, dynamic> metadata = const {}}) async {
+    final originalToken = SessionTokenStore.instance.token;
+    var ambiguousOutcome = false;
     if (_connectivity.isOnline) {
       try {
         final res =
@@ -358,7 +414,8 @@ class LearningProvider extends ChangeNotifier {
           debugPrint('submitAnswer error: $e');
           return null;
         }
-        // fall through to the offline path below
+        // The server may have accepted this submission before a timeout.
+        ambiguousOutcome = true;
       }
     }
     final db = await _db;
@@ -367,6 +424,8 @@ class LearningProvider extends ChangeNotifier {
     await db.enqueueWrite(
       feature: 'learning',
       opType: 'submit_answer',
+      ambiguousOutcome: ambiguousOutcome,
+      expectedSessionToken: originalToken,
       payload: {
         'user_id': ownerId,
         'exercise_id': exerciseId,
@@ -379,7 +438,10 @@ class LearningProvider extends ChangeNotifier {
             correctAnswer: correctAnswer,
             type: type,
             metadata: metadata);
-    return {'correct': localCorrect, 'offline_pending': true};
+    return {
+      'correct': localCorrect,
+      'offline_pending': true,
+    };
   }
 
   /// Keeps unfinished attempts on the server when online and queues them
@@ -387,12 +449,14 @@ class LearningProvider extends ChangeNotifier {
   /// snapshot so resume is instant without waiting for the next sync.
   Future<void> saveLessonAttempt(String lessonId, int index, int correctCount,
       {bool completed = false}) async {
+    final originalToken = SessionTokenStore.instance.token;
     final payload = {
       'current_exercise': index,
       'correct_count': correctCount,
       'xp_earned': 0,
       'completed': completed,
     };
+    var ambiguousOutcome = false;
     if (_connectivity.isOnline) {
       try {
         await api.post('/learning/progress/attempt/$lessonId', data: payload);
@@ -402,6 +466,7 @@ class LearningProvider extends ChangeNotifier {
           debugPrint('Attempt save rejected: $error');
           return;
         }
+        ambiguousOutcome = true;
       }
     }
     final ownerId = await _currentLearningUserId();
@@ -411,11 +476,15 @@ class LearningProvider extends ChangeNotifier {
         feature: 'learning',
         opType: 'save_attempt:$lessonId',
         coalesce: true,
+        ambiguousOutcome: ambiguousOutcome,
+        expectedSessionToken: originalToken,
         payload: {'user_id': ownerId, 'lesson_id': lessonId, ...payload});
   }
 
   // ── Complete lesson ─────────────────────────
   Future<Map<String, dynamic>?> completeLesson(String lessonId) async {
+    final originalToken = SessionTokenStore.instance.token;
+    var ambiguousOutcome = false;
     if (_connectivity.isOnline) {
       try {
         final res =
@@ -428,7 +497,7 @@ class LearningProvider extends ChangeNotifier {
           debugPrint('completeLesson error: $e');
           return null;
         }
-        // fall through to the offline path below
+        ambiguousOutcome = true;
       }
     }
     final db = await _db;
@@ -436,6 +505,8 @@ class LearningProvider extends ChangeNotifier {
     if (ownerId == null) return null;
     await db.enqueueWrite(
       feature: 'learning',
+      ambiguousOutcome: ambiguousOutcome,
+      expectedSessionToken: originalToken,
       opType: 'complete_lesson',
       payload: {'user_id': ownerId, 'lesson_id': lessonId},
     );
@@ -488,11 +559,12 @@ class LearningProvider extends ChangeNotifier {
   /// offline restart, without pretending that server XP was awarded already.
   Future<void> _mergePendingCompletions() async {
     if (_progress == null) return;
-    final db = await _db;
-    final pending = await db.getPendingWrites(feature: 'learning');
-    final ids = <String>{..._progress!.completedLessons};
     final currentUser = await _currentLearningUserId();
     if (currentUser == null) return;
+    final db = await _db;
+    final pending = await db.getPendingWrites(
+        feature: 'learning', ownerUserId: currentUser);
+    final ids = <String>{..._progress!.completedLessons};
     for (final row in pending) {
       // A server-rejected completion cannot count as confirmed progress.
       if (row['status'] == 'failed') continue;
@@ -528,8 +600,7 @@ class LearningProvider extends ChangeNotifier {
     notifyListeners();
     final key = await _progressCacheKey();
     try {
-      // Always attempt a live refresh. The connectivity probe may still be
-      // settling after launch; a failed request uses the local snapshot.
+      if (!_connectivity.isOnline) throw ApiException('Offline');
       final res = await api
           .get('/learning/progress')
           .timeout(const Duration(seconds: 8));
@@ -566,6 +637,7 @@ class LearningProvider extends ChangeNotifier {
 
   // ── Daily Goal ──────────────────────────────
   Future<void> loadDailyGoal() async {
+    if (!_connectivity.isOnline) return;
     try {
       final res = await api.get('/learning/gamification/summary');
       _dailyGoal = DailyGoal.fromJson(res.data as Map<String, dynamic>);
@@ -615,6 +687,13 @@ class LearningProvider extends ChangeNotifier {
     _dailyGoal = null;
     _achievements = [];
     _leaderboard = null;
+    _learningLang = null;
+    _learningCourseId = null;
+    _currentCourseFlag = null;
+    _currentCourseTitle = null;
+    _loadingCourses = false;
+    _loadingProgress = false;
+    dailyLimitHit = false;
     notifyListeners();
   }
 }

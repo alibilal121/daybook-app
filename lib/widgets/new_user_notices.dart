@@ -1,3 +1,4 @@
+import '../core/i18n/l10n.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -22,7 +23,7 @@ Future<void> showNewUserNotices(BuildContext context) async {
     if (!verified && context.mounted) {
       messenger.showMaterialBanner(MaterialBanner(
         leading: const Icon(LucideIcons.mailOpen),
-        content: Text(ar ? 'يرجى تأكيد بريدك الإلكتروني. أرسلنا لك رابطًا.' : 'Please confirm your email. We sent you a link.'),
+        content: Text(ar ? 'يرجى تأكيد بريدك الإلكتروني. أرسلنا لك رابطًا.' : context.t('ui.please_confirm_your_email_we_sent_you_a_link')),
         actions: [
           TextButton(
             onPressed: () async {
@@ -36,9 +37,9 @@ Future<void> showNewUserNotices(BuildContext context) async {
                 ));
               } catch (_) {}
             },
-            child: Text(ar ? 'إعادة الإرسال' : 'Send again'),
+            child: Text(ar ? 'إعادة الإرسال' : context.t('ui.send_again')),
           ),
-          TextButton(onPressed: messenger.hideCurrentMaterialBanner, child: Text(ar ? 'إغلاق' : 'Close')),
+          TextButton(onPressed: messenger.hideCurrentMaterialBanner, child: Text(ar ? 'إغلاق' : context.t('notif.close'))),
         ],
       ));
     }
@@ -68,14 +69,14 @@ Future<void> showNewUserNotices(BuildContext context) async {
                 const Icon(LucideIcons.award, color: Colors.amber),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(ar ? 'تعلّم أكثر مع إيريدو برو' : 'Learn more with Erydu Pro',
+                  child: Text(ar ? 'تعلّم أكثر مع إيريدو برو' : context.t('ui.learn_more_with_erydu_pro'),
                       style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
                 ),
               ]),
               const SizedBox(height: 8),
               Text(ar
                   ? 'المتعلّمون المجانيون يفتحون عددًا محدودًا من الدروس الجديدة كل يوم. برو يزيل هذا الحد.'
-                  : 'Free learners open a limited number of new lessons each day. Pro removes the limit.'),
+                  : context.t('ui.free_learners_open_a_limited_number_of_new_lessons_each_day_pro_remo')),
               const SizedBox(height: 16),
               Row(children: [
                 Expanded(
@@ -84,11 +85,11 @@ Future<void> showNewUserNotices(BuildContext context) async {
                       Navigator.of(ctx).pop();
                       nav.pushNamed('/pro');
                     },
-                    child: Text(ar ? 'شاهد برو' : 'See Pro'),
+                    child: Text(ar ? 'شاهد برو' : context.t('ui.see_pro')),
                   ),
                 ),
                 const SizedBox(width: 8),
-                Expanded(child: OutlinedButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(ar ? 'لاحقًا' : 'Later'))),
+                Expanded(child: OutlinedButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(ar ? 'لاحقًا' : context.t('ui.later')))),
               ]),
             ],
           ),

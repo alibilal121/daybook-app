@@ -181,7 +181,7 @@ class _EpisodeCard extends StatelessWidget {
                   children: [
                     DbPill(icon: LucideIcons.clock, label: episode.durationLabel, color: c.textMuted),
                     const SizedBox(width: DbSpace.x2),
-                    DbPill(icon: LucideIcons.star, label: '+${RewardsService.instance.get('radio_episode_complete', episode.xpReward)} XP', color: c.warning),
+                    DbPill(icon: LucideIcons.star, label: context.t('ui.xp', {'v0': (RewardsService.instance.get('radio_episode_complete', episode.xpReward)).toString()}), color: c.warning),
                   ],
                 ),
               ],

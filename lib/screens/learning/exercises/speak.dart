@@ -142,7 +142,7 @@ class _SpeakExerciseState extends State<SpeakExercise> {
   Widget _skipButton(BuildContext context) => TextButton(
         onPressed: widget.onSkip,
         child: Text(context.t('lesson.speakSkip') == 'lesson.speakSkip'
-            ? "Can't speak now — skip"
+            ? context.t('lesson.speakSkip')
             : context.t('lesson.speakSkip')),
       );
 
