@@ -1,8 +1,9 @@
-import 'chat_emoji.dart';
+import '../brand/erydu_icons.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/semantics.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
@@ -12,8 +13,7 @@ import '../../core/i18n/l10n.dart';
 import '../../providers/app_settings_provider.dart';
 import '../db/db.dart';
 import 'chat_avatar.dart';
-import 'chat_context_menu.dart';
-import 'chat_conversation_preview.dart';
+import 'chat_message_menu.dart';
 import 'emoji_picker.dart';
 
 part 'message_bubble_actions.part.dart';
@@ -41,6 +41,7 @@ class MessageBubble extends StatefulWidget {
     this.selectMode = false,
     this.selected = false,
     this.onToggleSelect,
+    this.onSelect,
     this.highlightQuery,
     this.otherParticipantIds = const [],
     this.currentUserId,
@@ -85,6 +86,7 @@ class MessageBubble extends StatefulWidget {
   final bool selectMode;
   final bool selected;
   final VoidCallback? onToggleSelect;
+  final VoidCallback? onSelect;
 
   /// Active in-chat search query — when this message's body matches, the
   /// matching substring is highlighted instead of hiding non-matches.
@@ -106,6 +108,9 @@ class _MessageBubbleState extends State<MessageBubble> {
   final AudioPlayer _player = AudioPlayer();
   bool _playing = false;
   final _bubbleKey = GlobalKey();
+  final _messageMenu = ChatMessageMenuController();
+  bool _menuOpen = false;
+  WidgetBuilder? _focusedBubbleBuilder;
 
   ChatMessage get message => widget.message;
   bool get showSender => widget.showSender;
@@ -121,7 +126,18 @@ class _MessageBubbleState extends State<MessageBubble> {
   }
 
   @override
+  void didUpdateWidget(covariant MessageBubble oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.message.id != message.id ||
+        oldWidget.message.deleted != message.deleted ||
+        widget.selectMode) {
+      _messageMenu.dismiss();
+    }
+  }
+
+  @override
   void dispose() {
+    _messageMenu.dismiss();
     _player.dispose();
     super.dispose();
   }
@@ -138,7 +154,7 @@ class _MessageBubbleState extends State<MessageBubble> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Playback failed: $e')),
+          SnackBar(content: Text(context.t('chat.playbackFailed'))),
         );
       }
     }
@@ -182,8 +198,8 @@ class _MessageBubbleState extends State<MessageBubble> {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Could not open file: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(context.t('chat.openFileFailed'))));
       }
     }
   }
@@ -269,143 +285,130 @@ class _MessageBubbleState extends State<MessageBubble> {
   //  Long-press actions sheet
   // ═══════════════════════════════════════════════════════════════════
   Future<void> _showActions(BuildContext context) async {
-    HapticFeedback.mediumImpact();
-    final c = DbColors.of(context);
+    if (_menuOpen || !mounted) return;
     final box = _bubbleKey.currentContext?.findRenderObject() as RenderBox?;
-    final anchor =
-        box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+    final focusedBuilder = _focusedBubbleBuilder;
+    if (box == null || !box.hasSize || focusedBuilder == null) return;
+    final anchor = box.localToGlobal(Offset.zero) & box.size;
+    final c = DbColors.of(context);
+    HapticFeedback.mediumImpact();
+    VoidCallback? afterDismiss;
     var moreReactions = false;
-    await showChatContextMenu(
-      context: context,
-      anchor: anchor,
-      preferredWidth: 360,
-      previewExtent:
-          message.body.length > 80 || message.hasAttachment ? 160 : 96,
-      alignEnd:
-          message.isMe != (Directionality.of(context) == TextDirection.rtl),
-      previewBuilder: (_) => Material(
-        color: c.bg,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(DbSpace.x3),
-          child: ChatMessagePreview(message: message),
+    var selected = false;
+    setState(() => _menuOpen = true);
+    try {
+      await _messageMenu.show(
+        context: context,
+        anchor: anchor,
+        alignRight: message.isMe,
+        messageBuilder: focusedBuilder,
+        reactionsBuilder: (ctx) => ChatQuickReactions(
+          values: _quickReactions,
+          selected: {
+            for (final entry in message.reactions.entries)
+              if (entry.value.contains(widget.currentUserId)) entry.key,
+          },
+          moreLabel: context.t('chat.moreEmoji'),
+          onSelected: (emoji) {
+            if (selected) return;
+            selected = true;
+            Navigator.pop(ctx);
+            widget.onReact?.call(emoji);
+          },
+          onMore: () {
+            if (selected) return;
+            selected = true;
+            moreReactions = true;
+            Navigator.pop(ctx);
+          },
         ),
-      ),
-      reactionsBuilder: (ctx) => Material(
-        color: c.surface,
-        borderRadius: DbRadius.rPill,
-        clipBehavior: Clip.antiAlias,
-        child: Row(children: [
-          for (final emoji in _quickReactions)
-            Expanded(
-                child: Semantics(
-              button: true,
-              selected:
-                  message.reactions[emoji]?.contains(widget.currentUserId) ??
-                      false,
-              label: emoji,
-              child: InkWell(
+        actionsBuilder: (ctx) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _ActionRow(
+              icon: LucideIcons.reply,
+              label: context.t('chat.reply'),
+              palette: c,
+              onTap: () {
+                afterDismiss = widget.onReply;
+                Navigator.pop(ctx);
+              },
+            ),
+            if (widget.onForward != null && !message.deleted)
+              _ActionRow(
+                icon: LucideIcons.forward,
+                label: context.t('chat.forward'),
+                palette: c,
                 onTap: () {
                   Navigator.pop(ctx);
-                  widget.onReact?.call(emoji);
+                  widget.onForward?.call();
                 },
-                child: Container(
-                  alignment: Alignment.center,
-                  margin: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(
-                    color: message.reactions[emoji]
-                                ?.contains(widget.currentUserId) ==
-                            true
-                        ? c.primarySubtle
-                        : null,
-                    shape: BoxShape.circle,
-                  ),
-                  child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: EryduChatEmoji(emoji, size: 32)),
-                ),
               ),
-            )),
-          Expanded(
-              child: IconButton(
-            tooltip: context.t('chat.moreEmoji'),
-            icon: Icon(LucideIcons.plus, color: c.textMuted, size: 22),
-            onPressed: () {
-              moreReactions = true;
-              Navigator.pop(ctx);
-            },
-          )),
-        ]),
-      ),
-      menuBuilder: (ctx) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _ActionRow(
-            icon: LucideIcons.reply,
-            label: context.t('chat.reply'),
-            palette: c,
-            onTap: () {
-              Navigator.pop(ctx);
-              widget.onReply?.call();
-            },
-          ),
-          if (widget.onForward != null && !message.deleted)
             _ActionRow(
-              icon: LucideIcons.forward,
-              label: context.t('chat.forward'),
+              icon: LucideIcons.copy,
+              label: context.t('chat.copy'),
               palette: c,
               onTap: () {
                 Navigator.pop(ctx);
-                widget.onForward?.call();
+                Clipboard.setData(ClipboardData(text: message.body));
               },
             ),
-          _ActionRow(
-            icon: LucideIcons.copy,
-            label: 'Copy',
-            palette: c,
-            onTap: () {
-              Navigator.pop(ctx);
-              Clipboard.setData(ClipboardData(text: message.body));
-            },
-          ),
-          if (widget.onStar != null && !message.deleted)
-            _ActionRow(
-              icon: LucideIcons.star,
-              iconFill: widget.isStarred ? 1 : 0,
-              iconColor: widget.isStarred ? c.primary : null,
-              label: widget.isStarred ? context.t('chat.unstar') : 'Star',
-              palette: c,
-              onTap: () {
-                Navigator.pop(ctx);
-                widget.onStar?.call();
-              },
-            ),
-          if (widget.onPin != null && !message.deleted)
-            _ActionRow(
-              icon: LucideIcons.pin,
-              label: 'Pin',
-              palette: c,
-              onTap: () {
-                Navigator.pop(ctx);
-                widget.onPin?.call();
-              },
-            ),
-          if (message.isMe && !message.deleted) ...[
-            Divider(height: 1, color: c.border),
-            _ActionRow(
-              icon: LucideIcons.trash2,
-              label: context.t('chat.delete'),
-              destructive: true,
-              palette: c,
-              onTap: () {
-                Navigator.pop(ctx);
-                widget.onDelete?.call();
-              },
-            ),
+            if (widget.onStar != null && !message.deleted)
+              _ActionRow(
+                icon: LucideIcons.star,
+                iconFill: widget.isStarred ? 1 : 0,
+                iconColor: widget.isStarred ? c.primary : null,
+                label: widget.isStarred
+                    ? context.t('chat.unstar')
+                    : context.t('chat.star'),
+                palette: c,
+                onTap: () {
+                  Navigator.pop(ctx);
+                  widget.onStar?.call();
+                },
+              ),
+            if (widget.onPin != null && !message.deleted)
+              _ActionRow(
+                icon: LucideIcons.pin,
+                label: context.t('chat.pin'),
+                palette: c,
+                onTap: () {
+                  Navigator.pop(ctx);
+                  widget.onPin?.call();
+                },
+              ),
+            if (widget.onSelect != null && !message.deleted)
+              _ActionRow(
+                icon: LucideIcons.checkSquare,
+                label: context.t('chat.menu.selectMessages'),
+                palette: c,
+                onTap: () {
+                  afterDismiss = widget.onSelect;
+                  Navigator.pop(ctx);
+                },
+              ),
+            if (message.isMe && !message.deleted) ...[
+              Divider(height: 1, color: c.border),
+              _ActionRow(
+                icon: LucideIcons.trash2,
+                label: context.t('chat.delete'),
+                destructive: true,
+                palette: c,
+                onTap: () {
+                  Navigator.pop(ctx);
+                  widget.onDelete?.call();
+                },
+              ),
+            ],
           ],
-        ],
-      ),
-    );
-    if (!mounted || !moreReactions) return;
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _menuOpen = false);
+    }
+    if (!mounted) return;
+    afterDismiss?.call();
+    if (!moreReactions) return;
     await showModalBottomSheet<void>(
       context: this.context,
       backgroundColor: c.surface,
@@ -538,7 +541,7 @@ class _MessageBubbleState extends State<MessageBubble> {
             ),
           )
         else ...[
-          if (message.replyTo != null)
+          if (message.replyToId != null || message.replyTo != null)
             Container(
               margin: const EdgeInsets.only(bottom: DbSpace.x2),
               padding: const EdgeInsets.symmetric(
@@ -555,12 +558,23 @@ class _MessageBubbleState extends State<MessageBubble> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    message.replyTo!.senderUsername,
+                    message.replyTo?.senderUsername.isNotEmpty == true
+                        ? message.replyTo!.senderUsername
+                        : context.t('chat.reply'),
                     style: DbType.label.copyWith(color: c.primary),
                   ),
                   const SizedBox(height: 2.0),
                   Text(
-                    message.replyTo!.body,
+                    message.replyTo?.deleted == true
+                        ? context.t('chat.messageDeleted')
+                        : message.replyTo == null
+                            ? context.t('chat.originalMessageUnavailable')
+                            : message.replyTo!.body.isNotEmpty
+                                ? message.replyTo!.body
+                                : context.t(
+                                    message.replyTo!.attachmentType == 'image'
+                                        ? 'chat.photo'
+                                        : 'chat.file'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: DbType.caption.copyWith(color: c.textMuted),
@@ -781,23 +795,32 @@ class _MessageBubbleState extends State<MessageBubble> {
 
     // Match React: max-w-[min(78%,560px)]
     final maxW = (MediaQuery.of(context).size.width * 0.78).clamp(0.0, 560.0);
-    final bubbleContainer = Container(
-      key: _bubbleKey,
-      constraints: BoxConstraints(maxWidth: maxW),
-      padding: EdgeInsets.fromLTRB(
-        DbSpace.x3,
-        DbSpace.x2,
-        DbSpace.x3,
-        message.reactions.isNotEmpty ? DbSpace.x3 + 2 : 6,
-      ),
-      decoration: BoxDecoration(
-        color: bubbleGradient == null ? bubbleColor : null,
-        gradient: bubbleGradient,
-        borderRadius: radius,
-        border: (me && !failed) ? null : Border.all(color: borderColor),
-        boxShadow: bubbleShadow,
-      ),
-      child: content,
+    Widget buildBubble({Key? key}) => Container(
+          key: key,
+          constraints: BoxConstraints(maxWidth: maxW),
+          padding: EdgeInsets.fromLTRB(
+            DbSpace.x3,
+            DbSpace.x2,
+            DbSpace.x3,
+            message.reactions.isNotEmpty ? DbSpace.x3 + 2 : 6,
+          ),
+          decoration: BoxDecoration(
+            color: bubbleGradient == null ? bubbleColor : null,
+            gradient: bubbleGradient,
+            borderRadius: radius,
+            border: (me && !failed) ? null : Border.all(color: borderColor),
+            boxShadow: bubbleShadow,
+          ),
+          child: content,
+        );
+
+    _focusedBubbleBuilder = (_) => Directionality(
+          textDirection: TextDirection.ltr,
+          child: buildBubble(),
+        );
+    final bubbleContainer = Opacity(
+      opacity: _menuOpen ? 0 : 1,
+      child: buildBubble(key: _bubbleKey),
     );
 
     // Received bubbles in a group chat reserve a fixed gutter for the
@@ -842,131 +865,161 @@ class _MessageBubbleState extends State<MessageBubble> {
     // matching every mainstream messenger (WhatsApp/Telegram keep this
     // fixed even in Arabic). Only the text *inside* each bubble follows
     // its own script direction, via `_bodyDirection` above.
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: GestureDetector(
-        onLongPress: widget.selectMode ? null : () => _showActions(context),
-        onTap: widget.selectMode
-            ? () => widget.onToggleSelect?.call()
-            : ((failed && widget.onRetry != null) ? widget.onRetry : null),
-        child: Padding(
-          padding: EdgeInsetsDirectional.only(
-            // Real air between senders (mt-4), tight within a run (mt-1) —
-            // the previous 4/2 split barely differed and read as one
-            // undifferentiated block regardless of who was speaking.
-            top: widget.isFirstInGroup ? DbSpace.x4 : DbSpace.x1,
-            bottom: DbSpace.x1,
-            start: me ? 60 : 0,
-            end: me ? 0 : 60,
-          ),
-          child: Column(
-            crossAxisAlignment:
-                me ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-            children: [
-              if (showSender)
-                Padding(
+    return FocusableActionDetector(
+        shortcuts: const {
+          SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+          SingleActivator(LogicalKeyboardKey.contextMenu): ActivateIntent(),
+          SingleActivator(LogicalKeyboardKey.f10, shift: true):
+              ActivateIntent(),
+        },
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) {
+            if (!widget.selectMode) _showActions(context);
+            return null;
+          }),
+        },
+        child: Semantics(
+            customSemanticsActions: widget.selectMode
+                ? null
+                : {
+                    CustomSemanticsAction(label: context.t('chat.react')): () =>
+                        _showActions(context),
+                  },
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: GestureDetector(
+                onLongPress:
+                    widget.selectMode ? null : () => _showActions(context),
+                onSecondaryTap:
+                    widget.selectMode ? null : () => _showActions(context),
+                onTap: widget.selectMode
+                    ? () => widget.onToggleSelect?.call()
+                    : ((failed && widget.onRetry != null)
+                        ? widget.onRetry
+                        : null),
+                child: Padding(
                   padding: EdgeInsetsDirectional.only(
-                    start: widget.isGroupChat
-                        ? _avatarGutter + DbSpace.x2
-                        : DbSpace.x1,
+                    // Real air between senders (mt-4), tight within a run (mt-1) —
+                    // the previous 4/2 split barely differed and read as one
+                    // undifferentiated block regardless of who was speaking.
+                    top: widget.isFirstInGroup ? DbSpace.x4 : DbSpace.x1,
                     bottom: DbSpace.x1,
+                    start: me ? 60 : 0,
+                    end: me ? 0 : 60,
                   ),
-                  child: Text(
-                    message.senderUsername,
-                    style:
-                        DbType.label.copyWith(color: c.primary, fontSize: 11),
-                  ),
-                ),
-              widget.selectMode
-                  ? Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 4, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: widget.selected
-                            ? c.primary.withValues(alpha: 0.10)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        mainAxisAlignment: me
-                            ? MainAxisAlignment.end
-                            : MainAxisAlignment.start,
-                        children: me
-                            ? [
-                                Flexible(child: bubbleRow),
-                                const SizedBox(width: 8),
-                                _SelectCircle(
-                                  selected: widget.selected,
-                                  palette: c,
-                                ),
-                              ]
-                            : [
-                                _SelectCircle(
-                                  selected: widget.selected,
-                                  palette: c,
-                                ),
-                                const SizedBox(width: 8),
-                                Flexible(child: bubbleRow),
-                              ],
-                      ),
-                    )
-                  : bubbleRow,
-              if (message.reactions.isNotEmpty)
-                Padding(
-                  padding: EdgeInsetsDirectional.only(
-                    top: DbSpace.x1,
-                    start: !me && widget.isGroupChat
-                        ? _avatarGutter + DbSpace.x2
-                        : 0,
-                  ),
-                  child: Wrap(
-                    spacing: 4,
-                    children: message.reactions.entries.map((e) {
-                      final count = e.value.length;
-                      final mine = e.value.contains(widget.currentUserId);
-                      return Semantics(
-                        button: widget.onReact != null,
-                        selected: mine,
-                        label: '${e.key} $count',
-                        child: GestureDetector(
-                          onTap: widget.onReact == null || message.deleted
-                              ? null
-                              : () => _showActions(context),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: DbSpace.x2, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: mine ? c.primarySubtle : c.surface,
-                              borderRadius: DbRadius.rPill,
-                              border: Border.all(
-                                  color: mine ? c.primary : c.border),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                EryduChatEmoji(e.key, size: 17),
-                                if (count > 1) ...[
-                                  const SizedBox(width: 3.0),
-                                  Text('$count',
-                                      style: DbType.label.copyWith(
-                                        color: c.primary,
-                                        fontSize: 11,
-                                      )),
-                                ],
-                              ],
-                            ),
+                  child: Column(
+                    crossAxisAlignment:
+                        me ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                    children: [
+                      if (showSender)
+                        Padding(
+                          padding: EdgeInsetsDirectional.only(
+                            start: widget.isGroupChat
+                                ? _avatarGutter + DbSpace.x2
+                                : DbSpace.x1,
+                            bottom: DbSpace.x1,
+                          ),
+                          child: Text(
+                            message.senderUsername,
+                            style: DbType.label
+                                .copyWith(color: c.primary, fontSize: 11),
                           ),
                         ),
-                      );
-                    }).toList(),
+                      widget.selectMode
+                          ? Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 4, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: widget.selected
+                                    ? c.primary.withValues(alpha: 0.10)
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                mainAxisAlignment: me
+                                    ? MainAxisAlignment.end
+                                    : MainAxisAlignment.start,
+                                children: me
+                                    ? [
+                                        Flexible(child: bubbleRow),
+                                        const SizedBox(width: 8),
+                                        _SelectCircle(
+                                          selected: widget.selected,
+                                          palette: c,
+                                        ),
+                                      ]
+                                    : [
+                                        _SelectCircle(
+                                          selected: widget.selected,
+                                          palette: c,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Flexible(child: bubbleRow),
+                                      ],
+                              ),
+                            )
+                          : bubbleRow,
+                      if (message.reactions.isNotEmpty)
+                        Padding(
+                          padding: EdgeInsetsDirectional.only(
+                            top: DbSpace.x1,
+                            start: !me && widget.isGroupChat
+                                ? _avatarGutter + DbSpace.x2
+                                : 0,
+                          ),
+                          child: Wrap(
+                            spacing: 4,
+                            children: message.reactions.entries.map((e) {
+                              final count = e.value.length;
+                              final mine =
+                                  e.value.contains(widget.currentUserId);
+                              return Semantics(
+                                button: widget.onReact != null,
+                                selected: mine,
+                                label: '${e.key} $count',
+                                child: GestureDetector(
+                                  onTap:
+                                      widget.onReact == null || message.deleted
+                                          ? null
+                                          : () => widget.onReact?.call(e.key),
+                                  onLongPress: widget.selectMode
+                                      ? null
+                                      : () => _showActions(context),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: DbSpace.x2, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: mine ? c.primarySubtle : c.surface,
+                                      borderRadius: DbRadius.rPill,
+                                      border: Border.all(
+                                          color: mine ? c.primary : c.border),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        EryduEmoji(e.key, size: 17),
+                                        if (count > 1) ...[
+                                          const SizedBox(width: 3.0),
+                                          Text('$count',
+                                              style: DbType.label.copyWith(
+                                                color: c.primary,
+                                                fontSize: 11,
+                                              )),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-            ],
-          ),
-        ),
-      ),
-    );
+              ),
+            )));
   }
 
   // ═══════════════════════════════════════════════════════════════════

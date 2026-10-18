@@ -193,15 +193,12 @@ class _ContactInfoScreenState extends State<ContactInfoScreen> {
                         (pMap['username'] as String?) ?? '',
                         style: DbType.body.copyWith(color: c.text),
                       ),
-                      // No server-side translation keys for these role
-                      // labels yet, so this uses plain English literals
-                      // (matches a few other spots in this feature).
                       trailing: role == 'member' && !isMe
                           ? null
                           : DbPill(
                               label: isMe
-                                  ? 'You'
-                                  : (role == 'owner' ? 'Owner' : 'Admin'),
+                                  ? context.t('chat.you')
+                                  : context.t(role == 'owner' ? 'auto.owner' : 'auto.admin'),
                               color: c.primary,
                               filled: false,
                             ),

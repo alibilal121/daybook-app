@@ -660,22 +660,38 @@ Future<void> _showRowMenu(
             if (conv.muted) {
               await chat.muteConversation(conv.id, false);
             } else {
-              await chat.muteConversation(conv.id, true, duration: '8h');
+              final duration = await showModalBottomSheet<String>(
+                context: context,
+                showDragHandle: true,
+                builder: (sheetContext) => SafeArea(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    for (final choice in const {
+                      '8h': 'chat.menu.mute8h',
+                      '1w': 'chat.menu.mute1w',
+                      'always': 'chat.menu.muteAlways',
+                    }.entries)
+                      ListTile(
+                        title: Text(context.t(choice.value)),
+                        onTap: () => Navigator.pop(sheetContext, choice.key),
+                      ),
+                  ]),
+                ),
+              );
+              if (duration == null || !context.mounted) return;
+              await chat.muteConversation(conv.id, true, duration: duration);
             }
             if (!context.mounted) return;
-            _showSnack(context, context.t('chat.conversationMuted'));
+            _showSnack(
+                context,
+                context.t(conv.muted
+                    ? 'chat.conversationUnmuted'
+                    : 'chat.conversationMuted'));
           },
         ),
         _MenuTile(
-          // No translation key exists server-side for the "read"
-          // direction yet (strings.t() falls back to the raw key,
-          // matching a couple of other literals already in this
-          // file), so this uses a plain English fallback like those.
           icon: LucideIcons.mailOpen,
           label: (conv.unreadCount > 0 || conv.markedUnread)
-              ? context.strings.has('chat.menu.markRead')
-                  ? context.t('chat.menu.markRead')
-                  : 'Mark as read'
+              ? context.t('chat.menu.markRead')
               : context.t('chat.menu.markUnread'),
           onTap: () async {
             Navigator.pop(ctx);
@@ -689,7 +705,7 @@ Future<void> _showRowMenu(
                 ok
                     ? (markingUnread
                         ? context.t('chat.markedUnread')
-                        : 'Marked as read')
+                        : context.t('chat.markedRead'))
                     : context.t('chat.failed'));
           },
         ),

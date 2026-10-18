@@ -28,7 +28,7 @@ extension _ChatThreadMessageActions on _ChatThreadScreenState {
     if (mounted) {
       _snack(isPinned
           ? context.t('chat.messageUnpinned')
-          : context.t('chat.pinned'));
+          : context.t('chat.messagePinned'));
     }
     await _refreshPinned();
   }
@@ -48,7 +48,10 @@ extension _ChatThreadMessageActions on _ChatThreadScreenState {
         _starredIds.add(msg.id);
       }
     });
-    if (mounted) _snack(isStarred ? 'Unstarred' : 'Starred');
+    if (mounted) {
+      _snack(context
+          .t(isStarred ? 'chat.removedFromStarred' : 'chat.addedToStarred'));
+    }
   }
 
   Future<void> _deleteMessage(ChatMessage msg) async {

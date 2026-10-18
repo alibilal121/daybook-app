@@ -11,8 +11,9 @@ extension _ChatThreadDayGrouping on _ChatThreadScreenState {
     if (diff == 0) return context.t('page.today');
     if (diff == 1) return context.t('auto.yesterday');
     if (diff < 7) {
-      const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-      return names[d.weekday - 1];
+      const keys = ['chat.weekday.1', 'chat.weekday.2', 'chat.weekday.3',
+        'chat.weekday.4', 'chat.weekday.5', 'chat.weekday.6', 'chat.weekday.7'];
+      return context.t(keys[d.weekday - 1]);
     }
     return '${d.day}/${d.month}/${d.year}';
   }

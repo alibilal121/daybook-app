@@ -23,10 +23,11 @@ unseen picker.
   Logout, account changes, and provider disposal invalidate pending peek results.
 - Existing pin, favorite, mute, read/unread, archive, clear, block, and
   delete/leave actions retain their callbacks and destructive confirmations.
+  Mute duration choices (8 hours, one week, always) are available here.
 - Long-press a message to see quick reactions, the selected message,
   and its supported actions. The plus button opens the existing emoji picker.
 - Reactions continue to use Unicode values over the existing chat protocol.
-  Your own reaction is highlighted; tapping a reaction badge reopens the menu.
+  Your own reaction is highlighted; tapping a reaction badge toggles that value.
 - Menus scroll independently on short screens and support Arabic direction,
   large text, dark/light themes, outside-tap dismissal, and back navigation.
 - Obscene hand gestures and devil faces are omitted from the supplied picker.
@@ -41,10 +42,37 @@ preview behavior, cached previews, and logout/account-switch races.
 Run `flutter analyze`, `flutter test`, and
 `flutter build ios --simulator --debug` on the Mac.
 
-## Existing Erydu emoji collection
+## Message interaction reference
 
-The reaction strip and badges use the original Erydu face, hand and heart sheets
-created earlier. The picker keeps its existing choices and uses image assets from
-the same Erydu collection. All six quick reactions use original Erydu artwork.
-The original context-menu definitions (including labels, order, conditions and
-callbacks) are preserved; WhatsApp is a reference for presentation only.
+The focused interaction was independently implemented using Flutter SDK widgets,
+with behavior referenced from flutter_chat_reactions version 1.0.0:
+https://pub.dev/packages/flutter_chat_reactions/versions/1.0.0
+The package is not a dependency, and no package implementation is vendored.
+
+The actual message bubble is lifted above a blurred, dimmed background, with an
+animated quick-reaction row above it and the original action menu below it.
+Controls stay inside safe areas and above the keyboard. Long messages scroll;
+large text (2x or more) and short viewports use a compact bottom presentation.
+Long press, secondary click, Enter, and the context-menu keyboard shortcut open
+the menu. Back, Escape, outside taps, and removing the message dismiss it.
+The blur appears on the first overlay frame; only the controls animate.
+Reduced-motion preferences disable entry animation. The plus button opens the
+existing picker after the focused overlay closes.
+
+Reaction rows, badges, and the picker render the original native Unicode emoji
+through EryduEmoji. Custom sprite artwork is no longer used. Existing Unicode
+reaction values and backend callbacks are preserved. Message selection is available beside other message actions. The header overflow
+keeps contact/group info, export, and role-appropriate group management. Search
+uses its existing header button; mute/favorite/clear/block/delete/leave live on
+the conversation list menu, while reporting remains in contact info. These
+placements remove duplicate overflow entries without removing useful actions.
+Message action labels and feedback use the selected interface language.
+
+Replies resolve their original message from the conversation cache when the
+server supplies only replyToId. Optimistic replies, sent acknowledgements, and
+subsequent message loads retain the quote. An unavailable original still shows
+a localized reply placeholder; deleted originals show the deletion label.
+
+Focused tests additionally cover geometry, safe edges, keyboard insets, Arabic
+physical alignment, compact fallbacks, keyboard/right-click triggers, dismissal
+when a message disappears, and toggling an existing reaction badge.

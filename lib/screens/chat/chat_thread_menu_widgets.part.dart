@@ -58,19 +58,17 @@ class _MenuRow extends StatelessWidget {
     required this.label,
     required this.palette,
     required this.onTap,
-    this.destructive = false,
   });
 
   final IconData icon;
   final String label;
   final DbColors palette;
   final VoidCallback onTap;
-  final bool destructive;
 
   @override
   Widget build(BuildContext context) {
     final c = palette;
-    final fg = destructive ? c.danger : c.text;
+    final fg = c.text;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -80,7 +78,7 @@ class _MenuRow extends StatelessWidget {
               horizontal: DbSpace.x5, vertical: DbSpace.x3 + 2),
           child: Row(
             children: [
-              Icon(icon, size: 20, color: destructive ? c.danger : c.textMuted),
+              Icon(icon, size: 20, color: c.textMuted),
               const SizedBox(width: DbSpace.x4),
               Text(label,
                   style: DbType.bodyLg

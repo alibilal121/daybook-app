@@ -746,6 +746,10 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                                                     avatarUrl: senderAvatar,
                                                     isFirstInGroup: isFirst,
                                                     isLastInGroup: isLast,
+                                                    onSelect: () {
+                                                      _enterSelectMode();
+                                                      _toggleSelect(m.id);
+                                                    },
                                                     onReply: () => setState(
                                                         () => _replyingTo = m),
                                                     onDelete: () =>

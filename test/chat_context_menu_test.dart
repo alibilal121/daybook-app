@@ -6,13 +6,14 @@ import 'package:daybook_app/core/i18n/app_strings.dart';
 import 'package:daybook_app/models/chat.dart';
 import 'package:daybook_app/providers/app_settings_provider.dart';
 import 'package:daybook_app/providers/locale_provider.dart';
-import 'package:daybook_app/widgets/chat/chat_context_menu.dart';
-import 'package:daybook_app/widgets/chat/chat_emoji.dart';
+import 'package:daybook_app/widgets/chat/chat_message_menu.dart';
+import 'package:daybook_app/widgets/brand/erydu_icons.dart';
 import 'package:daybook_app/widgets/chat/chat_conversation_preview.dart';
 import 'package:daybook_app/widgets/chat/emoji_picker.dart';
 import 'package:daybook_app/widgets/chat/message_bubble.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -83,7 +84,14 @@ void main() {
       bool rtl = false,
       double scale = 1,
       String status = 'sent',
-      bool deleted = false}) async {
+      bool deleted = false,
+      bool showMessage = true,
+      VoidCallback? onSelect,
+      VoidCallback? onReply,
+      ChatMessage? quoted,
+      int? replyToId,
+      bool group = false,
+      Map<String, List<int>> reactions = const {}}) async {
     await tester.pumpWidget(MultiProvider(
         providers: [
           ChangeNotifierProvider<LocaleProvider>.value(
@@ -101,16 +109,103 @@ void main() {
             home: Scaffold(
                 body: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 80, 16, 16),
-                    child: MessageBubble(
-                        message: message(status: status, deleted: deleted),
-                        currentUserId: 42,
-                        onReact: onReact,
-                        onReply: () {},
-                        onForward: () {},
-                        onStar: () {},
-                        onPin: () {}))))));
+                    child: !showMessage
+                        ? const SizedBox.shrink()
+                        : MessageBubble(
+                            message: ChatMessage(
+                              id: 7,
+                              conversationId: 1,
+                              senderId: 2,
+                              senderUsername: 'Student',
+                              body: 'Welcome to the class',
+                              createdAt: DateTime(2026, 10, 18, 10, 30),
+                              status: status,
+                              deleted: deleted,
+                              reactions: reactions,
+                              replyToId: replyToId,
+                              replyTo: quoted,
+                            ),
+                            onSelect: onSelect,
+                            isGroupChat: group,
+                            currentUserId: 42,
+                            onReact: onReact,
+                            onReply: onReply ?? () {},
+                            onForward: () {},
+                            onStar: () {},
+                            onPin: () {}))))));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('blur is present on the first overlay frame without fading',
+      (tester) async {
+    await pumpBubble(tester, onReact: (_) {});
+    await tester.longPress(find.text('Welcome to the class'));
+    await tester.pump();
+    final blur = find.byType(BackdropFilter);
+    expect(blur, findsOneWidget);
+    expect(find.ancestor(of: blur, matching: find.byType(FadeTransition)),
+        findsNothing);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('Reply runs after the focused overlay closes', (tester) async {
+    var replied = false;
+    await pumpBubble(tester, onReact: (_) {}, onReply: () {
+      expect(find.byType(ChatMessageMenu), findsNothing);
+      replied = true;
+    });
+    await tester.longPress(find.text('Welcome to the class'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reply'));
+    await tester.pumpAndSettle();
+    expect(replied, true);
+  });
+
+  testWidgets('Arabic message menu translates actions and selects this message',
+      (tester) async {
+    var selected = false;
+    await pumpBubble(tester,
+        rtl: true, onReact: (_) {}, onSelect: () => selected = true);
+    await tester.longPress(find.text('Welcome to the class'));
+    await tester.pumpAndSettle();
+    for (final label in ['رد', 'نسخ', 'تمييز', 'تثبيت', 'تحديد رسائل']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    for (final label in ['Copy', 'Star', 'Pin', 'Reply', 'Select messages']) {
+      expect(find.text(label), findsNothing);
+    }
+    await tester.ensureVisible(find.text('تحديد رسائل'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('تحديد رسائل'));
+    await tester.pumpAndSettle();
+    expect(selected, true);
+    expect(find.byType(ChatMessageMenu), findsNothing);
+  });
+
+  for (final group in [false, true]) {
+    testWidgets(
+        'reply quote appears for ${group ? 'group' : 'direct'} messages',
+        (tester) async {
+      final quote = ChatMessage(
+          id: 1,
+          conversationId: 1,
+          senderId: 3,
+          senderUsername: 'Teacher',
+          body: 'Original question',
+          createdAt: DateTime(2026));
+      await pumpBubble(tester,
+          onReact: (_) {}, quoted: quote, replyToId: 1, group: group);
+      expect(find.text('Teacher'), findsOneWidget);
+      expect(find.text('Original question'), findsOneWidget);
+    });
+  }
+
+  testWidgets('unloaded reply still shows a translated quote placeholder',
+      (tester) async {
+    await pumpBubble(tester, onReact: (_) {}, rtl: true, replyToId: 123);
+    expect(find.text('الرسالة الأصلية غير متاحة'), findsOneWidget);
+    expect(find.text('رد'), findsOneWidget);
+  });
 
   testWidgets(
       'quick reaction sends its Unicode value and dismisses the overlay',
@@ -119,13 +214,13 @@ void main() {
     await pumpBubble(tester, onReact: (value) => reaction = value);
     await tester.longPress(find.text('Welcome to the class'));
     await tester.pumpAndSettle();
-    expect(find.byType(ChatContextPanel), findsOneWidget);
+    expect(find.byType(ChatMessageMenu), findsOneWidget);
     expect(find.text('Reply'), findsOneWidget);
     await tester.tap(find.byWidgetPredicate(
-        (widget) => widget is EryduChatEmoji && widget.emoji == '👍'));
+        (widget) => widget is EryduEmoji && widget.emoji == '👍'));
     await tester.pumpAndSettle();
     expect(reaction, '👍');
-    expect(find.byType(ChatContextPanel), findsNothing);
+    expect(find.byType(ChatMessageMenu), findsNothing);
   });
 
   testWidgets('plus opens the existing picker and a choice sends a reaction',
@@ -136,10 +231,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('More emoji'));
     await tester.pumpAndSettle();
-    expect(find.byType(ChatContextPanel), findsNothing);
+    expect(find.byType(ChatMessageMenu), findsNothing);
     expect(find.byType(EmojiPickerSheet), findsOneWidget);
     await tester.tap(find.byWidgetPredicate(
-        (widget) => widget is EryduChatEmoji && widget.emoji == '😀'));
+        (widget) => widget is EryduEmoji && widget.emoji == '😀'));
     await tester.pumpAndSettle();
     expect(reaction, '😀');
     expect(find.byType(EmojiPickerSheet), findsNothing);
@@ -170,6 +265,68 @@ void main() {
     }
   });
 
+  testWidgets('right click opens the same focused message menu',
+      (tester) async {
+    await pumpBubble(tester, onReact: (_) {});
+    await tester.tap(find.text('Welcome to the class'),
+        buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatMessageMenu), findsOneWidget);
+  });
+
+  testWidgets('keyboard opens and Escape dismisses the focused menu',
+      (tester) async {
+    await pumpBubble(tester, onReact: (_) {});
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatMessageMenu), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatMessageMenu), findsNothing);
+  });
+
+  testWidgets('removing a message closes its menu without an orphan overlay',
+      (tester) async {
+    await pumpBubble(tester, onReact: (_) {});
+    await tester.longPress(find.text('Welcome to the class'));
+    await tester.pumpAndSettle();
+    await pumpBubble(tester, onReact: (_) {}, showMessage: false);
+    expect(find.byType(ChatMessageMenu), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('reaction badges toggle the existing reaction value',
+      (tester) async {
+    String? chosen;
+    await pumpBubble(tester,
+        onReact: (emoji) => chosen = emoji,
+        reactions: const {
+          '👍': [42, 7]
+        });
+    await tester.tap(find.text('👍'));
+    await tester.pumpAndSettle();
+    expect(chosen, '👍');
+    expect(find.byType(ChatMessageMenu), findsNothing);
+  });
+
+  testWidgets('the focused copy retains the original bubble size and position',
+      (tester) async {
+    await pumpBubble(tester, onReact: (_) {});
+    final bubble = find.byWidgetPredicate(
+        (widget) => widget is Container && widget.key is GlobalKey);
+    final original = tester.getRect(bubble);
+    await tester.longPress(find.text('Welcome to the class'));
+    await tester.pumpAndSettle();
+    final focused = tester.getRect(find.byKey(ChatMessageMenu.messageKey));
+    expect(focused, original);
+    expect(
+        find.descendant(
+            of: find.byKey(ChatMessageMenu.messageKey),
+            matching: find.text('Welcome to the class')),
+        findsOneWidget);
+  });
+
   testWidgets('outside tap dismisses without reacting', (tester) async {
     final reactions = <String>[];
     await pumpBubble(tester, onReact: reactions.add);
@@ -177,7 +334,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tapAt(const Offset(790, 590));
     await tester.pumpAndSettle();
-    expect(find.byType(ChatContextPanel), findsNothing);
+    expect(find.byType(ChatMessageMenu), findsNothing);
     expect(reactions, isEmpty);
   });
 
@@ -192,7 +349,7 @@ void main() {
     await tester.longPress(find.text('Welcome to the class'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    final pin = find.text('Pin');
+    final pin = find.text('تثبيت');
     await tester.ensureVisible(pin);
     expect(pin, findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -203,7 +360,7 @@ void main() {
     await pumpBubble(tester, onReact: (_) {}, status: 'pending');
     await tester.longPress(find.text('Welcome to the class'));
     await tester.pumpAndSettle();
-    expect(find.byType(ChatContextPanel), findsOneWidget);
+    expect(find.byType(ChatMessageMenu), findsOneWidget);
     for (final label in ['Reply', 'Forward', 'Copy', 'Star', 'Pin']) {
       expect(find.text(label), findsOneWidget);
     }

@@ -183,7 +183,7 @@ extension _ChatThreadComposerActions on _ChatThreadScreenState {
       if (x == null) return;
       await _uploadAndSend(x.path, kind: 'image');
     } catch (e) {
-      if (mounted) _snack('Pick failed: $e');
+      if (mounted) _snack(context.t('chat.pickFailed'));
     }
   }
 
@@ -194,7 +194,7 @@ extension _ChatThreadComposerActions on _ChatThreadScreenState {
       if (x == null) return;
       await _uploadAndSend(x.path, kind: 'video');
     } catch (e) {
-      if (mounted) _snack('Pick failed: $e');
+      if (mounted) _snack(context.t('chat.pickFailed'));
     }
   }
 
@@ -209,7 +209,7 @@ extension _ChatThreadComposerActions on _ChatThreadScreenState {
       if (path == null) return;
       await _uploadAndSend(path, kind: 'file');
     } catch (e) {
-      if (mounted) _snack('Pick failed: $e');
+      if (mounted) _snack(context.t('chat.pickFailed'));
     }
   }
 
@@ -256,7 +256,7 @@ extension _ChatThreadComposerActions on _ChatThreadScreenState {
       );
       _scrollToBottom();
     } catch (e) {
-      if (mounted) _snack('Upload failed: $e');
+      if (mounted) _snack(context.t('chat.uploadFailed'));
     } finally {
       if (mounted) _updateState(() => _uploading = false);
     }

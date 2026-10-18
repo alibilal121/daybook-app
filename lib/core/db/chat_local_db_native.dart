@@ -339,6 +339,8 @@ class ChatLocalDb {
                 'id': m.replyTo!.id,
                 'senderUsername': m.replyTo!.senderUsername,
                 'body': m.replyTo!.body,
+                'deleted': m.replyTo!.deleted,
+                'attachmentType': m.replyTo!.attachmentType,
               })
             : null,
         'reactions_json': jsonEncode(m.reactions),
@@ -388,6 +390,8 @@ class ChatLocalDb {
           senderId: 0,
           senderUsername: (map['senderUsername'] ?? '').toString(),
           body: (map['body'] ?? '').toString(),
+          deleted: map['deleted'] == true,
+          attachmentType: map['attachmentType'] as String?,
           createdAt: DateTime.now(),
         );
       }

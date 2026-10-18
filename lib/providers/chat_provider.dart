@@ -113,8 +113,24 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
     return total;
   }
 
-  List<ChatMessage> messagesFor(int convId) =>
-      _messagesByConv[convId] ?? const [];
+  List<ChatMessage> messagesFor(int convId) {
+    final messages = _messagesByConv[convId] ?? const <ChatMessage>[];
+    final byId = {for (final message in messages) message.id: message};
+    return [for (final message in messages) _resolveReply(message, byId)];
+  }
+
+  ChatMessage _resolveReply(ChatMessage message, Map<int, ChatMessage> byId,
+      {ChatMessage? previous}) {
+    final previousQuote = previous?.replyTo ?? byId[message.id]?.replyTo;
+    final target = byId[message.replyToId] ??
+        (previousQuote?.id == message.replyToId ? previousQuote : null);
+    if (target == null ||
+        target.id == message.id ||
+        target.conversationId != message.conversationId) {
+      return message;
+    }
+    return message.copyWith(replyTo: target);
+  }
 
   /// Fetch a peek without opening a thread or changing its unread state.
   /// Account changes invalidate both cached and in-flight preview results.
@@ -699,9 +715,15 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
           .where((m) => m.conversationId == convId)
           .toList();
 
-      final merged = <ChatMessage>[...list, ...pending];
+      final previous = {for (final m in messagesFor(convId)) m.id: m};
+      final byId = {...previous, for (final m in list) m.id: m};
+      final merged = <ChatMessage>[
+        for (final m in list) _resolveReply(m, byId, previous: previous[m.id]),
+        ...pending,
+      ];
       _messagesByConv[convId] = merged;
-      await db?.upsertMessages(list);
+      await db?.upsertMessages(
+          merged.where((m) => !m.isPending && !m.isFailed).toList());
       await db?.setMessagesSyncedAt(convId, DateTime.now());
     } catch (e) {
       debugPrint('loadMessages: $e');
@@ -713,6 +735,9 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   // ── Persistence helpers ──────────────────────────
   Future<void> _persistMessage(ChatMessage msg) async {
+    msg = _resolveReply(msg, {
+      for (final m in messagesFor(msg.conversationId)) m.id: m,
+    });
     final list = _messagesByConv.putIfAbsent(msg.conversationId, () => []);
     final idx = list.indexWhere((m) => m.id == msg.id && msg.id != 0);
     if (idx >= 0) {
@@ -809,6 +834,7 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
       attachmentType: attachmentType,
       metadata: metadata,
       replyToId: replyToId,
+      replyTo: {for (final m in messagesFor(convId)) m.id: m}[replyToId],
       createdAt: DateTime.now(),
       isMe: true,
       localId: localId,
@@ -863,8 +889,14 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
           '/chat/conversations/${pending.conversationId}/messages',
           data: payload,
         );
-        final real = ChatMessage.fromJson(res.data as Map<String, dynamic>,
+        var real = ChatMessage.fromJson(res.data as Map<String, dynamic>,
             myUserId: _myUserId);
+        real = _resolveReply(real, {
+          for (final m in messagesFor(pending.conversationId)) m.id: m,
+        });
+        if (real.replyTo == null && real.replyToId == pending.replyToId) {
+          real = real.copyWith(replyTo: pending.replyTo);
+        }
 
         // Replace the pending entry
         final list = _messagesByConv[pending.conversationId]!;
