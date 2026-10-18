@@ -96,7 +96,7 @@ class _AchievementsBody extends StatelessWidget {
                       .copyWith(color: Colors.white.withValues(alpha: 0.75))),
               const SizedBox(height: DbSpace.x1),
               Text(
-                '$unlocked / ${list.length} unlocked',
+                context.t('ui.unlocked_b185de', {'v0': (unlocked).toString(), 'v1': (list.length).toString()}),
                 style:
                     DbType.display.copyWith(color: Colors.white, fontSize: 24),
               ),
@@ -152,7 +152,7 @@ class _AchievementsBody extends StatelessWidget {
                     if (!locked && a.xpReward > 0) ...[
                       const SizedBox(height: DbSpace.x1),
                       Text(
-                        '+${a.xpReward} XP',
+                        context.t('ui.xp', {'v0': (a.xpReward).toString()}),
                         style: DbType.label
                             .copyWith(fontSize: 10, color: c.warning),
                       ),

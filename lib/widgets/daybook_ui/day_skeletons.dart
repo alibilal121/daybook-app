@@ -32,68 +32,25 @@ part 'skeleton_course_detail.part.dart';
 
 // ── Shimmer engine ───────────────────────────────────────────────────────
 
-class DayShimmer extends StatefulWidget {
+class DayShimmer extends StatelessWidget {
   const DayShimmer({super.key, required this.child});
   final Widget child;
 
   @override
-  State<DayShimmer> createState() => _DayShimmerState();
+  Widget build(BuildContext context) => Semantics(
+        label: dayTr(context, 'common.loading', 'Loading'),
+        child: ExcludeSemantics(child: DbShimmer(child: child)),
+      );
 }
 
-class _DayShimmerState extends State<DayShimmer>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1500),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    if (reduce) {
-      _c.stop();
-      _c.value = 0;
-    } else if (!_c.isAnimating) {
-      _c.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: dayTr(context, 'common.loading', 'Loading'),
-      child: ExcludeSemantics(
-        child: _ShimmerScope(animation: _c, child: widget.child),
-      ),
-    );
-  }
-}
-
-class _ShimmerScope extends InheritedWidget {
-  const _ShimmerScope({required this.animation, required super.child});
-  final Animation<double> animation;
-
-  @override
-  bool updateShouldNotify(_ShimmerScope old) => old.animation != animation;
-}
-
-/// A placeholder block. Inside a [DayShimmer] it shimmers; outside it's
-/// a still, soft block. [width] null = fill the available width.
+/// Decorative bones share the same theme and animation as DbSkeletonBox.
 class DayBone extends StatelessWidget {
-  const DayBone({
-    super.key,
-    this.width,
-    this.height = 12,
-    this.radius = 6,
-    this.circle = false,
-  });
+  const DayBone(
+      {super.key,
+      this.width,
+      this.height = 12,
+      this.radius = 6,
+      this.circle = false});
   final double? width;
   final double height;
   final double radius;
@@ -102,98 +59,16 @@ class DayBone extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
-    final base = c.text.withValues(alpha: 0.07);
-    final highlight = c.text.withValues(alpha: 0.15);
-    final scope = context.dependOnInheritedWidgetOfExactType<_ShimmerScope>();
-    final w = circle ? height : (width ?? double.infinity);
-
-    if (scope == null) {
-      return Container(
-        width: w,
-        height: height,
-        decoration: BoxDecoration(
-          color: base,
-          shape: circle ? BoxShape.circle : BoxShape.rectangle,
-          borderRadius: circle ? null : BorderRadius.circular(radius),
-        ),
-      );
-    }
-
-    final screenW = MediaQuery.sizeOf(context).width;
-    return AnimatedBuilder(
-      animation: scope.animation,
-      builder: (context, _) {
-        // Global x of this bone, so all bones share one sweep across the
-        // screen (read from the previous frame's layout).
-        var dx = 0.0;
-        final box = context.findRenderObject();
-        if (box is RenderBox && box.attached && box.hasSize) {
-          dx = box.localToGlobal(Offset.zero).dx;
-        }
-        return SizedBox(
-          width: w,
-          height: height,
-          child: CustomPaint(
-            painter: _BonePainter(
-              t: scope.animation.value,
-              dx: dx,
-              screenW: screenW,
-              base: base,
-              highlight: highlight,
-              radius: radius,
-              circle: circle,
-            ),
-          ),
-        );
-      },
+    return Container(
+      width: circle ? height : (width ?? double.infinity),
+      height: height,
+      decoration: BoxDecoration(
+        color: c.skeletonBase,
+        shape: circle ? BoxShape.circle : BoxShape.rectangle,
+        borderRadius: circle ? null : BorderRadius.circular(radius),
+      ),
     );
   }
-}
-
-class _BonePainter extends CustomPainter {
-  _BonePainter({
-    required this.t,
-    required this.dx,
-    required this.screenW,
-    required this.base,
-    required this.highlight,
-    required this.radius,
-    required this.circle,
-  });
-  final double t;
-  final double dx;
-  final double screenW;
-  final Color base;
-  final Color highlight;
-  final double radius;
-  final bool circle;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    // The light band travels from off-screen left to off-screen right.
-    final band = screenW * 0.55;
-    final centerX = -band + t * (screenW + band * 2) - dx;
-    final paint = Paint()
-      ..shader = LinearGradient(
-        colors: [base, highlight, base],
-        stops: const [0.0, 0.5, 1.0],
-      ).createShader(Rect.fromLTWH(centerX - band / 2, 0, band, size.height));
-    if (circle) {
-      canvas.drawOval(rect, paint);
-    } else {
-      canvas.drawRRect(
-          RRect.fromRectAndRadius(rect, Radius.circular(radius)), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _BonePainter o) =>
-      o.t != t ||
-      o.dx != dx ||
-      o.screenW != screenW ||
-      o.base != base ||
-      o.highlight != highlight;
 }
 
 // ── Building blocks ──────────────────────────────────────────────────────

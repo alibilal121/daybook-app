@@ -106,7 +106,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                                               ),
                                           if (lb.entries.length > 3) ...[
                                             const SizedBox(height: DbSpace.x2),
-                                            Text('EVERYONE ELSE',
+                                            Text(context.t('ui.everyone_else').toUpperCase(),
                                                 style: DbType.label.copyWith(
                                                     color: c.textMuted)),
                                             const SizedBox(height: DbSpace.x3),
@@ -207,7 +207,7 @@ class _TopEntry extends StatelessWidget {
                 Row(
                   children: [
                     Text(
-                      '$xp XP',
+                      context.t('ui.xp_c8e5f6', {'v0': (xp).toString()}),
                       style: DbType.caption.copyWith(
                           color: c.warning, fontWeight: FontWeight.w700),
                     ),
@@ -267,7 +267,7 @@ class _RowEntry extends StatelessWidget {
                     .copyWith(color: c.text, fontWeight: FontWeight.w600)),
           ),
           Text(
-            '$xp XP',
+            context.t('ui.xp_c8e5f6', {'v0': (xp).toString()}),
             style: DbType.caption
                 .copyWith(color: c.warning, fontWeight: FontWeight.w700),
           ),

@@ -24,24 +24,8 @@ class _DateChip extends StatelessWidget {
   const _DateChip({required this.palette});
   final _Palette palette;
 
-  String _label() {
-    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    final now = DateTime.now();
-    return '${days[now.weekday - 1]} · ${now.day} ${months[now.month - 1]}';
+  String _label(BuildContext context) {
+    return MaterialLocalizations.of(context).formatMediumDate(DateTime.now());
   }
 
   @override
@@ -53,7 +37,7 @@ class _DateChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
-        _label(),
+        _label(context),
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w700,

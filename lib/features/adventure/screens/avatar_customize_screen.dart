@@ -229,7 +229,7 @@ class _AvatarCustomizeScreenState extends State<AvatarCustomizeScreen>
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Equip failed: $e')),
+          SnackBar(content: Text(context.t('ui.equip_failed'))),
         );
       }
     } finally {
@@ -244,7 +244,7 @@ class _AvatarCustomizeScreenState extends State<AvatarCustomizeScreen>
       context: context,
       builder: (_) => AlertDialog(
         title: Text(context.t('auto.confirm_purchase')),
-        content: Text('Buy "$title" for $price \u{1F48E}?'),
+        content: Text(context.t('ui.buy_for', {'v0': (title).toString(), 'v1': (price).toString()})),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -271,7 +271,7 @@ class _AvatarCustomizeScreenState extends State<AvatarCustomizeScreen>
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Buy failed: $e')),
+          SnackBar(content: Text(context.t('ui.buy_failed'))),
         );
       }
     } finally {
@@ -594,8 +594,8 @@ class _AvatarCustomizeScreenState extends State<AvatarCustomizeScreen>
                   ),
                 ],
               ),
-              child: const Text(
-                'Done \u00B7 back to the map',
+              child:  Text(
+                context.t('auto.done_back_to_the_map'),
                 style: TextStyle(
                   color: _ink,
                   fontSize: 13,
@@ -864,7 +864,7 @@ class _CosmeticTile extends StatelessWidget {
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
-                              isEquipped ? '\u2713' : 'EQUIP',
+                              isEquipped ? '\u2713' : context.t('ui.equip').toUpperCase(),
                               style: TextStyle(
                                 color: isEquipped ? _ink : _parchment,
                                 fontSize: 10,

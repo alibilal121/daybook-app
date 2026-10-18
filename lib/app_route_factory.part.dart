@@ -45,7 +45,7 @@ Route<dynamic>? generateAppRoute(RouteSettings settings) {
             title: Text(
               Localizations.localeOf(context).languageCode == 'ar'
                   ? 'المدرسة'
-                  : 'School',
+                  : context.t('nav.school'),
             ),
           ),
           body: const SchoolHomeScreen(),
@@ -401,7 +401,7 @@ Route<dynamic>? generateAppRoute(RouteSettings settings) {
             title: Text(
               Localizations.localeOf(context).languageCode == 'ar'
                   ? 'الملف الشخصي'
-                  : 'Profile',
+                  : context.t('nav.profile'),
             ),
           ),
           body: const ProfileScreen(),

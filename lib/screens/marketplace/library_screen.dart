@@ -1,3 +1,4 @@
+import '../../core/i18n/l10n.dart';
 import 'dart:io' show File;
 
 import 'package:dio/dio.dart';
@@ -86,7 +87,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       if (mounted) {
         _snack(Localizations.localeOf(context).languageCode == 'ar'
             ? 'تعذّر تغيير كتب الصف. أعد المحاولة.'
-            : 'Could not update class books. Try again.');
+            : context.t('ui.could_not_update_class_books_try_again'));
       }
     } finally {
       if (mounted) setState(() => _schoolImportBusy = null);

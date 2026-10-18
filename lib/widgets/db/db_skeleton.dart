@@ -11,14 +11,27 @@ class DbShimmer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    if (MediaQuery.disableAnimationsOf(context)) return child;
+    if (context.dependOnInheritedWidgetOfExactType<_DbShimmerScope>() != null) {
+      return child;
+    }
+    final content = _DbShimmerScope(child: child);
+    if (MediaQuery.disableAnimationsOf(context)) return content;
     return Shimmer.fromColors(
-      baseColor: isDark ? c.surfaceAlt : const Color(0xFFE8ECEA),
-      highlightColor: isDark ? c.borderStrong : const Color(0xFFF5F8F6),
-      child: child,
+      baseColor: c.skeletonBase,
+      highlightColor: c.skeletonHighlight,
+      period: const Duration(milliseconds: 1500),
+      direction: Directionality.of(context) == TextDirection.rtl
+          ? ShimmerDirection.rtl
+          : ShimmerDirection.ltr,
+      child: content,
     );
   }
+}
+
+class _DbShimmerScope extends InheritedWidget {
+  const _DbShimmerScope({required super.child});
+  @override
+  bool updateShouldNotify(_DbShimmerScope oldWidget) => false;
 }
 
 class DbSkeletonBox extends StatelessWidget {
@@ -39,7 +52,7 @@ class DbSkeletonBox extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: c.surfaceAlt,
+        color: c.skeletonBase,
         borderRadius: BorderRadius.circular(radius),
       ),
     );
@@ -56,7 +69,7 @@ class DbSkeletonCircle extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: c.surfaceAlt, shape: BoxShape.circle),
+      decoration: BoxDecoration(color: c.skeletonBase, shape: BoxShape.circle),
     );
   }
 }

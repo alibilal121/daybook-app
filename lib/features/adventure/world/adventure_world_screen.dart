@@ -807,7 +807,7 @@ class _AdventureWorldScreenState extends State<AdventureWorldScreen>
                 const Icon(LucideIcons.alertCircle,
                     size: 48, color: Colors.black38),
                 const SizedBox(height: 16),
-                Text('Could not load adventure world',
+                Text(context.t('ui.could_not_load_adventure_world'),
                     style: TextStyle(
                         fontWeight: FontWeight.bold, color: appPal.ink)),
                 const SizedBox(height: 8),

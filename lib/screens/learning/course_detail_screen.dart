@@ -1,3 +1,4 @@
+import '../../core/i18n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -270,7 +271,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
           icon: const Icon(LucideIcons.globe, size: 20),
           tooltip: t.t('learn.allCourses').isNotEmpty
               ? t.t('learn.allCourses')
-              : 'All courses',
+              : context.t('learn.allCourses'),
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
           onPressed: () {
@@ -373,7 +374,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                                       color: c.info),
                                   title: Text(
                                     t.t('review.words') == 'review.words'
-                                        ? 'Word review'
+                                        ? context.t('review.words')
                                         : t.t('review.words'),
                                     style: DbType.titleLg
                                         .copyWith(color: c.info, fontSize: 16),

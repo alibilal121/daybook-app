@@ -121,25 +121,25 @@ class _LedgerBody extends StatelessWidget {
               _BigStat(
                 icon: LucideIcons.star,
                 iconColor: c.warning,
-                label: 'TOTAL XP',
+                label: context.t('profile.totalXp').toUpperCase(),
                 value: _thousands(i('totalXp')),
               ),
               _BigStat(
                 icon: LucideIcons.flame,
                 iconColor: c.accent,
-                label: 'CURRENT STREAK',
+                label: context.t('ledger.currentStreak').toUpperCase(),
                 value: '${i('streak')} ${i('streak') == 1 ? "day" : "days"}',
               ),
               _BigStat(
                 icon: LucideIcons.trophy,
                 iconColor: c.warning,
-                label: 'LONGEST STREAK',
+                label: context.t('profile.longestStreak').toUpperCase(),
                 value: '${i('longestStreak')}',
               ),
               _BigStat(
                 icon: LucideIcons.crosshair,
                 iconColor: c.primary,
-                label: 'ACTIVE DAYS',
+                label: context.t('profile.activeDays').toUpperCase(),
                 value: '${i('activeDays')}',
               ),
             ],
@@ -214,7 +214,7 @@ class _LedgerBody extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'CURRENT LEAGUE',
+                      context.t('auto.current_league').toUpperCase(),
                       style: DbType.label.copyWith(
                         color: Colors.white.withValues(alpha: 0.8),
                       ),

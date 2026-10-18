@@ -1,3 +1,5 @@
+import '../../core/i18n/system_labels.dart';
+import '../../core/i18n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../models/task.dart';
@@ -29,7 +31,7 @@ class TaskCard extends StatelessWidget {
             color: task.done ? Colors.grey : null,
           ),
         ),
-        subtitle: Text('Priority: ${task.priority}'),
+        subtitle: Text(context.t('ui.priority', {'v0': uiSystemLabel(context, task.priority)})),
         trailing: IconButton(
           icon: const Icon(LucideIcons.trash2),
           onPressed: onDelete,

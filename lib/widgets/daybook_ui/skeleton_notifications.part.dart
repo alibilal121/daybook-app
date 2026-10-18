@@ -73,7 +73,10 @@ class NotificationsSkeleton extends StatelessWidget {
         children: [
           const SizedBox(
             height: 40,
-            child: Row(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              physics: NeverScrollableScrollPhysics(),
+              child: Row(
               children: [
                 DayBone(width: 52, height: 36, radius: 18),
                 SizedBox(width: 8),
@@ -83,7 +86,7 @@ class NotificationsSkeleton extends StatelessWidget {
                 SizedBox(width: 8),
                 DayBone(width: 70, height: 36, radius: 18),
               ],
-            ),
+            )),
           ),
           _group(context, 4),
           _group(context, 2),

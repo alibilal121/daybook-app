@@ -115,7 +115,7 @@ class _PassportScreenState extends State<PassportScreen> {
             Text(
               isAr
                   ? 'اكتشفت $unlockedCount من $total'
-                  : 'Discovered $unlockedCount of $total',
+                  : context.t('ui.discovered_of', {'v0': (unlockedCount).toString(), 'v1': (total).toString()}),
               style: DbType.caption.copyWith(color: c.textMuted),
             ),
           ],

@@ -1,3 +1,4 @@
+import '../../core/i18n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -29,40 +30,40 @@ class ProfileProgressSection extends StatelessWidget {
         route: '/learn/achievements',
         icon: LucideIcons.award,
         tint: DayTone.amber,
-        label: ar ? 'الإنجازات' : 'Achievements',
+        label: ar ? 'الإنجازات' : context.t('nav.achievements'),
         subtitle: ar
             ? '$achievementsUnlocked شارات مفتوحة'
-            : '$achievementsUnlocked ${achievementsUnlocked == 1 ? 'Badge' : 'Badges'} unlocked',
+            : context.t('ui.unlocked_e31527', {'v0': (achievementsUnlocked).toString()}),
       ),
       _ProgressDestination(
         route: '/gamification/leaderboard',
         icon: LucideIcons.trophy,
         tint: DayTone.amber,
-        label: ar ? 'لوحة المتصدرين' : 'Leaderboard',
-        subtitle: ar ? 'اعرف ترتيبك في الدوري' : 'See your league ranking',
+        label: ar ? 'لوحة المتصدرين' : context.t('sidebar.leader'),
+        subtitle: ar ? 'اعرف ترتيبك في الدوري' : context.t('profile.subLeaderboard'),
       ),
       _ProgressDestination(
         route: '/gamification/shop',
         icon: LucideIcons.gem,
         tint: DayTone.pink,
-        label: ar ? 'المتجر' : 'Shop',
-        subtitle: ar ? 'استخدم جواهرك' : 'Spend your gems',
+        label: ar ? 'المتجر' : context.t('nav.shop'),
+        subtitle: ar ? 'استخدم جواهرك' : context.t('dashboard.spendGems'),
       ),
       _ProgressDestination(
         route: '/speaking/review',
         icon: LucideIcons.mic,
         tint: DayTone.pink,
-        label: ar ? 'تسجيلاتي' : 'My recordings',
-        subtitle: ar ? 'تسجيلات المحادثة السابقة' : 'Past speaking submissions',
+        label: ar ? 'تسجيلاتي' : context.t('profile.myRecordings'),
+        subtitle: ar ? 'تسجيلات المحادثة السابقة' : context.t('profile.subRecordings'),
       ),
       _ProgressDestination(
         route: '/social/friends',
         icon: LucideIcons.users,
         tint: DayTone.green,
-        label: ar ? 'الأصدقاء' : 'Friends',
+        label: ar ? 'الأصدقاء' : context.t('page.social'),
         subtitle: ar
             ? 'أضف أصدقاء وقارن التقدم وتحادث'
-            : 'Add, compare progress, chat',
+            : context.t('profile.subFriends'),
       ),
     ];
 
@@ -72,7 +73,7 @@ class ProfileProgressSection extends StatelessWidget {
         Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(6, 0, 6, 10),
           child: Text(
-            ar ? 'التقدم' : 'PROGRESS',
+            ar ? 'التقدم' : context.t('adv.progress').toUpperCase(),
             style: DbType.label.copyWith(
               color: c.textMuted,
               fontWeight: FontWeight.w700,

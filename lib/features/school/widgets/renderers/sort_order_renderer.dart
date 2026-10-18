@@ -76,7 +76,7 @@ class _SortOrderRendererState extends State<SortOrderRenderer> {
   Widget build(BuildContext context) {
     final c = DbColors.of(context);
     if (_steps.isEmpty) {
-      return Text(widget.rtl ? 'لا توجد خطوات للترتيب.' : 'No steps to order.');
+      return Text(widget.rtl ? 'لا توجد خطوات للترتيب.' : context.t('ui.no_steps_to_order'));
     }
 
     return Directionality(

@@ -138,7 +138,7 @@ class _BodyTabState extends State<BodyTab> {
           iconColor: c.primary,
           title: context.t('body.medications'),
           subtitle:
-              '${_medsState.values.where((v) => v).length} of ${_meds.length} taken',
+              context.t('body.takenOf', {'taken': (_medsState.values.where((v) => v).length).toString(), 'total': (_meds.length).toString()}),
           child: Column(
             children: [
               for (final m in _meds) ...[
@@ -159,7 +159,7 @@ class _BodyTabState extends State<BodyTab> {
           icon: LucideIcons.droplet,
           iconColor: const Color(0xFF0EA5E9),
           title: context.t('body.water'),
-          subtitle: '$_water / 5 glasses',
+          subtitle: context.t('ui.5_glasses', {'v0': (_water).toString()}),
           child: Column(
             children: [
               Row(
@@ -213,7 +213,7 @@ class _BodyTabState extends State<BodyTab> {
           icon: LucideIcons.footprints,
           iconColor: const Color(0xFF7C3AED),
           title: context.t('body.movement'),
-          subtitle: '${_thousands(_autoSteps ?? _steps)} / 8,000 steps',
+          subtitle: context.t('ui.8_000_steps', {'v0': (_thousands(_autoSteps ?? _steps)).toString()}),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

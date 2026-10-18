@@ -398,14 +398,14 @@ class _RouteNotFoundScreen extends StatelessWidget {
               Text(
                 ar
                     ? 'هذه الصفحة غير متاحة في التطبيق'
-                    : 'This page is not available in the app',
+                    : context.t('ui.this_page_is_not_available_in_the_app'),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleMedium,
               ),
               const SizedBox(height: 24),
               FilledButton(
                 onPressed: () => Navigator.of(context).maybePop(),
-                child: Text(ar ? 'رجوع' : 'Go back'),
+                child: Text(ar ? 'رجوع' : context.t('lesson.goBack')),
               ),
             ],
           ),

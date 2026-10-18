@@ -102,7 +102,7 @@ class TodayMarketplaceBookTile extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 6, vertical: 4),
                             child: Text(
-                              ar ? 'مميز' : 'Featured',
+                              ar ? 'مميز' : context.t('home.featured'),
                               style: DbType.caption.copyWith(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w800,
@@ -190,7 +190,7 @@ class TodayMarketplaceBookTile extends StatelessWidget {
                       const SizedBox(width: 3),
                       Flexible(
                         child: Text(
-                          ar ? '$lessons درس' : '$lessons lessons',
+                          ar ? '$lessons درس' : context.t('admin.studio.lessonsCount', {'n': (lessons).toString()}),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: DbType.caption.copyWith(

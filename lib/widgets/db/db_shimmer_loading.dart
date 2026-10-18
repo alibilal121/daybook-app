@@ -16,8 +16,8 @@ class DbInlineShimmer extends StatelessWidget {
     return SizedBox(
       width: width,
       height: height,
-      child: const DbShimmer(
-        child: DbSkeletonBox(height: 14, radius: DbRadius.sm),
+      child: DbShimmer(
+        child: DbSkeletonBox(height: height, radius: DbRadius.sm),
       ),
     );
   }
@@ -32,7 +32,8 @@ class DbPageShimmer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    return SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
       padding: const EdgeInsets.all(DbSpace.x5),
       child: DbListSkeleton(rows: rows, showAvatar: showAvatar),
     );
@@ -47,7 +48,8 @@ class DbFormShimmer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    return DbShimmer(
+        child: SingleChildScrollView(
       padding: const EdgeInsets.all(DbSpace.x5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -59,7 +61,7 @@ class DbFormShimmer extends StatelessWidget {
           const DbSkeletonBox(height: 48, radius: DbRadius.lg),
         ],
       ),
-    );
+    ));
   }
 }
 
@@ -78,7 +80,8 @@ class DbGridShimmer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    return DbShimmer(
+        child: Padding(
       padding: const EdgeInsets.all(DbSpace.x4),
       child: GridView.count(
         crossAxisCount: columns,
@@ -92,7 +95,7 @@ class DbGridShimmer extends StatelessWidget {
           (_) => const DbSkeletonBox(height: 120, radius: DbRadius.lg),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -282,4 +285,33 @@ class DbBookLessonsShimmer extends StatelessWidget {
           ],
         ))));
   }
+}
+
+/// Contact/group details: avatar, title, member rows, and shared-media grid.
+class DbContactInfoShimmer extends StatelessWidget {
+  const DbContactInfoShimmer({super.key});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: context.t('common.loading'),
+        child: ExcludeSemantics(
+            child: DbShimmer(
+          child: SingleChildScrollView(
+            physics: const NeverScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(DbSpace.x5),
+            child: Column(children: [
+              const SizedBox(height: DbSpace.x2),
+              const DbSkeletonCircle(size: 80),
+              const SizedBox(height: DbSpace.x3),
+              const DbSkeletonBox(width: 160, height: 18),
+              const SizedBox(height: DbSpace.x2),
+              const DbSkeletonBox(width: 100, height: 12),
+              const SizedBox(height: DbSpace.x6),
+              const DbListSkeleton(rows: 3),
+              const SizedBox(height: DbSpace.x4),
+              const DbGridShimmer(items: 6, columns: 3),
+            ]),
+          ),
+        )),
+      );
 }

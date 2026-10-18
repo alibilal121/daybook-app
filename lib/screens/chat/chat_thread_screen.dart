@@ -2,7 +2,6 @@ import '../../core/auth/session_token_store.dart';
 import '../../core/auth/active_account.dart';
 import '../../core/chat/chat_draft_keys.dart';
 import 'dart:async';
-import 'dart:io';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:flutter/material.dart';
@@ -10,7 +9,6 @@ import 'package:flutter/services.dart';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -26,13 +24,11 @@ import '../../widgets/chat/message_bubble.dart';
 import '../../widgets/chat/journal_wallpaper.dart';
 import '../../widgets/chat/typing_indicator.dart';
 import '../../widgets/db/db.dart';
-import 'manage_members_screen.dart';
 
 part 'chat_thread_display_helpers.part.dart';
 part 'chat_thread_menu_widgets.part.dart';
 part 'chat_thread_composer_actions.part.dart';
 part 'chat_thread_message_actions.part.dart';
-part 'chat_thread_conversation_menu.part.dart';
 part 'chat_thread_day_grouping.part.dart';
 
 class ChatThreadScreen extends StatefulWidget {
@@ -518,14 +514,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                       onPressed: () =>
                           setState(() => _searchOpen = !_searchOpen),
                     ),
-                    const SizedBox(width: 4),
-                    IconButton(
-                      padding: EdgeInsets.zero,
-                      constraints:
-                          const BoxConstraints.tightFor(width: 40, height: 40),
-                      icon: const Icon(LucideIcons.moreVertical, size: 22),
-                      onPressed: () => _showConversationMenu(conv),
-                    ),
+
                   ],
                 ),
           body: JournalWallpaper(
@@ -557,7 +546,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                                       icon: LucideIcons.hand,
                                       title: context.t('chat.sayHello'),
                                       body:
-                                          'Send the first message to start the chat.',
+                                          context.t('ui.send_the_first_message_to_start_the_chat'),
                                     )
                                   : ListView.builder(
                                       key: const ValueKey('list'),

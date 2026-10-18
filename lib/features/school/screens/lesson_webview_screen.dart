@@ -9,7 +9,6 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../../../core/auth/session_token_store.dart';
 import '../../../core/i18n/l10n.dart';
 import '../../../widgets/db/db.dart';
-import '../../../widgets/db/db_shimmer_loading.dart';
 import 'lesson_screen.dart';
 import '../school_exam_navigation.dart';
 

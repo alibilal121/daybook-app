@@ -130,7 +130,7 @@ class _MatchingExerciseScreenState extends State<MatchingExerciseScreen> {
                       ),
                       const SizedBox(height: DbSpace.x4),
                       Text(
-                        'MATCH THE PAIRS',
+                        context.t('ui.match_the_pairs').toUpperCase(),
                         style: DbType.label.copyWith(
                           color: c.textMuted,
                           letterSpacing: 0.9,

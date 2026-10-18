@@ -273,7 +273,7 @@ class _SidebarState extends State<_Sidebar> {
                 _SidebarItem(
                   label: Localizations.localeOf(context).languageCode == 'ar'
                       ? 'تسجيل الخروج'
-                      : 'Log out',
+                      : context.t('nav.logout'),
                   icon: LucideIcons.logOut,
                   activeIcon: LucideIcons.logOut,
                   expanded: expanded,
@@ -667,7 +667,7 @@ class _ThemeToggleState extends State<_ThemeToggle> {
                 palette: p,
                 onTap: () => setState(
                     () => _mode = (_mode + 1) % _items(context).length),
-                tooltip: 'Theme: ${_items(context)[_mode].label}',
+                tooltip: context.t('ui.theme', {'v0': (_items(context)[_mode].label).toString()}),
               ),
             ),
     );

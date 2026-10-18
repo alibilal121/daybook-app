@@ -49,10 +49,10 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
             icon: LucideIcons.wifiOff,
             title: ar
                 ? 'تعذّر تحميل الكتب الدراسية'
-                : 'Could not load school books',
+                : context.t('ui.could_not_load_school_books'),
             body: ar
                 ? 'تحقق من الاتصال ثم أعد المحاولة.'
-                : 'Check your connection and try again.',
+                : context.t('auto.check_your_connection_and_try_again'),
             actionLabel: ar ? 'إعادة المحاولة' : 'Retry',
             onAction: _load,
           ),
@@ -123,11 +123,11 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
                               .languageCode);
                     } catch (error) {
                       debugPrint('[school] grade enrollment failed: $error');
-                      if (!mounted) return;
+                      if (!context.mounted) return;
                       messenger.showSnackBar(SnackBar(
                         content: Text(isArabic
                             ? 'تعذّر فتح الصف الدراسي. أعد المحاولة.'
-                            : 'Could not open this grade. Please try again.'),
+                            : context.t('ui.could_not_open_this_grade_please_try_again')),
                       ));
                     }
                   },
@@ -277,7 +277,7 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        '${p.reviewDue} skill${p.reviewDue == 1 ? '' : 's'} due for review',
+                        context.t('ui.skill_due_for_review', {'v0': (p.reviewDue).toString()}),
                         style: DbType.title.copyWith(color: c.text),
                       ),
                       const SizedBox(height: 3),
@@ -391,7 +391,7 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
                               Text(
                                 isArabic
                                     ? '${s.lessonCount} درس'
-                                    : '${s.lessonCount} lesson${s.lessonCount == 1 ? '' : 's'}',
+                                    : context.t('ui.lesson', {'v0': (s.lessonCount).toString()}),
                                 style:
                                     DbType.caption.copyWith(color: c.textMuted),
                               ),

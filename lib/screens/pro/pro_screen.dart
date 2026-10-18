@@ -1,3 +1,4 @@
+import '../../widgets/db/db.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -82,7 +83,7 @@ class _ProScreenState extends State<ProScreen> with TickerProviderStateMixin {
           _Header(tx: tx, tabs: _tabs!, isPro: p.isPro),
           Expanded(
             child: p.loading && p.plans.isEmpty && !p.isPro
-                ? const Center(child: CircularProgressIndicator())
+                ? const DbPageShimmer(rows: 5)
                 : TabBarView(
                     controller: _tabs,
                     children: [

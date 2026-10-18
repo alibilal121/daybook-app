@@ -80,7 +80,7 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
                         ],
                       ),
                       const SizedBox(height: DbSpace.x3),
-                      Text('FLASHCARDS', style: DbType.label.copyWith(color: c.textMuted)),
+                      Text(context.t('admin.auto.flashcards').toUpperCase(), style: DbType.label.copyWith(color: c.textMuted)),
                       const SizedBox(height: DbSpace.x6),
                       Expanded(
                         child: GestureDetector(
@@ -104,7 +104,7 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(
-                                      _flipped ? 'BACK' : 'FRONT',
+                                      _flipped ? context.t('chat.back').toUpperCase() : context.t('admin.auto.front').toUpperCase(),
                                       style: DbType.label.copyWith(color: c.textMuted),
                                     ),
                                     const SizedBox(height: DbSpace.x5),

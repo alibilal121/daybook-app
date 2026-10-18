@@ -1,3 +1,4 @@
+import '../../core/i18n/l10n.dart';
 import '../brand/erydu_icons.dart';
 import 'package:flutter/material.dart';
 import '../../theme/daybook_theme.dart';
@@ -85,7 +86,7 @@ class _ComboBadgeState extends State<ComboBadge>
             if (multiplier > 1) ...[
               const SizedBox(width: 6),
               Text(
-                '$multiplier× XP',
+                context.t('ui.xp_dbafc9', {'v0': (multiplier).toString()}),
                 style: TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w800,

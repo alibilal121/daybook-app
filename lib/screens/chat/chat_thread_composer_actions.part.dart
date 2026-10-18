@@ -221,7 +221,7 @@ extension _ChatThreadComposerActions on _ChatThreadScreenState {
   Future<void> _uploadAndSend(String path, {required String kind}) async {
     if (!context.read<ConnectivityService>().isOnline) {
       _snack(
-          "You're offline — ${_kindLabel(kind)} can't be sent until you're back online.");
+          context.t('ui.you_re_offline_can_t_be_sent_until_you_re_back_online'));
       return;
     }
     _updateState(() {
@@ -299,16 +299,4 @@ extension _ChatThreadComposerActions on _ChatThreadScreenState {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  String _kindLabel(String kind) {
-    switch (kind) {
-      case 'image':
-        return context.t('auto.photos');
-      case 'video':
-        return context.t('auto.videos');
-      case 'audio':
-        return context.t('auto.voice_messages');
-      default:
-        return context.t('auto.files');
-    }
-  }
 }

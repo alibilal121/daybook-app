@@ -98,7 +98,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(isAr
             ? 'تمت إضافة الكتاب إلى مكتبتك.'
-            : 'Book added to your library.'),
+            : context.t('ui.book_added_to_your_library')),
       ));
     } catch (error) {
       debugPrint('[marketplace] Add to Library failed: $error');
@@ -106,7 +106,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(isAr
               ? 'تعذّر إضافة الكتاب إلى المكتبة.'
-              : 'Could not add the book to your library.'),
+              : context.t('ui.could_not_add_the_book_to_your_library')),
         ));
       }
     } finally {

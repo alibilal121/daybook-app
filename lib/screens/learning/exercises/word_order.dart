@@ -85,7 +85,7 @@ class _WordOrderExerciseState extends State<WordOrderExercise> {
         ),
         const SizedBox(height: 24),
 
-        Text('AVAILABLE WORDS', style: AppText.dateLine(AppColors.neutral500)),
+        Text(context.t('ui.available_words').toUpperCase(), style: AppText.dateLine(AppColors.neutral500)),
         const SizedBox(height: 10),
 
         Wrap(

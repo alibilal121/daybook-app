@@ -136,7 +136,7 @@ class LanguageScreen extends StatelessWidget {
                                               Text(
                                                 loc.current.code == 'ar'
                                                     ? 'الترجمة الفرنسية غير مكتملة؛ ستظهر بعض العبارات بالإنجليزية.'
-                                                    : 'French translation is still in progress; some labels appear in English.',
+                                                    : context.t('ui.french_translation_is_still_in_progress_some_labels_appear_in_englis'),
                                                 style: TextStyle(
                                                   fontSize: 11,
                                                   color: p.slate,

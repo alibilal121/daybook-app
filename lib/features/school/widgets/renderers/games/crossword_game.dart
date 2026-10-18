@@ -122,7 +122,7 @@ class _CrosswordGameState extends State<CrosswordGame>
                       counterText: '',
                       hintText: '_' * answer.length,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                      errorText: _result != null && !correct ? 'Correct: ${answer.toUpperCase()}' : null,
+                      errorText: _result != null && !correct ? context.t('ui.correct_06942c', {'v0': (answer.toUpperCase()).toString()}) : null,
                     ),
                   ),
                 ],

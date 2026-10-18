@@ -192,7 +192,7 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
         _snack(context.t('auto.submit_failed_try_again'));
       }
     } catch (e) {
-      if (mounted) _snack('Failed: $e');
+      if (mounted) _snack(context.t('ui.failed'));
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -250,7 +250,7 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
                       const Spacer(),
                       DbPill(
                         label:
-                            '${RewardsService.instance.get('speaking_grade_base', pr.xpReward)} XP',
+                            context.t('ui.xp_c8e5f6', {'v0': (RewardsService.instance.get('speaking_grade_base', pr.xpReward)).toString()}),
                         icon: LucideIcons.star,
                         color: c.warning,
                       ),
@@ -284,7 +284,7 @@ class _SpeakingPromptScreenState extends State<SpeakingPromptScreen> {
                               ),
 
                             Text(
-                              'SAY THIS OUT LOUD',
+                              context.t('ui.say_this_out_loud').toUpperCase(),
                               style: DbType.label.copyWith(color: c.primary),
                             ),
                             const SizedBox(height: DbSpace.x4),

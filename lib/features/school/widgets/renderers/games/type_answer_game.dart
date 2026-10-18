@@ -122,7 +122,7 @@ class _TypeAnswerGameState extends State<TypeAnswerGame> {
           if (_reveal && answers.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(
-              'Answer: ${answers.first}',
+              context.t('ui.answer', {'v0': (answers.first).toString()}),
               style: TextStyle(fontSize: 14, color: p.slate, fontStyle: FontStyle.italic),
             ),
           ],

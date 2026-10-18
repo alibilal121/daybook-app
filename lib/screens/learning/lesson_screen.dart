@@ -66,7 +66,7 @@ class _LessonsScreenState extends State<LessonsScreen> {
                           Text(
                             lessons.isEmpty
                                 ? context.t('common.loading')
-                                : '$completedCount of ${lessons.length} lessons complete',
+                                : context.t('ui.of_lessons_complete', {'v0': (completedCount).toString(), 'v1': (lessons.length).toString()}),
                             style: DbType.body.copyWith(color: c.textMuted),
                           ),
                           const SizedBox(height: DbSpace.x4),
@@ -224,7 +224,7 @@ class _LessonRow extends StatelessWidget {
                   Row(
                     children: [
                       Text(
-                        '${RewardsService.instance.get('lesson_complete', lesson.xpReward)} XP',
+                        context.t('ui.xp_c8e5f6', {'v0': (RewardsService.instance.get('lesson_complete', lesson.xpReward)).toString()}),
                         style: DbType.caption.copyWith(
                           color: c.warning,
                           fontWeight: FontWeight.w700,
@@ -234,7 +234,7 @@ class _LessonRow extends StatelessWidget {
                       Text('·', style: DbType.caption.copyWith(color: c.textFaint)),
                       const SizedBox(width: DbSpace.x2),
                       Text(
-                        '~${lesson.estimatedTime} min',
+                        context.t('ui.min', {'v0': (lesson.estimatedTime).toString()}),
                         style: DbType.caption.copyWith(color: c.textMuted),
                       ),
                       if (lesson.isCheckpoint) ...[

@@ -173,7 +173,7 @@ class _WorkTabState extends State<WorkTab> {
                       size: 16, color: Colors.white.withValues(alpha: 0.8)),
                   const SizedBox(width: DbSpace.x2),
                   Text(
-                    'WHY I AM HERE',
+                    context.t('ui.why_i_am_here').toUpperCase(),
                     style: DbType.label.copyWith(
                       color: Colors.white.withValues(alpha: 0.8),
                     ),
@@ -423,7 +423,7 @@ class _WinRow extends StatelessWidget {
                 if (createdAt != null) ...[
                   const SizedBox(height: 3),
                   Text(
-                    _shortDate(createdAt),
+                    _shortDate(context, createdAt),
                     style: DbType.caption.copyWith(color: c.textFaint),
                   ),
                 ],
@@ -441,13 +441,8 @@ class _WinRow extends StatelessWidget {
     );
   }
 
-  static String _shortDate(String iso) {
-    final dt = DateTime.tryParse(iso);
-    if (dt == null) return '';
-    const m = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ];
-    return '${m[dt.month - 1]} ${dt.day}, ${dt.year}';
+  static String _shortDate(BuildContext context, String iso) {
+    final date = DateTime.tryParse(iso);
+    return date == null ? '' : MaterialLocalizations.of(context).formatMediumDate(date);
   }
 }

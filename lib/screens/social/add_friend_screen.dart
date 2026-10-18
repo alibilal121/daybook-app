@@ -57,7 +57,7 @@ class _AddFriendScreenState extends State<AddFriendScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(ok
-            ? 'Request sent to ${r.username}'
+            ? context.t('ui.request_sent_to', {'v0': (r.username).toString()})
             : context.t('chat.sendFailed')),
         backgroundColor: ok ? c.success : c.danger,
       ),

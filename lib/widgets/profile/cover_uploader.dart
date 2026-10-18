@@ -8,7 +8,6 @@ import '../../core/api/api_client.dart';
 import '../../core/auth/auth_provider.dart';
 import '../../core/upload/upload_service.dart';
 import '../db/db.dart';
-import '../db/db_shimmer_loading.dart';
 import '../../core/i18n/l10n.dart';
 
 /// Small icon-button that picks a wide banner image and uploads it as the
@@ -50,7 +49,7 @@ class _CoverUploaderState extends State<CoverUploader> {
       if (x == null) return;
       await _upload(x.path);
     } catch (e) {
-      if (mounted) _snack('Pick failed: $e');
+      if (mounted) _snack(context.t('ui.pick_failed'));
     }
   }
 
@@ -93,7 +92,7 @@ class _CoverUploaderState extends State<CoverUploader> {
         _snack(coverUpdatedMsg);
       }
     } catch (e) {
-      if (mounted) _snack('Upload failed: $e');
+      if (mounted) _snack(context.t('ui.upload_failed'));
     } finally {
       if (mounted) setState(() => _uploading = false);
     }

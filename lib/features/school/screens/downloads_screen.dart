@@ -227,7 +227,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                 child: Text(
                   isAr
                       ? '${_rows.length} درس منزّل · ${_formatBytes(totalBytes)}'
-                      : '${_rows.length} lesson${_rows.length == 1 ? '' : 's'} downloaded · ${_formatBytes(totalBytes)}',
+                      : context.t('ui.lesson_downloaded', {'v0': (_rows.length).toString(), 'v2': (_formatBytes(totalBytes)).toString()}),
                   style: DbType.body.copyWith(color: c.text),
                 ),
               ),

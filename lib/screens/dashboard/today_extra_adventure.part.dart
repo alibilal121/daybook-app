@@ -143,7 +143,7 @@ class AdventureExploreTile extends StatelessWidget {
     final ratio = total == 0 ? 0.0 : (passed / total).clamp(0.0, 1.0);
     return Semantics(
       button: true,
-      label: ar ? 'المغامرة' : 'Adventure',
+      label: ar ? 'المغامرة' : context.t('nav.adventure'),
       child: DayPressable(
         onTap: onTap,
         child: Container(
@@ -171,7 +171,7 @@ class AdventureExploreTile extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                ar ? 'المغامرة' : 'Adventure',
+                ar ? 'المغامرة' : context.t('nav.adventure'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: DbType.title.copyWith(
@@ -186,7 +186,7 @@ class AdventureExploreTile extends StatelessWidget {
                     ? (ar ? 'ابدأ رحلتك' : 'Explore your world')
                     : ar
                         ? 'اجتزت $passed من $total بوابة'
-                        : '$passed of $total gates',
+                        : context.t('today.gatesPassed', {'n': (passed).toString(), 'total': (total).toString()}),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: DbType.caption.copyWith(

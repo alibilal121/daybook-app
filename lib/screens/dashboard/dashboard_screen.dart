@@ -697,9 +697,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     } catch (error) {
       debugPrint('Saved courses unavailable: $error');
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      ScaffoldMessenger.of(context).showSnackBar( SnackBar(
           content:
-              Text('Could not load saved courses. Check your connection.')));
+              Text(context.t('ui.could_not_load_saved_courses_check_your_connection'))));
       return;
     }
     if (!mounted) return;
@@ -729,7 +729,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   Padding(
                       padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
                       child: Text(
-                          ar ? 'اللغات المحفوظة' : 'Your saved languages',
+                          ar ? 'اللغات المحفوظة' : context.t('ui.your_saved_languages'),
                           style: DbType.label.copyWith(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -786,7 +786,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               IconButton(
                                 tooltip: ar
                                     ? 'إزالة من المحفوظات'
-                                    : 'Remove from saved courses',
+                                    : context.t('ui.remove_from_saved_courses'),
                                 icon: Icon(LucideIcons.trash2,
                                     size: 17, color: c.textMuted),
                                 onPressed: () async {
@@ -797,21 +797,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                     builder: (dialogContext) => AlertDialog(
                                       title: Text(ar
                                           ? 'إزالة الدورة المحفوظة؟'
-                                          : 'Remove saved course?'),
+                                          : context.t('ui.remove_saved_course')),
                                       content: Text(ar
                                           ? 'إزالة هذه الدورة من المحفوظات؟ سيبقى تقدمك والدروس المكتملة محفوظة.'
-                                          : 'Remove this course from your saved list? Your completed lessons and progress will not be erased.'),
+                                          : context.t('ui.remove_this_course_from_your_saved_list_your_completed_lessons_and_p')),
                                       actions: [
                                         TextButton(
                                             onPressed: () => Navigator.pop(
                                                 dialogContext, false),
                                             child:
-                                                Text(ar ? 'إلغاء' : 'Cancel')),
+                                                Text(ar ? 'إلغاء' : context.t('adv.cancel'))),
                                         TextButton(
                                             onPressed: () => Navigator.pop(
                                                 dialogContext, true),
                                             child:
-                                                Text(ar ? 'إزالة' : 'Remove')),
+                                                Text(ar ? 'إزالة' : context.t('common.remove'))),
                                       ],
                                     ),
                                   );
@@ -846,9 +846,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   } catch (error) {
                                     if (sheetContext.mounted) {
                                       ScaffoldMessenger.of(sheetContext)
-                                          .showSnackBar(const SnackBar(
+                                          .showSnackBar( SnackBar(
                                               content: Text(
-                                                  'Could not remove the course. Try again.')));
+                                                  sheetContext.t('ui.could_not_remove_the_course_try_again'))));
                                     }
                                   }
                                 },
@@ -869,9 +869,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               } catch (error) {
                                 if (sheetContext.mounted) {
                                   ScaffoldMessenger.of(sheetContext)
-                                      .showSnackBar(const SnackBar(
+                                      .showSnackBar( SnackBar(
                                           content: Text(
-                                              'Could not open this course.')));
+                                              context.t('ui.could_not_open_this_course'))));
                                 }
                               }
                             },
@@ -884,7 +884,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     dense: true,
                     minTileHeight: 48,
                     leading: Icon(LucideIcons.plus, size: 20, color: c.success),
-                    title: Text(ar ? 'إضافة دورة' : 'Add a course',
+                    title: Text(ar ? 'إضافة دورة' : context.t('ui.add_a_course'),
                         style: itemStyle.copyWith(
                             fontWeight: FontWeight.w700, color: c.success)),
                     onTap: () {

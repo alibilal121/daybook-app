@@ -113,7 +113,7 @@ class _DownloadRow extends StatelessWidget {
                 IconButton(
                   onPressed: onRetry,
                   icon: Icon(LucideIcons.refreshCw, size: 18, color: c.primary),
-                  tooltip: 'Retry failed download',
+                  tooltip: context.t('ui.retry_failed_download'),
                   visualDensity: VisualDensity.compact,
                 ),
               IconButton(

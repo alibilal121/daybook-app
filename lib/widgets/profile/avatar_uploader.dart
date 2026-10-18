@@ -1,7 +1,6 @@
 import '../../core/auth/session_token_store.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import '../db/db_shimmer_loading.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -52,7 +51,7 @@ class _AvatarUploaderState extends State<AvatarUploader> {
       if (x == null) return;
       await _upload(x.path);
     } catch (e) {
-      if (mounted) _snack('Pick failed: $e');
+      if (mounted) _snack(context.t('ui.pick_failed'));
     }
   }
 
@@ -92,7 +91,7 @@ class _AvatarUploaderState extends State<AvatarUploader> {
         _snack(context.t('profile.avatarUpdated'));
       }
     } catch (e) {
-      if (mounted) _snack('Upload failed: $e');
+      if (mounted) _snack(context.t('ui.upload_failed'));
     } finally {
       if (mounted) setState(() => _uploading = false);
     }

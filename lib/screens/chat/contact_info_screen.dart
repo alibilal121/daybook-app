@@ -7,6 +7,7 @@ import '../../core/i18n/l10n.dart';
 import '../../providers/chat_provider.dart';
 import '../../widgets/chat/chat_avatar.dart';
 import '../../widgets/db/db.dart';
+import 'manage_members_screen.dart';
 
 /// Contact Info — mirrors React's /chat/:id/info page.
 /// Loads `/chat/conversations/:id/info` + shared media.
@@ -64,6 +65,40 @@ class _ContactInfoScreenState extends State<ContactInfoScreen> {
     }
   }
 
+  Future<void> _renameGroup(String title) async {
+    final ctrl = TextEditingController(text: title);
+    final newTitle = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.0)),
+        title: Text(context.t('auto.rename_group')),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          maxLength: 80,
+          decoration: InputDecoration(hintText: context.t('chat.groupName')),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(context.t('common.cancel'))),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
+              child: Text(context.t('common.save'))),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (newTitle == null || newTitle.isEmpty || !mounted) return;
+    final chat = context.read<ChatProvider>();
+    final ok = await chat.renameGroup(widget.conversationId, newTitle);
+    if (ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t('auto.renamed'))));
+      await _load();
+    }
+  }
+
   void _openLightbox(String url) {
     showDialog<void>(
       context: context,
@@ -94,7 +129,7 @@ class _ContactInfoScreenState extends State<ContactInfoScreen> {
       return Scaffold(
         backgroundColor: c.bg,
         appBar: AppBar(backgroundColor: c.surface),
-        body: Center(child: CircularProgressIndicator(color: c.primary)),
+        body: const DbContactInfoShimmer(),
       );
     }
     if (_info == null) {
@@ -114,7 +149,11 @@ class _ContactInfoScreenState extends State<ContactInfoScreen> {
     final participants = (_info!['participants'] as List?) ?? [];
     final counts = _info!['counts'] as Map<String, dynamic>? ?? {};
     final isGroup = conv['type'] == 'group';
-    final myId = context.read<ChatProvider>().myUserId;
+    final chat = context.read<ChatProvider>();
+    final myId = chat.myUserId;
+    final role = chat.conversationById(widget.conversationId)?.myRole ??
+        (conv['myRole'] as String?);
+    final canManage = role == 'owner' || role == 'admin';
 
     Map<String, dynamic>? other;
     for (final p in participants) {
@@ -126,14 +165,14 @@ class _ContactInfoScreenState extends State<ContactInfoScreen> {
 
     final title = (conv['title'] as String?)?.trim().isNotEmpty == true
         ? conv['title'] as String
-        : (other?['username'] as String? ?? 'Chat');
+        : (other?['username'] as String? ?? context.t('nav.chat'));
 
     return Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
         backgroundColor: c.surface,
         elevation: 0,
-        title: Text(context.t('chat.menu.contactInfo'),
+        title: Text(context.t(isGroup ? 'chat.groupInfo' : 'chat.menu.contactInfo'),
             style: DbType.titleLg.copyWith(color: c.text)),
       ),
       body: RefreshIndicator(
@@ -172,6 +211,29 @@ class _ContactInfoScreenState extends State<ContactInfoScreen> {
                 ],
               ),
             ),
+
+            if (isGroup && canManage)
+              Container(
+                color: c.surface,
+                child: Column(children: [
+                  _ActionRow(
+                    icon: LucideIcons.pencil,
+                    label: context.t('auto.rename_group'),
+                    palette: c,
+                    onTap: () => _renameGroup(title),
+                  ),
+                  _ActionRow(
+                    icon: LucideIcons.users,
+                    label: context.t('auto.manage_members'),
+                    palette: c,
+                    onTap: () async {
+                      await Navigator.push(context, MaterialPageRoute(
+                        builder: (_) => ManageMembersScreen(conversationId: widget.conversationId)));
+                      if (mounted) await _load();
+                    },
+                  ),
+                ]),
+              ),
 
             // ── Group participants ──
             if (isGroup && participants.isNotEmpty) ...[

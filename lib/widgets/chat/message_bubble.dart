@@ -772,7 +772,7 @@ class _MessageBubbleState extends State<MessageBubble> {
               Icon(LucideIcons.alertCircle, size: 12.0, color: c.danger),
               const SizedBox(width: 3.0),
               Text(
-                'Tap to retry',
+                context.t('auto.tap_to_retry'),
                 style: DbType.label.copyWith(
                   color: c.danger,
                   fontSize: 10,

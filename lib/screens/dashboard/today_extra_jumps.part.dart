@@ -76,7 +76,7 @@ class TodayJumpToSection extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                isAr ? 'جرّب اليوم' : 'Try today',
+                                isAr ? 'جرّب اليوم' : context.t('today.tryToday'),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: DbType.caption.copyWith(
@@ -171,7 +171,7 @@ class TodayJumpToSection extends StatelessWidget {
             Padding(
               padding: const EdgeInsetsDirectional.fromSTEB(2, 9, 2, 8),
               child: Text(
-                isAr ? 'أنشطة التعلم السريع' : 'Quick activities',
+                isAr ? 'أنشطة التعلم السريع' : context.t('ui.quick_activities'),
                 maxLines: 2,
                 style: DbType.caption.copyWith(
                   color: c.textMuted,

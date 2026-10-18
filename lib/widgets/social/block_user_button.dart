@@ -54,7 +54,7 @@ class _BlockUserButtonState extends State<BlockUserButton> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: Text('Block ${widget.username}?'),
+          title: Text(context.t('ui.block', {'v0': (widget.username).toString()})),
           content: Text(
               context.t('auto.they_will_not_be_able_to_message_you_you_can_unblock_anytime')),
           actions: [
@@ -62,7 +62,7 @@ class _BlockUserButtonState extends State<BlockUserButton> {
                 onPressed: () => Navigator.pop(ctx, false),
                 child: Text(context.t('common.cancel'))),
             FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: Colors.red),
+                style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
                 onPressed: () => Navigator.pop(ctx, true),
                 child: Text(context.t('auto.block'))),
           ],
@@ -88,7 +88,7 @@ class _BlockUserButtonState extends State<BlockUserButton> {
         }
       }
     } catch (e) {
-      _snack('Failed: $e');
+      if (mounted) _snack(context.t('ui.failed'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

@@ -63,7 +63,7 @@ class _HotspotGameState extends State<HotspotGame> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Tap: ${_targets.map((t) => t['label']).join(", ")}',
+          Text(context.t('ui.tap', {'v0': (_targets.map((t) => t['label']).join(", ")).toString()}),
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.slate)),
           const SizedBox(height: 10),
           AspectRatio(

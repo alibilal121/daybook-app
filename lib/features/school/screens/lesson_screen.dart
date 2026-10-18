@@ -1,4 +1,3 @@
-import '../../../widgets/db/db_shimmer_loading.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -594,7 +593,7 @@ class _LessonScreenState extends State<LessonScreen> {
                             Text(
                               isAr
                                   ? 'أعد المحاولة على ${blocks.length} سؤال'
-                                  : 'Retry ${blocks.length} question${blocks.length == 1 ? '' : 's'} you got wrong',
+                                  : context.t('ui.retry_question_you_got_wrong', {'v0': (blocks.length).toString()}),
                               style:
                                   DbType.caption.copyWith(color: c.textMuted),
                             ),

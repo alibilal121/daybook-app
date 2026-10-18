@@ -1,3 +1,4 @@
+import '../../widgets/db/db.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -102,7 +103,7 @@ class _ManualPayPanelState extends State<ManualPayPanel> {
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        border: Border.all(color: Colors.green.shade200, width: 2),
+        border: Border.all(color: DbColors.of(context).borderStrong, width: 2),
         borderRadius: BorderRadius.circular(16),
         color: Theme.of(context).colorScheme.surface,
       ),
@@ -112,7 +113,7 @@ class _ManualPayPanelState extends State<ManualPayPanel> {
           Text(tx.payTitle, style: const TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
           if (_done)
-            Text(tx.paySent, style: TextStyle(color: Colors.green.shade800, fontWeight: FontWeight.w700))
+            Text(tx.paySent, style: TextStyle(color: DbColors.of(context).success, fontWeight: FontWeight.w700))
           else if (_pay == null)
             ..._methodList(tx)
           else
@@ -120,7 +121,7 @@ class _ManualPayPanelState extends State<ManualPayPanel> {
           if (_error.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text(_error, style: const TextStyle(color: Colors.red, fontWeight: FontWeight.w700)),
+              child: Text(_error, style: TextStyle(color: DbColors.of(context).danger, fontWeight: FontWeight.w700)),
             ),
           if (_contact != null)
             TextButton.icon(
@@ -134,7 +135,7 @@ class _ManualPayPanelState extends State<ManualPayPanel> {
   }
 
   List<Widget> _methodList(ProTexts tx) {
-    if (_methods == null) return [const Center(child: CircularProgressIndicator())];
+    if (_methods == null) return [const DbFormShimmer(fields: 2)];
     if (_methods!.isEmpty) return [Text(tx.payNone)];
     return [
       Text(tx.payPick),
@@ -174,13 +175,13 @@ class _ManualPayPanelState extends State<ManualPayPanel> {
       Container(
         width: double.infinity,
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: Colors.amber.shade50, borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(color: DbColors.of(context).primarySubtle, borderRadius: BorderRadius.circular(12)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(tx.payAmount, style: const TextStyle(fontSize: 12)),
             Text('${amount.toStringAsFixed(amount % 1 == 0 ? 0 : 2)} ${pay['currency']}',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.amber.shade900)),
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: DbColors.of(context).text)),
           ],
         ),
       ),
@@ -209,7 +210,7 @@ class _ManualPayPanelState extends State<ManualPayPanel> {
           child: SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: Colors.green.shade600),
+              style: FilledButton.styleFrom(backgroundColor: DbColors.of(context).primary),
               onPressed: () => _launch(wa),
               icon: const Icon(LucideIcons.messageCircle),
               label: Text(tx.payWhatsApp),

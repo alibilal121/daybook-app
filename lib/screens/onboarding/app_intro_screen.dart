@@ -1,3 +1,4 @@
+import '../../core/i18n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -109,7 +110,7 @@ class _AppIntroScreenState extends State<AppIntroScreen> {
                 child: TextButton(
                   onPressed: widget.onFinished,
                   child: Text(
-                    isAr ? 'تخطي' : 'Skip',
+                    isAr ? 'تخطي' : context.t('common.skip'),
                     style: DbType.body.copyWith(
                       color: c.textMuted,
                       fontWeight: FontWeight.w700,

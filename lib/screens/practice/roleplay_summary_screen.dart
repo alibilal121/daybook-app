@@ -162,14 +162,14 @@ class _RoleplaySummaryScreenState extends State<RoleplaySummaryScreen> {
                         scenario: _scenario,
                       ),
                       const SizedBox(height: DbSpace.x6),
-                      Text('TRANSCRIPT', style: DbType.label.copyWith(color: c.textMuted)),
+                      Text(context.t('ui.transcript').toUpperCase(), style: DbType.label.copyWith(color: c.textMuted)),
                       const SizedBox(height: DbSpace.x3),
                       if (_messages.isEmpty)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: DbSpace.x8),
                           child: Center(
                             child: Text(
-                              'No messages to show',
+                              context.t('ui.no_messages_to_show'),
                               style: DbType.caption.copyWith(color: c.textMuted),
                             ),
                           ),
@@ -270,7 +270,7 @@ class _HeroCard extends StatelessWidget {
                 child: _Metric(
                   icon: LucideIcons.star,
                   iconColor: c.warning,
-                  label: 'XP EARNED',
+                  label: context.t('game.xpEarned').toUpperCase(),
                   value: '+$xpEarned',
                 ),
               ),
@@ -395,7 +395,7 @@ class _ErrorView extends StatelessWidget {
       return DbEmptyState(
         icon: LucideIcons.wifiOff,
         title: message,
-        body: 'Check your connection and try again.',
+        body: context.t('auto.check_your_connection_and_try_again'),
         actionLabel: context.t('common.retry'),
         onAction: onRetry,
       );

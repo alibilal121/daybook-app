@@ -40,7 +40,7 @@ class _AvatarSelectScreenState extends State<AvatarSelectScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed: $e')),
+          SnackBar(content: Text(context.t('ui.failed'))),
         );
       }
     } finally {

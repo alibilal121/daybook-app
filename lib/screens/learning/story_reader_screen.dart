@@ -275,8 +275,8 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
             if (cp.storyDetailFailed(widget.storyId)) {
               return DbEmptyState(
                 icon: LucideIcons.wifiOff,
-                title: "Couldn't load story",
-                body: 'Check your connection and try again.',
+                title: context.t('ui.couldn_t_load_story'),
+                body: context.t('auto.check_your_connection_and_try_again'),
                 actionLabel: context.t('common.retry'),
                 onAction: () => context
                     .read<ContentProvider>()

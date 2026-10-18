@@ -92,11 +92,11 @@ class _WagerScreenState extends State<WagerScreen> {
                               style: DbType.titleLg.copyWith(color: c.primaryFg)),
                           const SizedBox(height: DbSpace.x2),
                           Text(
-                            'Target: ${_today!['lessons_target'] ?? '-'} lessons',
+                            context.t('ui.target_lessons', {'v0': (_today!['lessons_target'] ?? '-').toString()}),
                             style: DbType.body.copyWith(color: c.primaryFg),
                           ),
                           Text(
-                            'Stake: ${_today!['xp'] ?? '-'} XP',
+                            context.t('ui.stake_xp', {'v0': (_today!['xp'] ?? '-').toString()}),
                             style: DbType.body.copyWith(color: c.primaryFg),
                           ),
                           const SizedBox(height: DbSpace.x2),
@@ -121,7 +121,7 @@ class _WagerScreenState extends State<WagerScreen> {
                             style: DbType.caption.copyWith(color: c.textMuted),
                           ),
                           const SizedBox(height: DbSpace.x5),
-                          Text('Stake: $_xp XP', style: DbType.body.copyWith(color: c.text)),
+                          Text(context.t('ui.stake_xp', {'v0': (_xp).toString()}), style: DbType.body.copyWith(color: c.text)),
                           Slider(
                             min: 10,
                             max: 100,
@@ -131,7 +131,7 @@ class _WagerScreenState extends State<WagerScreen> {
                             onChanged: (v) => setState(() => _xp = v.round()),
                           ),
                           const SizedBox(height: DbSpace.x3),
-                          Text('Target: $_lessons lessons', style: DbType.body.copyWith(color: c.text)),
+                          Text(context.t('ui.target_lessons', {'v0': (_lessons).toString()}), style: DbType.body.copyWith(color: c.text)),
                           Slider(
                             min: 1,
                             max: 10,
@@ -142,7 +142,7 @@ class _WagerScreenState extends State<WagerScreen> {
                           ),
                           const SizedBox(height: DbSpace.x4),
                           DbButton(
-                            label: _placing ? context.t('auto.placing') : 'Place wager ($_xp XP)',
+                            label: _placing ? context.t('auto.placing') : context.t('ui.place_wager_xp', {'v0': (_xp).toString()}),
                             icon: LucideIcons.flame,
                             expand: true,
                             loading: _placing,

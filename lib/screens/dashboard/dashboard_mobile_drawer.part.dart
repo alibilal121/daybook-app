@@ -204,7 +204,7 @@ class _MobileDrawerState extends State<_MobileDrawer> {
                         label:
                             Localizations.localeOf(context).languageCode == 'ar'
                                 ? 'تسجيل الخروج'
-                                : 'Log out',
+                                : context.t('nav.logout'),
                         active: false,
                         tile: true,
                         onTap: () =>
@@ -361,7 +361,7 @@ class _DrawerProfileHeader extends StatelessWidget {
           PopupMenuButton<ThemeMode>(
             tooltip: Localizations.localeOf(context).languageCode == 'ar'
                 ? 'المظهر'
-                : 'Appearance',
+                : context.t('settings.appearance'),
             initialValue: context.watch<AppSettingsProvider>().themeMode,
             onSelected: (mode) {
               HapticFeedback.selectionClick();

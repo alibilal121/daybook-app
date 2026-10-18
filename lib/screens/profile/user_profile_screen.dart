@@ -242,7 +242,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         if (p.memberSince != null) ...[
           const SizedBox(height: 3),
           Text(
-            '${context.t('profile.joined')} ${_fmtDate(p.memberSince!)}',
+            '${context.t('profile.joined')} ${_fmtDate(context, p.memberSince!)}',
             textAlign: TextAlign.center,
             style: DbType.body.copyWith(color: c.textMuted),
           ),
@@ -700,10 +700,5 @@ String _thousands(int? n) {
   return v < 0 ? '-$buf' : buf.toString();
 }
 
-String _fmtDate(DateTime d) {
-  const months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-  ];
-  return '${months[d.month - 1]} ${d.year}';
-}
+String _fmtDate(BuildContext context, DateTime d) =>
+    MaterialLocalizations.of(context).formatMonthYear(d);

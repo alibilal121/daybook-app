@@ -46,7 +46,7 @@ class _NoHeartsModal extends StatelessWidget {
             const Text('\u{1F494}', style: TextStyle(fontSize: 64)),
             const SizedBox(height: 12),
             Text(
-              isAr ? 'لا قلوب متبقية' : 'Out of hearts',
+              isAr ? 'لا قلوب متبقية' : context.t('auto.out_of_hearts'),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'serif',
@@ -72,7 +72,7 @@ class _NoHeartsModal extends StatelessWidget {
             Text(
               isAr
                   ? 'القلب التالي خلال $minutes دقيقة'
-                  : 'Next heart in $minutes minutes',
+                  : context.t('ui.next_heart_in_minutes', {'v0': (minutes).toString()}),
               style: TextStyle(
                 fontSize: 13.5,
                 height: 1.6,
@@ -95,7 +95,7 @@ class _NoHeartsModal extends StatelessWidget {
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
-                      isAr ? 'تحديث' : 'Refresh',
+                      isAr ? 'تحديث' : context.t('auto.refresh'),
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,

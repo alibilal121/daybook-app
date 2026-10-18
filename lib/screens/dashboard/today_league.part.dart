@@ -120,7 +120,7 @@ class _LeagueCardState extends State<_LeagueCard> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '${d.weeklyXp} XP · ${context.t('leaderboard.thisWeek')}',
+                            context.t('ui.xp_75b0c0', {'v0': (d.weeklyXp).toString(), 'v1': (context.t('leaderboard.thisWeek')).toString()}),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: DbType.caption.copyWith(color: c.textMuted),

@@ -116,7 +116,7 @@ class _HearItPanelState extends State<HearItPanel> {
     if (_loading) {
       return const Padding(
         padding: EdgeInsets.all(DbSpace.x8),
-        child: Center(child: CircularProgressIndicator()),
+        child: DbGridShimmer(items: 2, columns: 1, aspect: 16 / 9),
       );
     }
     if (_failed) {

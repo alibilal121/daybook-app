@@ -1,3 +1,4 @@
+import 'helpers/ui_test_locale.dart';
 import 'package:daybook_app/screens/profile/profile_progress_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,7 +15,7 @@ Future<void> openProgress(
   await tester.binding.setSurfaceSize(Size(width, 750));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(
-    MaterialApp(
+    withUiLocale(MaterialApp(
       locale: Locale(language),
       supportedLocales: const [Locale('en'), Locale('ar')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -37,7 +38,7 @@ Future<void> openProgress(
           ),
         ),
       ),
-    ),
+    )),
   );
   await tester.pumpAndSettle();
 }
@@ -61,7 +62,7 @@ void main() {
       '/speaking/review',
       '/social/friends',
     ];
-    expect(find.text('4 Badges unlocked'), findsOneWidget);
+    expect(find.text('Achievements unlocked: 4'), findsOneWidget);
     expect(find.text('See your league ranking'), findsOneWidget);
     expect(find.text('Past speaking submissions'), findsOneWidget);
     for (final title in titles) {

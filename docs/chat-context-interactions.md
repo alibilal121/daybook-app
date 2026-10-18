@@ -61,11 +61,12 @@ existing picker after the focused overlay closes.
 
 Reaction rows, badges, and the picker render the original native Unicode emoji
 through EryduEmoji. Custom sprite artwork is no longer used. Existing Unicode
-reaction values and backend callbacks are preserved. Message selection is available beside other message actions. The header overflow
-keeps contact/group info, export, and role-appropriate group management. Search
-uses its existing header button; mute/favorite/clear/block/delete/leave live on
-the conversation list menu, while reporting remains in contact info. These
-placements remove duplicate overflow entries without removing useful actions.
+reaction values and backend callbacks are preserved. Message selection is available beside other message actions. Chat headers keep
+search and open contact/group details when the profile is tapped. The unused
+export action and header overflow button have been removed from direct and group
+chats. Group administrators can rename groups and manage members from group
+details. Mute/favorite/clear/block/delete/leave remain in the conversation list
+menu, while reporting remains in contact info.
 Message action labels and feedback use the selected interface language.
 
 Replies resolve their original message from the conversation cache when the

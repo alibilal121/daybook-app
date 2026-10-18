@@ -1,4 +1,3 @@
-import '../../../widgets/db/db_shimmer_loading.dart';
 import '../../../widgets/brand/erydu_icons.dart';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -109,7 +108,7 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
             Text(isAr ? 'تنزيل المادة؟' : context.t('auto.download_subject_2')),
         content: Text(isAr
             ? 'سيتم تنزيل ${lessonIds.length} درس للاستخدام دون اتصال بالإنترنت.'
-            : 'This downloads ${lessonIds.length} lesson${lessonIds.length == 1 ? '' : 's'} for offline use.'),
+            : context.t('ui.this_downloads_lesson_for_offline_use', {'v0': (lessonIds.length).toString()})),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx, false),
@@ -117,7 +116,7 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx, true),
-            child: Text(isAr ? 'تنزيل' : 'Download'),
+            child: Text(isAr ? 'تنزيل' : context.t('ui.download')),
           ),
         ],
       ),
@@ -237,10 +236,10 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
                       icon: LucideIcons.wifiOff,
                       title: isAr
                           ? 'تعذّر تحميل الدروس'
-                          : 'Could not load lessons',
+                          : context.t('ui.could_not_load_lessons'),
                       body: isAr
                           ? 'تحقق من الاتصال ثم أعد المحاولة.'
-                          : 'Check your connection and try again.',
+                          : context.t('auto.check_your_connection_and_try_again'),
                       actionLabel: isAr ? 'إعادة المحاولة' : 'Retry',
                       onAction: _load,
                     )
@@ -343,7 +342,7 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
           if (!isPremium)
             TextButton(
               onPressed: () => Navigator.pushNamed(context, '/pro'),
-              child: Text(isAr ? 'برو' : 'Go Pro'),
+              child: Text(isAr ? 'برو' : context.t('ui.go_pro')),
             ),
         ],
       ),
@@ -563,7 +562,7 @@ class _SubjectHomeScreenState extends State<SubjectHomeScreen> {
       controller: _searchCtrl,
       onChanged: (v) => setState(() => _query = v),
       decoration: InputDecoration(
-        hintText: isAr ? 'ابحث في الدروس' : 'Search lessons',
+        hintText: isAr ? 'ابحث في الدروس' : context.t('admin.auto.search_lessons'),
         prefixIcon: const Icon(LucideIcons.search, size: 18),
         isDense: true,
       ),

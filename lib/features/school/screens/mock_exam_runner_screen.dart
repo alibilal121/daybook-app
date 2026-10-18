@@ -78,7 +78,7 @@ class _MockExamRunnerScreenState extends State<MockExamRunnerScreen> {
       _startTimer();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Load failed: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t('ui.load_failed'))));
         Navigator.pop(context);
       }
     }
@@ -94,7 +94,7 @@ class _MockExamRunnerScreenState extends State<MockExamRunnerScreen> {
           context: context,
           builder: (_) => AlertDialog(
             title: Text(context.t('auto.submit_anyway')),
-            content: Text('You have $unanswered unanswered question(s).'),
+            content: Text(context.t('ui.you_have_unanswered_question_s', {'v0': (unanswered).toString()})),
             actions: [
               TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.t('auto.keep_going'))),
               TextButton(onPressed: () => Navigator.pop(context, true), child: Text(context.t('auto.submit'))),
@@ -126,7 +126,7 @@ class _MockExamRunnerScreenState extends State<MockExamRunnerScreen> {
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Submit failed: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t('ui.submit_failed'))));
         setState(() => _submitting = false);
         // Submit didn't go through — resume the clock so a manual retry
         // (or the auto-submit at 0:00) can still happen.
@@ -167,7 +167,7 @@ class _MockExamRunnerScreenState extends State<MockExamRunnerScreen> {
           icon: const Icon(LucideIcons.x),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text('${_answers.length} / ${items.length} answered',
+        title: Text(context.t('ui.answered', {'v0': (_answers.length).toString(), 'v1': (items.length).toString()}),
             style: DbType.title.copyWith(color: c.text, fontSize: 14)),
         actions: [
           Padding(

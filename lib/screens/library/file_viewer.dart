@@ -1,3 +1,5 @@
+import '../../widgets/db/db.dart';
+import '../../core/i18n/l10n.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -95,7 +97,7 @@ class _FileViewerState extends State<FileViewer> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(widget.lang == 'ar'
               ? 'تم حفظ الملف على جهازك.'
-              : 'File saved to your device.'),
+              : context.t('ui.file_saved_to_your_device')),
         ));
       }
     } catch (e) {
@@ -104,7 +106,7 @@ class _FileViewerState extends State<FileViewer> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(widget.lang == 'ar'
               ? 'تعذّر تنزيل الملف. أعد المحاولة.'
-              : 'Download failed. Please try again.'),
+              : context.t('ui.download_failed_please_try_again')),
         ));
       }
     } finally {
@@ -124,7 +126,7 @@ class _FileViewerState extends State<FileViewer> {
       );
     }
     final b = _bytes;
-    if (b == null) return const Center(child: CircularProgressIndicator());
+    if (b == null) return const DbLessonShimmer(showHeader: false);
     final Widget reader;
     switch (widget.kind) {
       case 'pdf':
@@ -168,7 +170,7 @@ class _FileViewerState extends State<FileViewer> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(LucideIcons.download, size: 18),
-            label: Text(widget.lang == 'ar' ? 'تنزيل الملف' : 'Download file'),
+            label: Text(widget.lang == 'ar' ? 'تنزيل الملف' : context.t('ui.download_file')),
           ),
         ),
         Expanded(child: reader),

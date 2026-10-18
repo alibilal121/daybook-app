@@ -3,7 +3,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import 'package:daybook_app/widgets/db/db.dart';
-import 'package:daybook_app/widgets/db/db_shimmer_loading.dart';
 
 import '../../core/i18n/l10n.dart';
 import '../../models/social.dart';
@@ -90,7 +89,7 @@ class _CompareScreenState extends State<CompareScreen> {
                           _backButton(c, () => Navigator.pop(context)),
                           const SizedBox(width: DbSpace.x3),
                           Text(
-                            'COMPARE',
+                            context.t('auto.compare').toUpperCase(),
                             style: DbType.label.copyWith(
                               color: c.textMuted,
                               letterSpacing: 0.9,
@@ -104,7 +103,7 @@ class _CompareScreenState extends State<CompareScreen> {
                           style: DbType.titleLg.copyWith(color: c.text)),
                       const SizedBox(height: DbSpace.x2),
                       Text(
-                        'You vs $_username',
+                        context.t('ui.you_vs', {'v0': (_username).toString()}),
                         style: DbType.body.copyWith(color: c.textMuted),
                       ),
                       const SizedBox(height: DbSpace.x6),
