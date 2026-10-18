@@ -81,4 +81,9 @@ flutter:
     - assets/branding/
     - assets/branding/png/
     - assets/course_units/
+    - assets/erydu-chat/originals/
+    - assets/erydu-chat/png/
+    - assets/icons/erydu3d/emoji/
+    - assets/icons/erydu3d/LICENSE-Microsoft-Fluent-Emoji.txt
+    - assets/icons/erydu3d/SOURCE_LICENSE.txt
 

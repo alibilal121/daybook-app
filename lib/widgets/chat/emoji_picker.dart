@@ -1,4 +1,4 @@
-import '../brand/erydu_icons.dart';
+import 'chat_emoji.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -387,7 +387,7 @@ class _EmojiPickerSheetState extends State<EmojiPickerSheet> {
                               borderRadius: DbRadius.rSm,
                               color: c.surfaceAlt,
                             ),
-                            child: Center(child: EryduEmoji(e, size: 29)),
+                            child: Center(child: EryduChatEmoji(e, size: 29)),
                           ),
                         );
                       },

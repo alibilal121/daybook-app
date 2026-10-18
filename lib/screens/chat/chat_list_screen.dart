@@ -663,11 +663,7 @@ Future<void> _showRowMenu(
               await chat.muteConversation(conv.id, true, duration: '8h');
             }
             if (!context.mounted) return;
-            _showSnack(
-                context,
-                context.t(conv.muted
-                    ? 'chat.conversationUnmuted'
-                    : 'chat.conversationMuted'));
+            _showSnack(context, context.t('chat.conversationMuted'));
           },
         ),
         _MenuTile(

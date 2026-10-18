@@ -23,7 +23,7 @@ unseen picker.
   Logout, account changes, and provider disposal invalidate pending peek results.
 - Existing pin, favorite, mute, read/unread, archive, clear, block, and
   delete/leave actions retain their callbacks and destructive confirmations.
-- Long-press a delivered message to see quick reactions, the selected message,
+- Long-press a message to see quick reactions, the selected message,
   and its supported actions. The plus button opens the existing emoji picker.
 - Reactions continue to use Unicode values over the existing chat protocol.
   Your own reaction is highlighted; tapping a reaction badge reopens the menu.
@@ -34,9 +34,17 @@ unseen picker.
 ## Verification
 
 Focused widget tests cover reaction selection, the plus picker, dismissal,
-pending-message restrictions, conversation peeking, opening a preview, archive
+the original menu options and order, conversation peeking, opening a preview, archive
 callbacks, and small Arabic layouts with large text. Provider tests cover read-only
 preview behavior, cached previews, and logout/account-switch races.
 
 Run `flutter analyze`, `flutter test`, and
 `flutter build ios --simulator --debug` on the Mac.
+
+## Existing Erydu emoji collection
+
+The reaction strip and badges use the original Erydu face, hand and heart sheets
+created earlier. The picker keeps its existing choices and uses image assets from
+the same Erydu collection. All six quick reactions use original Erydu artwork.
+The original context-menu definitions (including labels, order, conditions and
+callbacks) are preserved; WhatsApp is a reference for presentation only.

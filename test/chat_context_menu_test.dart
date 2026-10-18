@@ -7,6 +7,7 @@ import 'package:daybook_app/models/chat.dart';
 import 'package:daybook_app/providers/app_settings_provider.dart';
 import 'package:daybook_app/providers/locale_provider.dart';
 import 'package:daybook_app/widgets/chat/chat_context_menu.dart';
+import 'package:daybook_app/widgets/chat/chat_emoji.dart';
 import 'package:daybook_app/widgets/chat/chat_conversation_preview.dart';
 import 'package:daybook_app/widgets/chat/emoji_picker.dart';
 import 'package:daybook_app/widgets/chat/message_bubble.dart';
@@ -120,7 +121,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ChatContextPanel), findsOneWidget);
     expect(find.text('Reply'), findsOneWidget);
-    await tester.tap(find.text('👍'));
+    await tester.tap(find.byWidgetPredicate(
+        (widget) => widget is EryduChatEmoji && widget.emoji == '👍'));
     await tester.pumpAndSettle();
     expect(reaction, '👍');
     expect(find.byType(ChatContextPanel), findsNothing);
@@ -136,10 +138,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ChatContextPanel), findsNothing);
     expect(find.byType(EmojiPickerSheet), findsOneWidget);
-    await tester.tap(find.text('😀'));
+    await tester.tap(find.byWidgetPredicate(
+        (widget) => widget is EryduChatEmoji && widget.emoji == '😀'));
     await tester.pumpAndSettle();
     expect(reaction, '😀');
     expect(find.byType(EmojiPickerSheet), findsNothing);
+  });
+
+  testWidgets('message menu preserves the original action order',
+      (tester) async {
+    await pumpBubble(tester, onReact: (_) {});
+    await tester.longPress(find.text('Welcome to the class'));
+    await tester.pumpAndSettle();
+    var previous = -1.0;
+    for (final label in ['Reply', 'Forward', 'Copy', 'Star', 'Pin']) {
+      final top = tester.getTopLeft(find.text(label)).dy;
+      expect(top, greaterThan(previous));
+      previous = top;
+    }
+  });
+
+  testWidgets('deleted messages keep the original Reply and Copy entries',
+      (tester) async {
+    await pumpBubble(tester, onReact: (_) {}, deleted: true);
+    await tester.longPress(find.text('Message deleted'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reply'), findsOneWidget);
+    expect(find.text('Copy'), findsOneWidget);
+    for (final label in ['Forward', 'Star', 'Pin']) {
+      expect(find.text(label), findsNothing);
+    }
   });
 
   testWidgets('outside tap dismisses without reacting', (tester) async {
@@ -164,17 +192,21 @@ void main() {
     await tester.longPress(find.text('Welcome to the class'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    final pin = find.text('تثبيت');
+    final pin = find.text('Pin');
     await tester.ensureVisible(pin);
     expect(pin, findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('pending messages do not offer server reactions', (tester) async {
+  testWidgets('message menu retains its original options on pending messages',
+      (tester) async {
     await pumpBubble(tester, onReact: (_) {}, status: 'pending');
     await tester.longPress(find.text('Welcome to the class'));
     await tester.pumpAndSettle();
-    expect(find.byType(ChatContextPanel), findsNothing);
+    expect(find.byType(ChatContextPanel), findsOneWidget);
+    for (final label in ['Reply', 'Forward', 'Copy', 'Star', 'Pin']) {
+      expect(find.text(label), findsOneWidget);
+    }
   });
 
   testWidgets(
