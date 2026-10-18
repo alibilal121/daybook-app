@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../core/api/api_client.dart';
@@ -9,6 +10,9 @@ import '../services/school_api.dart';
 import '../services/school_repository.dart';
 import '../services/school_sync_runner.dart';
 import '../models/school_models.dart';
+import '../../../core/cache/account_snapshot_cache.dart';
+import '../../../core/network/offline_read.dart';
+import '../../../core/auth/active_account.dart';
 
 class SchoolProvider extends ChangeNotifier {
   SchoolProvider(this.api, ConnectivityService connectivity)
@@ -77,7 +81,8 @@ class SchoolProvider extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      final curriculum = await _api.myCurriculum();
+      final curriculum =
+          await _repo.myCurriculum(lang, allowCached: allowCached);
       if (generation != _loadGeneration) return;
       var subjects = <SchoolSubject>[];
       var grades = <SchoolGrade>[];
@@ -89,7 +94,10 @@ class SchoolProvider extends ChangeNotifier {
             allowCached: allowCached);
         if (generation != _loadGeneration) return;
         try {
-          reviewDue = await _api.reviewCount();
+          if (_connectivity.isOnline) {
+            reviewDue =
+                await _api.reviewCount().timeout(const Duration(seconds: 3));
+          }
         } catch (_) {}
       } else {
         grades = await _repo.listGrades(lang);
@@ -137,6 +145,10 @@ class SchoolProvider extends ChangeNotifier {
       String gradeId, String subjectId, String lang) async {
     return _repo.subjectTree(gradeId, subjectId, lang);
   }
+
+  Future<List<SchoolTerm>> cachedSubjectTree(
+          String gradeId, String subjectId, String lang) =>
+      _repo.cachedSubjectTree(gradeId, subjectId, lang);
 
   Future<SchoolLessonDetail> loadLesson(String lessonId, String lang) async {
     final parsed = await _repo.getLesson(lessonId, lang);
@@ -243,8 +255,48 @@ class SchoolProvider extends ChangeNotifier {
         expectedSessionToken: originalToken);
   }
 
-  Future<List<Map<String, dynamic>>> getBlockAnswers(String lessonId) =>
-      _api.getBlockAnswers(lessonId);
+  Future<List<Map<String, dynamic>>> getBlockAnswers(String lessonId) async {
+    final token = SessionTokenStore.instance.token;
+    final key = 'school:answers:$lessonId';
+    final cached = await AccountSnapshotCache.read(key);
+    var rows = cached is List
+        ? cached
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList()
+        : <Map<String, dynamic>>[];
+    if (_connectivity.isOnline) {
+      try {
+        final response = await api
+            .get('/school/lessons/$lessonId/block-answers')
+            .timeout(const Duration(seconds: 3));
+        rows = (response.data as List)
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
+        await AccountSnapshotCache.write(key, rows, expectedToken: token);
+      } catch (error) {
+        if (!isOfflineReadFailure(error)) rethrow;
+      }
+    }
+    // A queued local answer is newer than the last server snapshot.
+    final owner = await ActiveAccount.userId();
+    if (owner != null) {
+      final db = await _db;
+      final pending =
+          await db.getPendingWrites(feature: 'school', ownerUserId: owner);
+      final byBlock = {for (final row in rows) row['block_id'].toString(): row};
+      for (final write in pending) {
+        if (write['op_type'] != 'block_answer') continue;
+        final payload = jsonDecode(write['payload_json'] as String) as Map;
+        if (payload['lesson_id'] == lessonId) {
+          byBlock[payload['block_id'].toString()] =
+              Map<String, dynamic>.from(payload);
+        }
+      }
+      rows = byBlock.values.toList();
+    }
+    return rows;
+  }
 
   Future<List<Map<String, dynamic>>> listAssessments(
           String gradeId, String lang) =>

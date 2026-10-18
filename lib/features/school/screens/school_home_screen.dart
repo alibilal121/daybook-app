@@ -67,15 +67,27 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
       );
     }
 
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: AnimatedSwitcher(
-        duration: DbMotion.base,
-        switchInCurve: DbMotion.easeOut,
-        switchOutCurve: DbMotion.easeIn,
-        child: child,
-      ),
-    );
+    return Column(children: [
+      if (p.loading || p.error != null || !p.isEnrolled)
+        Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton.icon(
+              onPressed: () =>
+                  Navigator.pushNamed(context, '/school/downloads'),
+              icon: const Icon(LucideIcons.cloudDownload, size: 18),
+              label: Text(context.t('auto.downloads')),
+            )),
+      Expanded(
+          child: RefreshIndicator(
+        onRefresh: _load,
+        child: AnimatedSwitcher(
+          duration: DbMotion.base,
+          switchInCurve: DbMotion.easeOut,
+          switchOutCurve: DbMotion.easeIn,
+          child: child,
+        ),
+      )),
+    ]);
   }
 
   Widget _buildPicker(BuildContext context, SchoolProvider p) {
@@ -127,7 +139,8 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
                       messenger.showSnackBar(SnackBar(
                         content: Text(isArabic
                             ? 'تعذّر فتح الصف الدراسي. أعد المحاولة.'
-                            : context.t('ui.could_not_open_this_grade_please_try_again')),
+                            : context.t(
+                                'ui.could_not_open_this_grade_please_try_again')),
                       ));
                     }
                   },
@@ -277,7 +290,8 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        context.t('ui.skill_due_for_review', {'v0': (p.reviewDue).toString()}),
+                        context.t('ui.skill_due_for_review',
+                            {'v0': (p.reviewDue).toString()}),
                         style: DbType.title.copyWith(color: c.text),
                       ),
                       const SizedBox(height: 3),
@@ -391,7 +405,8 @@ class _SchoolHomeScreenState extends State<SchoolHomeScreen> {
                               Text(
                                 isArabic
                                     ? '${s.lessonCount} درس'
-                                    : context.t('ui.lesson', {'v0': (s.lessonCount).toString()}),
+                                    : context.t('ui.lesson',
+                                        {'v0': (s.lessonCount).toString()}),
                                 style:
                                     DbType.caption.copyWith(color: c.textMuted),
                               ),

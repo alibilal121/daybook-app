@@ -1,3 +1,4 @@
+import '../../core/api/api_exception.dart';
 import '../../core/auth/session_token_store.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -434,6 +435,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
       var unlimited = isPro;
       if (!mounted) return;
       try {
+        if (!connectivity.isOnline) throw ApiException('Offline');
         final r = await api
             .get('/learning/progress/hearts')
             .timeout(const Duration(seconds: 5));
@@ -509,16 +511,21 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
           context: context,
           barrierDismissible: false,
           builder: (dialogContext) => AlertDialog(
-            title:  Text(context.t('ui.continue_your_lesson')),
-            content: Text(context.t('ui.your_answers_are_saved_through_question_you_can_continue_at_question', {'v0': (resumeAt).toString(), 'v1': (resumeAt + 1).toString()})),
+            title: Text(context.t('ui.continue_your_lesson')),
+            content: Text(context.t(
+                'ui.your_answers_are_saved_through_question_you_can_continue_at_question',
+                {
+                  'v0': (resumeAt).toString(),
+                  'v1': (resumeAt + 1).toString()
+                })),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(true),
-                child:  Text(context.t('ui.restart_from_beginning')),
+                child: Text(context.t('ui.restart_from_beginning')),
               ),
               FilledButton(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
-                child:  Text(context.t('auto.continue_lesson')),
+                child: Text(context.t('auto.continue_lesson')),
               ),
             ],
           ),
@@ -573,8 +580,9 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
       } catch (error) {
         debugPrint('Could not save heart loss: $error');
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar( SnackBar(
-            content: Text(context.t('ui.could_not_update_hearts_check_your_connection')),
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(
+                context.t('ui.could_not_update_hearts_check_your_connection')),
           ));
         }
       }
@@ -902,7 +910,8 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
         content: Text(
           passed
               ? context.t('auto.perfect_score_this_lesson_is_now_legendary')
-              : context.t('ui.you_scored_legendary_requires_100', {'v0': (score).toString()}),
+              : context.t('ui.you_scored_legendary_requires_100',
+                  {'v0': (score).toString()}),
         ),
         actions: [
           TextButton(
@@ -1117,7 +1126,8 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                   builder: (ctx) => AlertDialog(
                     title: Text(context.t('auto.quit_lesson')),
                     content: Text(
-                      context.t('ui.your_completed_answers_are_saved_you_can_continue_this_lesson_later'),
+                      context.t(
+                          'ui.your_completed_answers_are_saved_you_can_continue_this_lesson_later'),
                     ),
                     actions: [
                       TextButton(
@@ -1314,7 +1324,7 @@ class _ClipExerciseState extends State<_ClipExercise> {
           OutlinedButton.icon(
               onPressed: _player.replay,
               icon: const Icon(LucideIcons.rotateCcw, size: 16),
-              label:  Text(context.t('hearIt.replay'))),
+              label: Text(context.t('hearIt.replay'))),
           const SizedBox(width: DbSpace.x2),
           OutlinedButton.icon(
             onPressed: () => setState(() => _slow = !_slow),

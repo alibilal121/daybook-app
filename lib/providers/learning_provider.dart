@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
+import '../core/cache/account_snapshot_cache.dart';
+import '../core/network/offline_read.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -22,7 +25,7 @@ import '../screens/learning/services/learning_sync_runner.dart';
 
 class LearningProvider extends ChangeNotifier {
   LearningProvider(this.api, ConnectivityService connectivity)
-      : _repo = LearningRepository(api),
+      : _repo = LearningRepository(api, connectivity),
         _connectivity = connectivity {
     LearningSyncRunner.instance.init(api: api, connectivity: connectivity);
     // Fire-and-forget: drain anything left queued from a previous offline
@@ -102,40 +105,85 @@ class LearningProvider extends ChangeNotifier {
       }
       // Paint the saved choice immediately, even without any connection.
       notifyListeners();
-      // Reconcile with account enrollments, but do not block the offline
-      // course screen on a full API timeout after an airplane-mode launch.
-      try {
-        if (!_connectivity.isOnline) return;
-        final response = await api
-            .get('/enrollment/enrolled')
-            .timeout(const Duration(seconds: 5));
-        final data = response.data;
-        // No active server enrollment must not erase a locally selected
-        // language/course. The enrollment may not have synced yet.
-        if (data is Map && data['active'] is Map) {
-          final active = data['active'] as Map;
-          final course = active['course_id']?.toString();
-          final language = active['language']?.toString();
-          if (course != null &&
-              course != 'school' &&
-              course.isNotEmpty &&
-              language != null &&
-              language.isNotEmpty) {
-            _learningLang = language;
-            _learningCourseId = course;
-            await prefs.setString('learning_lang', language);
-            await prefs.setString('learning_course_id', course);
-            await prefs.setString('learning_course_for_$language', course);
-          }
-        }
-      } catch (error) {
-        debugPrint('Using cached learning course: $error');
-      }
-      notifyListeners();
+      // Reconcile without delaying first paint or entering a downloaded course.
+      if (_connectivity.isOnline) unawaited(_reconcilePersistedChoice(prefs));
     } catch (e) {
       debugPrint('hydratePersistedChoice error: $e');
     }
   }
+
+  Future<void> _reconcilePersistedChoice(SharedPreferences prefs) async {
+    final originalId = _learningCourseId;
+    final token = SessionTokenStore.instance.token;
+    try {
+      final data = await savedCourseEnrollments();
+      if (token != SessionTokenStore.instance.token ||
+          originalId != _learningCourseId) {
+        return;
+      }
+      // No active server enrollment must not erase a locally selected
+      // language/course. The enrollment may not have synced yet.
+      if (data['active'] is Map) {
+        final active = data['active'] as Map;
+        final course = active['course_id']?.toString();
+        final language = active['language']?.toString();
+        if (course != null &&
+            course != 'school' &&
+            course.isNotEmpty &&
+            language != null &&
+            language.isNotEmpty) {
+          _learningLang = language;
+          _learningCourseId = course;
+          await prefs.setString('learning_lang', language);
+          await prefs.setString('learning_course_id', course);
+          await prefs.setString('learning_course_for_$language', course);
+        }
+      }
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Enrollment reconciliation skipped: $e');
+    }
+  }
+
+  Future<Map<String, dynamic>> savedCourseEnrollments() async {
+    final token = SessionTokenStore.instance.token;
+    const key = 'learning:enrollments';
+    return readWithOfflineFallback<Map<String, dynamic>>(
+      preferCache: !_connectivity.isOnline,
+      readCached: () async {
+        final saved = await AccountSnapshotCache.read(key);
+        if (saved is Map) return Map<String, dynamic>.from(saved);
+        if (_connectivity.isOnline) return null;
+        final prefs = await SharedPreferences.getInstance();
+        final courses = await _repo.getCourses();
+        return {
+          'enrolled': courses
+              .where((c) =>
+                  prefs.getString('learning_course_for_${c.language}') ==
+                      c.id ||
+                  c.id == _learningCourseId)
+              .map((c) => {
+                    'course_id': c.id,
+                    'language': c.language,
+                    'name': c.name,
+                    'course_name': c.name,
+                    'icon': c.icon,
+                    'level': c.level,
+                  })
+              .toList()
+        };
+      },
+      fetchLive: () async {
+        final response = await api.get('/enrollment/enrolled');
+        final data = Map<String, dynamic>.from(response.data as Map);
+        await AccountSnapshotCache.write(key, data, expectedToken: token);
+        return data;
+      },
+    );
+  }
+
+  Future<Map<String, dynamic>> loadCourse(String courseId) =>
+      _repo.getCourse(courseId);
 
   /// Called from the course screen after a successful load.
   Future<void> setLearningCourseId(String? id) async {
@@ -154,7 +202,12 @@ class LearningProvider extends ChangeNotifier {
         // Remember the choice on the server too, so every endpoint (and the
         // web app) resolves the same learning course.
         try {
-          await api.post('/enrollment/enroll', data: {'courseId': id});
+          if (_connectivity.isOnline) {
+            unawaited(api.post('/enrollment/enroll',
+                data: {'courseId': id}).then<void>((_) {}, onError: (Object e) {
+              debugPrint('enroll sync skipped: $e');
+            }));
+          }
         } catch (e) {
           debugPrint('enroll sync skipped: $e');
         }
@@ -547,8 +600,7 @@ class LearningProvider extends ChangeNotifier {
     notifyListeners();
     final key = await _progressCacheKey();
     try {
-      // Always attempt a live refresh. The connectivity probe may still be
-      // settling after launch; a failed request uses the local snapshot.
+      if (!_connectivity.isOnline) throw ApiException('Offline');
       final res = await api
           .get('/learning/progress')
           .timeout(const Duration(seconds: 8));
@@ -585,6 +637,7 @@ class LearningProvider extends ChangeNotifier {
 
   // ── Daily Goal ──────────────────────────────
   Future<void> loadDailyGoal() async {
+    if (!_connectivity.isOnline) return;
     try {
       final res = await api.get('/learning/gamification/summary');
       _dailyGoal = DailyGoal.fromJson(res.data as Map<String, dynamic>);

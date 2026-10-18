@@ -4993,5 +4993,7 @@
   "ui.system.scholar": "العالِم",
   "ui.system.high": "عالية",
   "ui.system.medium": "متوسطة",
-  "ui.system.low": "منخفضة"
+  "ui.system.low": "منخفضة",
+  "common.open": "فتح الدرس",
+  "offline.schoolAccessExpired": "اتصل بالإنترنت لتجديد صلاحية الوصول إلى دروسك المحمّلة."
 }

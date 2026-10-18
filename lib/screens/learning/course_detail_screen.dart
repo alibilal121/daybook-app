@@ -1,3 +1,4 @@
+import '../../core/network/connectivity_service.dart';
 import '../../core/i18n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -75,7 +76,6 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
 
   Future<void> _load() async {
     final requestedId = widget.courseId;
-    final api = context.read<ApiClient>();
     final lp = context.read<LearningProvider>();
     if (mounted) {
       setState(() {
@@ -87,13 +87,18 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
       // A course is not ready to paint until we know both its lesson path
       // and completion state. Fetch concurrently, then reveal it in one frame.
       final progressFuture = lp.loadProgress(force: lp.progress == null);
-      final courseFuture = api.get('/learning/courses/$requestedId');
-      final unitsFuture = api.get('/learning/courses/$requestedId/units');
-      final courseResponse = await courseFuture;
-      final unitResponse = await unitsFuture;
-      final course = Map<String, dynamic>.from(courseResponse.data as Map);
-      final units = (unitResponse.data as List)
-          .map((u) => Map<String, dynamic>.from(u as Map))
+      final result = await Future.wait<Object>([
+        lp.loadCourse(requestedId),
+        lp.loadUnits(requestedId, force: true),
+      ]);
+      final course = result[0] as Map<String, dynamic>;
+      final units = (result[1] as List)
+          .map((u) => <String, dynamic>{
+                'id': u.id,
+                'title': u.title,
+                'description': u.description,
+                'illustration_url': u.illustrationUrl,
+              })
           .toList();
       final lessonLists = await Future.wait(units
           .map((u) => lp.loadLessons(u['id']?.toString() ?? '', force: true)));
@@ -109,8 +114,10 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         _loading = false;
         _error = null;
       });
-      _loadReviewDue();
-      context.read<ContentProvider>().loadStories(requestedId, force: true);
+      if (context.read<ConnectivityService>().isOnline) {
+        _loadReviewDue();
+        context.read<ContentProvider>().loadStories(requestedId, force: true);
+      }
       lp.setLearningCourseId(requestedId);
       if (widget.embedded) {
         lp.setCurrentCourseMeta(
@@ -120,68 +127,11 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
       }
     } catch (e) {
       if (!mounted || requestedId != widget.courseId) return;
-      // The original local repository remains the fallback for a previously
-      // downloaded course. No new download or entitlement path is created.
-      if (await _loadCachedCourse(requestedId)) return;
-      if (!mounted || requestedId != widget.courseId) return;
       setState(() {
         _error = e.toString();
         _loading = false;
       });
     }
-  }
-
-  /// Offline index path: never wait for a network timeout if connectivity is
-  /// known to be absent. Course/unit/lesson indexes come from SQLite.
-  Future<bool> _loadCachedCourse(String requestedId) async {
-    try {
-      final lp = context.read<LearningProvider>();
-      if (lp.courses.isEmpty) await lp.loadCourses();
-      final matches = lp.courses.where((c) => c.id == requestedId).toList();
-      final cachedUnits = await lp.loadUnits(requestedId);
-      if (!mounted || requestedId != widget.courseId) return false;
-      if (matches.isNotEmpty && cachedUnits.isNotEmpty) {
-        final cachedCourse = matches.first;
-        final cachedLessonLists = await Future.wait(
-            cachedUnits.map((unit) => lp.loadLessons(unit.id)));
-        await lp.loadProgress();
-        if (!mounted || requestedId != widget.courseId) return false;
-        if (cachedLessonLists.any((lessons) => lessons.isEmpty)) return false;
-        setState(() {
-          _course = {
-            'id': cachedCourse.id,
-            'name': cachedCourse.name,
-            'description': cachedCourse.description,
-            'icon': cachedCourse.icon,
-            'level': cachedCourse.level,
-            'language': cachedCourse.language,
-          };
-          _units = cachedUnits
-              .map((u) => <String, dynamic>{
-                    'id': u.id,
-                    'course_id': u.courseId,
-                    'title': u.title,
-                    'description': u.description,
-                    'order_number': u.orderNumber,
-                    'vocab_count': u.vocabCount,
-                    'illustration_url': u.illustrationUrl,
-                  })
-              .toList();
-          _loading = false;
-          _error = null;
-        });
-        // Stories are course-scoped and do not come from the unit index.
-        context.read<ContentProvider>().loadStories(requestedId);
-        if (widget.embedded) {
-          lp.setCurrentCourseMeta(
-              flag: cachedCourse.icon, title: cachedCourse.name);
-        }
-        return true;
-      }
-    } catch (offlineError) {
-      debugPrint('Could not load offline course path: $offlineError');
-    }
-    return false;
   }
 
   /// Duolingo-style progression gating: a unit only unlocks once every

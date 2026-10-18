@@ -1,121 +1,130 @@
 import 'dart:convert';
-
 import '../../../core/api/api_client.dart';
+import '../../../core/auth/session_token_store.dart';
+import '../../../core/cache/account_snapshot_cache.dart';
 import '../../../core/db/offline_local_db.dart';
+import '../../../core/network/connectivity_service.dart';
+import '../../../core/network/offline_read.dart';
 import '../../../models/course.dart';
 import '../../../models/exercise.dart';
 import '../../../models/lesson.dart';
 import '../../../models/unit.dart';
 
-/// A single, memoized [OfflineLocalDb] connection shared by every part of
-/// the learning offline stack ([LearningRepository], [CourseDownloadManager],
-/// [LearningProvider]) — mirrors `SchoolOfflineDb` (school_repository.dart):
-/// keeping one shared Future avoids racing the `onCreate` migration from
-/// multiple call sites.
 class LearningOfflineDb {
   LearningOfflineDb._();
   static Future<OfflineLocalDb>? _future;
-
   static Future<OfflineLocalDb> instance() => _future ??= OfflineLocalDb.open();
 }
 
-/// Wraps course/unit/lesson-list reads for the "learn language" feature
-/// (`lib/screens/learning/` — courses → units → lessons → exercises) with
-/// online write-through + offline read-from-cache against the
-/// `learning_courses` / `learning_units` / `learning_lessons_index` tables
-/// in [OfflineLocalDb].
-///
-/// This is additive to, and independent of, `LessonCache`
-/// (`lib/core/cache/`), which only opportunistically caches exercise
-/// *content* for lessons never explicitly downloaded — see its own doc
-/// comment. Lesson-completion/answer-submit offline queuing lives in
-/// `pending_writes` (feature `learning`), replayed by `LearningSyncRunner`.
-///
-/// [getDownloadedExercises] is the read side of the explicit pre-download
-/// path built by `CourseDownloadManager` (see course_download_manager.dart):
-/// it returns exercises for a lesson only once that lesson has been fully
-/// downloaded, and is checked by `LearningProvider.loadExercises` *before*
-/// its existing live-fetch + `LessonCache` fallback.
+/// Indexes and full course headers remain navigable without a live request.
+/// Explicit lesson content and media continue to use the download manifest.
 class LearningRepository {
-  LearningRepository(this._api);
-
+  LearningRepository(this._api, [this._connectivity]);
   final ApiClient _api;
-
+  final ConnectivityService? _connectivity;
   Future<OfflineLocalDb> get _database => LearningOfflineDb.instance();
+  bool get _offline => _connectivity?.isOnline == false;
 
-  // ── Courses ──────────────────────────────────────────────────────
+  Future<List<T>> _index<T>({
+    required Future<List<T>> Function() live,
+    required Future<List<T>> Function() cached,
+  }) =>
+      readWithOfflineFallback<List<T>>(
+        preferCache: _offline,
+        fetchLive: live,
+        readCached: () async {
+          final rows = await cached();
+          return rows.isEmpty ? null : rows;
+        },
+      );
+
   Future<List<Course>> getCourses() async {
     final db = await _database;
-    try {
-      final res = await _api.get('/learning/courses');
-      // `language` is translated with the app language; the English name is the
-      // stable key the app stores (learning_lang) and matches on, so keep that.
-      final keys = <String, String>{};
-      try {
-        final en =
-            await _api.get('/learning/courses', queryParams: {'lang': 'en'});
-        for (final j in (en.data as List)) {
-          keys[j['id'].toString()] = j['language'].toString();
-        }
-      } catch (_) {}
-      final list = (res.data as List).map((j) {
-        final m = Map<String, dynamic>.from(j as Map);
-        final key = keys[m['id'].toString()];
-        if (key != null) m['language'] = key;
-        return Course.fromJson(m);
-      }).toList();
-      final languageCourses =
-          list.where((course) => course.isLanguageCourse).toList();
-      await db.upsertLearningCourses(languageCourses.map(_courseRow).toList());
-      return languageCourses;
-    } catch (e) {
-      final rows = await db.getLearningCourses();
-      if (rows.isNotEmpty) {
-        return rows
-            .map((r) => Course.fromJson(r))
-            .where((course) => course.isLanguageCourse)
+    return _index<Course>(
+      cached: () async => (await db.getLearningCourses())
+          .map(Course.fromJson)
+          .where((c) => c.isLanguageCourse)
+          .toList(),
+      live: () async {
+        final response = await _api.get('/learning/courses');
+        final keys = <String, String>{};
+        try {
+          final en =
+              await _api.get('/learning/courses', queryParams: {'lang': 'en'});
+          for (final row in en.data as List) {
+            keys[row['id'].toString()] = row['language'].toString();
+          }
+        } catch (_) {}
+        final courses = (response.data as List)
+            .map((row) {
+              final value = Map<String, dynamic>.from(row as Map);
+              final key = keys[value['id'].toString()];
+              if (key != null) value['language'] = key;
+              return Course.fromJson(value);
+            })
+            .where((c) => c.isLanguageCourse)
             .toList();
-      }
-      rethrow;
-    }
+        await db.upsertLearningCourses(courses.map(_courseRow).toList());
+        return courses;
+      },
+    );
   }
 
-  // ── Units ────────────────────────────────────────────────────────
+  Future<Map<String, dynamic>> getCourse(String courseId) async {
+    final token = SessionTokenStore.instance.token;
+    final key = 'learning:course:$courseId:${_api.currentLang}';
+    return readWithOfflineFallback<Map<String, dynamic>>(
+      preferCache: _offline,
+      readCached: () async {
+        final snapshot = await AccountSnapshotCache.read(key);
+        if (snapshot is Map) return Map<String, dynamic>.from(snapshot);
+        final db = await _database;
+        final matches =
+            (await db.getLearningCourses()).where((r) => r['id'] == courseId);
+        return matches.isEmpty
+            ? null
+            : Map<String, dynamic>.from(matches.first);
+      },
+      fetchLive: () async {
+        final response = await _api.get('/learning/courses/$courseId');
+        final course = Map<String, dynamic>.from(response.data as Map);
+        await AccountSnapshotCache.write(key, course, expectedToken: token);
+        return course;
+      },
+    );
+  }
+
   Future<List<Unit>> getUnits(String courseId) async {
     final db = await _database;
-    try {
-      final res = await _api.get('/learning/courses/$courseId/units');
-      final list = (res.data as List)
-          .map((j) => Unit.fromJson(j as Map<String, dynamic>))
-          .toList();
-      await db.upsertLearningUnits(list.map(_unitRow).toList());
-      return list;
-    } catch (e) {
-      final rows = await db.getLearningUnits(courseId);
-      if (rows.isNotEmpty) {
-        return rows.map((r) => Unit.fromJson(r)).toList();
-      }
-      rethrow;
-    }
+    return _index<Unit>(
+      cached: () async =>
+          (await db.getLearningUnits(courseId)).map(Unit.fromJson).toList(),
+      live: () async {
+        final response = await _api.get('/learning/courses/$courseId/units');
+        final units = (response.data as List)
+            .map((r) => Unit.fromJson(Map<String, dynamic>.from(r as Map)))
+            .toList();
+        await db.upsertLearningUnits(units.map(_unitRow).toList());
+        return units;
+      },
+    );
   }
 
-  // ── Lessons ──────────────────────────────────────────────────────
   Future<List<Lesson>> getLessons(String unitId) async {
     final db = await _database;
-    try {
-      final res = await _api.get('/learning/units/$unitId/lessons');
-      final list = (res.data as List)
-          .map((j) => Lesson.fromJson(j as Map<String, dynamic>))
-          .toList();
-      await db.upsertLearningLessonsIndex(list.map(_lessonRow).toList());
-      return list;
-    } catch (e) {
-      final rows = await db.getLearningLessonsIndex(unitId);
-      if (rows.isNotEmpty) {
-        return rows.map((r) => Lesson.fromJson(r)).toList();
-      }
-      rethrow;
-    }
+    return _index<Lesson>(
+      cached: () async => (await db.getLearningLessonsIndex(unitId))
+          .map(Lesson.fromJson)
+          .toList(),
+      live: () async {
+        final response = await _api.get('/learning/units/$unitId/lessons');
+        final lessons = (response.data as List)
+            .map((r) => Lesson.fromJson(Map<String, dynamic>.from(r as Map)))
+            .toList();
+        await db.upsertLearningLessonsIndex(lessons.map(_lessonRow).toList());
+        return lessons;
+      },
+    );
   }
 
   // ── Downloaded exercises ────────────────────────────────────────

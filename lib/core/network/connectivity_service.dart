@@ -15,7 +15,13 @@ import '../config/app_config.dart';
 /// and by feature repositories deciding whether to read from the network
 /// or fall back to the local cache.
 class ConnectivityService extends ChangeNotifier {
-  ConnectivityService() {
+  ConnectivityService({Dio? probeClient})
+      : _probeClient = probeClient ??
+            Dio(BaseOptions(
+              baseUrl: AppConfig.apiBaseUrl,
+              connectTimeout: _probeTimeout,
+              receiveTimeout: _probeTimeout,
+            )) {
     _sub = Connectivity().onConnectivityChanged.listen(_onInterfaceChanged);
     _probe();
   }
@@ -23,23 +29,22 @@ class ConnectivityService extends ChangeNotifier {
   static const _probeTimeout = Duration(seconds: 4);
   static const _debounce = Duration(milliseconds: 400);
 
-  final Dio _probeClient = Dio(BaseOptions(
-    baseUrl: AppConfig.apiBaseUrl,
-    connectTimeout: _probeTimeout,
-    receiveTimeout: _probeTimeout,
-  ));
+  final Dio _probeClient;
 
   StreamSubscription<List<ConnectivityResult>>? _sub;
   Timer? _debounceTimer;
 
+  int _probeGeneration = 0;
+  bool _disposed = false;
   bool _isOnline = true;
   bool get isOnline => _isOnline;
 
   void _onInterfaceChanged(List<ConnectivityResult> results) {
     _debounceTimer?.cancel();
+    ++_probeGeneration;
     if (results.every((r) => r == ConnectivityResult.none)) {
       // No interface at all — no need to probe, definitely offline.
-      _debounceTimer = Timer(_debounce, () => _setOnline(false));
+      _setOnline(false);
       return;
     }
     // Interface present, but that doesn't guarantee real internet —
@@ -48,16 +53,26 @@ class ConnectivityService extends ChangeNotifier {
   }
 
   Future<void> _probe() async {
+    final generation = ++_probeGeneration;
+    void publish(bool value) {
+      if (!_disposed && generation == _probeGeneration) _setOnline(value);
+    }
+
     try {
+      // Airplane-mode startup should use downloads immediately, without a
+      // reachability timeout. An older successful probe cannot undo a cut.
+      final interfaces = await Connectivity().checkConnectivity();
+      if (_disposed || generation != _probeGeneration) return;
+      if (interfaces.every((r) => r == ConnectivityResult.none)) {
+        publish(false);
+        return;
+      }
       await _probeClient.get('/health');
-      _setOnline(true);
+      publish(true);
     } on DioException catch (e) {
-      // Any HTTP response — even a 404 if /health doesn't exist — proves
-      // the host is reachable. Only a connection-level failure (timeout,
-      // DNS, refused) means we're actually offline.
-      _setOnline(e.response != null);
+      publish(e.response != null);
     } catch (_) {
-      _setOnline(false);
+      publish(false);
     }
   }
 
@@ -72,6 +87,9 @@ class ConnectivityService extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
+    ++_probeGeneration;
+    _probeClient.close(force: true);
     _debounceTimer?.cancel();
     _sub?.cancel();
     super.dispose();

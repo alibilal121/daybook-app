@@ -142,7 +142,8 @@ void main() async {
               SchoolProvider(apiClient, ctx.read<ConnectivityService>()),
         ),
         ChangeNotifierProvider(
-          create: (_) => LessonDownloadManager(SchoolApi(apiClient)),
+          create: (_) =>
+              LessonDownloadManager(SchoolApi(apiClient), connectivity),
         ),
         ChangeNotifierProvider(create: (_) => SpeakingProvider(apiClient)),
         ChangeNotifierProvider(create: (_) => LocaleProvider(apiClient, prefs)),

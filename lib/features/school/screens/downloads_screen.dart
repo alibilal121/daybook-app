@@ -48,18 +48,16 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       if (!mounted) return;
       final sp = context.read<SchoolProvider>();
       final lang = context.read<LocaleProvider>().locale.languageCode;
-      if (sp.subjects.isEmpty && !sp.loading) {
-        await sp.load(lang: lang);
-      }
       final gradeId = sp.curriculum?['grade_id'] as String?;
       if (gradeId != null) {
         for (final subject in sp.subjects) {
           try {
-            final terms = await sp.loadSubjectTree(gradeId, subject.id, lang);
+            final terms = await sp.cachedSubjectTree(gradeId, subject.id, lang);
             for (final term in terms) {
               for (final unit in term.units) {
                 for (final lesson in unit.lessons) {
-                  _locations[lesson.id] = _LessonLocation(subject.name, unit.title);
+                  _locations[lesson.id] =
+                      _LessonLocation(subject.name, unit.title);
                 }
               }
             }
@@ -92,7 +90,9 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       case 'complete':
         return isAr ? 'مكتمل' : context.t('auto.downloaded');
       case 'unsupported':
-        return isAr ? 'يتطلب اتصالاً (فيديو)' : context.t('auto.requires_internet_video');
+        return isAr
+            ? 'يتطلب اتصالاً (فيديو)'
+            : context.t('auto.requires_internet_video');
       case 'downloading':
         return isAr ? 'جارٍ التنزيل' : context.t('auto.downloading');
       case 'queued':
@@ -110,7 +110,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
   }
 
-  Future<void> _confirmDelete(String lessonId, String lang, String title, bool isAr) async {
+  Future<void> _confirmDelete(
+      String lessonId, String lang, String title, bool isAr) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
@@ -129,7 +130,9 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    await context.read<LessonDownloadManager>().deleteDownload(lessonId, lang: lang);
+    await context
+        .read<LessonDownloadManager>()
+        .deleteDownload(lessonId, lang: lang);
     _load();
   }
 
@@ -137,10 +140,13 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        title: Text(isAr ? 'مسح كل التنزيلات؟' : context.t('auto.clear_all_downloads_2')),
+        title: Text(isAr
+            ? 'مسح كل التنزيلات؟'
+            : context.t('auto.clear_all_downloads_2')),
         content: Text(isAr
             ? 'سيتم حذف جميع الدروس المنزّلة من هذا الجهاز.'
-            : context.t('auto.this_removes_every_downloaded_lesson_from_this_device')),
+            : context.t(
+                'auto.this_removes_every_downloaded_lesson_from_this_device')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx, false),
@@ -167,7 +173,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
 
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(title: Text(isAr ? 'التنزيلات' : context.t('auto.downloads'))),
+      appBar:
+          AppBar(title: Text(isAr ? 'التنزيلات' : context.t('auto.downloads'))),
       body: Directionality(
         textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
         child: RefreshIndicator(
@@ -190,10 +197,13 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         children: [
           DbEmptyState(
             icon: LucideIcons.cloudDownload,
-            title: isAr ? 'لا توجد دروس منزّلة' : context.t('auto.no_downloads_yet'),
+            title: isAr
+                ? 'لا توجد دروس منزّلة'
+                : context.t('auto.no_downloads_yet'),
             body: isAr
                 ? 'نزّل الدروس لتتمكن من فتحها دون اتصال بالإنترنت.'
-                : context.t('auto.download_lessons_to_open_them_without_an_internet_connection'),
+                : context.t(
+                    'auto.download_lessons_to_open_them_without_an_internet_connection'),
           ),
         ],
       );
@@ -204,8 +214,10 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     for (final row in _rows) {
       final lessonId = row['lesson_id'] as String;
       final loc = _locations[lessonId];
-      final subjectName = loc?.subjectName ?? (isAr ? 'أخرى' : context.t('auto.other'));
-      final unitTitle = loc?.unitTitle ?? (isAr ? 'غير مصنّف' : context.t('auto.uncategorized'));
+      final subjectName =
+          loc?.subjectName ?? (isAr ? 'أخرى' : context.t('auto.other'));
+      final unitTitle = loc?.unitTitle ??
+          (isAr ? 'غير مصنّف' : context.t('auto.uncategorized'));
       grouped.putIfAbsent(subjectName, () => {});
       grouped[subjectName]!.putIfAbsent(unitTitle, () => []);
       grouped[subjectName]![unitTitle]!.add(row);
@@ -227,7 +239,10 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                 child: Text(
                   isAr
                       ? '${_rows.length} درس منزّل · ${_formatBytes(totalBytes)}'
-                      : context.t('ui.lesson_downloaded', {'v0': (_rows.length).toString(), 'v2': (_formatBytes(totalBytes)).toString()}),
+                      : context.t('ui.lesson_downloaded', {
+                          'v0': (_rows.length).toString(),
+                          'v2': (_formatBytes(totalBytes)).toString()
+                        }),
                   style: DbType.body.copyWith(color: c.text),
                 ),
               ),
@@ -239,10 +254,12 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
           DbSectionHeader(title: subjectEntry.key),
           for (final unitEntry in subjectEntry.value.entries) ...[
             Padding(
-              padding: const EdgeInsets.only(bottom: DbSpace.x2, top: DbSpace.x1),
+              padding:
+                  const EdgeInsets.only(bottom: DbSpace.x2, top: DbSpace.x1),
               child: Text(
                 unitEntry.key,
-                style: DbType.caption.copyWith(color: c.textFaint, fontWeight: FontWeight.w700),
+                style: DbType.caption
+                    .copyWith(color: c.textFaint, fontWeight: FontWeight.w700),
               ),
             ),
             for (final row in unitEntry.value) ...[
@@ -254,7 +271,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         ],
         const SizedBox(height: DbSpace.x4),
         DbButton(
-          label: isAr ? 'مسح كل التنزيلات' : context.t('auto.clear_all_downloads'),
+          label:
+              isAr ? 'مسح كل التنزيلات' : context.t('auto.clear_all_downloads'),
           variant: DbButtonVariant.danger,
           onPressed: () => _confirmClearAll(isAr),
         ),
@@ -266,14 +284,21 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     final lessonId = row['lesson_id'] as String;
     final rowLang = row['lang'] as String? ?? 'en';
     final title = (row['title'] as String?)?.trim();
-    final status = row['status'] as String? ?? 'queued';
-    final error = row['error'] as String?;
     final mgr = context.watch<LessonDownloadManager>();
     final progress = mgr.progressOf(lessonId, lang: rowLang);
+    final status = progress.status == LessonDlStatus.none
+        ? row['status'] as String? ?? 'queued'
+        : progress.status.name;
+    final error = progress.error ?? row['error'] as String?;
     final bytes = _sizeBytes[lessonId] ?? 0;
     final inFlight = status == 'downloading' || status == 'queued';
 
+    final canOpen = status == 'complete' || status == 'unsupported';
     return DbCard(
+      onTap: canOpen
+          ? () => Navigator.pushNamed(context, '/school/lessons',
+              arguments: {'lessonId': lessonId, 'lang': rowLang})
+          : null,
       padding: const EdgeInsets.all(DbSpace.x3 + 2),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -298,7 +323,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                   ClipRRect(
                     borderRadius: DbRadius.rPill,
                     child: LinearProgressIndicator(
-                      value: progress.status == LessonDlStatus.downloading && progress.percent > 0
+                      value: progress.status == LessonDlStatus.downloading &&
+                              progress.percent > 0
                           ? progress.percent
                           : null,
                       minHeight: 4,
@@ -307,13 +333,22 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                     ),
                   ),
                 ],
-                if (status == 'failed' && error != null && error.isNotEmpty) ...[
+                if (status == 'failed' &&
+                    error != null &&
+                    error.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(error, style: DbType.caption.copyWith(color: c.danger)),
                 ],
               ],
             ),
           ),
+          if (canOpen)
+            IconButton(
+              tooltip: context.t('common.open'),
+              onPressed: () => Navigator.pushNamed(context, '/school/lessons',
+                  arguments: {'lessonId': lessonId, 'lang': rowLang}),
+              icon: Icon(LucideIcons.bookOpen, color: c.primary, size: 18),
+            ),
           if (status == 'failed')
             IconButton(
               icon: Icon(LucideIcons.refreshCw, color: c.primary, size: 18),
@@ -323,8 +358,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
           IconButton(
             icon: Icon(LucideIcons.trash2, color: c.danger, size: 18),
             tooltip: isAr ? 'حذف' : context.t('common.delete'),
-            onPressed: () => _confirmDelete(
-                lessonId, rowLang, (title == null || title.isEmpty) ? lessonId : title, isAr),
+            onPressed: () => _confirmDelete(lessonId, rowLang,
+                (title == null || title.isEmpty) ? lessonId : title, isAr),
           ),
         ],
       ),

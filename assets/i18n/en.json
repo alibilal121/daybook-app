@@ -4992,5 +4992,7 @@
   "ui.system.scholar": "The Scholar",
   "ui.system.high": "High",
   "ui.system.medium": "Medium",
-  "ui.system.low": "Low"
+  "ui.system.low": "Low",
+  "common.open": "Open lesson",
+  "offline.schoolAccessExpired": "Connect to the internet to renew access to your downloaded lessons."
 }

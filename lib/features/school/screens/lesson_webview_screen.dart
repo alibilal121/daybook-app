@@ -11,6 +11,8 @@ import '../../../core/i18n/l10n.dart';
 import '../../../widgets/db/db.dart';
 import 'lesson_screen.dart';
 import '../school_exam_navigation.dart';
+import 'package:provider/provider.dart';
+import '../../../core/network/connectivity_service.dart';
 
 /// Uses the real React lesson route for visual and behavioral parity with web.
 /// Only a signed-in, online student can use the website; the existing native
@@ -192,6 +194,10 @@ class _LessonWebViewScreenState extends State<LessonWebViewScreen> {
   }
 
   Future<void> _open() async {
+    if (!_schoolTool && !context.read<ConnectivityService>().isOnline) {
+      if (mounted) setState(() => _failed = true);
+      return;
+    }
     final token = SessionTokenStore.instance.token;
     if (token == null || token.isEmpty || kIsWeb) {
       if (mounted) setState(() => _failed = true);

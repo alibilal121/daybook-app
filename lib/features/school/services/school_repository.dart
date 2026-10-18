@@ -9,17 +9,24 @@ import '../models/school_models.dart';
 import 'school_api.dart';
 import 'school_offline_access.dart';
 import '../../../core/api/api_exception.dart';
+import '../../../core/auth/session_token_store.dart';
+import '../../../core/cache/account_snapshot_cache.dart';
+import '../../../core/network/offline_read.dart';
 
-/// Always ask the server for the current lesson before considering a cache.
+/// Prefer a validated download when offline; otherwise ask for the current lesson.
 /// The caller provides an offline fallback only after validating a bounded
 /// Pro entitlement. Never bypass an HTTP denial with cached content.
 Future<SchoolLessonDetail> fetchSchoolLessonWithOfflineFallback({
   required Future<Map<String, dynamic>> Function() fetchLive,
   SchoolLessonDetail Function()? authorizedOfflineFallback,
+  bool preferCache = false,
 }) async {
+  if (preferCache && authorizedOfflineFallback != null) {
+    return authorizedOfflineFallback();
+  }
   late final Map<String, dynamic> row;
   try {
-    row = await fetchLive();
+    row = await fetchLive().timeout(const Duration(seconds: 8));
   } catch (error) {
     if (error is ApiException && error.statusCode != null) rethrow;
     if (authorizedOfflineFallback != null) {
@@ -38,22 +45,17 @@ Future<List<T>> fetchSchoolCatalogWithOfflineFallback<T>({
   required Future<List<T>> Function() fetchLive,
   required Future<List<T>> Function() readCached,
   bool allowCached = true,
+  bool preferCache = false,
 }) async {
-  try {
-    return await fetchLive();
-  } catch (error) {
-    if (!allowCached || error is! ApiException ||
-        (error.statusCode != null && error.statusCode! < 500)) {
-      rethrow;
-    }
-    try {
-      final cached = await readCached();
-      if (cached.isNotEmpty) return cached;
-    } catch (_) {
-      // Preserve the original network error if the optional cache fails.
-    }
-    rethrow;
-  }
+  return readWithOfflineFallback<List<T>>(
+    preferCache: preferCache && allowCached,
+    fetchLive: fetchLive,
+    readCached: () async {
+      if (!allowCached) return null;
+      final values = await readCached();
+      return values.isEmpty ? null : values;
+    },
+  );
 }
 
 /// Namespace the existing index tables without touching downloaded lessons.
@@ -97,6 +99,28 @@ class SchoolRepository {
   bool get _online => _connectivity.isOnline;
 
   String get _nowIso => DateTime.now().toIso8601String();
+
+  Future<Map<String, dynamic>?> myCurriculum(String lang,
+      {bool allowCached = true}) async {
+    final token = SessionTokenStore.instance.token;
+    final snapshot = await readWithOfflineFallback<Map<String, dynamic>>(
+      preferCache: !_online && allowCached,
+      readCached: () async {
+        if (!allowCached) return null;
+        final saved =
+            await AccountSnapshotCache.read('school:curriculum:$lang');
+        return saved is Map ? Map<String, dynamic>.from(saved) : null;
+      },
+      fetchLive: () async {
+        final value = {'curriculum': await _api.myCurriculum()};
+        await AccountSnapshotCache.write('school:curriculum:$lang', value,
+            expectedToken: token);
+        return value;
+      },
+    );
+    final value = snapshot['curriculum'];
+    return value is Map ? Map<String, dynamic>.from(value) : null;
+  }
 
   // ── Grades ──────────────────────────────────────────────────────
   Future<List<SchoolGrade>> listGrades(String lang) async {
@@ -146,12 +170,16 @@ class SchoolRepository {
     final scope = schoolCatalogScope(gradeId, branchId: branchId);
     return fetchSchoolCatalogWithOfflineFallback(
       allowCached: allowCached,
+      preferCache: !_online,
       fetchLive: () async {
+        final token = SessionTokenStore.instance.token;
         final rows = await _api.listSubjects(gradeId, lang);
+        await AccountSnapshotCache.write('school:subjects:$scope:$lang', rows,
+            expectedToken: token);
         final subjects = rows.map(SchoolSubject.fromJson).toList();
-        unawaited(_cacheSubjects(rows, scope, lang).catchError((Object error) {
+        await _cacheSubjects(rows, scope, lang).catchError((Object error) {
           debugPrint('[school-cache] could not save subjects: $error');
-        }));
+        });
         return subjects;
       },
       readCached: () => _readSubjects(scope, lang),
@@ -178,6 +206,14 @@ class SchoolRepository {
 
   Future<List<SchoolSubject>> _readSubjects(String gradeId, String lang) async {
     final db = await _db;
+    final snapshot =
+        await AccountSnapshotCache.read('school:subjects:$gradeId:$lang');
+    if (snapshot is List) {
+      return snapshot
+          .map((row) =>
+              SchoolSubject.fromJson(Map<String, dynamic>.from(row as Map)))
+          .toList();
+    }
     final rows = await db.getSubjects(gradeId, lang: lang);
     return rows.map(SchoolSubject.fromJson).toList();
   }
@@ -187,15 +223,29 @@ class SchoolRepository {
       String gradeId, String subjectId, String lang) {
     final scope = schoolCatalogScope(gradeId, subjectId: subjectId);
     return fetchSchoolCatalogWithOfflineFallback(
+      preferCache: !_online,
       fetchLive: () async {
+        final token = SessionTokenStore.instance.token;
         final rows = await _api.subjectTree(gradeId, subjectId, lang);
+        await AccountSnapshotCache.write('school:tree:$scope:$lang', rows,
+            expectedToken: token);
         final terms = rows.map(SchoolTerm.fromJson).toList();
-        unawaited(_cacheSubjectTree(rows, scope, lang).catchError((Object error) {
+        unawaited(
+            _cacheSubjectTree(rows, scope, lang).catchError((Object error) {
           debugPrint('[school-cache] could not save lesson index: $error');
         }));
         return terms;
       },
-      readCached: () => _readSubjectTree(scope, lang),
+      readCached: () async {
+        final raw = await AccountSnapshotCache.read('school:tree:$scope:$lang');
+        if (raw is List) {
+          return raw
+              .map((e) =>
+                  SchoolTerm.fromJson(Map<String, dynamic>.from(e as Map)))
+              .toList();
+        }
+        return _readSubjectTree(scope, lang);
+      },
     );
   }
 
@@ -271,6 +321,18 @@ class SchoolRepository {
     await db.upsertTerms(termRows);
     await db.upsertUnits(unitRows);
     await db.upsertLessonsIndex(lessonRows);
+  }
+
+  Future<List<SchoolTerm>> cachedSubjectTree(
+      String gradeId, String subjectId, String lang) async {
+    final scope = schoolCatalogScope(gradeId, subjectId: subjectId);
+    final raw = await AccountSnapshotCache.read('school:tree:$scope:$lang');
+    if (raw is List) {
+      return raw
+          .map((e) => SchoolTerm.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
+    }
+    return _readSubjectTree(scope, lang);
   }
 
   Future<List<SchoolTerm>> _readSubjectTree(
@@ -358,9 +420,15 @@ class SchoolRepository {
       }
     }
 
+    if (!_online && isUsable && !cacheAllowed) {
+      throw ApiException('Offline access needs renewal',
+          code: 'OFFLINE_ACCESS_EXPIRED');
+    }
+
     // Do not trust the reachability probe to decide if the lesson API is
     // reachable. A false negative previously blocked every new lesson.
     return fetchSchoolLessonWithOfflineFallback(
+      preferCache: !_online,
       fetchLive: () => _api.getLesson(lessonId, lang),
       authorizedOfflineFallback: isUsable && cacheAllowed
           ? () => _lessonFromDownloadRow(downloaded)
@@ -369,12 +437,15 @@ class SchoolRepository {
   }
 
   SchoolLessonDetail _lessonFromDownloadRow(Map<String, dynamic> row) {
+    final content = jsonDecode(row['content_json'] as String);
+    final metadata = content is Map ? content['_offlineLesson'] : null;
     final synthetic = <String, dynamic>{
       'id': row['lesson_id'],
       'title': row['title'],
       'content_json': row['content_json'],
       'not_published': false,
-      'items': const [],
+      'items': metadata is Map ? metadata['items'] ?? const [] : const [],
+      if (metadata is Map) 'summary': metadata['summary'],
     };
     return SchoolLessonDetail.fromJson(synthetic);
   }

@@ -433,6 +433,7 @@ Route<dynamic>? generateAppRoute(RouteSettings settings) {
         builder: (_) => school_lesson.LessonScreen(
           lessonId: args['lessonId'].toString(),
           mode: args['mode'] as String?,
+          language: args['lang'] as String?,
         ),
       );
     case '/school/books':

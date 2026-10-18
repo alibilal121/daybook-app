@@ -12,6 +12,9 @@ import '../models/school_models.dart';
 import 'school_api.dart';
 import 'school_repository.dart';
 import 'school_offline_access.dart';
+import 'school_offline_content.dart';
+import '../../../core/config/app_config.dart';
+import '../../../core/network/connectivity_service.dart';
 
 /// UI-facing status of a single lesson's offline download.
 enum LessonDlStatus {
@@ -72,11 +75,32 @@ class _Job {
 /// rows still `queued`/`downloading` on construction, so an interrupted
 /// download (app killed mid-fetch) resumes on next launch.
 class LessonDownloadManager extends ChangeNotifier {
-  LessonDownloadManager(this._api) {
+  LessonDownloadManager(this._api, [this._connectivity]) {
+    _connectivity?.addListener(_onConnectivityChanged);
     unawaited(_resumeInterrupted());
   }
 
   final SchoolApi _api;
+  final ConnectivityService? _connectivity;
+  bool _disposed = false;
+
+  void _onConnectivityChanged() {
+    if (_connectivity?.isOnline == true) _pump();
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _connectivity?.removeListener(_onConnectivityChanged);
+    _mediaDio.close(force: true);
+    super.dispose();
+  }
+
   final Dio _mediaDio = Dio(BaseOptions(
     connectTimeout: const Duration(seconds: 20),
     receiveTimeout: const Duration(minutes: 5),
@@ -271,6 +295,30 @@ class LessonDownloadManager extends ChangeNotifier {
         final lessonId = row['lesson_id'] as String;
         final lang = row['lang'] as String;
         final key = _key(lessonId, lang);
+        if (status == 'complete' || status == 'unsupported') {
+          final media = await db.getMediaFiles(lessonId);
+          var missing = row['content_json'] == null;
+          for (final file in media) {
+            if (file['is_youtube'] == 1) continue;
+            final path = file['local_path'] as String?;
+            if (file['status'] != 'complete' ||
+                path == null ||
+                !await File(path).exists() ||
+                await File(path).length() == 0) {
+              missing = true;
+              break;
+            }
+          }
+          if (missing) {
+            const message =
+                'Offline files are missing. Retry the download when connected.';
+            await db.updateDownloadFields(
+                lessonId, lang, {'status': 'failed', 'error': message});
+            _progress[key] = const LessonDlProgress(
+                status: LessonDlStatus.failed, error: message);
+            continue;
+          }
+        }
         switch (status) {
           case 'complete':
             _progress[key] = const LessonDlProgress(
@@ -299,6 +347,7 @@ class LessonDownloadManager extends ChangeNotifier {
 
   // ── Queue runner ─────────────────────────────────────────────────
   void _pump() {
+    if (_disposed || _connectivity?.isOnline == false) return;
     while (_active < _maxConcurrentJobs && _queue.isNotEmpty) {
       final job = _queue.removeAt(0);
       _active++;
@@ -343,8 +392,11 @@ class LessonDownloadManager extends ChangeNotifier {
               row['title_ku'] ??
               '')
           .toString();
-      final contentJsonStr = _extractContentJsonString(row);
+      final contentJsonStr = packSchoolOfflineContent(row);
       final lesson = SchoolLessonDetail.fromJson(row);
+      if (lesson.notPublished) {
+        throw StateError('This lesson is not published yet.');
+      }
 
       await db.updateDownloadFields(job.lessonId, job.lang, {
         'title': title,
@@ -354,7 +406,15 @@ class LessonDownloadManager extends ChangeNotifier {
         'has_layout': lesson.hasLayout ? 1 : 0,
       });
 
-      final refs = _scanBlocks(lesson.blocks);
+      final refs =
+          schoolOfflineMediaUrls(jsonDecode(contentJsonStr)).map((url) {
+        final resolved = AppConfig.resolveAssetUrl(url) ?? url;
+        return _MediaRef(
+            blockId: 'document',
+            url: resolved,
+            mediaType: _classify('', _extOf(resolved)),
+            isYoutube: _extractYouTubeId(resolved) != null);
+      }).toList();
       final downloadable = refs.where((r) => !r.isYoutube).toList();
       final youtubeRefs = refs.where((r) => r.isYoutube).toList();
 
@@ -421,6 +481,10 @@ class LessonDownloadManager extends ChangeNotifier {
             final tmp = File(tmpPath);
             if (!await tmp.exists()) {
               throw StateError('Download produced no file for ${ref.url}');
+            }
+            if (await tmp.length() == 0) {
+              await tmp.delete();
+              throw StateError('Empty media download');
             }
             await tmp.rename(localPath);
           }
@@ -489,11 +553,19 @@ class LessonDownloadManager extends ChangeNotifier {
         return;
       }
 
-      var finalContent = contentJsonStr;
-      for (final entry in replacements.entries) {
-        finalContent = finalContent.replaceAll(entry.key, entry.value);
+      // Include original relative URLs as well as their resolved media URLs.
+      final allReplacements = <String, String>{...replacements};
+      for (final url in schoolOfflineMediaUrls(jsonDecode(contentJsonStr))) {
+        final resolved = AppConfig.resolveAssetUrl(url) ?? url;
+        if (replacements.containsKey(resolved)) {
+          allReplacements[url] = replacements[resolved]!;
+        }
       }
+      final finalContent = packSchoolOfflineContent(row, allReplacements);
 
+      if (failed > 0 && _connectivity?.isOnline == false) {
+        throw StateError('Download paused while offline');
+      }
       final youtubeOnly = downloadable.isEmpty && youtubeRefs.isNotEmpty;
       final hasFailures = failed > 0;
       final finalStatus =
@@ -519,7 +591,15 @@ class LessonDownloadManager extends ChangeNotifier {
               percent: 1);
       notifyListeners();
     } catch (e) {
-      await _fail(job, e.toString());
+      if (!_disposed && _connectivity?.isOnline == false) {
+        await db
+            .updateDownloadFields(job.lessonId, job.lang, {'status': 'queued'});
+        _progress[key] = const LessonDlProgress(status: LessonDlStatus.queued);
+        if (!_queue.any((pending) => pending.key == key)) _queue.add(job);
+        notifyListeners();
+      } else {
+        await _fail(job, e.toString());
+      }
     }
   }
 
@@ -535,70 +615,10 @@ class LessonDownloadManager extends ChangeNotifier {
     } catch (_) {}
   }
 
-  // ── Content helpers ──────────────────────────────────────────────
-  String _extractContentJsonString(Map<String, dynamic> row) {
-    final raw = row['content_json_published'] ?? row['content_json'];
-    if (raw is String && raw.isNotEmpty) return raw;
-    if (raw is Map) return jsonEncode(raw);
-    return jsonEncode(const {'blocks': []});
-  }
-
-  // ── Media scanning ───────────────────────────────────────────────
-  static final _mediaKeyPattern =
-      RegExp(r'(url|src|image|poster|audio|video)', caseSensitive: false);
+  // ── Media helpers ───────────────────────────────────────────────
   static const _videoExts = {'mp4', 'webm', 'mov', 'm3u8', 'mkv'};
   static const _audioExts = {'mp3', 'wav', 'm4a', 'ogg', 'aac'};
   static const _imageExts = {'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'};
-
-  List<_MediaRef> _scanBlocks(List<SchoolBlock> blocks) {
-    final found = <_MediaRef>[];
-    final seen = <String>{};
-    for (final b in blocks) {
-      _scanNode(b.props, b.id, found, seen, null);
-    }
-    return found;
-  }
-
-  void _scanNode(
-    dynamic node,
-    String blockId,
-    List<_MediaRef> out,
-    Set<String> seen,
-    String? parentKey,
-  ) {
-    if (node is Map) {
-      for (final entry in node.entries) {
-        _scanNode(entry.value, blockId, out, seen, entry.key.toString());
-      }
-    } else if (node is List) {
-      for (final item in node) {
-        _scanNode(item, blockId, out, seen, parentKey);
-      }
-    } else if (node is String) {
-      final url = node.trim();
-      if (url.isEmpty) return;
-      if (!(url.startsWith('http://') || url.startsWith('https://'))) return;
-
-      final keyHint = (parentKey ?? '').toLowerCase();
-      final ext = _extOf(url);
-      final looksLikeMediaKey = _mediaKeyPattern.hasMatch(keyHint);
-      final looksLikeMediaExt = ext != null &&
-          (_videoExts.contains(ext) ||
-              _audioExts.contains(ext) ||
-              _imageExts.contains(ext));
-      if (!looksLikeMediaKey && !looksLikeMediaExt) return;
-      if (seen.contains(url)) return;
-      seen.add(url);
-
-      final youTubeId = _extractYouTubeId(url);
-      out.add(_MediaRef(
-        blockId: blockId,
-        url: url,
-        mediaType: _classify(keyHint, ext),
-        isYoutube: youTubeId != null,
-      ));
-    }
-  }
 
   String? _extOf(String url) {
     final path = Uri.tryParse(url)?.path ?? url;
@@ -650,7 +670,7 @@ class LessonDownloadManager extends ChangeNotifier {
 
   Future<String> _localPathFor(String url, String mediaType) async {
     final dir = await _localMediaDir();
-    final hash = url.hashCode.toRadixString(16);
+    final hash = stableSchoolMediaHash(url);
     final ext = _extFor(url, mediaType);
     return p.join(dir, '$hash.$ext');
   }

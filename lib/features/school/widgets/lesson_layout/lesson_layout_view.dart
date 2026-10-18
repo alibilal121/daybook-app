@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+import 'package:path_provider/path_provider.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -79,6 +81,7 @@ class LessonLayoutView extends StatefulWidget {
 
 class _LessonLayoutViewState extends State<LessonLayoutView> {
   WebViewController? _controller;
+  File? _localDocument;
   String? _html;
   bool _ready = false;
   bool _failed = false;
@@ -121,6 +124,10 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
   @override
   void dispose() {
     _readyFallback?.cancel();
+    final document = _localDocument;
+    if (document != null) {
+      unawaited(document.delete().catchError((Object _) => document));
+    }
     super.dispose();
   }
 
@@ -345,6 +352,12 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
     // Block script-scheme main-frame navigations, even when generated HTML
     // happens to contain a javascript: link. Activity events use the bridge.
     if (uri.scheme == 'javascript') return NavigationDecision.prevent;
+    if (uri.scheme == 'file' &&
+        _localDocument != null &&
+        uri.replace(fragment: '').toString() ==
+            _localDocument!.uri.toString()) {
+      return NavigationDecision.navigate;
+    }
     if (const {'about', 'data', 'blob'}.contains(uri.scheme)) {
       return NavigationDecision.navigate;
     }
@@ -461,10 +474,33 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
           if (error.isForMainFrame != true) return;
           if (mounted) setState(() => _failed = true);
         },
-      ))
-      ..loadHtmlString(html,
-          baseUrl: LessonDocument.baseUrlFor(widget.lessonId));
+      ));
+    unawaited(_loadDocument(controller, html));
     return controller;
+  }
+
+  Future<void> _loadDocument(WebViewController controller, String html) async {
+    try {
+      if (html.contains('file://')) {
+        // WKWebView cannot read device files from a synthetic HTTPS origin.
+        // A local document grants read access to its Documents directory,
+        // which also contains the downloaded lesson_media files.
+        final docs = await getApplicationDocumentsDirectory();
+        if (!mounted) return;
+        final file =
+            File('${docs.path}/school_view_${identityHashCode(this)}.html');
+        _localDocument = file;
+        await file.writeAsString(html, flush: true);
+        if (!mounted) return;
+        await controller.loadFile(file.path);
+      } else {
+        await controller.loadHtmlString(html,
+            baseUrl: LessonDocument.baseUrlFor(widget.lessonId));
+      }
+    } catch (error) {
+      debugPrint('[lesson-layout] local document failed: $error');
+      if (mounted) setState(() => _failed = true);
+    }
   }
 
   Widget _nextQuestionPill(BuildContext context, DbColors c) {
