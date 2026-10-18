@@ -88,6 +88,7 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
   bool _documentRequested = false;
   int _generation = 0;
   Timer? _readyFallback;
+  Timer? _loadingDeadline;
 
   late final Map<String, SchoolBlock> _blocksByKey;
   late final Set<String> _interactiveKeys;
@@ -124,6 +125,7 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
   @override
   void dispose() {
     _readyFallback?.cancel();
+    _loadingDeadline?.cancel();
     final document = _localDocument;
     if (document != null) {
       unawaited(document.delete().catchError((Object _) => document));
@@ -212,6 +214,7 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
 
   void _retry() {
     _readyFallback?.cancel();
+    _loadingDeadline?.cancel();
     setState(() {
       _failed = false;
       _ready = false;
@@ -224,6 +227,7 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
 
   void _markReady() {
     _readyFallback?.cancel();
+    _loadingDeadline?.cancel();
     if (!_ready && mounted) setState(() => _ready = true);
   }
 
@@ -345,6 +349,17 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
 
   // ── Navigation guard ───────────────────────────────────────────────────
 
+  bool _isLocalDocumentRequest(Uri uri) {
+    final document = _localDocument?.uri;
+    // replace(fragment: '') keeps a trailing '#', so it rejects the initial
+    // file URL. Compare the actual local file identity, allowing anchors.
+    return document != null &&
+        uri.scheme == 'file' &&
+        uri.host == document.host &&
+        uri.path == document.path &&
+        !uri.hasQuery;
+  }
+
   NavigationDecision _onNavigation(NavigationRequest request) {
     final uri = Uri.tryParse(request.url);
     if (uri == null) return NavigationDecision.prevent;
@@ -352,10 +367,7 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
     // Block script-scheme main-frame navigations, even when generated HTML
     // happens to contain a javascript: link. Activity events use the bridge.
     if (uri.scheme == 'javascript') return NavigationDecision.prevent;
-    if (uri.scheme == 'file' &&
-        _localDocument != null &&
-        uri.replace(fragment: '').toString() ==
-            _localDocument!.uri.toString()) {
+    if (_isLocalDocumentRequest(uri)) {
       return NavigationDecision.navigate;
     }
     if (const {'about', 'data', 'blob'}.contains(uri.scheme)) {
@@ -428,14 +440,22 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
   }
 
   WebViewController _createWebView(String html) {
+    _loadingDeadline?.cancel();
+    _loadingDeadline = Timer(const Duration(seconds: 15), () {
+      if (mounted && !_ready && !_failed) {
+        setState(() => _failed = true);
+      }
+    });
     final mathDocument = _preparedMathDocument ?? _mathDocumentHtml;
     if (mathDocument != null) {
-      return WebViewController()
+      final controller = WebViewController();
+      controller
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
         ..setBackgroundColor(Colors.transparent)
         ..setNavigationDelegate(NavigationDelegate(
           onNavigationRequest: (request) => request.url == 'about:blank' ||
-                  request.url == 'https://math-lesson.invalid/'
+                  request.url == 'https://math-lesson.invalid/' ||
+                  _isLocalDocumentRequest(Uri.parse(request.url))
               ? NavigationDecision.navigate
               : NavigationDecision.prevent,
           onPageFinished: (_) => _markReady(),
@@ -444,8 +464,10 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
               setState(() => _failed = true);
             }
           },
-        ))
-        ..loadHtmlString(mathDocument, baseUrl: 'https://math-lesson.invalid/');
+        ));
+      unawaited(_loadDocument(controller, mathDocument,
+          baseUrl: 'https://math-lesson.invalid/'));
+      return controller;
     }
     final controller = WebViewController();
     controller
@@ -479,7 +501,8 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
     return controller;
   }
 
-  Future<void> _loadDocument(WebViewController controller, String html) async {
+  Future<void> _loadDocument(WebViewController controller, String html,
+      {String? baseUrl}) async {
     try {
       if (html.contains('file://')) {
         // WKWebView cannot read device files from a synthetic HTTPS origin.
@@ -495,7 +518,7 @@ class _LessonLayoutViewState extends State<LessonLayoutView> {
         await controller.loadFile(file.path);
       } else {
         await controller.loadHtmlString(html,
-            baseUrl: LessonDocument.baseUrlFor(widget.lessonId));
+            baseUrl: baseUrl ?? LessonDocument.baseUrlFor(widget.lessonId));
       }
     } catch (error) {
       debugPrint('[lesson-layout] local document failed: $error');

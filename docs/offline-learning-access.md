@@ -24,3 +24,11 @@ No app uninstall, data clearing, server change or new dependency is required. Pr
 Verification includes SQLite-backed cold-restart tests with a live request that never completes, saved/queued answers, account isolation, expired leases, denial handling, direct download navigation, local raster/SVG rendering, media scanning/packing and stale connectivity probes. Device-only WebView file access is built for iOS but still needs a physical-device airplane-mode check when the owner's iPhone reconnects.
 
 Mac verification: 658 tests passed, 11 existing tests skipped. Signed debug iOS build succeeded. Analysis has no errors/warnings; only the 28 preexisting school-lesson informational lints remain.
+
+## Physical-device follow-up: local document shimmer
+
+Read-only inspection of the affected iPhone found three complete Arabic literature packs and a current offline access lease. The remaining loading defect was in the native document navigation guard: `uri.replace(fragment: '')` retains an empty fragment marker, making the initial file URL compare unequal to the saved document URL. WebView prevented navigation before either page-finished or ready callbacks, leaving the shimmer visible indefinitely.
+
+The guard now compares local file identity and permits anchors while blocking other files. A stalled document reaches a retry state after a bounded deadline. Downloaded mathematics documents use the same local file loader/guard. The native shell embeds the already bundled Rubik font instead of requesting Google Fonts.
+
+Three WebView platform widget tests exercise initial file navigation, shimmer dismissal, same-file anchors, rejection of unrelated files, a stalled document and downloaded mathematics. Restoring the old guard makes the initial-navigation regression fail with NavigationDecision.prevent; the corrected rule passes. Full Mac suite: 661 passed, 11 existing skipped. No downloaded data was cleared or rewritten during diagnosis.
