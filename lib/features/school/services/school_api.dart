@@ -32,7 +32,7 @@ class SchoolApi {
   }
 
   Future<Map<String, dynamic>> getLesson(String lessonId, String lang) async {
-    final path = '/school/lessons/$lessonId?lang=$lang';
+    final path = '/school/lessons/$lessonId';
     debugPrint('[SchoolApi.getLesson] → GET $path');
     final r = await api.get(path);
     debugPrint('[SchoolApi.getLesson] ← status=${r.statusCode}');
