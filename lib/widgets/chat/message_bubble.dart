@@ -1,3 +1,4 @@
+import 'package:daybook_app/core/config/app_config.dart';
 import '../brand/erydu_icons.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -185,7 +186,7 @@ class _MessageBubbleState extends State<MessageBubble> {
   // /media/images/xxx.png. Those must be fetched from the media host
   // (realtime.erydu.com), not from the SPA host (erydu.com), otherwise
   // the SPA fallback serves an HTML page and the decoder fails.
-  static const _kMediaHost = 'https://realtime.erydu.com';
+  static const _kMediaHost = AppConfig.apiOrigin;
   static String _media(String url) {
     if (url.startsWith('http://') || url.startsWith('https://')) return url;
     if (url.startsWith('/')) return '$_kMediaHost$url';

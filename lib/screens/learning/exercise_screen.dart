@@ -84,7 +84,8 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   Future<void> _loadRecordedVoices() async {
     final api = context.read<ApiClient>();
     try {
-      final r = await Dio().get('https://erydu.com/course-voices/catalog.json');
+      final r = await Dio()
+          .get('${AppConfig.websiteOrigin}/course-voices/catalog.json');
       final root = Map<String, dynamic>.from(r.data as Map);
       if (root['schema_version'] != 1) return;
       final languages = <Map<String, dynamic>>[];
@@ -94,8 +95,9 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
             .map((v) => Map<String, dynamic>.from(v as Map))
             .where((v) =>
                 v['complete'] == true &&
-                v['base_url']?.toString().startsWith(
-                        'https://realtime.erydu.com/media/audio/') ==
+                v['base_url']
+                        ?.toString()
+                        .startsWith('${AppConfig.apiOrigin}/media/audio/') ==
                     true)
             .toList();
         if (variants.isNotEmpty) {

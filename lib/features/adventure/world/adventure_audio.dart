@@ -1,3 +1,4 @@
+import 'package:daybook_app/core/config/app_config.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 
@@ -23,7 +24,7 @@ class AdventureAudio {
 
   /// Base URL for the audio files. The web serves them from the site root;
   /// the Flutter app defaults to the same origin (realtime.erydu.com).
-  static const String _base = 'https://erydu.com';
+  static const String _base = AppConfig.websiteOrigin;
 
   Future<void> _configureSession() async {
     await _player.setAudioContext(

@@ -1,10 +1,11 @@
+import 'package:daybook_app/core/config/app_config.dart';
 import '../../core/api/api_client.dart';
 
 class MarketplaceApi {
   MarketplaceApi(this._api);
   final ApiClient _api;
 
-  static const _base = 'https://realtime.erydu.com/api';
+  static const _base = '${AppConfig.apiOrigin}/api';
 
   static String absoluteUrl(String? u) {
     if (u == null || u.isEmpty) return '';

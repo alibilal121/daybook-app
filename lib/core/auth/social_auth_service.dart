@@ -1,3 +1,4 @@
+import 'package:daybook_app/core/config/app_config.dart';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -66,7 +67,7 @@ class SocialAuthService {
           ? WebAuthenticationOptions(
               clientId: serviceId,
               redirectUri: Uri.parse(redirectUri ??
-                  'https://realtime.erydu.com/api/auth/apple/callback'),
+                  '${AppConfig.apiOrigin}/api/auth/apple/callback'),
             )
           : null,
     );

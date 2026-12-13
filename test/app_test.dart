@@ -1,3 +1,4 @@
+import 'package:daybook_app/core/config/app_config.dart';
 import 'package:daybook_app/core/api/api_client.dart';
 import 'package:daybook_app/core/auth/auth_provider.dart';
 import 'package:daybook_app/models/course.dart';
@@ -20,7 +21,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const String testEmail = 'admin@yourdomain.com';
 const String testPassword = 'admin123';
-const String baseUrl = 'https://realtime.erydu.com/api';
+const String baseUrl = AppConfig.apiBaseUrl;
 
 void main() {
   // ========================================

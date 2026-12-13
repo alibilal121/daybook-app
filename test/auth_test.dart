@@ -1,3 +1,4 @@
+import 'package:daybook_app/core/config/app_config.dart';
 import 'package:daybook_app/core/api/api_client.dart';
 import 'package:daybook_app/core/auth/auth_provider.dart';
 import 'package:daybook_app/models/user.dart';
@@ -8,7 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 // staging API only: flutter test --dart-define=TEST_EMAIL=… --dart-define=TEST_PASSWORD=…
 const String testEmail = String.fromEnvironment('TEST_EMAIL');
 const String testPassword = String.fromEnvironment('TEST_PASSWORD');
-const String baseUrl = 'https://realtime.erydu.com/api';
+const String baseUrl = AppConfig.apiBaseUrl;
 
 Future<ApiClient> _getApiClient() async {
   SharedPreferences.setMockInitialValues({});
@@ -118,7 +119,9 @@ void main() {
         expect(e.toString(), contains('400'));
       }
     });
-  }, skip: 'live API — creates real accounts; run manually against a local API only');
+  },
+      skip:
+          'live API — creates real accounts; run manually against a local API only');
 
   // ========================================
   // 3. TEST: AUTH PROVIDER

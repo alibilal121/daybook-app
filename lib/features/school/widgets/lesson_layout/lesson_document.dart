@@ -1,3 +1,4 @@
+import 'package:daybook_app/core/config/app_config.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart' show Color, Colors;
@@ -55,7 +56,7 @@ class LessonDocument {
   /// Origin the page pretends to live on. Relative URLs in layout.html
   /// resolve exactly as they do on the website, and YouTube embeds get a
   /// valid referrer.
-  static const webOrigin = 'https://erydu.com';
+  static const webOrigin = AppConfig.websiteOrigin;
 
   static String baseUrlFor(String lessonId) =>
       '$webOrigin/school/lessons/${Uri.encodeComponent(lessonId)}';
@@ -155,7 +156,8 @@ class LessonDocument {
   /// Brand colours from the Flutter theme. The lesson canvas itself stays
   /// light in dark mode because authors design their layouts in light.
   static String _themeCss(Color primary) {
-    final soft = Color.alphaBlend(primary.withValues(alpha: 0.12), Colors.white);
+    final soft =
+        Color.alphaBlend(primary.withValues(alpha: 0.12), Colors.white);
     final ink = Color.lerp(primary, Colors.black, 0.28)!;
     return ':root{--db-primary:${_hex(primary)};'
         '--db-primary-soft:${_hex(soft)};'

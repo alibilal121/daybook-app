@@ -1,3 +1,4 @@
+import 'package:daybook_app/core/config/app_config.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:daybook_app/core/config/learning_media_file_cache.dart';
 import 'package:daybook_app/core/config/stable_media_hash.dart';
@@ -11,14 +12,14 @@ void main() {
   test('media URL allowlist excludes unrelated or credentialed origins', () {
     expect(
         LearningMediaFileCache.isAllowedUrl(
-            'https://erydu.com/story-covers/example.svg?v=1'),
+            '${AppConfig.websiteOrigin}/story-covers/example.svg?v=1'),
         isTrue);
     for (final url in [
       'https://example.invalid/story-covers/example.svg',
-      'http://erydu.com/story-covers/example.svg',
-      'https://erydu.com:444/story-covers/example.svg',
-      'https://name@erydu.com/story-covers/example.svg',
-      'https://erydu.com/private/example.svg',
+      'http://example.invalid/story-covers/example.svg',
+      'https://example.invalid:444/story-covers/example.svg',
+      'https://name@example.invalid/story-covers/example.svg',
+      '${AppConfig.websiteOrigin}/private/example.svg',
     ]) {
       expect(LearningMediaFileCache.isAllowedUrl(url), isFalse);
     }

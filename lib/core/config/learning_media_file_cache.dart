@@ -1,3 +1,4 @@
+import 'package:daybook_app/core/config/app_config.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -26,11 +27,13 @@ class LearningMediaFileCache {
 
   static bool isAllowedUrl(String url) {
     final uri = Uri.tryParse(url);
+    final origin = Uri.tryParse(AppConfig.websiteOrigin);
     return uri != null &&
-        uri.scheme == 'https' &&
-        uri.host == 'erydu.com' &&
+        origin != null &&
+        uri.scheme == origin.scheme &&
+        uri.host == origin.host &&
         uri.userInfo.isEmpty &&
-        uri.port == 443 &&
+        uri.port == origin.port &&
         (uri.path.startsWith('/course-unit-illustrations/') ||
             uri.path.startsWith('/lesson-vocabulary/') ||
             uri.path.startsWith('/story-covers/')) &&
