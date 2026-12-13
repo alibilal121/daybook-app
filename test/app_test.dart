@@ -1,3 +1,4 @@
+import 'package:daybook_app/core/config/app_config.dart';
 import 'package:daybook_app/core/api/api_client.dart';
 import 'package:daybook_app/core/auth/auth_provider.dart';
 import 'package:daybook_app/models/course.dart';
@@ -18,9 +19,9 @@ import 'package:daybook_app/models/word_order_exercise.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const String testEmail = 'admin@yourdomain.com';
+const String testEmail = 'learner1@example.invalid';
 const String testPassword = 'admin123';
-const String baseUrl = 'https://realtime.erydu.com/api';
+const String baseUrl = AppConfig.apiBaseUrl;
 
 void main() {
   // ========================================
@@ -42,13 +43,13 @@ void main() {
       final userJson = {
         'id': 1,
         'username': 'admin',
-        'email': 'admin@yourdomain.com',
+        'email': 'learner1@example.invalid',
         'role': 'admin',
       };
       final user = User.fromJson(userJson);
       expect(user.id, 1);
       expect(user.username, 'admin');
-      expect(user.email, 'admin@yourdomain.com');
+      expect(user.email, 'learner1@example.invalid');
       expect(user.role, 'admin');
     });
 
@@ -56,7 +57,7 @@ void main() {
       final userJson = <String, dynamic>{
         'id': 1,
         'username': 'test',
-        'email': 'test@example.com',
+        'email': 'learner2@example.invalid',
       };
       final user = User.fromJson(userJson);
       expect(user.id, 1);

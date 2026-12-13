@@ -11,7 +11,7 @@ import '../core/db/chat_local_db.dart';
 import '../core/network/connectivity_service.dart';
 import '../models/chat.dart';
 
-const String _socketBase = 'https://realtime.erydu.com';
+const String _socketBase = AppConfig.apiOrigin;
 
 /// Socket event payloads carry ids the server round-trips from whatever
 /// type the sending client used — a JS number, a double, or (as seen from
@@ -248,7 +248,8 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
     // expired overnight and the client would otherwise keep resending the
     // dead one forever.
     final initialToken = _prefs.getString(AppConfig.tokenKey);
-    _socketLog('token present = ${initialToken != null && initialToken.isNotEmpty}'
+    _socketLog(
+        'token present = ${initialToken != null && initialToken.isNotEmpty}'
         '${initialToken != null && initialToken.length >= 10 ? ' (${initialToken.substring(0, 10)}...)' : ''}');
     if (initialToken == null || initialToken.isEmpty) return;
 
@@ -261,7 +262,8 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
       io.OptionBuilder()
           .setPath(path)
           .setTransports(transports)
-          .setAuthFn((cb) => cb({'token': _prefs.getString(AppConfig.tokenKey)}))
+          .setAuthFn(
+              (cb) => cb({'token': _prefs.getString(AppConfig.tokenKey)}))
           .enableReconnection()
           .setReconnectionAttempts(20)
           .setReconnectionDelay(1500)
@@ -322,15 +324,15 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
     });
 
     _socket!.onReconnectFailed((_) {
-      _socketLog('RECONNECT_FAILED — giving up after $_reconnectAttempt attempts. '
+      _socketLog(
+          'RECONNECT_FAILED — giving up after $_reconnectAttempt attempts. '
           'Call ChatProvider.reconnectSocket() to retry manually.');
     });
 
     _socket!.on('chat:message', (data) async {
       debugPrint('SOCKET: chat:message received = $data');
       try {
-        final msg = ChatMessage.fromJson(
-            Map<String, dynamic>.from(data as Map),
+        final msg = ChatMessage.fromJson(Map<String, dynamic>.from(data as Map),
             myUserId: _myUserId);
         await _persistMessage(msg);
         await _bumpConversationPreview(msg);
@@ -675,8 +677,7 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
       // since this loop already consumed the pending row. A full reload
       // dedupes by real id, which is why refreshing "fixes" it.
       final pendingIdx = msg.isMe
-          ? list.indexWhere(
-              (m) => m.status == 'pending' && m.body == msg.body)
+          ? list.indexWhere((m) => m.status == 'pending' && m.body == msg.body)
           : -1;
       if (pendingIdx >= 0) {
         final localId = list[pendingIdx].localId;

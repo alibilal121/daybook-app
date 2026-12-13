@@ -1,3 +1,4 @@
+import 'package:daybook_app/core/config/app_config.dart';
 import '../../widgets/brand/erydu_icons.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -257,7 +258,7 @@ class _GuidebookEntry extends StatelessWidget {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (_text(data['image_url'])
-            .startsWith('https://realtime.erydu.com/media/learning/')) ...[
+            .startsWith('${AppConfig.apiOrigin}/media/learning/')) ...[
           Center(
               child: Image.network(_text(data['image_url']),
                   width: 112,
@@ -349,7 +350,7 @@ class _GuidebookHero extends StatelessWidget {
     if (covers.isEmpty) return const SizedBox.shrink();
     final cover = covers.first as Map;
     final url = cover['image_url']?.toString() ?? '';
-    if (!url.startsWith('https://realtime.erydu.com/media/learning/')) {
+    if (!url.startsWith('${AppConfig.apiOrigin}/media/learning/')) {
       return const SizedBox.shrink();
     }
     return Padding(

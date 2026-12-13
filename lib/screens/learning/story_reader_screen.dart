@@ -1,3 +1,4 @@
+import 'package:daybook_app/core/config/app_config.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
@@ -212,7 +213,7 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
     try {
       final fullUrl = url.startsWith('file://') || url.startsWith('http')
           ? url
-          : 'https://realtime.erydu.com/api$url';
+          : '${AppConfig.apiOrigin}/api$url';
       // Do not wait for playback to finish: moving between story lines should
       // immediately replace the previous clip, without blocking navigation.
       await _player.stop();

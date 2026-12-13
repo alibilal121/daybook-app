@@ -1,3 +1,4 @@
+import 'package:daybook_app/core/config/app_config.dart';
 import 'package:dio/dio.dart';
 
 /// Media references are authored and published on the Erydu server. The API
@@ -17,7 +18,7 @@ class LearningMediaCatalog {
 
   static Future<LearningMediaCatalog> _load() async {
     final response = await Dio().get<Map<String, dynamic>>(
-      'https://realtime.erydu.com/api/learning/media/manifest',
+      '${AppConfig.apiOrigin}/api/learning/media/manifest',
       options: Options(
           sendTimeout: const Duration(seconds: 8),
           receiveTimeout: const Duration(seconds: 8)),
@@ -41,7 +42,7 @@ class LearningMediaCatalog {
     final base = _data['vocabulary_image_base_url'];
     if (aliases is! Map ||
         base is! String ||
-        !base.startsWith('https://erydu.com/lesson-vocabulary/')) {
+        !base.startsWith('${AppConfig.websiteOrigin}/lesson-vocabulary/')) {
       return null;
     }
     final normalized = label

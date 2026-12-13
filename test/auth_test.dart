@@ -1,3 +1,4 @@
+import 'package:daybook_app/core/config/app_config.dart';
 import 'package:daybook_app/core/api/api_client.dart';
 import 'package:daybook_app/core/auth/auth_provider.dart';
 import 'package:daybook_app/models/user.dart';
@@ -8,7 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 // staging API only: flutter test --dart-define=TEST_EMAIL=… --dart-define=TEST_PASSWORD=…
 const String testEmail = String.fromEnvironment('TEST_EMAIL');
 const String testPassword = String.fromEnvironment('TEST_PASSWORD');
-const String baseUrl = 'https://realtime.erydu.com/api';
+const String baseUrl = AppConfig.apiBaseUrl;
 
 Future<ApiClient> _getApiClient() async {
   SharedPreferences.setMockInitialValues({});
@@ -42,7 +43,7 @@ void main() {
 
       try {
         await api.post('/users/login', data: {
-          'email': 'wrong@example.com',
+          'email': 'learner3@example.invalid',
           'password': 'wrongpassword',
         });
         fail('Should have thrown an error');
@@ -110,7 +111,7 @@ void main() {
       try {
         await api.post('/users/register', data: {
           'username': 'testuser',
-          'email': 'test@example.com',
+          'email': 'learner2@example.invalid',
           'password': '123',
         });
         fail('Should have thrown an error');
@@ -118,7 +119,9 @@ void main() {
         expect(e.toString(), contains('400'));
       }
     });
-  }, skip: 'live API — creates real accounts; run manually against a local API only');
+  },
+      skip:
+          'live API — creates real accounts; run manually against a local API only');
 
   // ========================================
   // 3. TEST: AUTH PROVIDER
@@ -156,7 +159,7 @@ void main() {
       final provider = AuthProvider(api, prefs);
 
       final success =
-          await provider.login('wrong@example.com', 'wrongpassword');
+          await provider.login('learner3@example.invalid', 'wrongpassword');
 
       expect(success, false);
       expect(provider.isAuthenticated, false);
@@ -187,7 +190,7 @@ void main() {
       final userJson = {
         'id': 1,
         'username': 'admin',
-        'email': 'admin@yourdomain.com',
+        'email': 'learner1@example.invalid',
         'role': 'admin',
       };
 
@@ -195,7 +198,7 @@ void main() {
 
       expect(user.id, 1);
       expect(user.username, 'admin');
-      expect(user.email, 'admin@yourdomain.com');
+      expect(user.email, 'learner1@example.invalid');
       expect(user.role, 'admin');
     });
 

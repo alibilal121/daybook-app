@@ -1,3 +1,4 @@
+import 'package:daybook_app/core/config/app_config.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/learning/weekly_goal_card.dart';
 import 'package:just_audio/just_audio.dart';
@@ -47,7 +48,7 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
     if (url == null || url.isEmpty) return;
     try {
       final fullUrl =
-          url.startsWith('http') ? url : 'https://realtime.erydu.com/api$url';
+          url.startsWith('http') ? url : '${AppConfig.apiOrigin}/api$url';
       await _player.setUrl(fullUrl);
       await _player.play();
     } catch (e) {
@@ -93,7 +94,10 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
                 // Search
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
-                    DbSpace.x4, DbSpace.x2, DbSpace.x4, DbSpace.x2,
+                    DbSpace.x4,
+                    DbSpace.x2,
+                    DbSpace.x4,
+                    DbSpace.x2,
                   ),
                   child: TextField(
                     onChanged: (v) => setState(() => _query = v),
@@ -111,7 +115,8 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
                           ? DbEmptyState(
                               icon: LucideIcons.wifiOff,
                               title: context.t('auto.couldnt_load_vocabulary'),
-                              body: context.t('auto.check_your_connection_and_try_again'),
+                              body: context.t(
+                                  'auto.check_your_connection_and_try_again'),
                               actionLabel: context.t('common.retry'),
                               onAction: () => context
                                   .read<ContentProvider>()
@@ -176,7 +181,9 @@ class _VocabTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(item.word, style: DbType.titleLg.copyWith(color: c.text, fontSize: 17)),
+                Text(item.word,
+                    style:
+                        DbType.titleLg.copyWith(color: c.text, fontSize: 17)),
                 if (item.pronunciation != null)
                   Text(
                     item.pronunciation!,
@@ -186,7 +193,8 @@ class _VocabTile extends StatelessWidget {
                     ),
                   ),
                 const SizedBox(height: 4),
-                Text(item.translation, style: DbType.body.copyWith(color: c.text)),
+                Text(item.translation,
+                    style: DbType.body.copyWith(color: c.text)),
                 if (item.exampleSentence != null) ...[
                   const SizedBox(height: DbSpace.x1 + 2),
                   Text(

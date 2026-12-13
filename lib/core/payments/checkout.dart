@@ -1,3 +1,4 @@
+import 'package:daybook_app/core/config/app_config.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -14,8 +15,8 @@ Future<bool> startCourseCheckout(
   final provider = context.read<PaymentProvider>();
   final url = await provider.startCheckout(
     courseId: courseId,
-    successUrl: successUrl ?? 'https://realtime.erydu.com/app/payment/success',
-    cancelUrl: cancelUrl ?? 'https://realtime.erydu.com/app/payment/cancel',
+    successUrl: successUrl ?? '${AppConfig.apiOrigin}/app/payment/success',
+    cancelUrl: cancelUrl ?? '${AppConfig.apiOrigin}/app/payment/cancel',
   );
   if (url == null) {
     if (context.mounted) {

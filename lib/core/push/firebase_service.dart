@@ -18,8 +18,9 @@ class FirebaseService {
   static Future<void> init() => _initializing ??= _initOnce();
 
   static Future<void> _initOnce() async {
+    if (!DefaultFirebaseOptions.configured) return;
     try {
-      if (kIsWeb) {
+      if (kIsWeb && DefaultFirebaseOptions.webWorkerConfigured) {
         try {
           final base = Uri.base.path.replaceAll(RegExp(r'/$'), '');
           await registerServiceWorker('$base/firebase-messaging-sw.js');
@@ -58,6 +59,7 @@ class FirebaseService {
   /// Returns the FCM token if granted, otherwise null.
   static Future<String?> requestPermissionAndGetToken() async {
     if (!_initialized) await init();
+    if (!_initialized) return null;
 
     try {
       final messaging = FirebaseMessaging.instance;
@@ -95,12 +97,11 @@ class FirebaseService {
 
       // For web: get the FCM token using the VAPID key
       final token = await messaging.getToken(
-        vapidKey: kIsWeb
-            ? 'BMnJZBGrF66OtsO_Y3P0yw-r6200exIoi-QwkI7rWjwJGQcW-emwrAg93KuCMZVqPtbRMqskmP3GRMVO_7Pd3CQ'
+        vapidKey: kIsWeb && DefaultFirebaseOptions.vapidKey.isNotEmpty
+            ? DefaultFirebaseOptions.vapidKey
             : null,
       );
 
-      debugPrint('📱 FCM token: ${token?.substring(0, 20)}...');
       return token;
     } catch (e) {
       debugPrint('Token request error: $e');
@@ -131,6 +132,7 @@ class FirebaseService {
 
   /// Wire FCM tap handlers. Call after Firebase.initializeApp.
   static Future<void> wireNotificationTapHandlers() async {
+    if (!_initialized) return;
     try {
       // User tapped a notification while app was in background
       FirebaseMessaging.onMessageOpenedApp.listen((msg) {
