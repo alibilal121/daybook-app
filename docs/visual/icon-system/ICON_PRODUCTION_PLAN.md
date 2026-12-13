@@ -1,7 +1,7 @@
 # Erydu Flutter — Complete Icon Audit and Asset Production Plan
 
 **Date:** 2026-10-12  
-**Working repository:** `/Users/ali/Projects/daybook_app`  
+**Working repository:** `/path/to/local/workspace/Projects/daybook_app`
 **Status:** First 3D asset and screen-integration batch underway; see IMPLEMENTATION_STATUS.md. Most remaining screens are pending.  
 **Rule:** Preserve sidebar, bottom navigation, app-bar notification/search icons, current branding, product logic, student content, lesson progression, purchases, and offline workflows.
 

@@ -6,7 +6,7 @@ Replace non-navigation app-owned product/decorative iconography with high-qualit
 ## Finished: assets
 - Bundled 65 reusable Microsoft Fluent Emoji 3D icons, plus 290 chat emoji sprites in Flutter and React; MIT license and source provenance included.
 - Included graceful native emoji fallback for missing upstream sprites.
-- React static artwork deployed to /home/eryducom/public_html/erydu3d/ and tested via public HTTP 200.
+- React static artwork deployed to /path/to/local/workspace/public_html/erydu3d/ and tested via public HTTP 200.
 
 ## Finished: Flutter source
 - Introduced lib/widgets/brand/erydu_3d_art.dart and asset registration.

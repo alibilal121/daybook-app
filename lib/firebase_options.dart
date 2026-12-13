@@ -1,71 +1,32 @@
-// File generated manually from Firebase Console config.
-// flutterfire configure couldn't run (needs interactive auth),
-// so we hand-wrote the web config. If you later run
-// `flutterfire configure`, this file will be regenerated.
-
 import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
-import 'package:flutter/foundation.dart'
-    show defaultTargetPlatform, kIsWeb, TargetPlatform;
 
+/// Optional per-build public client configuration. Never include service-account
+/// credentials or private keys here. Values must belong to the operator's own
+/// development project, not the original hosted service.
 class DefaultFirebaseOptions {
+  static const enabled = bool.fromEnvironment('ERYDU_ENABLE_FIREBASE');
+  static const apiKey = String.fromEnvironment('ERYDU_FIREBASE_API_KEY');
+  static const appId = String.fromEnvironment('ERYDU_FIREBASE_APP_ID');
+  static const senderId = String.fromEnvironment('ERYDU_FIREBASE_SENDER_ID');
+  static const projectId = String.fromEnvironment('ERYDU_FIREBASE_PROJECT_ID');
+  static const vapidKey = String.fromEnvironment('ERYDU_FIREBASE_VAPID_KEY');
+  static const bool webWorkerConfigured =
+      bool.fromEnvironment('ERYDU_FIREBASE_WEB_WORKER_CONFIGURED');
+
+  static bool get configured =>
+      enabled &&
+      apiKey.isNotEmpty &&
+      appId.isNotEmpty &&
+      senderId.isNotEmpty &&
+      projectId.isNotEmpty;
+
   static FirebaseOptions get currentPlatform {
-    if (kIsWeb) return web;
-    switch (defaultTargetPlatform) {
-      case TargetPlatform.android:
-        return android;
-      case TargetPlatform.iOS:
-        return ios;
-      case TargetPlatform.macOS:
-        return macos;
-      default:
-        return web;
-    }
+    if (!configured) throw StateError('Firebase is not configured');
+    return const FirebaseOptions(
+      apiKey: apiKey,
+      appId: appId,
+      messagingSenderId: senderId,
+      projectId: projectId,
+    );
   }
-
-  // ═══════════════════════════════════════════════════════
-  // Web (used for Chrome + web deployments)
-  // ═══════════════════════════════════════════════════════
-  static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyA-AVys17vC2pbyctiuxp-EQKU032T4lhI',
-    authDomain: 'daybook-erydu.firebaseapp.com',
-    projectId: 'daybook-erydu',
-    storageBucket: 'daybook-erydu.firebasestorage.app',
-    messagingSenderId: '121858009108',
-    appId: '1:121858009108:web:6d10e244559465b2a91f01',
-  );
-
-  // ═══════════════════════════════════════════════════════
-  // Android — matches android/app/google-services.json
-  // ═══════════════════════════════════════════════════════
-  static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyDfFaI07B4ye3tBmM7y4qw8YJk9GdzOMF8',
-    appId: '1:121858009108:android:875144e8bb3921f9a91f01',
-    messagingSenderId: '121858009108',
-    projectId: 'daybook-erydu',
-    storageBucket: 'daybook-erydu.firebasestorage.app',
-  );
-
-  // ═══════════════════════════════════════════════════════
-  // iOS — configured from GoogleService-Info.plist
-  // ═══════════════════════════════════════════════════════
-  static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyB7X_-Cet46deZ8QsL1T7M7BGnIHjp4hj4',
-    appId: '1:121858009108:ios:44316ddde997205fa91f01',
-    messagingSenderId: '121858009108',
-    projectId: 'daybook-erydu',
-    storageBucket: 'daybook-erydu.firebasestorage.app',
-    iosBundleId: 'com.erydu.book',
-  );
-
-  // ═══════════════════════════════════════════════════════
-  // macOS
-  // ═══════════════════════════════════════════════════════
-  static const FirebaseOptions macos = FirebaseOptions(
-    apiKey: 'AlzaSyB7X_-Cet46deZ8QsL1T7M7BGnlHjp4hj4',
-    appId: '1:121858009108:ios:44316ddde997205fa91f01',
-    messagingSenderId: '121858009108',
-    projectId: 'daybook-erydu',
-    storageBucket: 'daybook-erydu.firebasestorage.app',
-    iosBundleId: 'com.erydu.book',
-  );
 }

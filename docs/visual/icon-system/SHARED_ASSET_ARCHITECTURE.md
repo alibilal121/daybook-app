@@ -4,15 +4,15 @@
 
 ## One master source
 Canonical source on Erydu API host:
-`/home/eryducom/apps/erydu-api/assets/visual-library/master/`
+`/path/to/local/workspace/apps/erydu-api/assets/visual-library/master/`
 It contains 65 named Microsoft Fluent Emoji 3D PNGs, 290 chat emoji PNGs,
 the source manifest and MIT license notice. Assets are not served to UI
 as PNG; the source exists only for regeneration and attribution.
 
 The master exporter is:
-`/home/eryducom/apps/erydu-api/assets/visual-library/export_assets.py`.
+`/path/to/local/workspace/apps/erydu-api/assets/visual-library/export_assets.py`.
 It produces immutable, content-hash-named archives for Flutter and React.
-Run `bash /home/eryducom/apps/erydu-api/assets/visual-library/sync_consumers.sh`
+Run `bash /path/to/local/workspace/apps/erydu-api/assets/visual-library/sync_consumers.sh`
 to export and stage both targets. It publishes a Flutter tarball
 and a public JSON catalog, but never restarts the API or deploys React code.
 
@@ -26,7 +26,7 @@ and a public JSON catalog, but never restarts the API or deploys React code.
 - No old 12 MB PNG collection inside the Flutter or React build.
 
 ## Flutter
-App: `/Users/ali/Projects/daybook_app`.
+App: `/path/to/local/workspace/Projects/daybook_app`.
 Artifacts: `assets/icons/erydu3d/`, plus `2.0x`, `3.0x`,
 `hero` and `emoji` directories.
 `pubspec.yaml` declares only base directories.
@@ -38,10 +38,10 @@ For a new master release, run:
 followed by `flutter analyze` and `flutter test --no-pub`.
 A new Flutter binary is required when bundled core icon art changes.
 Existing PNG master previously on Mac is archived at
-`/Users/ali/erydu-visuals-backups/pre-hybrid-3d-png-2026-10-12.tar.gz`.
+`/path/to/local/workspace/erydu-visuals-backups/pre-hybrid-3d-png-2026-10-12.tar.gz`.
 
 ## React
-Web repo: `/home/eryducom/web-deploy`.
+Web repo: `/path/to/local/workspace/web-deploy`.
 `src/components/ui/EryduArt.jsx` imports the generated version manifest
 from `src/visuals/eryduVisualManifest.json` and resolves imagery to
 `public/erydu3d/bundled/{version}/...`.

@@ -43,7 +43,7 @@ mkdir -p "$STAGE/unpacked"
 tar -xzf "$STAGE/art.tar.gz" -C "$STAGE/unpacked"
 NEW="$STAGE/unpacked/assets/icons/erydu3d"
 CURRENT="$ROOT/assets/icons/erydu3d"
-BACKUP="/Users/ali/erydu-visuals-backups"
+BACKUP="/path/to/local/workspace/erydu-visuals-backups"
 mkdir -p "$BACKUP"
 STAMP=$(date +%Y%m%d-%H%M%S)
 if [[ -d "$CURRENT" ]]; then

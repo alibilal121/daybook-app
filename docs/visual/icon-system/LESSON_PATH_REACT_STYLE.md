@@ -1,6 +1,6 @@
 # Flutter unit path — React web style parity (2026-10-12)
 
-**Source of visual truth:** `/home/eryducom/web-deploy/src/pages/learning/CourseDetail.jsx`, specifically `UnitSection` and `LessonNode`.
+**Source of visual truth:** `/path/to/local/workspace/web-deploy/src/pages/learning/CourseDetail.jsx`, specifically `UnitSection` and `LessonNode`.
 
 **Flutter implementation:** `lib/widgets/learning/lesson_path.dart` — `CourseUnitSection` and `CourseLessonPathNode`.
 
@@ -24,4 +24,4 @@ To open the preview on the Mac:
 open docs/visual/icon-system/lesson_path_react_match_preview.png
 ```
 
-The retired original 3D path-specific files and preview were preserved outside the repository in `/Users/ali/erydu-visuals-backups/retired-3d-unit-path-20261012/`. This change only affects Flutter's **language course unit path**. React web and the Flutter app's sidebar, bottom bar, and app-bar search/notification icons were not changed. An on-device iOS/Android visual check is still recommended before app release.
+The retired original 3D path-specific files and preview were preserved outside the repository in `/path/to/local/workspace/erydu-visuals-backups/retired-3d-unit-path-20261012/`. This change only affects Flutter's **language course unit path**. React web and the Flutter app's sidebar, bottom bar, and app-bar search/notification icons were not changed. An on-device iOS/Android visual check is still recommended before app release.
