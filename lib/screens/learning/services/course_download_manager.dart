@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/config/app_config.dart';
+import '../../../core/config/stable_media_hash.dart';
 import '../../../core/db/offline_local_db.dart';
 import '../../../core/network/connectivity_service.dart';
 import '../../../models/exercise.dart';
@@ -486,7 +487,7 @@ class CourseDownloadManager extends ChangeNotifier {
     final ext = _extensionFor(target.url, target.type);
     // Dart String.hashCode can change between processes. Use a stable FNV-1a
     // hash so media survives app restarts and avoids collisions by URL.
-    final filename = '${_stableMediaHash(_resolveUrl(target.url))}$ext';
+    final filename = '${stableMediaHash(_resolveUrl(target.url))}$ext';
     final file = File(p.join(dir.path, filename));
 
     if (await file.exists()) {
@@ -509,7 +510,7 @@ class CourseDownloadManager extends ChangeNotifier {
     }
 
     // Parallel lessons may share a URL; each job gets its own temporary file.
-    final tmpPath = '${file.path}.${_stableMediaHash(lessonId)}.part';
+    final tmpPath = '${file.path}.${stableMediaHash(lessonId)}.part';
     try {
       await _dio.download(_resolveUrl(target.url), tmpPath,
           options: Options(followRedirects: true));
@@ -558,14 +559,6 @@ class CourseDownloadManager extends ChangeNotifier {
   String _resolveUrl(String url) {
     if (url.startsWith('http://') || url.startsWith('https://')) return url;
     return AppConfig.resolveAssetUrl(url) ?? url;
-  }
-
-  String _stableMediaHash(String value) {
-    var hash = 0xcbf29ce484222325;
-    for (final byte in utf8.encode(value)) {
-      hash = ((hash ^ byte) * 0x100000001b3) & 0xffffffffffffffff;
-    }
-    return hash.toRadixString(16).padLeft(16, '0');
   }
 
   String _extensionFor(String url, String mediaType) {

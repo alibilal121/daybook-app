@@ -24,17 +24,22 @@ class LearningMediaFileCache {
     return request;
   }
 
-  static Future<File?> _fetch(String url) async {
+  static bool isAllowedUrl(String url) {
     final uri = Uri.tryParse(url);
-    if (uri == null ||
-        uri.scheme != 'https' ||
-        uri.host != 'erydu.com' ||
-        !(uri.path.startsWith('/course-unit-illustrations/') ||
+    return uri != null &&
+        uri.scheme == 'https' &&
+        uri.host == 'erydu.com' &&
+        uri.userInfo.isEmpty &&
+        uri.port == 443 &&
+        (uri.path.startsWith('/course-unit-illustrations/') ||
             uri.path.startsWith('/lesson-vocabulary/') ||
-            uri.path.startsWith('/story-covers/')) ||
-        url.length > 170) {
-      return null;
-    }
+            uri.path.startsWith('/story-covers/')) &&
+        url.length <= 170;
+  }
+
+  static Future<File?> _fetch(String url) async {
+    if (!isAllowedUrl(url)) return null;
+    final uri = Uri.parse(url);
 
     File? existing;
     try {
