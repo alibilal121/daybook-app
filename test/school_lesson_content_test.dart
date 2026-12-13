@@ -34,7 +34,7 @@ Future<String> documentFor(SchoolLessonDetail lesson) => LessonDocument.build(
       answers: {},
       lang: 'ar',
       primary: const Color(0xff0f766e),
-      mediaBaseUrl: 'https://realtime.erydu.com/api',
+      mediaBaseUrl: 'https://media.example.invalid/api',
     );
 
 void main() {

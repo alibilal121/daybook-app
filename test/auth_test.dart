@@ -43,7 +43,7 @@ void main() {
 
       try {
         await api.post('/users/login', data: {
-          'email': 'wrong@example.com',
+          'email': 'learner3@example.invalid',
           'password': 'wrongpassword',
         });
         fail('Should have thrown an error');
@@ -111,7 +111,7 @@ void main() {
       try {
         await api.post('/users/register', data: {
           'username': 'testuser',
-          'email': 'test@example.com',
+          'email': 'learner2@example.invalid',
           'password': '123',
         });
         fail('Should have thrown an error');
@@ -159,7 +159,7 @@ void main() {
       final provider = AuthProvider(api, prefs);
 
       final success =
-          await provider.login('wrong@example.com', 'wrongpassword');
+          await provider.login('learner3@example.invalid', 'wrongpassword');
 
       expect(success, false);
       expect(provider.isAuthenticated, false);
@@ -190,7 +190,7 @@ void main() {
       final userJson = {
         'id': 1,
         'username': 'admin',
-        'email': 'admin@yourdomain.com',
+        'email': 'learner1@example.invalid',
         'role': 'admin',
       };
 
@@ -198,7 +198,7 @@ void main() {
 
       expect(user.id, 1);
       expect(user.username, 'admin');
-      expect(user.email, 'admin@yourdomain.com');
+      expect(user.email, 'learner1@example.invalid');
       expect(user.role, 'admin');
     });
 

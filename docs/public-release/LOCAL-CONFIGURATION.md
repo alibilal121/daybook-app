@@ -15,3 +15,7 @@ Push is disabled by default. To enable it, configure your own Firebase project a
 This is a private review candidate, not a certified standalone distribution. Existing educational fixtures, references and native signing identifiers remain to be reviewed before public distribution. No original learning data is intentionally deleted. The local API is not included in this branch.
 
 Verification: Flutter static analysis passed; 497 tests passed, 11 skipped, zero failed, including local-default configuration and disabled push tests. Production deployment unchanged.
+
+## Fixture privacy review
+
+Eight tracked educational JSON fixtures have been verified to differ only by replacement of the original hosted API origin with a reserved example media domain. Runtime translation values use local service references. Three test email identities were replaced consistently by synthetic addresses under example.invalid. No educational question, answer, number, or path was intentionally removed. The 497-test suite still passed. These checks do not clear third-party rights, native signing identifiers, or the live database for publication.

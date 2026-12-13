@@ -48,7 +48,7 @@ void main() {
       expect((e.metadata['ar'] as Map)['question'], isNotEmpty);
       if (e.type == 'listening' || e.type == 'speak') {
         expect(
-            e.audioUrl, startsWith('https://realtime.erydu.com/media/audio/'));
+            e.audioUrl, startsWith('https://media.example.invalid/media/audio/'));
         expect(e.metadata['audio_slow_url'], isNot(e.audioUrl));
       }
     }
