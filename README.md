@@ -1,17 +1,42 @@
-# daybook_app
+# Erydu — Mobile app
 
-A new Flutter project.
+![Erydu illustrated project banner](docs/public-release/banner.svg)
 
-## Getting Started
+**Learn by doing.** Erydu brings language learning, school education and hands-on exploration into one platform.
 
-This project is a starting point for a Flutter application.
+[Live website / demo](https://erydu.com) · [Features and roadmap](docs/public-release/FEATURES-AND-ROADMAP.md) · [MIT license](LICENSE)
 
-A few resources to get you started if this is your first Flutter project:
+> Public release preparation. Features are identified in source code, not certified as fully available or tested. Some require accounts, configuration, permissions or entitlements. **Educational games need substantial further development.**
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## About this component
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Language lessons, stories, vocabulary, audio, speaking practice, reading, progress, social tools and gamification.
+
+**Stack:** Flutter, Dart
+
+## Project repositories
+
+| Component | Repository |
+|---|---|
+| Learner website | [daybook-web](https://github.com/alibilal121/daybook-web) |
+| Mobile app | [daybook-app](https://github.com/alibilal121/daybook-app) |
+| Backend API | [erydu-api](https://github.com/alibilal121/erydu-api) |
+| Admin interface | [daybook-admin](https://github.com/alibilal121/daybook-admin) |
+
+![Conceptual architecture](docs/public-release/architecture.svg)
+
+## Local development
+
+Install Flutter and platform tooling; run `flutter pub get`, configure a local API and test integrations, then `flutter run`, `flutter analyze`, and `flutter test`.
+
+Never use production credentials or learner data. These are preliminary instructions; a clean end-to-end installation has not yet been verified.
+
+## What's next?
+
+Improve games, language and school coverage, scientific simulations, accessibility and testing. See the [roadmap](docs/public-release/FEATURES-AND-ROADMAP.md) and [publication checklist](docs/public-release/PUBLICATION-CHECKLIST.md).
+
+## Licensing and participation
+
+Original software is intended for free use, modification and redistribution, including commercial use, under the MIT license. Third-party content and trademarks have separate rights; see [Third-party notices](THIRD_PARTY_NOTICES.md). Hosted services and external APIs may have costs. Contributions to games, accessibility, translations, tests and documentation are welcome. Report security concerns privately to the maintainers.
+
+**Website:** https://erydu.com
