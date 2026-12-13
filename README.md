@@ -10,9 +10,9 @@
 
 ## Explore Erydu
 
-[Full feature catalog](https://github.com/alibilal121/daybook-app/blob/main/docs/public-release/FEATURE-CATALOG.md) · [Mobile interface gallery](https://github.com/alibilal121/daybook-app/tree/main/docs/public-release/mobile-previews) · [Connected Agent Office](https://github.com/alibilal121/erydu-api/blob/main/docs/public-release/AGENT-OFFICE.md)
+[Full feature catalog](https://github.com/alibilal121/daybook-app/blob/main/docs/public-release/FEATURE-CATALOG.md) · [Mobile sign-in preview](https://github.com/alibilal121/daybook-app/tree/main/docs/public-release/mobile-previews) · [Connected Agent Office](https://github.com/alibilal121/erydu-api/blob/main/docs/public-release/AGENT-OFFICE.md)
 
-Erydu includes a connected agent-management subsystem with a registry of 63 configured agent roles, task and event tracking, and an OpenCode worker bridge. Configured roles are not a live-agent count. The mobile gallery contains actual Flutter widget renders with synthetic fixtures at phone dimensions, not native iOS screenshots.
+Erydu includes a connected agent-management subsystem with a registry of 63 configured agent roles, task and event tracking, and an OpenCode worker bridge. Configured roles are not a live-agent count. The mobile gallery contains a Flutter sign-in preview at phone dimensions, not a native iOS screenshot.
 
 ## About this component
 
@@ -31,13 +31,11 @@ Language lessons, stories, vocabulary, audio, speaking practice, reading, progre
 
 ![Conceptual architecture](docs/public-release/architecture.svg)
 
-## Mobile interface previews
+## Mobile sign-in preview
 
-| Welcome | Lesson path | Conversation practice |
-|---|---|---|
-| <img src="docs/public-release/mobile-previews/05-intro.png" width="220" alt="Welcome"/> | <img src="docs/public-release/mobile-previews/06-lesson-path.png" width="220" alt="Lesson path component"/> | <img src="docs/public-release/mobile-previews/04-roleplay.png" width="220" alt="Roleplay scenarios"/> |
+<img src="docs/public-release/mobile-previews/01-login.png" width="240" alt="Flutter sign-in screen preview"/>
 
-[See all five previews](https://github.com/alibilal121/daybook-app/tree/main/docs/public-release/mobile-previews). Captured from Flutter widget tests with sample data; native iOS capture is not yet verified.
+Captured from the existing Flutter interface at phone dimensions; not a native iOS screenshot.
 
 ## Project handoff
 
